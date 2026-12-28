@@ -1,0 +1,247 @@
+/* Schublade am Handy (Handy-Etappe 3) – nachgeladen mit MobileDrawer.tsx; Desktop-Seitenleiste unberührt.
+ * Zeilen 56 px (Bereiche, Projekte), Segment 36 px, Trefferflächen 44 px. */
+
+.sidebar.mdrawer {
+  display: flex;
+  flex-direction: column;
+  width: min(340px, 88vw);
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+}
+.mdrawer-brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 6px 0 16px;
+}
+.mdrawer-gap {
+  flex: 1;
+}
+.mdrawer-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--app-hit);
+  height: var(--app-hit);
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ui-fg-primary);
+}
+.mdrawer-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  margin: 0 12px 8px;
+  padding: 0 12px;
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-bg-control);
+  color: var(--ui-fg-tertiary);
+}
+.mdrawer-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-fg-primary);
+  font: inherit;
+  font-size: var(--ui-text-body);
+  outline: none;
+}
+.mdrawer-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.mdrawer-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 8px 12px;
+}
+.mdrawer-areas {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mdrawer-area,
+.mdrawer-project {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: none;
+  color: var(--ui-fg-primary);
+  font: inherit;
+  text-align: left;
+  -webkit-touch-callout: none;
+}
+.mdrawer-area.is-selected,
+.mdrawer-project.is-selected {
+  background: var(--ui-state-selected, var(--ui-bg-control));
+}
+.mdrawer-area:active,
+.mdrawer-project:active,
+.mdrawer-project[data-longpress] {
+  background: var(--ui-state-hover);
+}
+.mdrawer-tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--pc, var(--ui-fg-secondary)) 18%, transparent);
+  color: var(--pc, var(--ui-fg-secondary));
+}
+.mdrawer-tile.is-company {
+  --pc: var(--tc-orange, var(--ui-fg-secondary));
+}
+.mdrawer-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.mdrawer-name {
+  font-size: var(--ui-text-body);
+  font-weight: 600;
+  line-height: 22px;
+}
+.mdrawer-sub {
+  color: var(--ui-fg-tertiary);
+  font-size: var(--app-text-meta);
+  line-height: 16px;
+}
+.mdrawer-text .app-progress,
+.mdrawer-text > :last-child:not(.mdrawer-sub):not(.mdrawer-name) {
+  margin-top: 3px;
+}
+.mdrawer-pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 12px;
+  background: var(--app-running-soft, color-mix(in srgb, var(--app-running) 18%, transparent));
+  color: var(--app-running);
+  font-size: var(--app-text-label);
+  font-weight: 600;
+}
+.mdrawer-head {
+  margin: 0;
+  padding: 16px 8px 6px;
+  color: var(--ui-fg-secondary);
+  font-size: var(--app-text-meta);
+  font-weight: 600;
+}
+/* „Meine/Alle“ und die Personenauswahl */
+.mdrawer-seg-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+}
+.mdrawer-seg-row > .mdrawer-seg {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.mdrawer-team {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-bg-control);
+  color: var(--ui-fg-secondary);
+}
+.mdrawer-seg {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2px;
+  margin: 0 0 6px;
+  padding: 2px;
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-bg-control);
+}
+.mdrawer-seg button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  border: 0;
+  border-radius: calc(var(--ui-radius-field) - 2px);
+  background: none;
+  color: var(--ui-fg-secondary);
+  font: inherit;
+  font-size: var(--app-text-sub);
+  font-weight: 500;
+}
+.mdrawer-seg button.is-on {
+  background: var(--ui-bg-on, var(--ui-bg-popover));
+  color: var(--ui-fg-primary);
+  box-shadow: var(--ui-shadow-chip, none);
+}
+.mdrawer-group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--app-hit);
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--ui-fg-secondary);
+  font: inherit;
+  font-size: var(--app-text-sub);
+}
+.mdrawer-empty {
+  margin: 0;
+  padding: 8px;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--ui-text-dense);
+}
+.mdrawer-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-top: 1px solid var(--ui-line-separator);
+}
+.mdrawer-new {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--app-hit);
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--ui-fg-primary);
+  font: inherit;
+  font-size: var(--ui-text-body);
+}
+.mdrawer-icon:disabled {
+  opacity: 0.4;
+}
+
+/* Fortschrittslinie in der Textspalte: nicht als Flex-Kind auf 0 schrumpfen */
+.mdrawer-text .app-progress {
+  flex: none;
+  width: 100%;
+}

@@ -1,0 +1,1454 @@
+[
+ {
+  "group": "",
+  "id": "file.new",
+  "label": "New Presentation",
+  "tab": "File"
+ },
+ {
+  "group": "",
+  "id": "file.open",
+  "label": "Open…",
+  "tab": "File"
+ },
+ {
+  "group": "",
+  "id": "file.save",
+  "label": "Save",
+  "tab": "File"
+ },
+ {
+  "group": "",
+  "id": "file.saveAs",
+  "label": "Save As…",
+  "tab": "File"
+ },
+ {
+  "group": "",
+  "id": "file.saveTemplate",
+  "label": "Save as Template…",
+  "tab": "File"
+ },
+ {
+  "group": "",
+  "id": "file.export",
+  "label": "Export…",
+  "tab": "File"
+ },
+ {
+  "group": "",
+  "id": "file.info",
+  "label": "Info",
+  "tab": "File"
+ },
+ {
+  "group": "",
+  "id": "file.close",
+  "label": "Close",
+  "tab": "File"
+ },
+ {
+  "group": "",
+  "id": "file.properties",
+  "label": "Properties",
+  "tab": "File"
+ },
+ {
+  "group": "",
+  "id": "window.next",
+  "label": "Next Window",
+  "tab": "Window"
+ },
+ {
+  "group": "",
+  "id": "edit.undo",
+  "label": "Undo",
+  "tab": "Edit"
+ },
+ {
+  "group": "",
+  "id": "edit.redo",
+  "label": "Redo",
+  "tab": "Edit"
+ },
+ {
+  "group": "Clipboard",
+  "id": "edit.cut",
+  "label": "Cut",
+  "tab": "Home"
+ },
+ {
+  "group": "Clipboard",
+  "id": "edit.copy",
+  "label": "Copy",
+  "tab": "Home"
+ },
+ {
+  "group": "Clipboard",
+  "id": "edit.paste",
+  "label": "Paste",
+  "tab": "Home"
+ },
+ {
+  "group": "Clipboard",
+  "id": "edit.pasteSpecial",
+  "label": "Paste Special",
+  "tab": "Home"
+ },
+ {
+  "group": "",
+  "id": "edit.pasteText",
+  "label": "Paste and Match Formatting",
+  "tab": "Edit"
+ },
+ {
+  "group": "",
+  "id": "edit.duplicate",
+  "label": "Duplicate",
+  "tab": "Edit"
+ },
+ {
+  "group": "",
+  "id": "edit.delete",
+  "label": "Delete",
+  "tab": "Edit"
+ },
+ {
+  "group": "",
+  "id": "edit.selectAll",
+  "label": "Select All",
+  "tab": "Edit"
+ },
+ {
+  "group": "Slides",
+  "id": "slide.new",
+  "label": "New Slide",
+  "tab": "Home"
+ },
+ {
+  "group": "",
+  "id": "slide.duplicate",
+  "label": "Duplicate Slide",
+  "tab": "Insert"
+ },
+ {
+  "group": "",
+  "id": "slide.delete",
+  "label": "Delete Slide",
+  "tab": "Edit"
+ },
+ {
+  "group": "Set Up",
+  "id": "slide.hide",
+  "label": "Hide Slide",
+  "tab": "Slide Show"
+ },
+ {
+  "group": "Slides",
+  "id": "slide.layout",
+  "label": "Layout",
+  "tab": "Home"
+ },
+ {
+  "group": "Slides",
+  "id": "slide.reset",
+  "label": "Reset",
+  "tab": "Home"
+ },
+ {
+  "group": "",
+  "id": "slide.notes",
+  "label": "Notes",
+  "tab": "View"
+ },
+ {
+  "group": "Slides",
+  "id": "section.add",
+  "label": "Add Section",
+  "tab": "Home"
+ },
+ {
+  "group": "Slides",
+  "id": "section.rename",
+  "label": "Rename Section",
+  "tab": "Home"
+ },
+ {
+  "group": "Slides",
+  "id": "section.remove",
+  "label": "Remove Section",
+  "tab": "Home"
+ },
+ {
+  "group": "Slides",
+  "id": "section.removeAll",
+  "label": "Remove All Sections",
+  "tab": "Home"
+ },
+ {
+  "group": "Slides From",
+  "id": "slide.fromOutline",
+  "label": "Slides from Outline…",
+  "tab": "Insert"
+ },
+ {
+  "group": "Slides",
+  "id": "slide.reuse",
+  "label": "Reuse Slides…",
+  "tab": "Home"
+ },
+ {
+  "group": "Illustrations",
+  "id": "shape.insert",
+  "label": "Shapes",
+  "tab": "Insert"
+ },
+ {
+  "group": "Illustrations",
+  "id": "insert.icon",
+  "label": "Icons",
+  "tab": "Insert"
+ },
+ {
+  "group": "Text",
+  "id": "insert.textBox",
+  "label": "Text Box",
+  "tab": "Insert"
+ },
+ {
+  "group": "Images",
+  "id": "insert.picture",
+  "label": "Picture from File…",
+  "tab": "Insert"
+ },
+ {
+  "group": "Images",
+  "id": "insert.photoAlbum",
+  "label": "Photo Album…",
+  "tab": "Insert"
+ },
+ {
+  "group": "Images",
+  "id": "insert.photoAlbumEdit",
+  "label": "Edit Photo Album…",
+  "tab": "Insert"
+ },
+ {
+  "group": "Tables",
+  "id": "insert.table",
+  "label": "Table…",
+  "tab": "Insert"
+ },
+ {
+  "group": "Illustrations",
+  "id": "insert.chart",
+  "label": "Chart…",
+  "tab": "Insert"
+ },
+ {
+  "group": "Media",
+  "id": "insert.audio",
+  "label": "Audio from File…",
+  "tab": "Insert"
+ },
+ {
+  "group": "Media",
+  "id": "insert.video",
+  "label": "Video from File…",
+  "tab": "Insert"
+ },
+ {
+  "group": "Text",
+  "id": "insert.wordArt",
+  "label": "WordArt",
+  "tab": "Insert"
+ },
+ {
+  "group": "Text",
+  "id": "insert.slideNumber",
+  "label": "Slide Number",
+  "tab": "Insert"
+ },
+ {
+  "group": "Text",
+  "id": "insert.dateTime",
+  "label": "Date & Time",
+  "tab": "Insert"
+ },
+ {
+  "group": "Symbols",
+  "id": "insert.symbol",
+  "label": "Symbol",
+  "tab": "Insert"
+ },
+ {
+  "group": "Links",
+  "id": "shape.action",
+  "label": "Action Settings",
+  "tab": "Insert"
+ },
+ {
+  "group": "Links",
+  "id": "insert.hyperlink",
+  "label": "Link",
+  "tab": "Insert"
+ },
+ {
+  "group": "Type",
+  "id": "chart.type",
+  "label": "Change Chart Type",
+  "tab": "Chart Design"
+ },
+ {
+  "group": "Data",
+  "id": "chart.data",
+  "label": "Edit Data",
+  "tab": "Chart Design"
+ },
+ {
+  "group": "Chart Layouts",
+  "id": "chart.options",
+  "label": "Chart Elements",
+  "tab": "Chart Design"
+ },
+ {
+  "group": "Illustrations",
+  "id": "insert.smartArt",
+  "label": "SmartArt",
+  "tab": "Insert"
+ },
+ {
+  "group": "Illustrations",
+  "id": "insert.actionButton",
+  "label": "Action Buttons",
+  "tab": "Insert"
+ },
+ {
+  "group": "Create Graphic",
+  "id": "smartArt.nodes",
+  "label": "Text Pane",
+  "tab": "SmartArt Design"
+ },
+ {
+  "group": "Create Graphic",
+  "id": "smartArt.setNodes",
+  "label": "Edit SmartArt Text",
+  "tab": "SmartArt Design"
+ },
+ {
+  "group": "Create Graphic",
+  "id": "smartArt.addNode",
+  "label": "Add Shape",
+  "tab": "SmartArt Design"
+ },
+ {
+  "group": "Create Graphic",
+  "id": "smartArt.removeNode",
+  "label": "Remove Shape",
+  "tab": "SmartArt Design"
+ },
+ {
+  "group": "Create Graphic",
+  "id": "smartArt.promote",
+  "label": "Promote",
+  "tab": "SmartArt Design"
+ },
+ {
+  "group": "Create Graphic",
+  "id": "smartArt.demote",
+  "label": "Demote",
+  "tab": "SmartArt Design"
+ },
+ {
+  "group": "Layouts",
+  "id": "smartArt.layout",
+  "label": "Change Layout",
+  "tab": "SmartArt Design"
+ },
+ {
+  "group": "Paragraph",
+  "id": "smartArt.fromText",
+  "label": "Convert to SmartArt",
+  "tab": "Home"
+ },
+ {
+  "group": "Reset",
+  "id": "smartArt.toText",
+  "label": "Convert to Text",
+  "tab": "SmartArt Design"
+ },
+ {
+  "group": "Reset",
+  "id": "smartArt.toShapes",
+  "label": "Convert to Shapes",
+  "tab": "SmartArt Design"
+ },
+ {
+  "group": "Create Graphic",
+  "id": "smartArt.picture",
+  "label": "Insert Picture in SmartArt",
+  "tab": "SmartArt Design"
+ },
+ {
+  "group": "SmartArt Styles",
+  "id": "smartArt.style",
+  "label": "SmartArt Styles",
+  "tab": "SmartArt Design"
+ },
+ {
+  "group": "SmartArt Styles",
+  "id": "smartArt.colors",
+  "label": "Change Colors",
+  "tab": "SmartArt Design"
+ },
+ {
+  "group": "Shapes",
+  "id": "shape.freeform",
+  "label": "Freeform",
+  "tab": "Insert"
+ },
+ {
+  "group": "Convert",
+  "id": "draw.inkToShape",
+  "label": "Ink to Shape",
+  "tab": "Draw"
+ },
+ {
+  "group": "Size",
+  "id": "shape.resize",
+  "label": "Size",
+  "tab": "Shape Format"
+ },
+ {
+  "group": "Arrange",
+  "id": "shape.rotate",
+  "label": "Rotation",
+  "tab": "Shape Format"
+ },
+ {
+  "group": "Size",
+  "id": "shape.sizePosition",
+  "label": "Size and Position…",
+  "tab": "Shape Format"
+ },
+ {
+  "group": "Arrange",
+  "id": "shape.flip",
+  "label": "Flip",
+  "tab": "Shape Format"
+ },
+ {
+  "group": "Insert Shapes",
+  "id": "shape.change",
+  "label": "Change Shape",
+  "tab": "Shape Format"
+ },
+ {
+  "group": "Insert Shapes",
+  "id": "shape.smoothCorners",
+  "label": "Smooth Corners",
+  "tab": "Shape Format"
+ },
+ {
+  "group": "Shape Styles",
+  "id": "shape.fill",
+  "label": "Shape Fill",
+  "tab": "Shape Format"
+ },
+ {
+  "group": "Shape Styles",
+  "id": "shape.line",
+  "label": "Shape Outline",
+  "tab": "Shape Format"
+ },
+ {
+  "group": "Shape Styles",
+  "id": "shape.effects",
+  "label": "Shape Effects",
+  "tab": "Shape Format"
+ },
+ {
+  "group": "Drawing",
+  "id": "shape.quickStyle",
+  "label": "Quick Styles",
+  "tab": "Home"
+ },
+ {
+  "group": "",
+  "id": "shape.rename",
+  "label": "Rename",
+  "tab": "Selection Pane"
+ },
+ {
+  "group": "Accessibility",
+  "id": "shape.altText",
+  "label": "Alt Text",
+  "tab": "Shape Format"
+ },
+ {
+  "group": "",
+  "id": "shape.visible",
+  "label": "Show/Hide",
+  "tab": "Selection Pane"
+ },
+ {
+  "group": "",
+  "id": "shape.lock",
+  "label": "Lock",
+  "tab": "Selection Pane"
+ },
+ {
+  "group": "Size",
+  "id": "picture.crop",
+  "label": "Crop",
+  "tab": "Picture Format"
+ },
+ {
+  "group": "Adjust",
+  "id": "picture.adjust",
+  "label": "Corrections",
+  "tab": "Picture Format"
+ },
+ {
+  "group": "Adjust",
+  "id": "picture.reset",
+  "label": "Reset Picture",
+  "tab": "Picture Format"
+ },
+ {
+  "group": "Adjust",
+  "id": "picture.change",
+  "label": "Change Picture",
+  "tab": "Picture Format"
+ },
+ {
+  "group": "",
+  "id": "media.options",
+  "label": "Playback",
+  "tab": "Playback"
+ },
+ {
+  "group": "Adjust",
+  "id": "picture.removeBackground",
+  "label": "Remove Background",
+  "tab": "Picture Format"
+ },
+ {
+  "group": "Picture Styles",
+  "id": "picture.style",
+  "label": "Picture Styles",
+  "tab": "Picture Format"
+ },
+ {
+  "group": "Adjust",
+  "id": "picture.recolor",
+  "label": "Recolor",
+  "tab": "Picture Format"
+ },
+ {
+  "group": "Adjust",
+  "id": "picture.transparentColor",
+  "label": "Set Transparent Color",
+  "tab": "Picture Format"
+ },
+ {
+  "group": "Show",
+  "id": "guide.add",
+  "label": "Add Guide",
+  "tab": "View"
+ },
+ {
+  "group": "",
+  "id": "arrange.bringToFront",
+  "label": "Bring to Front",
+  "tab": "Arrange"
+ },
+ {
+  "group": "",
+  "id": "arrange.bringForward",
+  "label": "Bring Forward",
+  "tab": "Arrange"
+ },
+ {
+  "group": "",
+  "id": "arrange.sendBackward",
+  "label": "Send Backward",
+  "tab": "Arrange"
+ },
+ {
+  "group": "",
+  "id": "arrange.sendToBack",
+  "label": "Send to Back",
+  "tab": "Arrange"
+ },
+ {
+  "group": "",
+  "id": "arrange.reorder",
+  "label": "Reorder Objects",
+  "tab": "Arrange"
+ },
+ {
+  "group": "",
+  "id": "arrange.group",
+  "label": "Group",
+  "tab": "Arrange"
+ },
+ {
+  "group": "",
+  "id": "arrange.ungroup",
+  "label": "Ungroup",
+  "tab": "Arrange"
+ },
+ {
+  "group": "",
+  "id": "arrange.regroup",
+  "label": "Regroup",
+  "tab": "Arrange"
+ },
+ {
+  "group": "Align or Distribute",
+  "id": "arrange.align",
+  "label": "Align",
+  "tab": "Arrange"
+ },
+ {
+  "group": "Align or Distribute",
+  "id": "arrange.distribute",
+  "label": "Distribute",
+  "tab": "Arrange"
+ },
+ {
+  "group": "Rotate or Flip",
+  "id": "arrange.rotateLeft",
+  "label": "Rotate Left 90°",
+  "tab": "Arrange"
+ },
+ {
+  "group": "Rotate or Flip",
+  "id": "arrange.rotateRight",
+  "label": "Rotate Right 90°",
+  "tab": "Arrange"
+ },
+ {
+  "group": "Rotate or Flip",
+  "id": "arrange.flipHorizontal",
+  "label": "Flip Horizontal",
+  "tab": "Arrange"
+ },
+ {
+  "group": "Rotate or Flip",
+  "id": "arrange.flipVertical",
+  "label": "Flip Vertical",
+  "tab": "Arrange"
+ },
+ {
+  "group": "",
+  "id": "selection.select",
+  "label": "Select",
+  "tab": "Selection Pane"
+ },
+ {
+  "group": "",
+  "id": "selection.showAll",
+  "label": "Show All",
+  "tab": "Selection Pane"
+ },
+ {
+  "group": "",
+  "id": "selection.hideAll",
+  "label": "Hide All",
+  "tab": "Selection Pane"
+ },
+ {
+  "group": "Insert Shapes",
+  "id": "shape.merge",
+  "label": "Merge Shapes",
+  "tab": "Shape Format"
+ },
+ {
+  "group": "Insert Shapes",
+  "id": "shape.editPoints",
+  "label": "Edit Points",
+  "tab": "Shape Format"
+ },
+ {
+  "group": "Editing",
+  "id": "font.replace",
+  "label": "Replace Fonts",
+  "tab": "Home"
+ },
+ {
+  "group": "",
+  "id": "text.autocorrect",
+  "label": "AutoCorrect Options",
+  "tab": "Tools"
+ },
+ {
+  "group": "Font",
+  "id": "font.rescan",
+  "label": "Rescan Installed Fonts",
+  "tab": "Home"
+ },
+ {
+  "group": "Font",
+  "id": "format.bold",
+  "label": "Bold",
+  "tab": "Home"
+ },
+ {
+  "group": "Font",
+  "id": "format.italic",
+  "label": "Italic",
+  "tab": "Home"
+ },
+ {
+  "group": "Font",
+  "id": "format.underline",
+  "label": "Underline",
+  "tab": "Home"
+ },
+ {
+  "group": "Font",
+  "id": "format.strikethrough",
+  "label": "Strikethrough",
+  "tab": "Home"
+ },
+ {
+  "group": "Font",
+  "id": "format.superscript",
+  "label": "Superscript",
+  "tab": "Home"
+ },
+ {
+  "group": "Font",
+  "id": "format.subscript",
+  "label": "Subscript",
+  "tab": "Home"
+ },
+ {
+  "group": "Font",
+  "id": "format.font",
+  "label": "Font",
+  "tab": "Home"
+ },
+ {
+  "group": "Font",
+  "id": "format.size",
+  "label": "Font Size",
+  "tab": "Home"
+ },
+ {
+  "group": "Font",
+  "id": "format.grow",
+  "label": "Increase Font Size",
+  "tab": "Home"
+ },
+ {
+  "group": "Font",
+  "id": "format.shrink",
+  "label": "Decrease Font Size",
+  "tab": "Home"
+ },
+ {
+  "group": "Font",
+  "id": "format.color",
+  "label": "Font Color",
+  "tab": "Home"
+ },
+ {
+  "group": "WordArt Styles",
+  "id": "format.textTransparency",
+  "label": "Text Transparency",
+  "tab": "Shape Format"
+ },
+ {
+  "group": "Language",
+  "id": "format.language",
+  "label": "Language",
+  "tab": "Review"
+ },
+ {
+  "group": "Language",
+  "id": "format.languageAll",
+  "label": "Language for All Text",
+  "tab": "Review"
+ },
+ {
+  "group": "Font",
+  "id": "format.highlight",
+  "label": "Text Highlight Color",
+  "tab": "Home"
+ },
+ {
+  "group": "Font",
+  "id": "format.case",
+  "label": "Change Case",
+  "tab": "Home"
+ },
+ {
+  "group": "Font",
+  "id": "format.spacing",
+  "label": "Character Spacing",
+  "tab": "Home"
+ },
+ {
+  "group": "Font",
+  "id": "format.clear",
+  "label": "Clear All Formatting",
+  "tab": "Home"
+ },
+ {
+  "group": "Font",
+  "id": "format.fontDialog",
+  "label": "Font…",
+  "tab": "Home"
+ },
+ {
+  "group": "Font",
+  "id": "format.textShadow",
+  "label": "Text Shadow",
+  "tab": "Home"
+ },
+ {
+  "group": "WordArt Styles",
+  "id": "format.textOutline",
+  "label": "Text Outline",
+  "tab": "Shape Format"
+ },
+ {
+  "group": "WordArt Styles",
+  "id": "format.textWarp",
+  "label": "Text Transform",
+  "tab": "Shape Format"
+ },
+ {
+  "group": "Paragraph",
+  "id": "format.align",
+  "label": "Align",
+  "tab": "Home"
+ },
+ {
+  "group": "Paragraph",
+  "id": "format.rtl",
+  "label": "Right-to-Left Text Direction",
+  "tab": "Home"
+ },
+ {
+  "group": "Paragraph",
+  "id": "format.alignLeft",
+  "label": "Align Left",
+  "tab": "Home"
+ },
+ {
+  "group": "Paragraph",
+  "id": "format.alignCenter",
+  "label": "Center",
+  "tab": "Home"
+ },
+ {
+  "group": "Paragraph",
+  "id": "format.alignRight",
+  "label": "Align Right",
+  "tab": "Home"
+ },
+ {
+  "group": "Paragraph",
+  "id": "format.justify",
+  "label": "Justify",
+  "tab": "Home"
+ },
+ {
+  "group": "Paragraph",
+  "id": "format.bullets",
+  "label": "Bullets",
+  "tab": "Home"
+ },
+ {
+  "group": "Paragraph",
+  "id": "format.numbering",
+  "label": "Numbering",
+  "tab": "Home"
+ },
+ {
+  "group": "Paragraph",
+  "id": "format.indent",
+  "label": "Increase List Level",
+  "tab": "Home"
+ },
+ {
+  "group": "Paragraph",
+  "id": "format.outdent",
+  "label": "Decrease List Level",
+  "tab": "Home"
+ },
+ {
+  "group": "Paragraph",
+  "id": "format.lineSpacing",
+  "label": "Line Spacing",
+  "tab": "Home"
+ },
+ {
+  "group": "",
+  "id": "format.paragraph",
+  "label": "Paragraph…",
+  "tab": "Format"
+ },
+ {
+  "group": "Paragraph",
+  "id": "format.paragraphDialog",
+  "label": "Paragraph…",
+  "tab": "Home"
+ },
+ {
+  "group": "Paragraph",
+  "id": "format.tabs",
+  "label": "Tabs…",
+  "tab": "Home"
+ },
+ {
+  "group": "Paragraph",
+  "id": "format.anchor",
+  "label": "Align Text",
+  "tab": "Home"
+ },
+ {
+  "group": "Paragraph",
+  "id": "format.direction",
+  "label": "Text Direction",
+  "tab": "Home"
+ },
+ {
+  "group": "Paragraph",
+  "id": "format.columns",
+  "label": "Columns",
+  "tab": "Home"
+ },
+ {
+  "group": "Text Box",
+  "id": "format.autofit",
+  "label": "Autofit",
+  "tab": "Format Shape"
+ },
+ {
+  "group": "Text Box",
+  "id": "format.wrap",
+  "label": "Wrap Text in Shape",
+  "tab": "Format Shape"
+ },
+ {
+  "group": "Text Box",
+  "id": "format.margins",
+  "label": "Text Box Margins",
+  "tab": "Format Shape"
+ },
+ {
+  "group": "Clipboard",
+  "id": "format.painter",
+  "label": "Format Painter",
+  "tab": "Home"
+ },
+ {
+  "group": "Themes",
+  "id": "design.theme",
+  "label": "Themes",
+  "tab": "Design"
+ },
+ {
+  "group": "Themes",
+  "id": "design.browseTheme",
+  "label": "Browse for Themes…",
+  "tab": "Design"
+ },
+ {
+  "group": "Variants",
+  "id": "design.colors",
+  "label": "Colors",
+  "tab": "Design"
+ },
+ {
+  "group": "Variants",
+  "id": "design.variant",
+  "label": "Variants",
+  "tab": "Design"
+ },
+ {
+  "group": "Variants",
+  "id": "design.fonts",
+  "label": "Fonts",
+  "tab": "Design"
+ },
+ {
+  "group": "Variants",
+  "id": "design.effects",
+  "label": "Effects",
+  "tab": "Design"
+ },
+ {
+  "group": "Customize",
+  "id": "design.background",
+  "label": "Format Background",
+  "tab": "Design"
+ },
+ {
+  "group": "",
+  "id": "design.hideBackgroundGraphics",
+  "label": "Hide Background Graphics",
+  "tab": "Format Background"
+ },
+ {
+  "group": "Customize",
+  "id": "design.slideSize",
+  "label": "Slide Size",
+  "tab": "Design"
+ },
+ {
+  "group": "Text",
+  "id": "design.headerFooter",
+  "label": "Header and Footer…",
+  "tab": "Insert"
+ },
+ {
+  "group": "Master Views",
+  "id": "view.slideMaster",
+  "label": "Slide Master",
+  "tab": "View"
+ },
+ {
+  "group": "Master Views",
+  "id": "view.handoutMaster",
+  "label": "Handout Master",
+  "tab": "View"
+ },
+ {
+  "group": "Placeholders",
+  "id": "handout.placeholders",
+  "label": "Handout Placeholders",
+  "tab": "Handout Master"
+ },
+ {
+  "group": "Master Views",
+  "id": "view.notesMaster",
+  "label": "Notes Master",
+  "tab": "View"
+ },
+ {
+  "group": "Placeholders",
+  "id": "notes.placeholders",
+  "label": "Notes Placeholders",
+  "tab": "Notes Master"
+ },
+ {
+  "group": "Close",
+  "id": "view.closeMaster",
+  "label": "Close Master View",
+  "tab": "Slide Master"
+ },
+ {
+  "group": "Edit Master",
+  "id": "master.insertLayout",
+  "label": "Insert Layout",
+  "tab": "Slide Master"
+ },
+ {
+  "group": "Edit Master",
+  "id": "master.renameLayout",
+  "label": "Rename Layout",
+  "tab": "Slide Master"
+ },
+ {
+  "group": "Edit Master",
+  "id": "master.deleteLayout",
+  "label": "Delete Layout",
+  "tab": "Slide Master"
+ },
+ {
+  "group": "Master Layout",
+  "id": "master.insertPlaceholder",
+  "label": "Insert Placeholder",
+  "tab": "Slide Master"
+ },
+ {
+  "group": "Edit Master",
+  "id": "master.preserve",
+  "label": "Preserve",
+  "tab": "Slide Master"
+ },
+ {
+  "group": "Edit Master",
+  "id": "master.placeholders",
+  "label": "Layout Placeholders",
+  "tab": "Slide Master"
+ },
+ {
+  "group": "Designer",
+  "id": "design.applyIdea",
+  "label": "Apply Design Idea",
+  "tab": "Home"
+ },
+ {
+  "group": "Transition to This Slide",
+  "id": "transition.set",
+  "label": "Transition",
+  "tab": "Transitions"
+ },
+ {
+  "group": "Transition to This Slide",
+  "id": "transition.options",
+  "label": "Effect Options",
+  "tab": "Transitions"
+ },
+ {
+  "group": "Timing",
+  "id": "transition.timing",
+  "label": "Timing",
+  "tab": "Transitions"
+ },
+ {
+  "group": "Timing",
+  "id": "transition.sound",
+  "label": "Sound",
+  "tab": "Transitions"
+ },
+ {
+  "group": "Timing",
+  "id": "transition.applyAll",
+  "label": "Apply To All",
+  "tab": "Transitions"
+ },
+ {
+  "group": "Animation",
+  "id": "animation.set",
+  "label": "Animation Styles",
+  "tab": "Animations"
+ },
+ {
+  "group": "Advanced Animation",
+  "id": "animation.add",
+  "label": "Add Animation",
+  "tab": "Animations"
+ },
+ {
+  "group": "",
+  "id": "animation.remove",
+  "label": "Remove Animation",
+  "tab": "Animation Pane"
+ },
+ {
+  "group": "Timing",
+  "id": "animation.move",
+  "label": "Reorder Animation",
+  "tab": "Animations"
+ },
+ {
+  "group": "Timing",
+  "id": "animation.timing",
+  "label": "Timing",
+  "tab": "Animations"
+ },
+ {
+  "group": "Animation",
+  "id": "animation.options",
+  "label": "Effect Options",
+  "tab": "Animations"
+ },
+ {
+  "group": "Advanced Animation",
+  "id": "animation.painter",
+  "label": "Animation Painter",
+  "tab": "Animations"
+ },
+ {
+  "group": "Rows & Columns",
+  "id": "table.insertRowAbove",
+  "label": "Insert Above",
+  "tab": "Table Layout"
+ },
+ {
+  "group": "Rows & Columns",
+  "id": "table.insertRowBelow",
+  "label": "Insert Below",
+  "tab": "Table Layout"
+ },
+ {
+  "group": "Rows & Columns",
+  "id": "table.insertColumnLeft",
+  "label": "Insert Left",
+  "tab": "Table Layout"
+ },
+ {
+  "group": "Rows & Columns",
+  "id": "table.insertColumnRight",
+  "label": "Insert Right",
+  "tab": "Table Layout"
+ },
+ {
+  "group": "Rows & Columns",
+  "id": "table.deleteRow",
+  "label": "Delete Rows",
+  "tab": "Table Layout"
+ },
+ {
+  "group": "Rows & Columns",
+  "id": "table.deleteColumn",
+  "label": "Delete Columns",
+  "tab": "Table Layout"
+ },
+ {
+  "group": "Merge",
+  "id": "table.merge",
+  "label": "Merge Cells",
+  "tab": "Table Layout"
+ },
+ {
+  "group": "Merge",
+  "id": "table.split",
+  "label": "Split Cells",
+  "tab": "Table Layout"
+ },
+ {
+  "group": "Table Styles",
+  "id": "table.style",
+  "label": "Table Styles",
+  "tab": "Table Design"
+ },
+ {
+  "group": "Table Style Options",
+  "id": "table.options",
+  "label": "Table Style Options",
+  "tab": "Table Design"
+ },
+ {
+  "group": "Table Styles",
+  "id": "table.cellFill",
+  "label": "Shading",
+  "tab": "Table Design"
+ },
+ {
+  "group": "Draw Borders",
+  "id": "table.borders",
+  "label": "Borders",
+  "tab": "Table Design"
+ },
+ {
+  "group": "Alignment",
+  "id": "table.cellMargins",
+  "label": "Cell Margins",
+  "tab": "Table Layout"
+ },
+ {
+  "group": "Alignment",
+  "id": "table.cellAlign",
+  "label": "Align Cell Text",
+  "tab": "Table Layout"
+ },
+ {
+  "group": "Cell Size",
+  "id": "table.distributeRows",
+  "label": "Distribute Rows",
+  "tab": "Table Layout"
+ },
+ {
+  "group": "Cell Size",
+  "id": "table.distributeColumns",
+  "label": "Distribute Columns",
+  "tab": "Table Layout"
+ },
+ {
+  "group": "Cell Size",
+  "id": "table.columnWidth",
+  "label": "Width",
+  "tab": "Table Layout"
+ },
+ {
+  "group": "Cell Size",
+  "id": "table.rowHeight",
+  "label": "Height",
+  "tab": "Table Layout"
+ },
+ {
+  "group": "Draw Borders",
+  "id": "table.drawLine",
+  "label": "Draw Table",
+  "tab": "Table Design"
+ },
+ {
+  "group": "Draw Borders",
+  "id": "table.eraseLine",
+  "label": "Table Eraser",
+  "tab": "Table Design"
+ },
+ {
+  "group": "Editing",
+  "id": "text.find",
+  "label": "Find",
+  "tab": "Home"
+ },
+ {
+  "group": "Editing",
+  "id": "text.replace",
+  "label": "Replace",
+  "tab": "Home"
+ },
+ {
+  "group": "Comments",
+  "id": "comment.add",
+  "label": "New Comment",
+  "tab": "Review"
+ },
+ {
+  "group": "",
+  "id": "comment.reply",
+  "label": "Reply",
+  "tab": "Comments"
+ },
+ {
+  "group": "Comments",
+  "id": "comment.delete",
+  "label": "Delete Comment",
+  "tab": "Review"
+ },
+ {
+  "group": "",
+  "id": "comment.resolve",
+  "label": "Resolve Thread",
+  "tab": "Comments"
+ },
+ {
+  "group": "Comments",
+  "id": "comment.next",
+  "label": "Next Comment",
+  "tab": "Review"
+ },
+ {
+  "group": "Comments",
+  "id": "comment.prev",
+  "label": "Previous Comment",
+  "tab": "Review"
+ },
+ {
+  "group": "Accessibility",
+  "id": "review.accessibility",
+  "label": "Check Accessibility",
+  "tab": "Review"
+ },
+ {
+  "group": "Proofing",
+  "id": "review.spelling",
+  "label": "Spelling",
+  "tab": "Review"
+ },
+ {
+  "group": "Proofing",
+  "id": "review.spellingChange",
+  "label": "Change Spelling",
+  "tab": "Review"
+ },
+ {
+  "group": "Proofing",
+  "id": "review.addToDictionary",
+  "label": "Add to Dictionary",
+  "tab": "Review"
+ },
+ {
+  "group": "Proofing",
+  "id": "review.dictionary",
+  "label": "Spelling Dictionary",
+  "tab": "Review"
+ },
+ {
+  "group": "Proofing",
+  "id": "review.thesaurus",
+  "label": "Thesaurus",
+  "tab": "Review"
+ },
+ {
+  "group": "Compare",
+  "id": "review.compare",
+  "label": "Compare",
+  "tab": "Review"
+ },
+ {
+  "group": "Compare",
+  "id": "review.accept",
+  "label": "Accept Revision",
+  "tab": "Review"
+ },
+ {
+  "group": "Compare",
+  "id": "review.reject",
+  "label": "Reject Revision",
+  "tab": "Review"
+ },
+ {
+  "group": "Compare",
+  "id": "review.endCompare",
+  "label": "End Review",
+  "tab": "Review"
+ },
+ {
+  "group": "Start Slide Show",
+  "id": "show.fromStart",
+  "label": "Play from Start",
+  "tab": "Slide Show"
+ },
+ {
+  "group": "Start Slide Show",
+  "id": "show.fromCurrent",
+  "label": "Play from Current Slide",
+  "tab": "Slide Show"
+ },
+ {
+  "group": "Set Up",
+  "id": "show.setup",
+  "label": "Set Up Slide Show…",
+  "tab": "Slide Show"
+ },
+ {
+  "group": "Start Slide Show",
+  "id": "show.customShow",
+  "label": "Custom Slide Show",
+  "tab": "Slide Show"
+ },
+ {
+  "group": "Preview",
+  "id": "media.play",
+  "label": "Play",
+  "tab": "Playback"
+ },
+ {
+  "group": "Preview",
+  "id": "media.pause",
+  "label": "Pause",
+  "tab": "Playback"
+ },
+ {
+  "group": "Preview",
+  "id": "media.stop",
+  "label": "Stop",
+  "tab": "Playback"
+ },
+ {
+  "group": "Adjust",
+  "id": "media.posterFrame",
+  "label": "Poster Frame",
+  "tab": "Video Format"
+ },
+ {
+  "group": "Adjust",
+  "id": "picture.artisticEffect",
+  "label": "Artistic Effects",
+  "tab": "Picture Format"
+ },
+ {
+  "group": "Links",
+  "id": "insert.zoom",
+  "label": "Zoom",
+  "tab": "Insert"
+ },
+ {
+  "group": "Adjust",
+  "id": "picture.compress",
+  "label": "Compress Pictures",
+  "tab": "Picture Format"
+ }
+]

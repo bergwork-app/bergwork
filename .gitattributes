@@ -1,0 +1,32 @@
+# Asset provenance and bake manifests hash exact bytes. Preserve their line endings.
+sites/fernwork/scripts/games-blender/fernworld/** -text
+sites/fernwork/tools/games-assets/fernworld/** -text
+sites/fernwork/docs/games/fernworld-assets/** -text
+sites/fernwork/docs/games/fernworld-reference/** -text
+
+# Retain upstream licence formatting byte-for-byte for source hash verification.
+**/LICENSE-source.txt -whitespace
+**/LICENSE-CC0-KayKit.txt -whitespace
+# Archived upstream evidence retains exact source bytes, including CRLF/spacing.
+sites/fernwork/scripts/games-blender/fernworld/characters/hex-golems-earth/source/LICENSE.txt -whitespace
+sites/fernwork/scripts/games-blender/fernworld/characters/hex-golems-earth/source/official-pack-evidence.html -whitespace
+sites/fernwork/scripts/games-blender/fernworld/characters/hex-golems-extreme/source/UPSTREAM_LICENSE.txt -whitespace
+# CSV evidence uses the standard CRLF line separator; retain its signed bytes.
+sites/fernwork/scripts/games-blender/fernworld/**/reports/*.csv whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+# Native models, images and PDF streams must never receive text/EOL conversion.
+*.blend binary
+*.glb binary
+*.fbx binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.pdf binary
+sites/fernwork/scripts/games-blender/fernworld/characters/equality-module-ship/source/qa_export.py -whitespace
+sites/fernwork/scripts/games-blender/fernworld/characters/toy-clubs-1/source/root_qa/vendor/three.core.js -whitespace
+sites/fernwork/scripts/games-blender/fernworld/generic/biome-plants/source/kenney-nature-LICENSE.txt -text -whitespace
+sites/fernwork/scripts/games-blender/fernworld/characters/toy-quota/source/root_qa/vendor/three.core.js -whitespace
+
+# Preserve exact sealed fossil source/license bytes.
+sites/fernwork/scripts/games-blender/fernworld/generic/fossil-equipment/source/kenney/LICENSE.txt -whitespace
+sites/fernwork/scripts/games-blender/fernworld/generic/fossil-equipment/mesh_helpers.py whitespace=-blank-at-eof

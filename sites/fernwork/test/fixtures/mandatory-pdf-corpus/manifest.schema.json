@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fernwork.app/test/mandatory-pdf-corpus.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "source", "files"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "const": 1 },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "revision", "release", "license", "licenseUrl"],
+      "properties": {
+        "repository": { "type": "string", "format": "uri" },
+        "revision": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "release": { "type": "string" },
+        "license": { "const": "Apache-2.0" },
+        "licenseUrl": { "type": "string", "format": "uri" }
+      }
+    },
+    "files": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "upstreamPath", "url", "bytes", "sha256", "expectedPages", "editTarget", "expectedOutcome", "provenance"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[A-Za-z0-9._-]+\\.pdf$" },
+          "upstreamPath": { "type": "string", "pattern": "^test/pdfs/[A-Za-z0-9._-]+\\.pdf$" },
+          "url": { "type": "string", "format": "uri" },
+          "bytes": { "type": "integer", "minimum": 5 },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "expectedPages": { "type": "integer", "minimum": 1 },
+          "editTarget": { "enum": ["text", "image", "path"] },
+          "expectedOutcome": { "enum": ["transform", "reject-unsafe-transparency"] },
+          "provenance": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

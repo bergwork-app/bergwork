@@ -1,0 +1,77 @@
+/* ⚡-Menü (shell/AutomationsMenu.tsx) – Bausteine der Übertragungsliste (transfers.css) plus Abschnittsköpfe.
+   Eigene Klasse am Knopf (Tests und Übertragungen zählen `.titlebar-transfers`), gleiche Optik wie dort. */
+.titlebar-auto {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-left: 2px;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+  color: var(--ui-fg-secondary);
+  cursor: pointer;
+}
+.titlebar-auto:hover,
+.titlebar-auto[aria-expanded="true"] {
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-primary);
+}
+.titlebar-auto.is-running {
+  color: var(--app-accent);
+}
+.titlebar-auto > svg:not(.tr-ring) {
+  grid-area: 1 / 1;
+}
+/* „Alle 120 nachholen · Anzeigen · Überspringen“ in einer Zeile, Beschriftung bündig mit dem Namen darüber */
+.tr-popover.auto-popover {
+  width: 400px;
+}
+.auto-menu .tr-actions .app-btn {
+  padding-inline: 8px;
+}
+.auto-menu-section {
+  padding: 8px 12px 2px;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--ui-text-caption);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.auto-menu-name {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-fg-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.auto-menu-name:hover {
+  text-decoration: underline;
+}
+.auto-menu-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 12px 2px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: var(--tc-orange-bg);
+  color: var(--ui-fg-primary);
+  font: inherit;
+  font-size: var(--ui-text-dense);
+  text-align: left;
+  cursor: pointer;
+}
+.auto-menu .auto-warn-icon {
+  color: var(--tc-orange);
+}
+.auto-menu-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 6px 8px 8px;
+  border-top: 1px solid var(--ui-line-separator);
+}

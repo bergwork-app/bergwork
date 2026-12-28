@@ -1,0 +1,6 @@
+/**
+ * Fonts ship with the app (it works offline). Inter and JetBrains Mono are the variable builds from
+ * Fontsource (SIL OFL 1.1); the wordmark's League Spartan is in ../../schliff/fonts.css.
+ */
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';

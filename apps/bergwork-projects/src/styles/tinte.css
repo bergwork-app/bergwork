@@ -1,0 +1,299 @@
+/* Bergwork Projects – Tinte (Studie 8, Rückmeldung 18.12.2026; interne Notiz decision-ui-tinte-studie8).
+ * Rollen, Radien, Titelleistenhöhe, Hauptknöpfe und Personenkreise kommen aus @bergwork/schliff/tinte.css (main.tsx);
+ * hier, was Projects eigen ist. Nach schliff.css geladen; `html:root .app …` liegt eine Stufe über dessen Regeln.
+ *  - Farbe tragen nur die Emoji (Reiter, Bereiche, Projekte). Bedien-Symbole und Status sind einfarbig; Rot nur für
+ *    Fehler und Löschen.
+ *  - Keine Hinterlegungen: Reiter = Tinte + Strich unten, Auswahl in Listen = Strich links mit gerader Kante,
+ *    Meine/Alle und Ansichtsknöpfe ohne Mulde, Zähler als ruhige Zahl.
+ *  - Karten weiß bzw. #222222 (heller als die Fläche #121212) mit feiner Kante; die eigene Kartenfarbe der Nutzer nur als feine Kante links
+ *    (Rückmeldung: feine Kante). Mail-Nachrichten wie Karten; die eigene („Du“) ohne hellere Hinterlegung. */
+
+html:root.hc-theme-light {
+  --tinte-card: #ffffff;
+  --tinte-card-edge: 0 0 0 0.5px rgba(15, 15, 15, 0.16), 0 1px 2px rgba(15, 15, 15, 0.04);
+  --tinte-card-hover: #fafaf9;
+  --tinte-track: rgba(55, 53, 47, 0.1);
+  --tinte-fill: rgba(55, 53, 47, 0.45);
+  --tinte-field: #ffffff;
+  --tinte-field-edge: rgba(55, 53, 47, 0.16);
+}
+html:root.hc-theme-dark,
+html:root:not(.hc-theme-light) {
+  --tinte-card: #222222;
+  --tinte-card-edge: 0 0 0 1px #333333;
+  --tinte-card-hover: #292929;
+  --tinte-track: rgba(255, 255, 255, 0.08);
+  --tinte-fill: rgba(255, 255, 255, 0.4);
+  --tinte-field: #1a1a1a;
+  --tinte-field-edge: #383838;
+}
+
+/* ------------------------------------------------------------ Titelleiste: 48 px, ein Knopfraster, Suche als Feld */
+html:root .app .titlebar {
+  height: var(--app-titlebar-h);
+  min-height: var(--app-titlebar-h);
+  padding-right: 16px;
+  gap: 4px;
+}
+html:root .app .titlebar .brand { padding-left: 18px; }
+html:root .app .titlebar-search {
+  height: 34px;
+  border-radius: var(--ui-radius-field);
+  background: var(--tinte-field);
+  box-shadow: 0 0 0 1px var(--tinte-field-edge);
+  color: var(--ui-fg-tertiary);
+}
+html:root .app .titlebar-search:hover { background: var(--tinte-field); box-shadow: 0 0 0 1px var(--ui-line-strong); }
+html:root .app .titlebar-search svg { width: 17px; height: 17px; }
+html:root .app .titlebar-search .app-kbd { background: none; box-shadow: none; color: var(--ui-fg-tertiary); }
+html:root .app .titlebar > :is(.app-icon-btn, .titlebar-auto) {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--ui-radius-field);
+  color: var(--ui-fg-secondary);
+}
+html:root .app .titlebar > :is(.app-icon-btn, .titlebar-auto) svg { width: 18px; height: 18px; }
+html:root .app .titlebar-account .app-avatar { width: 28px; height: 28px; font-size: var(--app-text-label); }
+
+/* ------------------------------------------------------------ Rahmen: Seite mit feiner Kante */
+html:root .app .main { border-radius: var(--app-sheet-radius) 0 0 var(--app-sheet-radius); box-shadow: var(--app-sheet-edge); }
+html:root .app.no-timebar .main { border-bottom-left-radius: 0; }
+
+/* ------------------------------------------------------------ Reiter: Tinte + Strich unten, inaktiv grau */
+html:root .app .tab {
+  --tab-c: var(--app-fg-strong);
+  border-radius: var(--bw-radius-row, 4px);
+  color: var(--ui-fg-secondary);
+}
+html:root .app .tab:hover { background: var(--ui-state-hover); color: var(--app-fg-strong); }
+html:root .app .tab.is-on,
+html:root .app .tab.is-on:hover {
+  background: transparent;
+  color: var(--app-fg-strong);
+  font-weight: 600;
+}
+html:root .app .tab.is-on::after { height: 1.5px; background: var(--app-fg-strong); }
+html:root .app .tab .tab-icon,
+html:root .app .tab:not(.is-on) .tab-icon { color: inherit; }
+html:root .app .tab .tab-icon,
+html:root .app .tab .tab-icon svg { width: 18px; height: 18px; }
+/* Zähler als Emoji-Ziffern wie .app-count (ui-bergwork/schliff/tinte.css, Rückmeldung 21.12.2026) */
+html:root .app .tab-count,
+html:root.hc-theme-dark .app .tab-count {
+  min-width: 0;
+  padding: 0 0 0 1px;
+  background: none;
+  box-shadow: none;
+  color: var(--tinte-emoji-count);
+  -webkit-text-stroke: 2px #000;
+  paint-order: stroke fill;
+  font-size: var(--tinte-count-size, var(--ui-text-body));
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+html:root.hc-theme-dark .app .tab-count,
+html:root:not(.hc-theme-light) .app .tab-count { -webkit-text-stroke: 0; text-shadow: none; font-weight: 700; }
+
+/* ------------------------------------------------------------ Seitenleiste: Auswahl = Strich links */
+html:root .app :is(.area-row, .project-row, .vl-row).is-selected,
+html:root .app :is(.area-row, .project-row, .vl-row).is-selected:hover {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: inset 1.5px 0 0 var(--app-fg-strong);
+}
+html:root .app :is(.area-row, .project-row).is-selected :is(.area-name, .project-name) { font-weight: 600; color: var(--app-fg-strong); }
+html:root .app :is(.area-row, .project-row, .vl-row):not(.is-selected):hover { background: var(--ui-state-hover); }
+html:root .app :is(.project-icon, .project-row.is-selected .project-icon, .tabs-tile, .area-icon) {
+  background: none;
+  box-shadow: none;
+}
+html:root .app :is(.project-row .project-open, .app-count, .area-row .app-count, .area-row.is-selected .app-count) {
+  background: none;
+  box-shadow: none;
+  color: var(--tinte-emoji-count);
+  -webkit-text-stroke: 2px #000;
+  paint-order: stroke fill;
+  font-size: var(--tinte-count-size, var(--ui-text-body));
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+html:root.hc-theme-dark .app :is(.project-row .project-open, .app-count),
+html:root:not(.hc-theme-light) .app :is(.project-row .project-open, .app-count) { -webkit-text-stroke: 0; text-shadow: none; font-weight: 700; }
+html:root .app .app-progress { background: var(--tinte-track); }
+html:root .app .app-progress > *,
+html:root .app .project-progress .app-progress > span { background: var(--tinte-fill); background-image: none; }
+html:root .app .project-progress .app-num { color: var(--ui-fg-tertiary); }
+/* Meine/Alle und Ansichtsknöpfe: ohne Mulde, gewählt in Tinte und fett */
+html:root .app .list-filter { background: transparent; box-shadow: none; }
+html:root .app .list-filter > *,
+html:root .app .list-filter button { background: transparent; box-shadow: none; color: var(--ui-fg-secondary); }
+html:root .app .list-filter > :is(.is-on, [aria-pressed='true'], [aria-selected='true']),
+html:root .app .list-filter button.is-on { background: transparent; box-shadow: none; color: var(--app-fg-strong); font-weight: 600; }
+html:root .app :is(button.is-on, .app-icon-btn.is-on) { background: transparent; box-shadow: none; }
+html:root .app :is(button.is-on, .app-icon-btn.is-on) svg { color: var(--app-fg-strong); }
+
+/* ------------------------------------------------------------ Status: Zeichen + Text, keine Plakette, einfarbig */
+html:root .app .app-tag:not(.app-project-tag) {
+  --tag-bg: transparent;
+  --tag-fg: var(--ui-fg-secondary);
+  padding-inline: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ui-fg-secondary);
+}
+html:root .app .app-tag:not(.app-project-tag) svg { color: var(--ui-fg-secondary); }
+html:root .app .tk-col-tag { padding-inline: 2px; background: none; box-shadow: none; gap: 6px; }
+html:root .app .tk-col-tag .tk-col-title { color: var(--app-fg-strong); font-weight: 600; }
+html:root .app .tk-col-vertical { background: none; color: var(--ui-fg-secondary); }
+/* Projekt-Tags (Name eines Projekts in Listen): Emoji + Name, ohne farbige Fläche */
+html:root .app .app-project-tag {
+  --tag-bg: transparent;
+  --tag-fg: var(--ui-fg-secondary);
+  padding-inline: 0;
+  background: none;
+  box-shadow: none;
+}
+/* laufende Zeit: kräftige Schrift statt Farbe */
+html:root .app :is(.tk-time.is-running, .timebar .app-num) { font-weight: 600; }
+html:root .app .tk-card .tk-time.is-running,
+html:root .app .tk-card .tk-time.is-running .app-num { color: var(--app-fg-strong); }
+html:root .app .tk-card .tk-play.is-running { background: none; box-shadow: none; color: var(--app-fg-strong); }
+/* Erledigt-Haken ruhig in Grau */
+html:root .app .app-check.is-on { border-color: var(--app-fg-strong); background: var(--app-fg-strong); color: var(--ui-bg-view); } /* volle Tinte: grauer Haken war im Dunkeln kaum zu sehen (Rückmeldung 21.12.2026) */
+/* Der Haken selbst: „eingeschalteter Knopf“ (oben) färbte ihn wie die Fläche, zu sehen war nur ein volles Kästchen (#410) */
+html:root .app .app-check.is-on svg { color: inherit; }
+
+/* ------------------------------------------------------------ Karten: weiß, feine Kante; eigene Farbe als Kante links */
+html:root .app .tk-card,
+html:root .app .tk-card.has-color {
+  border-color: transparent;
+  border-radius: var(--ui-radius-field);
+  background: var(--tinte-card);
+  box-shadow: var(--tinte-card-edge);
+}
+html:root .app .tk-card.has-color { box-shadow: inset 3px 0 0 var(--tk-color), var(--tinte-card-edge); }
+html:root .app :is(.tk-card, .tk-card.has-color):hover { border-color: transparent; background: var(--tinte-card-hover); }
+html:root .app .tk-card.is-selected,
+html:root .app .tk-card.has-color.is-selected { border-color: transparent; box-shadow: 0 0 0 1.5px var(--app-fg-strong); }
+html:root .app .tk-card.has-color.is-selected { box-shadow: inset 3px 0 0 var(--tk-color), 0 0 0 1.5px var(--app-fg-strong); }
+html:root .app .tk-card.has-color :is(.tk-card-project, .tk-card-notes, .tk-card-check, .tk-chip, .tk-due, .tk-time, .tk-card-more, .tk-play) {
+  color: var(--ui-fg-secondary);
+}
+html:root .app .tk-card .tk-card-title { color: var(--app-fg-strong); font-weight: 500; }
+html:root .app .tk-mini-bar { background: var(--tinte-track); }
+html:root .app .tk-mini-bar > * { background: var(--tinte-fill); }
+/* Mobile Aufgabenzeilen: die Farbe ebenfalls nur als Kante links */
+html:root .app .tk-mrow.has-color { background: transparent; box-shadow: inset 3px 0 0 var(--tk-color); }
+
+/* ------------------------------------------------------------ Kalender: Blöcke weiß, Farbe als feine Kante links */
+html:root .app .cal-block.is-event:not(.is-running),
+html:root .app .cal-block.is-activity:not(.is-running) {
+  border: 0;
+  background: var(--tinte-card);
+  box-shadow: inset 3px 0 0 var(--c, var(--tc-grey)), var(--tinte-card-edge);
+  color: var(--ui-fg-primary);
+}
+html:root .app .cal-block.is-activity:not(.is-running) {
+  background: var(--ui-bg-view);
+  box-shadow: inset 3px 0 0 color-mix(in oklab, var(--c, var(--tc-grey)) 55%, transparent), 0 0 0 1px var(--ui-line-separator);
+}
+html:root .app .cal-block-title { font-weight: 500; }
+
+/* ------------------------------------------------------------ Mail: Nachrichten wie Karten, die eigene ohne Hinterlegung */
+html:root .app .vl-card-box,
+html:root .app .vl-card.is-own .vl-card-box {
+  border-color: transparent;
+  border-radius: var(--ui-radius-field);
+  background: var(--tinte-card);
+  box-shadow: var(--tinte-card-edge);
+}
+html:root .app .vl-card-from { color: var(--app-fg-strong); }
+html:root .app .ml-chip { background: transparent; box-shadow: inset 0 0 0 1px var(--ui-line-separator); }
+
+/* ------------------------------------------------------------ Nachträge: Mail-Liste, Fortschritt, Zeitleiste */
+html:root .app :is(.ml-row, .ml-folder).is-selected,
+html:root .app :is(.ml-row, .ml-folder).is-selected:hover {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: inset 1.5px 0 0 var(--app-fg-strong);
+}
+/* Fortschritt einfarbig (die Breite trägt die Aussage; die Farbe kam als Inline-Stil aus progressColor) */
+html:root .app .app-progress > span { background: var(--tinte-fill) !important; }
+/* Arbeitszeit: Zustand über die Form statt Grün/Gelb – läuft = gefüllter Tintenpunkt (pulsiert), Pause = Ring, aus = grau */
+html:root .app .timebar-work.is-working .time-dot {
+  background: var(--app-fg-strong);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-fg-strong) 18%, transparent);
+}
+html:root .app .timebar-work.is-paused .time-dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--app-fg-strong); }
+
+/* ------------------------------------------------------------ Emoji (OpenMoji, ui/emoji.tsx) */
+.app-emoji { flex: none; display: inline-block; overflow: visible; vertical-align: middle; }
+/* Dunkel (Graphit, Rückmeldung 23.12.2026): kein heller Schein mehr um das Emoji – er wirkte wie ausgeschnitten. Der
+ * schwarze Umriss wird dunkelgrau (ein hellgrauer machte die Emoji milchig, 21.12.2026), reines Weiß leicht gedämpft. */
+html:root:not(.hc-theme-light) .app-emoji :is([stroke="#000"], [stroke="#000000"]) { stroke: var(--tinte-emoji-outline, #3a3a3a); }
+html:root:not(.hc-theme-light) .app-emoji :is([fill="#000"], [fill="#000000"]) { fill: var(--tinte-emoji-outline, #3a3a3a); }
+html:root:not(.hc-theme-light) .app-emoji :is([fill="#fff"], [fill="#FFF"], [fill="#ffffff"], [fill="#FFFFFF"]) { fill: #d9d9d6; }
+/* Handy: der aktive Reiter ohne getönte Pille, Tinte und fett reichen */
+html:root .app .tab.is-on .tab-icon,
+html:root .app .tab.tab-more.is-on .tab-icon { background: transparent; }
+
+/* ------------------------------------------------------------ Emoji-Auswahl (shell/ProjectEmojiPicker.tsx) */
+.emoji-picker { display: flex; flex-direction: column; width: 352px; max-width: calc(100vw - 16px); }
+.emoji-picker-head { display: flex; align-items: center; gap: 4px; padding-right: 8px; }
+.emoji-picker-head .emoji-picker-search { flex: 1; margin-top: 8px; }
+.emoji-picker-reset { flex: none; gap: 6px; margin-top: 2px; white-space: nowrap; }
+.emoji-picker-groups { display: flex; gap: 2px; padding: 0 8px 4px; border-bottom: 1px solid var(--ui-line-separator); overflow-x: auto; scrollbar-width: none; }
+.emoji-picker-groups button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+  opacity: 0.6;
+}
+.emoji-picker-groups button:hover { background: var(--ui-state-hover); opacity: 1; }
+.emoji-picker-groups button.is-on { opacity: 1; }
+.emoji-picker-groups button.is-on::after { content: ''; position: absolute; left: 7px; right: 7px; bottom: 0; height: 1.5px; background: var(--app-fg-strong); }
+.emoji-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 36px);
+  justify-content: space-between;
+  gap: 2px;
+  height: 252px;
+  align-content: start;
+  overflow: auto;
+  padding: 6px 8px 8px;
+}
+.emoji-picker-grid button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+}
+.emoji-picker-grid button:hover { background: var(--ui-state-hover); }
+.emoji-picker-grid button.is-on { box-shadow: inset 0 0 0 1.5px var(--app-fg-strong); }
+
+/* Chat: Neu (ungelesen ab hier) in Tinte wie „Ungelesen“ in der Mail – Rot nur für Fehler und Löschen */
+html:root .app .cht-new { color: var(--app-fg-strong); }
+html:root .app .cht-new::before { background: var(--app-fg-strong); }
+
+/* Chat: das stehende Datum schwebt über den Nachrichten; ein Saum in Flächenfarbe und ein leichter Schatten, damit es
+ * den Text darunter sauber abdeckt statt ihn zu zerschneiden (Windows-Abnahme 0.1.91, Leitstand Projects 20.12.2026) */
+html:root .app .cht-day span { box-shadow: 0 0 0 4px var(--ui-bg-view), 0 2px 6px 4px color-mix(in srgb, var(--ui-bg-view) 70%, transparent); }
+
+/* Tipp-Karte (Fläche in Tinte-Farbe, im Dunkeln hell): der Hauptknopf nimmt die Schrift der Karte, nicht die der App –
+ * sonst stand „Verstanden“ im Dunkeln weiß auf hellgrau (Emulator 0.1.97, #384) */
+html:root .tip-card .app-btn.is-primary,
+html:root .tip-card .app-btn.is-primary:hover,
+html:root .tip-card .app-btn.is-primary svg {
+  color: var(--look-ink-fg);
+}

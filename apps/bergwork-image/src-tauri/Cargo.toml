@@ -1,0 +1,55 @@
+[package]
+name = "fernwork-bildeditor"
+version = "0.1.6"
+description = "Native shell for berg:work Image"
+authors = ["Fernwork"]
+edition = "2021"
+license-file = "../LICENSE"
+
+[lib]
+name = "fernwork_bildeditor_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[features]
+default = []
+measurement = []
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tempfile = "3"
+memmap2 = "0.9"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-single-instance = "2"
+# `bergwork-image --mcp-stdio`: MCP for AI assistants, tools in a hidden window of mcp.html (crates/agent-mcp)
+bergwork-agent-mcp = { path = "../../../crates/agent-mcp" }
+# Updates from inside the app (crates/bergwork-update, docs/bergwork/RELEASE.md): signed packages, rustls instead of
+# OpenSSL, the same plugin version as berg:work Projects and PDF.
+bergwork-update = { path = "../../../crates/bergwork-update" }
+tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.18"
+rustix = { version = "1", features = ["fs"] }
+# Screen eyedropper (ScreenColorHost): libX11 is opened at run time, so Wayland-only systems still start.
+x11-dl = "2.21"
+# Opt-in only: opens a system-installed LibRaw at runtime; no LibRaw code is linked or bundled.
+libloading = "0.8"
+
+[target.'cfg(windows)'.dependencies]
+png = "0.18"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Memory", "Win32_Graphics_Gdi", "Win32_UI_ColorSystem", "Win32_System_Threading", "Win32_System_SystemInformation", "Win32_System_DataExchange", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
+windows = { version = "0.61", features = ["Win32_Graphics_Imaging", "Win32_System_Com"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = { version = "0.3", default-features = false, features = ["NSPasteboard"] }
+
+[dev-dependencies]
+png = "0.18"

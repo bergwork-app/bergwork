@@ -1,0 +1,558 @@
+/* Willkommen und Anmeldung (erster Start, shell/SignIn.tsx) */
+.welcome {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  overflow: auto;
+  padding: 40px 48px;
+  background: var(--ui-bg-view);
+  color: var(--ui-fg-primary);
+}
+.welcome-grid {
+  display: grid;
+  grid-template-columns: 400px minmax(0, 1fr);
+  gap: 64px;
+  align-items: center;
+  width: min(1120px, 100%);
+}
+.welcome-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  animation: app-rise 200ms cubic-bezier(0.2, 0.6, 0.2, 1);
+}
+.welcome-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 40px;
+}
+.welcome-brand strong {
+  font-size: var(--app-wordmark-l);
+}
+.welcome-brand .bw-brand-product {
+  font-size: var(--ui-text-body);
+}
+.welcome h1 {
+  margin: 0 0 12px;
+  font-size: var(--app-display-l);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  color: var(--app-fg-strong);
+}
+.welcome-lead {
+  margin: 0 0 24px;
+  color: var(--ui-fg-secondary);
+  font-size: var(--ui-text-title);
+  line-height: 1.5;
+}
+.welcome-points {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 32px;
+  padding: 0;
+  list-style: none;
+  font-size: var(--app-content);
+  color: var(--ui-fg-primary);
+}
+.welcome-points li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.welcome-points svg {
+  color: var(--ui-fg-tertiary);
+}
+.welcome-go {
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  font-size: var(--app-content);
+}
+.welcome-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  margin-top: 12px;
+}
+.welcome-option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: var(--ui-radius-title);
+  background: var(--look-card);
+  box-shadow: inset 0 0 0 1px var(--ui-line-control);
+  color: var(--ui-fg-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: box-shadow 120ms, transform 120ms;
+}
+.welcome-option:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--ui-line-strong);
+}
+.welcome-option:hover:not(:disabled) .welcome-option-go {
+  transform: translateX(2px);
+  color: var(--ui-fg-primary);
+}
+.welcome-option:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+.welcome-option.is-primary {
+  box-shadow: inset 0 0 0 1.5px var(--ui-fg-primary);
+}
+.welcome-option-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: var(--ui-radius-small);
+  background: var(--ui-bg-control);
+}
+.welcome-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.welcome-option-text strong {
+  font-size: var(--app-content);
+  font-weight: 600;
+}
+.welcome-option-text span {
+  color: var(--ui-fg-tertiary);
+  font-size: var(--ui-text-dense);
+}
+.welcome-option-go {
+  flex: none;
+  color: var(--ui-fg-tertiary);
+  transition: transform 120ms;
+}
+.welcome-back {
+  gap: 4px;
+  margin-top: 16px;
+}
+.welcome-error {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: var(--ui-radius-title);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app-danger) 60%, transparent);
+  background: color-mix(in srgb, var(--app-danger) 8%, transparent);
+  color: var(--ui-fg-primary);
+  font-size: var(--app-content);
+  text-align: left;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.welcome-error strong {
+  color: var(--app-danger);
+}
+.welcome-error-text {
+  overflow-wrap: anywhere;
+}
+.welcome-error-hint {
+  color: var(--ui-fg-secondary);
+}
+.welcome-media {
+  box-shadow: 0 0 0 1px var(--ui-line-separator), 0 24px 60px rgba(0, 0, 0, 0.18);
+}
+
+.welcome.is-mobile {
+  place-items: start stretch;
+  padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px);
+}
+.welcome.is-mobile .welcome-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.welcome.is-mobile .welcome-media {
+  order: -1;
+}
+.welcome.is-mobile .welcome-brand {
+  margin-bottom: 20px;
+}
+.welcome.is-mobile h1 {
+  font-size: var(--app-large-title);
+}
+.welcome.is-mobile .welcome-go {
+  width: 100%;
+  justify-content: center;
+  height: 50px;
+}
+.welcome.is-mobile .welcome-option {
+  min-height: 64px;
+}
+
+/* Verbinden (nach der Microsoft-Anmeldung bis zum ersten Abgleich) */
+.welcome-progress {
+  position: relative;
+  display: block;
+  width: 240px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--ui-line-control);
+}
+.welcome-progress::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 35%;
+  border-radius: 2px;
+  background: var(--ui-fg-secondary);
+  animation: welcome-progress 1.2s ease-in-out infinite;
+}
+@keyframes welcome-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(290%);
+  }
+}
+
+/* Mit Microsoft 365 verbinden (firstrun/Connect.tsx): Anmeldeseite ohne Client-ID und Dialog im lokalen Modus */
+.welcome-grid.is-connect {
+  grid-template-columns: 460px minmax(0, 1fr);
+}
+.cn-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+.cn-step {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--ui-radius-title);
+  background: var(--look-card);
+  box-shadow: inset 0 0 0 1px var(--ui-line-control);
+}
+.cn-step.is-main {
+  box-shadow: inset 0 0 0 1.5px var(--ui-fg-primary);
+}
+.cn-step h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: var(--app-content);
+  font-weight: 600;
+  color: var(--ui-fg-primary);
+}
+.cn-num {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ui-bg-control);
+  color: var(--ui-fg-primary);
+  font-size: var(--app-text-meta);
+  font-weight: 700;
+}
+.cn-step.is-main .cn-num {
+  background: var(--app-ink);
+  color: var(--ui-bg-view);
+}
+.cn-hint,
+.cn-lead {
+  margin: 0;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--ui-text-dense);
+  line-height: 1.45;
+}
+.cn-lead {
+  color: var(--ui-fg-secondary);
+  font-size: var(--ui-text-body);
+}
+.cn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.cn-row .app-input {
+  flex: 1;
+  min-width: 180px;
+}
+.cn-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--ui-fg-secondary);
+  font-size: var(--ui-text-dense);
+  font-weight: 500;
+}
+.cn-mono {
+  font-family: var(--ui-font-mono);
+  font-size: var(--app-text-meta);
+}
+.cn-error {
+  color: var(--tc-red);
+  font-size: var(--app-text-meta);
+  font-weight: 400;
+}
+/* „Kein berg:work-Server“ und der Weg zur Seite „Für deine IT“: ruhig, unter der Einleitung */
+.cn-trust {
+  margin: 8px 0 0;
+  color: var(--ui-fg-secondary);
+  font-size: var(--ui-text-dense);
+  line-height: 1.45;
+}
+/* „Mehr für die IT“: Mandant, PDF, eigene Registrierung – eingeklappt unter dem Hauptweg */
+.cn-more-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+}
+.cn-more {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+/* „Es gelten die Nutzungsbedingungen und der Datenschutzhinweis“: eine ruhige Zeile, kein Häkchen */
+.cn-legal {
+  margin: 0;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--app-text-meta);
+  line-height: 1.45;
+}
+.cn-legal .fr-link,
+.cn-trust .fr-link {
+  display: inline;
+  padding: 0;
+  font-size: inherit;
+}
+.cn-local > .app-btn {
+  align-self: flex-start;
+  margin-bottom: 4px;
+}
+.cn-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--ui-radius-small);
+  background: var(--ui-bg-control);
+  color: var(--ui-fg-primary);
+  font-size: var(--ui-text-dense);
+  line-height: 1.45;
+}
+.cn-step > .app-btn,
+.cn-steps > .app-btn {
+  align-self: flex-start;
+}
+.cn-meanwhile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin-top: 20px;
+}
+.cn-label {
+  color: var(--ui-fg-tertiary);
+  font-size: var(--app-text-meta);
+  font-weight: 600;
+}
+.cn-local {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 12px;
+}
+.cn-local .fr-link {
+  align-self: flex-start;
+}
+.cn-local span {
+  color: var(--ui-fg-tertiary);
+  font-size: var(--app-text-meta);
+  line-height: 1.4;
+}
+/* Zustimmung fehlt (firstrun/Consent.tsx): gleiche Bausteine, eigener Rahmen nur für die Überschrift im Dialog */
+.cn-consent {
+  display: contents;
+}
+/* Der Link für die IT, sichtbar (genau dieser Mandant) */
+.cn-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 6px 6px 10px;
+  border-radius: var(--ui-radius-small);
+  background: var(--ui-bg-control);
+}
+.cn-link code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ui-fg-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cn-watch .cn-num {
+  animation: cn-pulse 2.4s ease-in-out infinite;
+}
+@keyframes cn-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cn-watch .cn-num {
+    animation: none;
+  }
+}
+.cn-side {
+  gap: 6px;
+}
+/* Freigabe ist da – verbunden */
+.cn-granted {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--ui-radius-small);
+  background: color-mix(in srgb, var(--tc-green) 14%, transparent);
+  color: var(--ui-fg-primary);
+  font-size: var(--ui-text-body);
+}
+.cn-granted-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--tc-green);
+  color: var(--ui-bg-view);
+}
+.cn-granted .app-btn {
+  margin-left: auto;
+}
+.cn-consent-title {
+  margin: 0;
+  font-size: var(--ui-text-body);
+  font-weight: 600;
+  color: var(--ui-fg-primary);
+}
+.cn-dialog .app-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 8px 24px 24px;
+  overflow: auto;
+}
+/* Rechts: was die IT bekommt (Seite der Anleitung) */
+.cn-paper {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  justify-self: center;
+  width: min(440px, 100%);
+  margin: 0;
+}
+.cn-paper figcaption {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--ui-text-dense);
+  font-weight: 500;
+}
+.cn-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  aspect-ratio: 210 / 297;
+  overflow: hidden;
+  padding: 32px 34px;
+  border-radius: var(--ui-radius-small);
+  background: var(--look-card);
+  box-shadow: inset 0 0 0 1px var(--ui-line-control);
+  color: var(--ui-fg-secondary);
+  font-size: calc(var(--app-text-lead) * 0.71875);
+  line-height: 1.5;
+}
+/* unten ausblenden: es ist nur der Anfang der Seite */
+.cn-sheet::after {
+  content: "";
+  position: absolute;
+  inset: auto 1px 1px;
+  height: 30%;
+  border-radius: 0 0 var(--ui-radius-small) var(--ui-radius-small);
+  background: linear-gradient(to bottom, transparent, var(--look-card));
+}
+.cn-sheet-brand {
+  color: var(--ui-fg-tertiary);
+  font-weight: 600;
+}
+.cn-sheet strong {
+  color: var(--app-fg-strong);
+  font-size: calc(var(--app-text-lead) * 1.125);
+  line-height: 1.25;
+}
+.cn-sheet p {
+  margin: 0;
+}
+.cn-sheet ol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-left: 18px;
+}
+.cn-sheet li > span:first-child {
+  display: block;
+  color: var(--ui-fg-primary);
+  font-weight: 600;
+}
+.cn-sheet-line {
+  display: block;
+  margin-top: 3px;
+  font-size: calc(var(--app-text-lead) * 0.65625);
+}
+.cn-code {
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: var(--ui-radius-inner);
+  background: var(--ui-bg-control);
+  color: var(--ui-fg-primary);
+  font-family: var(--ui-font-mono);
+  font-size: calc(var(--app-text-lead) * 0.59375);
+  line-height: 1.5;
+}
+.cn-code > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.welcome.is-mobile .welcome-grid.is-connect {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Handy-App (Android): „Lokal starten“ heißt OneDrive-Ordner dieses Rechners – am Handy gibt es keinen. Als CSS statt
+ * im Startpfad-JS (Bundle-Budget); `data-os` setzt shell/theme.ts */
+html[data-os="android"] :is(.welcome-option:has(.lucide-folder-open), .cn-local) {
+  display: none;
+}

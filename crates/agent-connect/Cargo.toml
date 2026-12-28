@@ -1,0 +1,14 @@
+[package]
+name = "bergwork-agent-connect"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Connect AI assistant: add or remove a berg:work app as MCP server in the configuration of Claude Code, Codex, Claude Desktop and VS Code – textual edits that leave every other byte as it was."
+
+[dependencies]
+serde = { workspace = true }
+serde_json = "1"
+
+[lints]
+workspace = true

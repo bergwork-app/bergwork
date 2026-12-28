@@ -1,0 +1,92 @@
+diff --git a/fpdfsdk/fernwork_object_state.h b/fpdfsdk/fernwork_object_state.h
+--- a/fpdfsdk/fernwork_object_state.h
++++ b/fpdfsdk/fernwork_object_state.h
+@@ -20,6 +20,10 @@
+ // same page/Form resource holder. Geometry and matrix are not copied.
+ int PDFiumExt_CopyObjectGraphicsState(void* target, void* source);
+ 
++// Same ownership precondition. Preserve native paint (including Pattern/spot
++// colors and clip) without replacing destination text state or content marks.
++int PDFiumExt_CopyObjectPaintState(void* target, void* source);
++
+ int PDFiumExt_GetObjectMiterLimit(void* page_object, float* miter_limit);
+ int PDFiumExt_SetObjectMiterLimit(void* page_object, float miter_limit);
+ 
+diff --git a/fpdfsdk/fernwork_object_state.cpp b/fpdfsdk/fernwork_object_state.cpp
+--- a/fpdfsdk/fernwork_object_state.cpp
++++ b/fpdfsdk/fernwork_object_state.cpp
+@@ -77,6 +77,21 @@
+   return 1;
+ }
+ 
++FERNWORK_KEEPALIVE int PDFiumExt_CopyObjectPaintState(void* target,
++                                                     void* source) {
++  CPDF_PageObject* target_object = PageObjectFromVoid(target);
++  CPDF_PageObject* source_object = PageObjectFromVoid(source);
++  if (!target_object || !source_object || target_object == source_object)
++    return 0;
++
++  target_object->mutable_clip_path() = source_object->clip_path();
++  target_object->mutable_graph_state() = source_object->graph_state();
++  target_object->mutable_color_state() = source_object->color_state();
++  target_object->mutable_general_state() = source_object->general_state();
++  target_object->SetDirty(true);
++  return 1;
++}
++
+ FERNWORK_KEEPALIVE int PDFiumExt_GetObjectMiterLimit(void* page_object,
+                                                     float* miter_limit) {
+   CPDF_PageObject* object = PageObjectFromVoid(page_object);
+diff --git a/fpdfsdk/fernwork_object_state_unittest.cpp b/fpdfsdk/fernwork_object_state_unittest.cpp
+--- a/fpdfsdk/fernwork_object_state_unittest.cpp
++++ b/fpdfsdk/fernwork_object_state_unittest.cpp
+@@ -103,6 +103,49 @@
+   FPDFPageObj_Destroy(source);
+ }
+ 
++TEST_F(FernworkObjectStateTest, PaintCopyKeepsDestinationMarksAndGeometry) {
++  FPDF_PAGEOBJECT source = FPDFPageObj_CreateNewPath(10, 20);
++  FPDF_PAGEOBJECT target = FPDFPageObj_CreateNewPath(30, 40);
++  ASSERT_TRUE(source);
++  ASSERT_TRUE(target);
++  ASSERT_TRUE(PDFiumExt_SetObjectAlphaChannels(source, 0.4f, 0.8f));
++  ASSERT_TRUE(PDFiumExt_SetObjectMiterLimit(source, 6.5f));
++  ASSERT_TRUE(FPDFPageObj_SetFillColor(source, 255, 0, 0, 102));
++  ASSERT_TRUE(FPDFPageObj_AddMark(source, "SourceMark"));
++  ASSERT_TRUE(FPDFPageObj_AddMark(source, "AnotherSourceMark"));
++  auto target_mark = FPDFPageObj_AddMark(target, "TargetMark");
++  ASSERT_TRUE(target_mark);
++  FPDFPageObj_Transform(target, 2, 0, 0, 3, 7, 9);
++  FS_MATRIX before;
++  ASSERT_TRUE(FPDFPageObj_GetMatrix(target, &before));
++
++  EXPECT_FALSE(PDFiumExt_CopyObjectPaintState(nullptr, source));
++  EXPECT_FALSE(PDFiumExt_CopyObjectPaintState(target, nullptr));
++  EXPECT_FALSE(PDFiumExt_CopyObjectPaintState(target, target));
++  ASSERT_TRUE(PDFiumExt_CopyObjectPaintState(target, source));
++  EXPECT_EQ(1, FPDFPageObj_CountMarks(target));
++  EXPECT_EQ(target_mark, FPDFPageObj_GetMark(target, 0));
++  float fill = 0, stroke = 0, miter = 0;
++  ASSERT_TRUE(PDFiumExt_GetObjectOpacity(target, &fill, &stroke));
++  ASSERT_TRUE(PDFiumExt_GetObjectMiterLimit(target, &miter));
++  EXPECT_FLOAT_EQ(0.4f, fill);
++  EXPECT_FLOAT_EQ(0.8f, stroke);
++  EXPECT_FLOAT_EQ(6.5f, miter);
++  unsigned int r = 0, g = 0, b = 0, a = 0;
++  ASSERT_TRUE(FPDFPageObj_GetFillColor(target, &r, &g, &b, &a));
++  EXPECT_EQ(255u, r);
++  EXPECT_EQ(0u, g);
++  EXPECT_EQ(0u, b);
++  FS_MATRIX after;
++  ASSERT_TRUE(FPDFPageObj_GetMatrix(target, &after));
++  EXPECT_FLOAT_EQ(before.a, after.a);
++  EXPECT_FLOAT_EQ(before.d, after.d);
++  EXPECT_FLOAT_EQ(before.e, after.e);
++  EXPECT_FLOAT_EQ(before.f, after.f);
++  FPDFPageObj_Destroy(target);
++  FPDFPageObj_Destroy(source);
++}
++
+ TEST_F(FernworkObjectStateTest, RejectsInvalidHandlesAndMiter) {
+   float value = 0;
+   EXPECT_FALSE(PDFiumExt_GetObjectOpacity(nullptr, &value, &value));

@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "android-links",
+  "description": "Open HTTP links and phone numbers in Android's system apps. HTTPS and mail are already in the main capability.",
+  "platforms": ["android"],
+  "windows": ["main"],
+  "permissions": [
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "http://*" }, { "url": "tel:*" }]
+    }
+  ]
+}

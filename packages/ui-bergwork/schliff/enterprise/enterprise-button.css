@@ -1,0 +1,35 @@
+/* „Für Firmen“-Knopf (EnterpriseButton.tsx), getrennt vom Fenster (enterprise.css), damit er klein im Startpfad liegt. */
+
+/* Knopf: Text ohne Rahmen, gedämpft; erst beim Überfahren deutlich (sichtbar, aber unauffällig). */
+.bw-enterprise-button {
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+  color: var(--ui-fg-secondary);
+  font-family: var(--ui-font);
+  font-size: var(--ui-text-dense);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.bw-enterprise-button:hover {
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-primary);
+}
+.bw-enterprise-button:focus-visible {
+  outline: var(--ui-stroke, 1px) solid var(--ui-fg-secondary);
+  outline-offset: 1px;
+}
+
+/* In der Titelleiste (@bergwork/ui TitleBar `actions`): mittig, mit Luft zum nächsten Symbol. Am schmalen Fenster und
+ * am Handy ist dort kein Platz – dann steht „Für Firmen…“ nur im Menü der App. */
+.bw-titlebar-actions .bw-enterprise-button {
+  align-self: center;
+  margin-right: 4px;
+}
+@media (max-width: 640px) {
+  .bw-titlebar-actions .bw-enterprise-button {
+    display: none;
+  }
+}

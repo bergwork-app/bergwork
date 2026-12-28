@@ -1,0 +1,43 @@
+# Bug in berg:work Projects, PDF or Image (or Fernwork). The apps fill this form through
+# „Create bug report…“ (packages/ui-bergwork/schliff/agents/report.ts): the field ids below are the URL parameters.
+name: Bug report
+description: Something in berg:work Projects, PDF, Image or Fernwork does not work as expected.
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: product
+    attributes:
+      label: Product
+      options:
+        - berg:work Projects
+        - berg:work PDF
+        - berg:work Image
+        - Fernwork (fernwork.net)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: In the app under About; the bug report adds the commit.
+      placeholder: "0.1.92 (48cdae4bd)"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1.
+        2.
+        3.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment and diagnostics
+      description: Filled by „Create bug report…“ in the app or the `bug_report` tool. Never paste mails, file contents, passwords or tokens.

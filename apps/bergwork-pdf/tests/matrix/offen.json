@@ -1,0 +1,67 @@
+{
+  "about": "Known deviations of the matrix, by cell „file · operation“, with the reason and its note. The list only shrinks: whoever fixes one takes its cells out in the same commit; a new deviation is red.",
+  "offen": [
+    {
+      "grund": "Rückgängig bringt den Wert zurück, aber PDFium zeichnet das Feld neu",
+      "notiz": "interne Notiz form-undo-draws-field-anew",
+      "seit": "2026-12-22",
+      "zellen": [
+        "pdf-lib/fill_form.pdf · formular-text",
+        "pdfbox/PDFBOX-3835-input-acrobat-wrap.pdf · formular-text",
+        "pdfjs/file_pdfjs_form.pdf · formular-text",
+        "qpdf/appearances-11.pdf · formular-text",
+        "govdocs1/260338.pdf · formular-text",
+        "pdf-lib/create_form.pdf · formular-text",
+        "pdfjs/issue18036.pdf · formular-text",
+        "pdfbox/PDFBOX-5797-SO79271803.pdf · formular-text",
+        "qpdf/appearances-2.pdf · formular-text",
+        "qpdf/rotated-shared-annotations-1.pdf · formular-text",
+        "verapdf/8.10.1-t02-fail-a.pdf · formular-text",
+        "pdf-lib/sample_form.pdf · formular-text",
+        "qpdf/appearances-1.pdf · formular-text",
+        "pdfjs/annotation-text-widget.pdf · formular-text",
+        "qpdf/rotated-shared-annotations-2.pdf · formular-text",
+        "verapdf/7.2-t25-pass-b.pdf · formular-text",
+        "qpdf/fields-pages-out.pdf · formular-text",
+        "qpdf/annotations-rotated-180.pdf · formular-text",
+        "qpdf/appearances-1-rotated.pdf · formular-text",
+        "pdfjs/issue15096.pdf · formular-text",
+        "qpdf/appearances-12.pdf · formular-text",
+        "qpdf/fields-two-pages.pdf · formular-text",
+        "pdfjs/issue17492.pdf · formular-text",
+        "qpdf/other-file-first.pdf · formular-text",
+        "qpdf/overlay-copy-annotations.pdf · formular-text"
+      ]
+    },
+    {
+      "grund": "Kopieren abgelehnt, Dokument bleibt, wie es war",
+      "notiz": "interne Notiz page-copy-refused-orphan-widgets",
+      "seit": "2026-12-22",
+      "zellen": [
+        "pdf-lib/flatten_form.pdf · seite-kopieren"
+      ]
+    },
+    {
+      "grund": "kein sichtbarer Fehler, einzeln angesehen",
+      "notiz": "interne Notiz matrix-cells-without-a-fault",
+      "seit": "2026-12-22",
+      "zellen": [
+        "pdfjs/issue840.pdf · text-markieren",
+        "nasa-ntrs/19660013638.pdf · seite-drehen",
+        "wikimedia-commons/The_Names_of_Tomatoes_in_Chinese_Dialects.pdf · text-verschieben",
+        "nasa-ntrs/19660012930.pdf · seite-drehen",
+        "pypdf-sample-files/cropped-rotated-scaled.pdf · seite-drehen",
+        "pdfjs/issue14821.pdf · text-verschieben",
+        "pypdf/SF424_page2.pdf · text-markieren"
+      ]
+    },
+    {
+      "grund": "Zeile neben arabischem Text wird verkehrt herum gelesen, der Editor lehnt die Änderung ab",
+      "notiz": "interne Notiz line-beside-arabic-is-read-backwards",
+      "seit": "2026-12-24",
+      "zellen": [
+        "pdfbox/BidiSample.pdf · zeile-leeren"
+      ]
+    }
+  ]
+}

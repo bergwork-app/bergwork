@@ -1,0 +1,17 @@
+[package]
+name = "bergwork-agent-mcp"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "`--mcp-stdio` for the berg:work desktop apps: MCP over stdin/stdout, the tools run in a hidden window of the app's own page (no Node, no Chromium)."
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { workspace = true }
+serde_json = "1"
+tempfile = "3"
+bergwork-agent-connect = { path = "../agent-connect" }
+
+[lints]
+workspace = true

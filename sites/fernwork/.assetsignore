@@ -1,0 +1,57 @@
+# What stays out of the deployed site (build.mjs copies everything else of sites/fernwork into dist/, which
+# wrangler.jsonc deploys). Same syntax as .gitignore. Anything matching here is never at a public URL.
+
+# Node tooling — pulled in fresh on every build for `wrangler deploy`.
+node_modules/
+
+# Repo metadata and editor cruft.
+.git/
+.github/
+.gitignore
+.vscode/
+.idea/
+.DS_Store
+*.swp
+*.log
+
+# Tests, fixtures, build reports — only useful in CI / locally.
+test/
+playwright-report/
+test-results/
+blob-report/
+playwright/
+playwright.config.ts
+playwright.smoke.config.ts
+tsconfig.json
+
+# Internal docs that shouldn't be public on the deployed site.
+research/
+MOBILE_AUDIT_CHECKLIST.md
+README.md
+# Root-level notes (AGENTS.md, CLAUDE.md, PDF_*.md, TODO lists) and docs/.
+/*.md
+/docs/
+# Agent tooling, build inputs and dev scripts. Anchored: tools/vendor/ is the
+# runtime and must stay public; /vendor/ holds build sources and PDFium, except
+# ffmpeg-lgpl, which the converters load at runtime.
+/.claude/
+/vendor/*
+!/vendor/ffmpeg-lgpl/
+/scripts/
+/serve.py
+
+# Game source scenes and capture evidence: build inputs, not runtime files.
+tools/games-assets/fernworld/sources/
+*.blend
+*.blend1
+
+# Tooling manifests — not needed at runtime by the static site.
+package.json
+package-lock.json
+
+# The Wrangler config itself — meta only, no value to clients.
+wrangler.jsonc
+.assetsignore
+
+# Image Pro's sources (scripts/prepare-shared.mjs builds them into tools/vendor/image-pro/).
+/image-pro/

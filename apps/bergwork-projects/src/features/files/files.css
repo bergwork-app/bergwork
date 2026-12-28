@@ -1,0 +1,1632 @@
+/* Dateien (Explorer) */
+
+.fx {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* ---------------------------------------------------------------- Adresszeile */
+.fx-nav {
+  gap: 2px;
+}
+.fx-address {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  margin: 0 6px;
+  padding: 0 4px;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-bg-control);
+  overflow: hidden;
+  cursor: text;
+}
+.fx-address.is-edit {
+  border-color: var(--ui-line-active);
+  padding: 0 8px;
+}
+.fx-address.is-edit input {
+  height: 100%;
+}
+.fx-address-fill {
+  flex: 1;
+  align-self: stretch;
+  min-width: 24px;
+}
+.fx-crumb-wrap {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  flex-shrink: 1;
+}
+.fx-crumb-wrap.is-last {
+  flex-shrink: 0;
+  max-width: 60%;
+}
+.fx-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 22px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--ui-radius-inner);
+  background: transparent;
+  color: var(--ui-fg-secondary);
+  white-space: nowrap;
+}
+.fx-crumb.is-last {
+  color: var(--ui-fg-primary);
+  font-weight: 500;
+}
+.fx-crumb:hover,
+.fx-crumb.is-drop {
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-primary);
+}
+.fx-crumb.is-drop {
+  box-shadow: inset 0 0 0 1px var(--ui-line-active);
+}
+.fx-crumb-sep {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-inner);
+  background: transparent;
+  color: var(--ui-fg-tertiary);
+}
+button.fx-crumb-sep:hover {
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-primary);
+}
+.fx-search {
+  flex: 0 1 240px;
+  min-width: 120px;
+}
+.fx-search input {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.fx-address {
+  /* schmale Ansicht neben dem Eigenschaften-Feld (#296): Pfad kürzt sich, die Knöpfe bleiben in der Ansicht */
+  min-width: 64px;
+}
+.fx-search.is-wide {
+  flex: 1;
+  margin-left: 4px;
+}
+.fx-search.is-active {
+  background: var(--ui-state-selected);
+  color: var(--ui-fg-primary);
+}
+
+/* ---------------------------------------------------------------- Befehlsleiste */
+.fx-commands {
+  min-height: 40px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  gap: 2px;
+}
+.fx-commands > .app-btn + .app-btn {
+  margin-left: 4px;
+}
+.fx-commands .app-segments {
+  margin: 0 4px;
+}
+
+/* ---------------------------------------------------------------- Spalten */
+.fx-panes {
+  min-height: 0;
+}
+.fx-tree-pane {
+  background: var(--ui-bg-view);
+}
+.fx-main {
+  min-width: 240px;
+}
+.fx-main-inner {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ---------------------------------------------------------------- Navigationsbaum */
+.fx-tree {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 6px 6px 16px;
+}
+.fx-tree-row {
+  gap: 4px;
+  min-height: 28px;
+  padding-right: 8px;
+}
+.fx-tree-row.is-strong .fx-tree-label {
+  font-weight: 500;
+}
+.fx-tree-row > svg,
+.fx-tree-row > .fx-icon {
+  margin-right: 4px;
+  color: var(--ui-fg-secondary);
+}
+.fx-tree-label {
+  flex: 1;
+}
+.fx-tree-row.is-drop,
+.fx-item.is-drop {
+  background: var(--ui-state-selected);
+  box-shadow: inset 0 0 0 1px var(--ui-line-active);
+}
+.fx-tree-sep {
+  height: 1px;
+  margin: 6px 8px;
+  background: var(--ui-line-separator);
+}
+.fx-twisty {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-inner);
+  background: transparent;
+  color: var(--ui-fg-tertiary);
+}
+.fx-twisty:hover {
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-primary);
+}
+
+/* ---------------------------------------------------------------- Symbole */
+.fx-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  color: var(--ui-fg-secondary);
+}
+.fx-icon.is-folder {
+  color: var(--ui-fg-secondary);
+}
+/* Windows-Symbol des zugeordneten Programms (32 px, kleiner gezeigt) */
+.fx-icon.is-system > img,
+.fx-app-icon {
+  display: block;
+  object-fit: contain;
+  image-rendering: auto;
+}
+/* Dateitypen in der Notion-Palette: Farbe trägt Bedeutung, Ordner bleiben ruhig */
+.fx-icon.is-pdf { color: var(--tc-red); }
+.fx-icon.is-doc { color: var(--tc-blue); }
+.fx-icon.is-sheet,
+.fx-icon.is-csv { color: var(--tc-green); }
+.fx-icon.is-image { color: var(--tc-pink); }
+.fx-icon.is-cad { color: var(--tc-orange); }
+.fx-icon.is-points { color: var(--tc-purple); }
+.fx-icon.is-archive { color: var(--tc-brown); }
+.fx-icon.is-mail { color: var(--tc-blue); }
+.fx-icon.is-code { color: var(--tc-yellow); }
+.fx-badge {
+  flex: none;
+  color: var(--ui-fg-tertiary);
+}
+/* abgelegter Mailanhang, dessen Inhalt noch nicht im Ordner liegt */
+.fx-badge.is-pending { color: var(--app-warn); }
+/* offener (noch einzusortierender) Download – wie der Punkt ungelesener Mails */
+.fx-open-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ui-fg-primary);
+}
+
+/* ---------------------------------------------------------------- Inhalt */
+.fx-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  outline: none;
+}
+.fx-body.is-drop {
+  box-shadow: inset 0 0 0 2px var(--ui-line-active);
+  background: var(--ui-state-hover);
+}
+.fx-marquee {
+  position: absolute;
+  z-index: 5;
+  border: 1px solid var(--ui-line-active);
+  border-radius: 2px;
+  background: var(--ui-state-hover);
+  pointer-events: none;
+}
+.fx-fill {
+  flex: 1;
+  min-height: 48px;
+}
+.fx-empty-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.fx-item {
+  position: relative;
+  user-select: none;
+}
+.fx-item:hover {
+  background: var(--ui-state-hover);
+}
+.fx-item.is-selected {
+  background: var(--ui-state-selected);
+}
+.fx-body:focus-visible .fx-item.is-cursor {
+  box-shadow: inset 0 0 0 1px var(--ui-line-active);
+}
+.fx-item.is-cut > * {
+  opacity: 0.45;
+}
+/* Ordner ohne Zugriff (#235): wie der Explorer sichtbar, aber gedämpft; „Kein Zugriff“ in der Typ-Spalte */
+.fx-item.is-denied > * {
+  opacity: 0.6;
+}
+.fx-name {
+  flex: 1;
+}
+.fx-check {
+  display: inline-flex;
+  flex: none;
+  opacity: 0;
+  margin-right: 2px;
+}
+.fx-item:hover .fx-check,
+.fx-check.is-visible,
+.fx-item.is-selected .fx-check {
+  opacity: 1;
+}
+.fx-more {
+  opacity: 0;
+  margin-left: auto;
+}
+.fx-item:hover .fx-more,
+.fx-item.is-selected .fx-more,
+.fx-more:focus-visible,
+.fx-more[aria-expanded="true"] {
+  opacity: 1;
+}
+.fx-rename {
+  flex: 1;
+  height: 24px;
+  min-width: 80px;
+  padding: 0 6px;
+  border-color: var(--ui-line-active);
+}
+
+/* Details */
+.fx-details {
+  display: flex;
+  flex-direction: column;
+  padding: 0 8px;
+}
+.fx-head,
+.fx-details:not(.is-compact) .fx-item {
+  display: grid;
+  grid-template-columns: var(--fx-cols);
+}
+.fx-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 32px;
+  margin: 0 -8px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--ui-line-separator);
+  background: var(--ui-bg-view);
+}
+.fx-th {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--ui-text-dense);
+  font-weight: 500;
+  text-align: left;
+}
+.fx-th:not(:disabled):hover {
+  color: var(--ui-fg-primary);
+  background: var(--ui-state-hover);
+}
+.fx-th + .fx-th {
+  box-shadow: inset 1px 0 0 var(--ui-line-separator);
+}
+.fx-th.is-end {
+  justify-content: flex-end;
+}
+.fx-th[aria-sort] {
+  color: var(--ui-fg-secondary);
+}
+.fx-details .fx-item {
+  height: 34px;
+  border-radius: var(--ui-radius-field);
+}
+.fx-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 10px;
+  overflow: hidden;
+}
+.fx-cell.is-end {
+  justify-content: flex-end;
+}
+.fx-namecell {
+  padding-left: 6px;
+}
+.fx-morecell {
+  justify-content: center;
+  padding: 0;
+}
+.fx-details.is-compact .fx-item {
+  display: flex;
+  height: auto;
+  min-height: 52px;
+}
+.fx-details.is-compact .fx-namecell {
+  flex: 1;
+  gap: 12px;
+  padding: 6px 4px 6px 8px;
+}
+.fx-details.is-compact .fx-more {
+  opacity: 1;
+}
+.fx-stack {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+.fx-sub {
+  font-size: var(--ui-text-dense);
+}
+
+/* Liste */
+.fx-listgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 2px 8px;
+  padding: 8px 12px;
+}
+.fx-listgrid .fx-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 4px 0 6px;
+  border-radius: var(--ui-radius-field);
+}
+.fx-listgrid .fx-check {
+  display: none;
+}
+
+/* Kacheln */
+.fx-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 12px;
+  padding: 16px;
+}
+.fx-tiles .fx-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border-radius: var(--ui-radius-small);
+}
+.fx-tiles .fx-check {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 1;
+}
+.fx-tile-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 24px;
+  padding: 0 2px;
+}
+.fx-tile-name .fx-name {
+  font-size: var(--ui-text-body);
+}
+.fx-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid var(--ui-line-separator);
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-bg-control);
+}
+.fx-thumb svg,
+.fx-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Vorschaubild aus Datei/Windows/Microsoft 365: ganz zeigen (Seiten, Pläne), nicht beschneiden */
+.fx-thumb.is-shot img {
+  object-fit: contain;
+}
+.fx-thumb.is-doc svg,
+.fx-thumb.is-pdf svg {
+  height: 92%;
+  width: auto;
+  box-shadow: var(--ui-shadow-chip);
+}
+.fx-thumb.is-text {
+  place-items: start;
+  padding: 10px 12px;
+}
+.fx-thumb.is-text span {
+  color: var(--ui-fg-secondary);
+  font: calc(var(--app-text-lead) * 0.5625) / 1.4 var(--ui-font-mono);
+  white-space: pre-wrap;
+  overflow: hidden;
+  max-height: 100%;
+}
+.fx-thumb.is-folder {
+  background: transparent;
+  border-color: transparent;
+}
+.fx-folder-peek {
+  position: absolute;
+  right: 14%;
+  bottom: 16%;
+  display: flex;
+}
+.fx-folder-peek .fx-thumb {
+  width: 34px;
+  aspect-ratio: 1;
+  margin-left: -14px;
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius-inner);
+  box-shadow: var(--ui-shadow-chip);
+}
+
+/* Statuszeile */
+.fx-status {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: none;
+  height: 28px;
+  padding: 0 12px;
+  border-top: 1px solid var(--ui-line-separator);
+  color: var(--ui-fg-tertiary);
+  font-size: var(--ui-text-dense);
+  white-space: nowrap;
+}
+.fx-status-loc {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 50%;
+  height: 22px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--ui-radius-inner);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.fx-status-loc:hover {
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-secondary);
+}
+
+/* ---------------------------------------------------------------- Vorschau */
+.fx-peek-pane {
+  min-width: 0;
+}
+.fx-peek {
+  flex: 1;
+}
+.fx-peek .app-peek-head {
+  gap: 2px;
+  padding: 0 6px 0 14px;
+  border-bottom: 1px solid var(--ui-line-separator);
+}
+.fx-peek-name {
+  margin-left: 6px;
+  font-weight: 600;
+}
+.fx-peek-body {
+  padding: 16px 16px 24px;
+}
+.fx-peek-content {
+  margin-bottom: 16px;
+}
+.fx-props {
+  grid-template-columns: 96px 1fr;
+}
+.fx-linkish {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.fx-linkish:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--ui-line-strong);
+}
+.fx-art {
+  overflow: hidden;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-small);
+  background: #fff;
+  box-shadow: var(--ui-shadow-chip);
+}
+.fx-art.is-doc,
+.fx-art.is-pdf {
+  max-width: 340px;
+  margin: 0 auto;
+}
+.fx-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.fx-art.is-full {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  aspect-ratio: auto !important;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.fx-img {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  margin: 0 auto;
+  border-radius: var(--ui-radius-small);
+}
+.fx-img.is-full {
+  max-height: 100%;
+  object-fit: contain;
+}
+.fx-pdf {
+  /* Rand innerhalb der Höhe: sonst ist der Betrachter mit height 100% 2 px zu hoch und der Rahmen scrollt zusätzlich
+     zum PDF (#230) */
+  box-sizing: border-box;
+  /* block: als Inline-Element käme unter dem Rahmen die Unterlänge der Zeile dazu (wieder ein paar px zu hoch) */
+  display: block;
+  width: 100%;
+  height: 60vh;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-small);
+  background: #fff;
+}
+.fx-pdf.is-full {
+  height: 100%;
+}
+/* Gemerktes Seitenbild vor dem PDF-Betrachter, bis er geladen hat (LocalContent.tsx PdfFrame) */
+.fx-pdf-wrap {
+  position: relative;
+}
+.fx-pdf-wrap.is-full {
+  height: 100%;
+}
+.fx-pdf-thumb {
+  position: absolute;
+  inset: 1px;
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
+  object-fit: contain;
+  background: #fff;
+  border-radius: var(--ui-radius-small);
+  pointer-events: none;
+}
+.fx-noprev {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 180px;
+  padding: 24px;
+  border-radius: var(--ui-radius-small);
+  background: var(--ui-bg-control);
+  text-align: center;
+}
+.fx-text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fx-text-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+.fx-textarea {
+  width: 100%;
+  min-height: 280px;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-bg-control);
+  color: var(--ui-fg-primary);
+  font: calc((var(--ui-text-caption) + var(--app-text-note)) / 2) / 1.55 var(--ui-font-mono);
+  outline: none;
+  resize: vertical;
+  tab-size: 4;
+}
+.fx-textarea:focus {
+  border-color: var(--ui-line-active);
+}
+.fx-csv {
+  max-height: 60vh;
+  overflow: auto;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-field);
+}
+.fx-csv .app-table td {
+  height: 30px;
+  font-size: var(--ui-text-dense);
+}
+/* ohne Kopfzeile (#183): Spaltenbuchstaben wie in Excel, zurückhaltend */
+.fx-csv .app-table th.is-letter {
+  color: var(--ui-fg-tertiary);
+  font-weight: 400;
+}
+.fx-csv .app-table td.is-num {
+  text-align: right;
+}
+.fx-text.is-full {
+  width: min(960px, 100%);
+  height: 100%;
+}
+.fx-text.is-full .fx-textarea {
+  flex: 1;
+  /* Vollansicht: füllt die Höhe und scrollt in sich, auch in niedrigen Fenstern (#230) */
+  min-height: 0;
+  resize: none;
+}
+.fx-text.is-full .fx-csv {
+  flex: 1;
+  max-height: none;
+}
+.fx-multi {
+  position: relative;
+  height: 120px;
+  margin: 24px auto 8px;
+  width: 120px;
+}
+.fx-multi > span {
+  position: absolute;
+  left: 30px;
+  top: 20px;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 64px;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-bg-control);
+  box-shadow: var(--ui-shadow-chip);
+}
+.fx-multi-text {
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------- Vollansicht (angedockt) */
+.fx-full {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  background: var(--ui-bg-view);
+  outline: none;
+  animation: app-fade 120ms ease-out;
+}
+.fx-full-bar {
+  gap: 4px;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+.fx-full-name {
+  margin-left: 4px;
+  font-weight: 600;
+}
+.fx-full-count {
+  margin-right: 4px;
+  font-size: var(--ui-text-dense);
+}
+.fx-full-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 0;
+  padding: 24px;
+  overflow: auto;
+}
+.fx-full-body > .fx-noprev {
+  min-width: 320px;
+}
+.fx-full-props {
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--ui-line-separator);
+}
+
+/* ---------------------------------------------------------------- Einrichtung, Dialoge */
+.fx-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(520px, 100%);
+  margin: 0 auto;
+  padding: 56px 24px;
+}
+.fx-setup h2 {
+  margin: 0;
+  font-size: var(--app-h2);
+  font-weight: 600;
+}
+.fx-location {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+.fx-location .fx-choices {
+  width: 100%;
+}
+.fx-location-input {
+  width: 100%;
+  margin-top: 6px;
+}
+.fx-location-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ui-line-separator);
+}
+.fx-location-foot > span {
+  flex: 1;
+}
+.fx-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fx-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-small);
+  background: transparent;
+  color: var(--ui-fg-primary);
+  text-align: left;
+}
+.fx-choice > svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--ui-fg-secondary);
+}
+.fx-choice > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.fx-choice strong {
+  font-weight: 500;
+}
+.fx-choice:hover {
+  background: var(--ui-state-hover);
+}
+.fx-choice.is-on {
+  border-color: var(--ui-line-active);
+  background: var(--ui-state-selected);
+}
+.fx-dialog-lead {
+  margin: 0 0 16px;
+  color: var(--ui-fg-secondary);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.fx-dialog-lead strong {
+  color: var(--ui-fg-primary);
+  font-weight: 500;
+}
+.fx-props-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  font-size: var(--ui-text-title);
+}
+.fx-wrap {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.4;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.fx-pick {
+  max-height: 46vh;
+  overflow: auto;
+  margin: 0 -8px;
+}
+.fx-pick-row {
+  gap: 6px;
+  cursor: default;
+}
+.fx-pick-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  margin: 0 -8px 6px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--ui-line-separator);
+  color: var(--ui-fg-tertiary);
+}
+.fx-pick-search input {
+  flex: 1;
+  min-width: 0;
+  color: var(--ui-fg-primary);
+}
+
+/* ---------------------------------------------------------------- Mobil */
+@media (--phone) {
+  .fx-nav,
+  .fx-commands {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .fx-nav .app-icon-btn,
+  .fx-commands .app-icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .fx-commands .app-btn {
+    height: 36px;
+  }
+  .fx-address {
+    height: 36px;
+    margin: 0 4px;
+  }
+  .fx-address .fx-crumb-wrap:not(.is-last) {
+    display: none;
+  }
+  .fx-search input {
+    width: 0;
+    min-width: 0;
+    transition: width var(--app-motion);
+  }
+  .fx-search {
+    height: 40px;
+  }
+  .fx-search:focus-within input,
+  .fx-search.is-active input {
+    width: 130px;
+  }
+  .fx-tree-pane {
+    flex: 1;
+  }
+  .fx-tree-row {
+    min-height: 44px;
+  }
+  .fx-details {
+    padding: 0 4px;
+  }
+  .fx-tiles {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    padding: 12px;
+  }
+  .fx-listgrid .fx-item {
+    height: 44px;
+  }
+  .fx-more {
+    opacity: 1;
+    width: 36px;
+    height: 36px;
+  }
+  .fx-check:not(.is-visible) {
+    display: none;
+  }
+  .fx-status-loc:not(.is-mobile) {
+    display: none;
+  }
+  .fx-full-body {
+    padding: 12px;
+  }
+  .fx-full {
+    position: fixed;
+    inset: var(--app-titlebar-h) 0 0 0;
+    z-index: 900;
+  }
+}
+
+/* Dialoge passen auf schmale Bildschirme */
+.app-dialog.fx-dialog {
+  max-width: calc(100vw - 24px);
+}
+
+/* ---------------------------------------------------------------- Sync-Status, Freigeben, Versionen */
+.fx-status-loc.is-synced svg {
+  flex: none;
+  color: var(--app-ok);
+}
+.fx-status-loc.is-missing svg {
+  flex: none;
+  color: var(--tc-orange);
+}
+.fx-share {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.fx-share-people {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  max-height: 200px;
+  overflow: auto;
+}
+.fx-share-person {
+  gap: 10px;
+  cursor: pointer;
+}
+.fx-share-links {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+}
+.fx-share-link {
+  gap: 8px;
+}
+.fx-share-link > svg {
+  flex: none;
+  color: var(--ui-fg-secondary);
+}
+.fx-share-manage {
+  margin-left: -8px;
+}
+.fx-versions {
+  display: flex;
+  flex-direction: column;
+  max-height: min(420px, 60dvh);
+  overflow: auto;
+}
+.fx-version {
+  display: grid;
+  grid-template-columns: 40px 136px minmax(0, 1fr) 72px auto;
+  white-space: nowrap;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+}
+.fx-version-no {
+  font-weight: 600;
+}
+.fx-version-by {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.fx-version-size {
+  text-align: right;
+}
+.fx-version-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+@media (--phone) {
+  .fx-version {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+  }
+  .fx-version-by,
+  .fx-version-size {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- Ablegen auf ein Projekt (Seitenleiste) */
+.fx-drop-pop {
+  width: 300px;
+  padding: 0;
+}
+.fx-drop {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 10px 10px;
+}
+.fx-drop-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 2px;
+  min-width: 0;
+}
+.fx-drop-title {
+  font-weight: 600;
+  flex: none;
+}
+.fx-drop-project {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-left: auto;
+  color: var(--ui-fg-secondary);
+}
+.fx-drop-what {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 2px;
+  font-size: var(--ui-text-dense);
+}
+.fx-drop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 232px;
+  overflow-y: auto;
+  margin: 0 -4px;
+  padding: 2px 4px;
+  border-top: 1px solid var(--ui-line-separator);
+  border-bottom: 1px solid var(--ui-line-separator);
+  outline: none;
+}
+.fx-drop-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 28px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--ui-fg-primary);
+  text-align: left;
+  font: inherit;
+}
+.fx-drop-row svg {
+  flex: none;
+  color: var(--ui-fg-tertiary);
+}
+.fx-drop-row:hover {
+  background: var(--ui-state-hover);
+}
+.fx-drop-row.is-selected {
+  background: var(--app-accent-soft);
+}
+.fx-drop-row.is-selected svg {
+  color: var(--app-accent);
+}
+.fx-drop-check {
+  margin-left: auto;
+}
+.fx-drop-clash {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 2px;
+  font-size: var(--ui-text-dense);
+}
+.fx-drop-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+@media (--phone) {
+  .fx-drop-row {
+    min-height: 40px;
+  }
+}
+
+/* ---------------------------------------------------------------- ZIP-Inhalt in der Vorschau */
+.fx-zip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  width: 100%;
+}
+.fx-zip.is-full {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 16px;
+  background: var(--ui-bg-view);
+  border-radius: var(--app-radius-dialog, 16px);
+}
+.fx-zip-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: var(--ui-text-dense);
+}
+.fx-zip-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--ui-line-separator);
+  min-height: 0;
+  overflow: auto;
+}
+.fx-zip-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 1.4fr) 72px minmax(60px, 1fr) 56px;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 0 4px;
+  border-bottom: 1px solid var(--ui-line-separator);
+  font-size: var(--ui-text-dense);
+}
+.fx-zip-row.is-head {
+  min-height: 28px;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--ui-text-dense);
+  font-weight: 500;
+}
+.fx-zip-row:not(.is-head):hover {
+  background: var(--ui-state-hover);
+}
+.fx-zip-row .is-num {
+  text-align: right;
+}
+.fx-zip-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.fx-zip-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 2px;
+  opacity: 0;
+}
+.fx-zip-row:hover .fx-zip-actions,
+.fx-zip-row:focus-within .fx-zip-actions {
+  opacity: 1;
+}
+.fx-zip-empty {
+  padding: 12px 4px;
+}
+@media (--phone) {
+  .fx-zip-row {
+    grid-template-columns: minmax(0, 1fr) 64px 56px;
+    min-height: 40px;
+  }
+  .fx-zip-row > :nth-child(3) {
+    display: none;
+  }
+  .fx-zip-actions {
+    opacity: 1;
+  }
+}
+.fx-nofolder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* Eigenschaften: „Öffnet mit: [Symbol] Programm  Ändern …“ wie im Explorer */
+.fx-opens-with {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* Laufende Übertragung an der Datei (Herunterladen, OneDrive lädt) */
+.fx-transfer {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  margin-left: 6px;
+  color: var(--app-accent);
+  font-size: var(--app-text-label);
+  font-variant-numeric: tabular-nums;
+}
+.fx-transfer .tr-bar {
+  width: 54px;
+}
+
+/* Unternehmensablage aus der Hauptablage abgeleitet (domain/company-storage.ts) */
+.fx-derived {
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fx-derived-change {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-fg-secondary);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.fx-derived-change:hover {
+  color: var(--ui-fg-primary);
+}
+
+/* ---------------------------------------------------------------- Inhaltssuche (contents/) */
+.fx-ctoggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--ui-line-separator);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ui-fg-secondary);
+  font: inherit;
+  font-size: calc((var(--ui-text-caption) + var(--app-text-note)) / 2);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fx-ctoggle:hover {
+  background: var(--ui-state-hover);
+}
+.fx-ctoggle.is-on {
+  border-color: var(--ui-line-active);
+  color: var(--ui-fg-primary);
+  background: var(--ui-state-selected);
+}
+.fx-ctoggle-n {
+  min-width: 14px;
+  color: var(--ui-fg-primary);
+  font-weight: 600;
+}
+.fx-ctoggle-busy {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ui-line-active);
+  animation: fx-ctoggle-pulse 1s ease-in-out infinite;
+}
+@keyframes fx-ctoggle-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-ctoggle-busy {
+    animation: none;
+  }
+}
+/* Gruppenkopf (nach Datum, Downloads): Baustein .app-group-head wie in Mail und Aufgaben, über die ganze Rasterbreite */
+.fx-group {
+  grid-column: 1 / -1;
+  padding: 6px 2px 0;
+}
+.fx-section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 14px 4px;
+  font-size: var(--ui-text-caption);
+  font-weight: 600;
+  color: var(--ui-fg-secondary);
+  text-transform: none;
+}
+.fx-section-head.is-names {
+  padding-top: 6px;
+}
+.fx-allnames {
+  align-self: flex-start;
+  margin: 2px 14px 4px;
+  font-size: calc((var(--ui-text-caption) + var(--app-text-note)) / 2);
+}
+.fx-contents {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 8px;
+  border-top: 1px solid var(--ui-line-separator);
+}
+.fx-contents-empty {
+  padding: 6px 14px 10px;
+  font-size: calc((var(--ui-text-caption) + var(--app-text-note)) / 2);
+}
+.fx-chit {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 8px 6px;
+  margin: 0 6px;
+  border-radius: 6px;
+}
+.fx-chit:hover {
+  background: var(--ui-state-hover);
+}
+.fx-chit-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fx-chit-name {
+  flex: 0 1 auto;
+  font-weight: 500;
+}
+.fx-chit-where {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: var(--ui-text-caption);
+}
+.fx-cbadge {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid var(--ui-line-separator);
+  border-radius: 4px;
+  font-size: var(--app-text-label);
+  color: var(--ui-fg-secondary);
+  white-space: nowrap;
+}
+.fx-cbadge.is-m365 {
+  color: var(--app-accent);
+}
+.fx-cbadge.is-ocr {
+  border-style: dashed;
+}
+/* An Koordinate (#181): geratenes System am Kopf, andere Deutung über das Menü */
+.fx-coords {
+  border-top: none;
+}
+.fx-coord-system {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: none;
+  font: inherit;
+  font-size: var(--app-text-label);
+  cursor: pointer;
+}
+.fx-coord-system:disabled {
+  cursor: default;
+}
+.fx-coord-system:not(:disabled):hover {
+  color: var(--ui-fg-primary);
+  border-color: var(--ui-line-strong, var(--ui-line-separator));
+}
+.fx-cspots {
+  display: flex;
+  flex-direction: column;
+  padding-left: 24px;
+}
+.fx-cspot {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  padding: 1px 0;
+  border: 0;
+  background: none;
+  color: var(--ui-fg-secondary);
+  font: inherit;
+  font-size: calc((var(--ui-text-caption) + var(--app-text-note)) / 2);
+  text-align: left;
+  cursor: pointer;
+}
+.fx-cspot:hover .fx-cspot-text {
+  color: var(--ui-fg-primary);
+}
+.fx-cspot-at {
+  flex: none;
+  min-width: 48px;
+  color: var(--ui-fg-tertiary);
+  font-size: calc((var(--app-text-label) + var(--ui-text-caption)) / 2);
+}
+.fx-cspot-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fx-cspot-text mark,
+.fx-find-line mark {
+  padding: 0 1px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--app-accent) 18%, transparent);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--app-accent) 50%, transparent);
+  color: inherit;
+}
+.fx-cmore {
+  display: flex;
+  gap: 10px;
+  align-self: flex-start;
+  margin: 1px 0 0 24px;
+  font-size: var(--ui-text-caption);
+}
+.fx-cmore:empty {
+  display: none;
+}
+.fx-find {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 12px 8px;
+  border-bottom: 1px solid var(--ui-line-separator);
+  background: var(--ui-bg-chrome);
+}
+.fx-find-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: calc((var(--ui-text-caption) + var(--app-text-note)) / 2);
+}
+.fx-find-title {
+  font-weight: 600;
+}
+.fx-find-lines {
+  display: flex;
+  flex-direction: column;
+  font-size: calc((var(--ui-text-caption) + var(--app-text-note)) / 2);
+}
+.fx-find-line {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+  color: var(--ui-fg-secondary);
+}
+.fx-find-line.is-current {
+  color: var(--ui-fg-primary);
+}
+.fx-find-no {
+  flex: none;
+  min-width: 32px;
+  text-align: right;
+  font-size: calc((var(--app-text-label) + var(--ui-text-caption)) / 2);
+}
+
+/* Dieser PC: Laufwerke als Kacheln mit Platzanzeige wie im Explorer (driveUi.tsx) */
+.fx-thispc {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 16px;
+}
+.fx-drives {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 8px;
+  padding: 4px 14px;
+}
+.fx-drive {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--ui-radius-small);
+  background: none;
+  color: var(--ui-fg-primary);
+  text-align: left;
+  font: inherit;
+  cursor: default;
+}
+.fx-drive:hover {
+  background: var(--ui-state-hover);
+}
+.fx-drive.is-selected {
+  background: var(--ui-state-selected);
+  border-color: var(--ui-line-active);
+}
+.fx-drive:focus-visible {
+  outline: 2px solid var(--ui-line-active);
+  outline-offset: -2px;
+}
+.fx-drive-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--ui-fg-secondary);
+}
+.fx-drive-main {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+.fx-drive-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--ui-text-body);
+}
+.fx-drive-mark {
+  flex: none;
+  color: var(--ui-fg-tertiary);
+}
+.fx-drive-bar {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--ui-bg-control);
+  box-shadow: inset 0 0 0 1px var(--ui-line-control);
+  overflow: hidden;
+}
+.fx-drive-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--app-accent);
+}
+.fx-drive-bar.is-full > span {
+  background: var(--app-danger, #c4372c);
+}
+.fx-drive-status {
+  font-size: var(--ui-text-caption);
+}
+.fx-drive.is-absent .fx-drive-icon,
+.fx-drive.is-absent .fx-drive-name {
+  opacity: 0.55;
+}
+.fx-tree-row.is-absent .fx-tree-label,
+.fx-tree-row.is-absent > svg {
+  opacity: 0.55;
+}

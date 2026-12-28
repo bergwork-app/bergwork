@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Page not found | Fernwork</title>
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="dark light">
+  <!-- Served by Cloudflare for any missing path (wrangler.jsonc: not_found_handling = "404-page"),
+       so every URL here is root-absolute. -->
+  <script src="/assets/theme.js?v=20260419p"></script>
+  <link rel="stylesheet" href="/assets/kit/tokens.css?v=20261023t">
+  <link rel="stylesheet" href="/assets/style.css?v=20261023t">
+  <link rel="stylesheet" href="/assets/kit/components.css?v=20261106a">
+  <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg">
+  <link rel="manifest" href="/manifest.webmanifest">
+</head>
+<body class="fw-404">
+  <main class="main-content fw-nf-main">
+    <div class="fw-nf">
+      <div class="fw-nf__mark"><img src="/assets/icons/favicon.svg" alt="" width="40" height="40"></div>
+      <div class="fw-nf__code">404</div>
+      <h1>This page wandered off</h1>
+      <p>Nothing lives at <span class="fw-nf__path" id="nf-path">this address</span>. Maybe one of these:</p>
+      <div class="fw-query">
+        <span data-icon="search" data-size="20"></span>
+        <input class="fw-query__input" id="nf-search" type="text" autocomplete="off" spellcheck="false" placeholder="Search tools, e.g. “heic”" aria-label="Search tools">
+      </div>
+      <div class="fw-nf__popular" id="nf-suggestions" aria-label="Suggestions"></div>
+      <div class="fw-nf__links"><a class="fw-btn" href="/"><span data-icon="house"></span>Go to home</a></div>
+    </div>
+  </main>
+  <script type="module">
+    import { initNav } from '/assets/nav.js?v=20261023t';
+    import { attachSearch, getLeaf, hrefFor, esc, search, enhance } from '/assets/kit/shell.js';
+    initNav();
+    let path = location.pathname;
+    try { path = decodeURIComponent(path); } catch { /* malformed escapes (e.g. %FF): show the raw path */ }
+    document.getElementById('nf-path').textContent = path;
+    // Suggestions from the broken URL itself ("heic-converter" → HEIC to JPG …), else popular tools.
+    const words = path.split(/[\/\-_.]+/).filter((w) => w.length > 2 && !['tools', 'html', 'www', 'legal'].includes(w.toLowerCase()));
+    let picks = [...new Map(words.flatMap((w) => search(w, { limit: 3, kinds: ['leaf'] })).map((r) => [r.item.id, r.item])).values()].slice(0, 4);
+    if (picks.length < 4) picks = picks.concat(['compress-pdf', 'merge-pdf', 'json-formatter', 'qr-generator', 'heic-to-jpg'].map(getLeaf))
+      .filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 5);
+    document.getElementById('nf-suggestions').innerHTML = picks.map((l) => `<a class="fw-chip" href="${esc(hrefFor(l))}" data-leaf="${esc(l.id)}">${esc(l.name)}</a>`).join('');
+    enhance(document.querySelector('.fw-nf'));
+    attachSearch(document.getElementById('nf-search'));
+  </script>
+</body>
+</html>

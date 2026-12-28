@@ -1,0 +1,25 @@
+/* Zeichen am Objekt: Übertragung steht aus bzw. wartet (shell/SyncMark.tsx) */
+.app-sync-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--ui-radius-field);
+  color: var(--ui-fg-tertiary);
+  vertical-align: middle;
+}
+.app-sync-mark.is-team,
+.app-sync-mark.is-member,
+.app-sync-mark.is-denied {
+  color: var(--app-warn, var(--ui-fg-secondary));
+  cursor: pointer;
+}
+.app-sync-mark.is-denied {
+  cursor: default;
+}
+.app-sync-mark[role="button"]:hover,
+.app-sync-mark[role="button"]:focus-visible {
+  background: var(--ui-state-hover);
+}

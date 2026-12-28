@@ -1,0 +1,150 @@
+/* Schliff am Handy (≤ 760 px Breite bzw. Finger als Zeiger): Schriftleiter und Tippflächen. Eigene Datei, damit
+ * Apps ohne Handy-Ansicht (PDF, Image über look.css) unverändert bleiben. Reihenfolge: nach tokens.css und
+ * components.css. Rollen und Desktop-Werte: Tabelle „Größenskala“ in tokens.css.
+ *
+ * Schriftleiter nach iOS HIG statt einer verkleinerten Desktop-Skala: Listentitel/Bedienung 17 · Unterzeile 15 ·
+ * Meta/Zeit 13 · Etikett 12 · Mini und Tab 11, Lesetext 17, großer Seitentitel 32/700. Android bekommt Material 3
+ * (16 · 14 · 12, Tab 12, kein großer Titel) – Block `[data-os="android"]` unten. */
+@media (--phone) {
+  html:root {
+    --ui-text-body: 17px;
+    --ui-text-dense: 15px;
+    --ui-text-caption: 12px;
+    --ui-text-title: 17px;
+    --app-text-meta: 13px;
+    --app-text-micro: 11px;
+    --app-text-label: 12px;
+    --app-text-note: 13px;
+    --app-text-sub: 15px;
+    --app-text-lead: 17px;
+    --app-content: 17px;
+    --app-content-leading: 1.45;
+    --app-large-title: 32px;
+    --app-tab-label: 11px;
+  }
+  /* Android: Material 3 statt Apple (Größenabgleich mit Gmail/WhatsApp auf Florians Handy, 21.11.2026). Gemessen:
+   * Gmail Absender 16 · Betreff/Vorschau 14 · Zeit 12 sp, WhatsApp Text 16 sp; Inter hat bei gleicher Größe dieselbe
+   * Versalhöhe wie Googles Schrift (16 px Inter 11,6 dp, Gmail 11,5 dp). Kein großer Titel (shell/LargeTitle.tsx).
+   * `data-os` setzt die App beim Start (apps/…/src/shell/theme.ts `android`). */
+  html:root[data-os="android"] {
+    --ui-text-body: 16px;
+    --ui-text-dense: 14px;
+    --ui-text-title: 16px;
+    --app-text-meta: 12px;
+    --app-text-note: 12px;
+    --app-text-sub: 14px;
+    --app-text-lead: 16px;
+    --app-content: 16px;
+    --app-content-leading: 1.375;
+    --app-tab-label: 12px;
+  }
+}
+
+/* Tippflächen: Finger brauchen 44 × 44 (iOS HIG; Material 48 dp). Kleine Ziele (Häkchen 16, Symbolknöpfe 24/28)
+ * behalten ihre sichtbare Größe; eine unsichtbare Fläche (::before) erweitert sie mittig auf --app-hit. */
+@media (pointer: coarse) {
+  :where(.app-icon-btn, .app-check) {
+    position: relative;
+  }
+  :where(.app-icon-btn, .app-check)::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, var(--app-hit));
+    height: max(100%, var(--app-hit));
+    transform: translate(-50%, -50%);
+  }
+  /* Kopfleiste am Handy: Symbole schon 44 × 44 und dort `position: static` (apps/bergwork-projects/src/styles/
+   * schliff.css) – eine Fläche ohne eigenen Bezugsrahmen läge sonst über dem Nachbarn (☰ war nicht mehr tippbar) */
+  .titlebar .app-icon-btn::before {
+    content: none;
+  }
+}
+
+/* Langes Drücken: die gehaltene Zeile hebt sich ab (touch/longPress.ts), bis der Finger loslässt */
+[data-longpress] {
+  background: var(--ui-state-selected) !important;
+  transition: background 120ms ease;
+}
+
+/* Kopfleiste im Detail (touch/NavBar.tsx): „‹ Liste“ links in Akzentfarbe, Titel mittig, Symbole rechts;
+ * unter dem sicheren Bereich oben (Notch). */
+.bw-navbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  height: calc(44px + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) 4px 0;
+  border-bottom: 1px solid var(--ui-line-separator);
+  background: var(--ui-bg-view);
+}
+.bw-navbar-back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  max-width: 100%;
+  min-width: var(--app-hit);
+  height: var(--app-hit);
+  padding: 0 8px 0 0;
+  border: 0;
+  background: none;
+  color: var(--app-accent);
+  font-size: var(--ui-text-body);
+  -webkit-tap-highlight-color: transparent;
+}
+.bw-navbar-title {
+  max-width: 60vw;
+  margin: 0;
+  color: var(--app-fg-strong, var(--ui-fg-primary));
+  font-size: var(--ui-text-title);
+  font-weight: 600;
+  text-align: center;
+}
+.bw-navbar-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+.bw-navbar .bw-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Finger ohne Maus: keine Tastenkürzel anzeigen (Menüs kommen dort als Aktionsblatt ohne Kürzel) */
+@media (hover: none) and (pointer: coarse) {
+  .app-kbd {
+    display: none;
+  }
+}
+
+/* Detail-Modus der Hülle (apps/bergwork-projects/src/ui/detail.tsx): NavBar statt Kopfleiste, Tab- und Zeitleiste
+ * weichen, unten bleibt der sichere Bereich frei. Ein Center Peek (Aufgabe, Termin) beginnt unter der NavBar. */
+@media (--phone) {
+  :root {
+    --bw-navbar-h: calc(44px + env(safe-area-inset-top, 0px));
+  }
+  html:root .app.is-detail {
+    --app-titlebar-h: var(--bw-navbar-h);
+    --look-nav-h: 0px;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  html:root .app.is-detail :is(.tabbar, .timebar, .large-title) {
+    display: none;
+  }
+  /* Detail als Ebene (Center Peek): Hülle darunter bleibt, wie sie ist (Scrollstand der Liste); die NavBar schwebt
+   * darüber und die Ebene beginnt unter ihr */
+  .bw-navbar.is-floating {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1950; /* über Center Peek (1900), unter Dialog (2000) */
+  }
+  body:has(.bw-navbar.is-floating) .app-cpeek-backdrop {
+    top: var(--bw-navbar-h);
+  }
+  body:has(.bw-navbar.is-floating) .app-cpeek {
+    height: 100%;
+  }
+}

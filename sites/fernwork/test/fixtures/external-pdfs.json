@@ -1,0 +1,96 @@
+{
+  "$comment": "Freely downloadable PDFs of others that a few tests need. Never commit the PDFs: fetch-external-pdfs.mjs loads them from the original source into test/fixtures/external-*.pdf (gitignored) and accepts only these exact bytes.",
+  "schemaVersion": 1,
+  "files": [
+    {
+      "name": "external-irs-f1040-2025.pdf",
+      "url": "https://www.irs.gov/pub/irs-prior/f1040--2025.pdf",
+      "bytes": 220237,
+      "sha256": "3d31c226df0d189ced80e039d01cf0f8820c1019681a0f0ca6264de277b7e982",
+      "source": "IRS prior-year archive, form 1040 for 2025 (published 2026-01-02)",
+      "licence": "US government work, not committed",
+      "usedBy": [
+        "test/e2e/forms.spec.ts",
+        "test/unit/pdf-editor/signature-byte-range.test.mjs"
+      ]
+    },
+    {
+      "name": "external-pdf-lib-dod-character.pdf",
+      "url": "https://raw.githubusercontent.com/Hopding/pdf-lib/4beebbef7a261ed0be089bb1d63a5b6e28cc488a/assets/pdfs/dod_character.pdf",
+      "bytes": 106370,
+      "sha256": "892846bbc1c0ce7dfa5a950c959e6f46fe1c8c3424c213989fff3ff41831828a",
+      "source": "pdf-lib v1.17.1, assets/pdfs",
+      "licence": "repository MIT, rights to the form itself unclear, not committed",
+      "usedBy": [
+        "test/e2e/forms.spec.ts"
+      ]
+    },
+    {
+      "name": "external-pdfjs-tracemonkey.pdf",
+      "url": "https://raw.githubusercontent.com/mozilla/pdf.js/8b73b828b6fa520c3d7c9f696580117793d8f7fe/test/pdfs/tracemonkey.pdf",
+      "bytes": 1016315,
+      "sha256": "3662ff519e485810520552bf301d8c3b2b917fd2f83303f4965d7abed367e113",
+      "source": "pdf.js v4.7.76, test/pdfs",
+      "licence": "repository Apache-2.0, paper copyright ACM, not committed",
+      "usedBy": [
+        "test/e2e/pdf-text-edit-fidelity.spec.ts"
+      ]
+    },
+    {
+      "name": "external-arxiv-1706.03762v7.pdf",
+      "url": "https://arxiv.org/pdf/1706.03762v7",
+      "bytes": 2215244,
+      "sha256": "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697",
+      "source": "arXiv 1706.03762 version 7",
+      "licence": "arXiv distribution licence, not committed",
+      "usedBy": [
+        "test/e2e/pdf-text-edit-fidelity.spec.ts",
+        "test/e2e/pdf-page-stamps.spec.ts"
+      ]
+    },
+    {
+      "name": "external-arxiv-1706.03762v7-cut60.pdf",
+      "cutFrom": "external-arxiv-1706.03762v7.pdf",
+      "bytes": 1329146,
+      "sha256": "b6b800143ebecf7e63a5e492f0379d58ea3404d7999686cfb295115db1f76fb3",
+      "source": "the first 60 % of the arXiv file, like a download that broke off",
+      "licence": "as its source, not committed",
+      "usedBy": [
+        "test/e2e/pdf-damaged-open.spec.ts"
+      ]
+    },
+    {
+      "name": "external-usgs-hunters-point.pdf",
+      "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Maps/USTopo/PDF/CA/CA_Hunters_Point_20150311_TM_geo.pdf",
+      "bytes": 8151733,
+      "sha256": "a30bb3c4f2a022d09eaa2c7af864a60b360e2fafc11aca2d4ab8293f63996778",
+      "source": "USGS US Topo map, Hunters Point CA, 2015",
+      "licence": "US government work, public domain, not committed",
+      "usedBy": [
+        "test/e2e/pdf-shapes-saved-and-reopened.spec.ts"
+      ]
+    },
+    {
+      "name": "external-nasa-20150023115.pdf",
+      "url": "https://ntrs.nasa.gov/api/citations/20150023115/downloads/20150023115.pdf",
+      "bytes": 850149,
+      "sha256": "f59b64b13f2c611b8c5347f7bdef613db85233b5d51bd07b1b0fb72f88edc7ba",
+      "source": "NASA NTRS 20150023115, presentation (PowerPoint)",
+      "licence": "NASA technical reports server, public release, not committed",
+      "usedBy": [
+        "test/e2e/pdf-shapes-saved-and-reopened.spec.ts"
+      ]
+    },
+    {
+      "name": "external-ohchr-udhr-ger.pdf",
+      "url": "https://www.ohchr.org/sites/default/files/UDHR/Documents/UDHR_Translations/ger.pdf",
+      "bytes": 21055,
+      "sha256": "467d4ecc246256f44b9668f51973448a51e9d238cfbe9a05e671ec866f56c92c",
+      "source": "OHCHR, Universal Declaration of Human Rights, German (Word)",
+      "licence": "text of the United Nations, terms of ohchr.org, not committed",
+      "usedBy": [
+        "test/e2e/pdf-shapes-saved-and-reopened.spec.ts"
+      ]
+    }
+  ]
+}

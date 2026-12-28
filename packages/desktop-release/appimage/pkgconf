@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# `pkgconf` für linuxdeploy-plugin-gtk beim AppImage-Bau von berg:work PDF und Image (vorn in PATH durch
+# apps/<app>/scripts/tauri-build.sh; cargo ruft `pkg-config`, nicht `pkgconf`). Zwei Umwege, wie in Projects'
+# scripts/appimage/pkgconf:
+# - ohne PKG_CONFIG_PATH: das Plugin fragt, wo GTK-Module, Pixbuf-Loader und GSettings-Schemas liegen; über das
+#   wurzellose Präfix (scripts/tauri-env.sh) wäre die Antwort das Präfix mit nur Headern – ohne fällt es auf das System
+#   zurück, wo die Laufzeitdateien liegen.
+# - Neuere gdk-pixbuf-Versionen (glycin, z. B. Arch Ende 2026) haben keinen Loader-Ordner mehr; das Plugin bricht dann
+#   beim Kopieren ab. Fehlt der Ordner, zeigen die gdk-pixbuf-Variablen auf einen leeren Ersatz. Sein Pfad ist fest und
+#   neutral (nicht $TMPDIR): das Plugin legt ihn mit vollem Pfad ins AppImage, ein TMPDIR im Nutzerordner stand dort
+#   sonst als home/<name>/… (Release-Integrator Projects, 23.12.2026).
+here="$(cd "$(dirname "$0")" && pwd -P)"
+# Das echte pkgconf: PATH ohne diesen Ordner und ohne apps/bergwork-pdf/scripts/appimage-pkgconf, verglichen als
+# aufgelöste Pfade (ein Eintrag mit ../ zählte sonst nicht als derselbe Ordner, und der Aufruf landete wieder hier).
+clean=""
+IFS=: read -ra entries <<< "$PATH"
+for entry in "${entries[@]}"; do
+  resolved="$(cd "$entry" 2>/dev/null && pwd -P)" || continue
+  [ "$resolved" = "$here" ] && continue
+  case "$resolved" in */appimage-pkgconf) continue ;; esac
+  clean="${clean:+$clean:}$entry"
+done
+real="$(PATH="$clean" command -v pkgconf || PATH="$clean" command -v pkg-config)"
+[ -n "$real" ] || { echo "pkgconf nicht gefunden" >&2; exit 127; }
+unset PKG_CONFIG_PATH
+for arg in "$@"; do
+  case "$arg" in
+    --variable=gdk_pixbuf_*)
+      dir="$("$real" --variable=gdk_pixbuf_moduledir gdk-pixbuf-2.0 2>/dev/null)"
+      if [ -n "$dir" ] && [ ! -d "$dir" ]; then
+        fake="/tmp/bergwork-appimage-pixbuf/2.10.0"
+        mkdir -p "$fake/loaders" && touch "$fake/loaders.cache"
+        case "$arg" in
+          --variable=gdk_pixbuf_moduledir) echo "$fake/loaders" ;;
+          --variable=gdk_pixbuf_cache_file) echo "$fake/loaders.cache" ;;
+          *) echo "$fake" ;;
+        esac
+        exit 0
+      fi
+      ;;
+  esac
+done
+exec "$real" "$@"

@@ -1,0 +1,164 @@
+[
+{
+"name": "gmail.html",
+"html": "<div dir=\"ltr\"><div class=\"gmail_default\"><div class=\"gmail_default\" style>Hi. I am fine.</div><div class=\"gmail_default\" style><br></div><div class=\"gmail_default\" style>Thanks,</div><div class=\"gmail_default\" style>Alex</div>\n</div></div><div class=\"gmail_extra\"><br><br><div class=\"gmail_quote\">On Thu, Jun 26, 2014 at 2:14 PM, Alexander L <span dir=\"ltr\">&lt;<a href=\"mailto:abc@example.com\" target=\"_blank\">a@example.com</a>&gt;</span> wrote:<br>\n<blockquote class=\"gmail_quote\" style=\"margin:0 0 0 .8ex;border-left:1px #ccc solid;padding-left:1ex\"><div dir=\"ltr\"><div class=\"gmail_default\" style=\"font-size:small\"><div class=\"gmail_default\" style=\"font-family:arial,sans-serif\">\nHello! How are you?</div><div class=\"gmail_default\" style=\"font-family:arial,sans-serif\"><br>\n</div><div class=\"gmail_default\" style=\"font-family:arial,sans-serif\">Thanks,</div><div class=\"gmail_default\" style=\"font-family:arial,sans-serif\">Sasha.</div></div></div>\n</blockquote></div><br></div>\n",
+"eigen": "Hi. I am fine.\n\nThanks,\nAlex",
+"quelle": "talon tests/fixtures/html_replies"
+},
+{
+"name": "hotmail.html",
+"html": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<html>\n<head>\n<style><!--\n.hmmessage P\n{\nmargin:0px;\npadding:0px\n}\nbody.hmmessage\n{\nfont-size: 12pt;\nfont-family:Calibri\n}\n--></style></head>\n<body class='hmmessage'><div dir='ltr'>Hi. I am fine.<div><br></div><div>Thanks,</div><div>Alex<br><br><div><hr id=\"stopSpelling\">Date: Thu, 26 Jun 2014 13:53:45 +0400<br>Subject: Test message<br>From: abc@example.com<br>To: alex.l@example.com<br><br><div dir=\"ltr\"><div class=\"ecxgmail_default\" style=\"font-size:small;\">Hello! How are you?</div><div class=\"ecxgmail_default\" style=\"font-size:small;\"><br></div><div class=\"ecxgmail_default\" style=\"font-size:small;\">Thanks,</div><div class=\"ecxgmail_default\" style=\"font-size:small;\">\nSasha.</div></div></div></div> \t\t \t   \t\t  </div></body>\n</html>\n",
+"eigen": "Hi. I am fine.\n\nThanks,\nAlex",
+"quelle": "talon tests/fixtures/html_replies"
+},
+{
+"name": "mail_ru.html",
+"html": "\n<HTML><BODY><p>Hi. I am fine.</p><p>Thanks,<br>Alex</p><br><br><br>Thu, 26 Jun 2014 14:00:51 +0400 от Alexander L &lt;abc@example.com&gt;:<br>\n<blockquote style=\"border-left:1px solid #0857A6; margin:10px; padding:0 0 0 10px;\">\n\t<div id=\"\">\n\t\n\n\n\n    \n\n\n\n\n\n\n\n\n\n\t\n\t\n\n\n\t\n\t\n\t\n\t\n\t\n\n\t\n\t\n\n\t\n\t\n\n\n\n<div class=\"js-helper js-readmsg-msg\">\n\t<style type=\"text/css\"></style>\n \t<div>\n\t\t<base target=\"_self\" href=\"https://e.mail.ru/\">\n\t\t\n\t\t\t<div id=\"style_14037768550000001020_BODY\"><div dir=\"ltr\"><div style=\"font-size:small\"><div style=\"font-family:arial,sans-serif\">Hello! How are you?</div><div style=\"font-family:arial,sans-serif\"><br>\n</div><div style=\"font-family:arial,sans-serif\">Thanks,</div><div style=\"font-family:arial,sans-serif\">Sasha.</div></div></div>\n\n</div>\n\t\t\t\n\t\t\n\t\t<base target=\"_self\" href=\"https://e.mail.ru/\">\n\t</div>\n\n\t\n</div>\n\n\n</div>\n</blockquote>\n<br></BODY></HTML>\n",
+"eigen": "Hi. I am fine.\n\nThanks,\nAlex",
+"quelle": "talon tests/fixtures/html_replies"
+},
+{
+"name": "ms_outlook_2003.html",
+"html": "<html xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:w=\"urn:schemas-microsoft-com:office:word\" xmlns=\"http://www.w3.org/TR/REC-html40\">\n\n<head>\n<META HTTP-EQUIV=\"Content-Type\" CONTENT=\"text/html; charset=us-ascii\">\n<meta name=Generator content=\"Microsoft Word 11 (filtered medium)\">\n<!--[if !mso]>\n<style>\nv\\:* {behavior:url(#default#VML);}\no\\:* {behavior:url(#default#VML);}\nw\\:* {behavior:url(#default#VML);}\n.shape {behavior:url(#default#VML);}\n</style>\n<![endif]-->\n<style>\n<!--\n /* Font Definitions */\n @font-face\n\t{font-family:Tahoma;\n\tpanose-1:2 11 6 4 3 5 4 4 2 4;}\n /* Style Definitions */\n p.MsoNormal, li.MsoNormal, div.MsoNormal\n\t{margin:0cm;\n\tmargin-bottom:.0001pt;\n\tfont-size:12.0pt;\n\tfont-family:\"Times New Roman\";}\na:link, span.MsoHyperlink\n\t{color:blue;\n\ttext-decoration:underline;}\na:visited, span.MsoHyperlinkFollowed\n\t{color:purple;\n\ttext-decoration:underline;}\nspan.EmailStyle17\n\t{mso-style-type:personal-reply;\n\tfont-family:Arial;\n\tcolor:navy;}\n@page Section1\n\t{size:595.3pt 841.9pt;\n\tmargin:2.0cm 42.5pt 2.0cm 3.0cm;}\ndiv.Section1\n\t{page:Section1;}\n-->\n</style>\n<!--[if gte mso 9]><xml>\n <o:shapedefaults v:ext=\"edit\" spidmax=\"1026\" />\n</xml><![endif]--><!--[if gte mso 9]><xml>\n <o:shapelayout v:ext=\"edit\">\n  <o:idmap v:ext=\"edit\" data=\"1\" />\n </o:shapelayout></xml><![endif]-->\n</head>\n\n<body lang=RU link=blue vlink=purple>\n\n<div class=Section1>\n\n<p class=MsoNormal><font size=2 color=navy face=Arial><span lang=EN-US\nstyle='font-size:10.0pt;font-family:Arial;color:navy'>Hi. I am fine.<o:p></o:p></span></font></p>\n\n<p class=MsoNormal><font size=2 color=navy face=Arial><span lang=EN-US\nstyle='font-size:10.0pt;font-family:Arial;color:navy'><o:p>&nbsp;</o:p></span></font></p>\n\n<p class=MsoNormal><font size=2 color=navy face=Arial><span lang=EN-US\nstyle='font-size:10.0pt;font-family:Arial;color:navy'>Thanks,<o:p></o:p></span></font></p>\n\n<p class=MsoNormal><font size=2 color=navy face=Arial><span lang=EN-US\nstyle='font-size:10.0pt;font-family:Arial;color:navy'>Alex<o:p></o:p></span></font></p>\n\n<p class=MsoNormal><font size=2 color=navy face=Arial><span style='font-size:\n10.0pt;font-family:Arial;color:navy'><o:p>&nbsp;</o:p></span></font></p>\n\n<div>\n\n<div class=MsoNormal align=center style='text-align:center'><font size=3\nface=\"Times New Roman\"><span lang=EN-US style='font-size:12.0pt'>\n\n<hr size=3 width=\"100%\" align=center tabindex=-1>\n\n</span></font></div>\n\n<p class=MsoNormal><b><font size=2 face=Tahoma><span lang=EN-US\nstyle='font-size:10.0pt;font-family:Tahoma;font-weight:bold'>From:</span></font></b><font\nsize=2 face=Tahoma><span lang=EN-US style='font-size:10.0pt;font-family:Tahoma'>\nAlexander L [mailto:abc@example.com] <br>\n<b><span style='font-weight:bold'>Sent:</span></b> Friday, June 27, 2014 12:06\nPM<br>\n<b><span style='font-weight:bold'>To:</span></b> Alexander<br>\n<b><span style='font-weight:bold'>Subject:</span></b> Test message</span></font><span\nlang=EN-US><o:p></o:p></span></p>\n\n</div>\n\n<p class=MsoNormal><font size=3 face=\"Times New Roman\"><span style='font-size:\n12.0pt'><o:p>&nbsp;</o:p></span></font></p>\n\n<div>\n\n<div>\n\n<div>\n\n<p class=MsoNormal><font size=3 face=Arial><span style='font-size:12.0pt;\nfont-family:Arial'>Hello! How are you?<o:p></o:p></span></font></p>\n\n</div>\n\n<div>\n\n<p class=MsoNormal><font size=3 face=Arial><span style='font-size:12.0pt;\nfont-family:Arial'><o:p>&nbsp;</o:p></span></font></p>\n\n</div>\n\n<div>\n\n<p class=MsoNormal><font size=3 face=Arial><span style='font-size:12.0pt;\nfont-family:Arial'>Thanks,<o:p></o:p></span></font></p>\n\n</div>\n\n<div>\n\n<p class=MsoNormal><font size=3 face=Arial><span style='font-size:12.0pt;\nfont-family:Arial'>Sasha.<o:p></o:p></span></font></p>\n\n</div>\n\n</div>\n\n</div>\n\n</div>\n\n</body>\n\n</html>\n",
+"eigen": "Hi. I am fine.\n\nThanks,\nAlex",
+"quelle": "talon tests/fixtures/html_replies"
+},
+{
+"name": "ms_outlook_2007.html",
+"html": "<html xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:w=\"urn:schemas-microsoft-com:office:word\" xmlns:m=\"http://schemas.microsoft.com/office/2004/12/omml\" xmlns=\"http://www.w3.org/TR/REC-html40\"><head><meta http-equiv=Content-Type content=\"text/html; charset=utf-8\"><meta name=Generator content=\"Microsoft Word 12 (filtered medium)\"><style><!--\n/* Font Definitions */\n@font-face\n\t{font-family:\"Cambria Math\";\n\tpanose-1:2 4 5 3 5 4 6 3 2 4;}\n@font-face\n\t{font-family:Calibri;\n\tpanose-1:2 15 5 2 2 2 4 3 2 4;}\n@font-face\n\t{font-family:Tahoma;\n\tpanose-1:2 11 6 4 3 5 4 4 2 4;}\n/* Style Definitions */\np.MsoNormal, li.MsoNormal, div.MsoNormal\n\t{margin:0cm;\n\tmargin-bottom:.0001pt;\n\tfont-size:12.0pt;\n\tfont-family:\"Times New Roman\",\"serif\";}\na:link, span.MsoHyperlink\n\t{mso-style-priority:99;\n\tcolor:blue;\n\ttext-decoration:underline;}\na:visited, span.MsoHyperlinkFollowed\n\t{mso-style-priority:99;\n\tcolor:purple;\n\ttext-decoration:underline;}\nspan.EmailStyle17\n\t{mso-style-type:personal-reply;\n\tfont-family:\"Calibri\",\"sans-serif\";\n\tcolor:#1F497D;}\n.MsoChpDefault\n\t{mso-style-type:export-only;}\n@page WordSection1\n\t{size:612.0pt 792.0pt;\n\tmargin:2.0cm 42.5pt 2.0cm 3.0cm;}\ndiv.WordSection1\n\t{page:WordSection1;}\n--></style><!--[if gte mso 9]><xml>\n<o:shapedefaults v:ext=\"edit\" spidmax=\"1026\" />\n</xml><![endif]--><!--[if gte mso 9]><xml>\n<o:shapelayout v:ext=\"edit\">\n<o:idmap v:ext=\"edit\" data=\"1\" />\n</o:shapelayout></xml><![endif]--></head><body lang=EN-US link=blue vlink=purple><div class=WordSection1><p class=MsoNormal><span style='font-size:11.0pt;font-family:\"Calibri\",\"sans-serif\";color:#1F497D'>Hi. I am fine.<o:p></o:p></span></p><p class=MsoNormal><span style='font-size:11.0pt;font-family:\"Calibri\",\"sans-serif\";color:#1F497D'> <o:p></o:p></span></p><p class=MsoNormal><span style='font-size:11.0pt;font-family:\"Calibri\",\"sans-serif\";color:#1F497D'>Thanks,<o:p></o:p></span></p><p class=MsoNormal><span style='font-size:11.0pt;font-family:\"Calibri\",\"sans-serif\";color:#1F497D'>Alex<o:p></o:p></span></p><p class=MsoNormal><span style='font-size:11.0pt;font-family:\"Calibri\",\"sans-serif\";color:#1F497D'><o:p>&nbsp;</o:p></span></p><div style='border:none;border-top:solid #B5C4DF 1.0pt;padding:3.0pt 0cm 0cm 0cm'><p class=MsoNormal><b><span lang=RU style='font-size:10.0pt;font-family:\"Tahoma\",\"sans-serif\"'>From:</span></b><span lang=RU style='font-size:10.0pt;font-family:\"Tahoma\",\"sans-serif\"'> Alexander L [mailto:abc@example.com] <br><b>Sent:</b> Thursday, July 03, 2014 3:50 PM<br><b>To:</b> alex.l@example.com<br><b>Subject:</b> Test message<o:p></o:p></span></p></div><p class=MsoNormal><o:p>&nbsp;</o:p></p><div><div><div><p class=MsoNormal><span style='font-family:\"Arial\",\"sans-serif\"'>Hello! How are you?<o:p></o:p></span></p></div><div><p class=MsoNormal><span style='font-family:\"Arial\",\"sans-serif\"'><o:p>&nbsp;</o:p></span></p></div><div><p class=MsoNormal><span style='font-family:\"Arial\",\"sans-serif\"'>Thanks,<o:p></o:p></span></p></div><div><p class=MsoNormal><span style='font-family:\"Arial\",\"sans-serif\"'>Sasha.<o:p></o:p></span></p></div></div></div></div></body></html>\n",
+"eigen": "Hi. I am fine.\n\nThanks,\nAlex",
+"quelle": "talon tests/fixtures/html_replies"
+},
+{
+"name": "ms_outlook_2010.html",
+"html": "<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=iso-2022-jp\">\n<meta name=\"Generator\" content=\"Microsoft Word 14 (filtered medium)\">\n<style><!--\n/* Font Definitions */\n@font-face\n\t{font-family:Calibri;\n\tpanose-1:2 15 5 2 2 2 4 3 2 4;}\n@font-face\n\t{font-family:Tahoma;\n\tpanose-1:2 11 6 4 3 5 4 4 2 4;}\n/* Style Definitions */\np.MsoNormal, li.MsoNormal, div.MsoNormal\n\t{margin:0in;\n\tmargin-bottom:.0001pt;\n\tfont-size:12.0pt;\n\tfont-family:\"Times New Roman\",\"serif\";}\nh3\n\t{mso-style-priority:9;\n\tmso-style-link:\"Heading 3 Char\";\n\tmso-margin-top-alt:auto;\n\tmargin-right:0in;\n\tmso-margin-bottom-alt:auto;\n\tmargin-left:0in;\n\tfont-size:13.5pt;\n\tfont-family:\"Times New Roman\",\"serif\";\n\tfont-weight:bold;}\na:link, span.MsoHyperlink\n\t{mso-style-priority:99;\n\tcolor:blue;\n\ttext-decoration:underline;}\na:visited, span.MsoHyperlinkFollowed\n\t{mso-style-priority:99;\n\tcolor:purple;\n\ttext-decoration:underline;}\np\n\t{mso-style-priority:99;\n\tmso-margin-top-alt:auto;\n\tmargin-right:0in;\n\tmso-margin-bottom-alt:auto;\n\tmargin-left:0in;\n\tfont-size:12.0pt;\n\tfont-family:\"Times New Roman\",\"serif\";}\nspan.Heading3Char\n\t{mso-style-name:\"Heading 3 Char\";\n\tmso-style-priority:9;\n\tmso-style-link:\"Heading 3\";\n\tfont-family:\"Cambria\",\"serif\";\n\tcolor:#4F81BD;\n\tfont-weight:bold;}\nspan.EmailStyle19\n\t{mso-style-type:personal-reply;\n\tfont-family:\"Calibri\",\"sans-serif\";\n\tcolor:#1F497D;}\n.MsoChpDefault\n\t{mso-style-type:export-only;\n\tfont-family:\"Calibri\",\"sans-serif\";}\n@page WordSection1\n\t{size:8.5in 11.0in;\n\tmargin:1.0in 1.0in 1.0in 1.0in;}\ndiv.WordSection1\n\t{page:WordSection1;}\n--></style><!--[if gte mso 9]><xml>\n<o:shapedefaults v:ext=\"edit\" spidmax=\"1026\" />\n</xml><![endif]--><!--[if gte mso 9]><xml>\n<o:shapelayout v:ext=\"edit\">\n<o:idmap v:ext=\"edit\" data=\"1\" />\n</o:shapelayout></xml><![endif]-->\n</head>\n<body lang=\"EN-US\" link=\"blue\" vlink=\"purple\">\n<div class=\"WordSection1\">\n<p class=\"MsoNormal\"><span style=\"font-size:11.0pt;font-family:&quot;Calibri&quot;,&quot;sans-serif&quot;;color:#1F497D\">Hi. I am fine.<o:p></o:p></span></p>\n<p class=\"MsoNormal\"><span style=\"font-size:11.0pt;font-family:&quot;Calibri&quot;,&quot;sans-serif&quot;;color:#1F497D\">Thanks,<o:p></o:p></span></p>\n<p class=\"MsoNormal\"><span style=\"font-size:11.0pt;font-family:&quot;Calibri&quot;,&quot;sans-serif&quot;;color:#1F497D\">Alex<o:p></o:p></span></p>\n<p class=\"MsoNormal\"><b><span style=\"font-size:10.0pt;font-family:&quot;Tahoma&quot;,&quot;sans-serif&quot;\">From:</span></b><span style=\"font-size:10.0pt;font-family:&quot;Tahoma&quot;,&quot;sans-serif&quot;\"> Foo [mailto:foo@bar.com]\n<b>On Behalf Of </b>baz@bar.com<br>\n<b>Sent:</b> Monday, January 01, 2000 12:00 AM<br>\n<b>To:</b> john@bar.com<br>\n<b>Cc:</b> jane@bar.io<br>\n<b>Subject:</b> Conversation<o:p></o:p></span></p>\n<p class=\"MsoNormal\"><o:p>&nbsp;</o:p></p>\n<p>Hello! How are you?<o:p></o:p></p>\n<p class=\"MsoNormal\"><o:p>&nbsp;</o:p></p>\n</div>\n</body>\n</html>\n",
+"eigen": "Hi. I am fine.\n\nThanks,\nAlex",
+"quelle": "talon tests/fixtures/html_replies"
+},
+{
+"name": "thunderbird.html",
+"html": "<html>\n  <head>\n    <meta content=\"text/html; charset=UTF-8\" http-equiv=\"Content-Type\">\n  </head>\n  <body bgcolor=\"#FFFFFF\" text=\"#000000\">\n    Hi. I am fine.<br>\n    <br>\n    Thanks,<br>\n    Alex<br>\n    <div class=\"moz-cite-prefix\">On 26.06.2014 14:41, Alexander L\n      wrote:<br>\n    </div>\n    <blockquote\ncite=\"mid:CA+jEWTKBU6qc4OnH5m=-0sfwkAzZhcy0rd+ean2W6bFUVXaO7A@mail.gmail.com\"\n      type=\"cite\">\n      <div dir=\"ltr\">\n        <div class=\"gmail_default\" style=\"font-size:small\">\n          <div class=\"gmail_default\"\n            style=\"font-family:arial,sans-serif\">Hello! How are you?</div>\n          <div class=\"gmail_default\"\n            style=\"font-family:arial,sans-serif\"><br>\n          </div>\n          <div class=\"gmail_default\"\n            style=\"font-family:arial,sans-serif\">Thanks,</div>\n          <div class=\"gmail_default\"\n            style=\"font-family:arial,sans-serif\">Sasha.</div>\n        </div>\n      </div>\n    </blockquote>\n    <br>\n  </body>\n</html>\n",
+"eigen": "Hi. I am fine.\n\nThanks,\nAlex",
+"quelle": "talon tests/fixtures/html_replies"
+},
+{
+"name": "windows_mail.html",
+"html": "\n<html>\n<head>\n<meta name=\"generator\" content=\"Windows Mail 17.5.9600.20498\">\n<style data-externalstyle=\"true\"><!--\np.MsoListParagraph, li.MsoListParagraph, div.MsoListParagraph {\nmargin-top:0in;\nmargin-right:0in;\nmargin-bottom:0in;\nmargin-left:.5in;\nmargin-bottom:.0001pt;\n}\np.MsoNormal, li.MsoNormal, div.MsoNormal {\nmargin:0in;\nmargin-bottom:.0001pt;\n}\np.MsoListParagraphCxSpFirst, li.MsoListParagraphCxSpFirst, div.MsoListParagraphCxSpFirst, \np.MsoListParagraphCxSpMiddle, li.MsoListParagraphCxSpMiddle, div.MsoListParagraphCxSpMiddle, \np.MsoListParagraphCxSpLast, li.MsoListParagraphCxSpLast, div.MsoListParagraphCxSpLast {\nmargin-top:0in;\nmargin-right:0in;\nmargin-bottom:0in;\nmargin-left:.5in;\nmargin-bottom:.0001pt;\nline-height:115%;\n}\n--></style></head>\n<body dir=\"ltr\">\n<div data-externalstyle=\"false\" dir=\"ltr\" style=\"font-family: 'Calibri', 'Segoe UI', 'Meiryo', 'Microsoft YaHei UI', 'Microsoft JhengHei UI', 'Malgun Gothic', 'sans-serif';font-size:12pt;\"><div>Hi. I am fine.</div><div><br></div><div>Thanks,</div><div>Alex<br></div><div data-signatureblock=\"true\"><div><br></div><div><br></div></div><div style=\"padding-top: 5px; border-top-color: rgb(229, 229, 229); border-top-width: 1px; border-top-style: solid;\"><div><font face=\" 'Calibri', 'Segoe UI', 'Meiryo', 'Microsoft YaHei UI', 'Microsoft JhengHei UI', 'Malgun Gothic', 'sans-serif'\" style='line-height: 15pt; letter-spacing: 0.02em; font-family: \"Calibri\", \"Segoe UI\", \"Meiryo\", \"Microsoft YaHei UI\", \"Microsoft JhengHei UI\", \"Malgun Gothic\", \"sans-serif\"; font-size: 12pt;'><b>От:</b>&nbsp;<a href=\"mailto:abc@example.com\" target=\"_parent\">Alexander L</a><br><b>Отправлено:</b>&nbsp;‎четверг‎, ‎26‎ ‎июня‎ ‎2014‎ г. ‎15‎:‎05<br><b>Кому:</b>&nbsp;<a href=\"mailto:alex-ninja@example.com\" target=\"_parent\">Alex</a></font></div></div><div><br></div><div dir=\"\"><div dir=\"ltr\"><div class=\"gmail_default\" style=\"font-size: small;\"><div class=\"gmail_default\" style=\"font-family: arial,sans-serif;\">Hello! How are you?</div><div class=\"gmail_default\" style=\"font-family: arial,sans-serif;\"><br>\n</div><div class=\"gmail_default\" style=\"font-family: arial,sans-serif;\">Thanks,</div><div class=\"gmail_default\" style=\"font-family: arial,sans-serif;\">Sasha.</div></div></div>\n</div></div>\n</body>\n</html>\n",
+"eigen": "Hi. I am fine.\n\nThanks,\nAlex",
+"quelle": "talon tests/fixtures/html_replies"
+},
+{
+"name": "yahoo.html",
+"html": "<div style=\"font-family:Helvetica Neue,Helvetica,Arial,sans-serif;font-size:16px\"class=ydp8a2f2dc5yahoo-style-wrap><div><div><div style=\"font-family:Helvetica Neue,Helvetica,Arial,sans-serif;font-size:16px\">Hi. I am fine.</div><div style=\"font-family:Helvetica Neue,Helvetica,Arial,sans-serif;font-size:16px\"><br clear=none></div><div style=\"font-family:Helvetica Neue,Helvetica,Arial,sans-serif;font-size:16px\">Thanks,</div><div style=\"font-family:Helvetica Neue,Helvetica,Arial,sans-serif;font-size:16px\">Alex</div><div><br></div></div><br></div><div><br></div></div><div class=yahoo_quoted id=yahoo_quoted_0033794750><div style=\"font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:13px;color:#26282a\"><div>On Tuesday, June 4, 2019, 5:41:43 PM PDT, John Smith &lt;jsmith@example.com> wrote:</div><div><br></div><div><br></div><div><div id=yiv3423441790><div dir=ltr>Hello! How are you?</div></div></div></div></div>\n",
+"eigen": "Hi. I am fine.\n\nThanks,\nAlex",
+"quelle": "talon tests/fixtures/html_replies"
+},
+{
+"name": "yandex_ru.html",
+"html": "<p>Hi. I am fine.<br /><br />Thanks,<br />Alex<br /><br />26.06.2014, 14:41, \"Alexander L\" &lt;<a href=\"mailto:abc@example.com\">abc@example.com</a>&gt;:</p><blockquote> Hello! How are you?<br /><br /> Thanks,<br /> Sasha.</blockquote>\n",
+"eigen": "Hi. I am fine.\n\nThanks,\nAlex",
+"quelle": "talon tests/fixtures/html_replies"
+},
+{
+"name": "test_quotation_splitter_inside_blockquote#1",
+"html": "Reply\n<blockquote>\n\n  <div>\n    On 11-Apr-2011, at 6:54 PM, Bob &lt;bob@example.com&gt; wrote:\n  </div>\n\n  <div>\n    Test\n  </div>\n\n</blockquote>",
+"eigenHtml": "<html><head></head><body>Reply</body></html>",
+"quelle": "talon tests/html_quotations_test.py"
+},
+{
+"name": "test_quotation_splitter_outside_blockquote#1",
+"html": "Reply\n\n<div>\n  On 11-Apr-2011, at 6:54 PM, Bob &lt;bob@example.com&gt; wrote:\n</div>\n\n<blockquote>\n  <div>\n    Test\n  </div>\n</blockquote>\n",
+"eigenHtml": "<html><head></head><body>Reply</body></html>",
+"quelle": "talon tests/html_quotations_test.py"
+},
+{
+"name": "test_regular_blockquote#1",
+"html": "Reply\n<blockquote>Regular</blockquote>\n\n<div>\n  On 11-Apr-2011, at 6:54 PM, Bob &lt;bob@example.com&gt; wrote:\n</div>\n\n<blockquote>\n  <div>\n    <blockquote>Nested</blockquote>\n  </div>\n</blockquote>\n",
+"eigenHtml": "<html><head></head><body>Reply<blockquote>Regular</blockquote></body></html>",
+"quelle": "talon tests/html_quotations_test.py"
+},
+{
+"name": "test_no_blockquote#1",
+"html": "\n<html>\n<body>\nReply\n\n<div>\n  On 11-Apr-2011, at 6:54 PM, Bob &lt;bob@example.com&gt; wrote:\n</div>\n\n<div>\n  Test\n</div>\n</body>\n</html>\n",
+"eigenHtml": "\n<html>\n<head></head>\n<body>\nReply\n\n</body></html>",
+"quelle": "talon tests/html_quotations_test.py"
+},
+{
+"name": "test_empty_body#1",
+"html": "",
+"eigenHtml": "",
+"quelle": "talon tests/html_quotations_test.py"
+},
+{
+"name": "test_gmail_quote#1",
+"html": "Reply\n<div class=\"gmail_quote\">\n  <div class=\"gmail_quote\">\n    On 11-Apr-2011, at 6:54 PM, Bob &lt;bob@example.com&gt; wrote:\n    <div>\n      Test\n    </div>\n  </div>\n</div>",
+"eigenHtml": "<html><head></head><body>Reply</body></html>",
+"quelle": "talon tests/html_quotations_test.py"
+},
+{
+"name": "test_gmail_quote_compact#1",
+"html": "Reply<div class=\"gmail_quote\"><div class=\"gmail_quote\">On 11-Apr-2011, at 6:54 PM, Bob &lt;bob@example.com&gt; wrote:<div>Test</div></div></div>",
+"eigenHtml": "<html><head></head><body>Reply</body></html>",
+"quelle": "talon tests/html_quotations_test.py"
+},
+{
+"name": "test_gmail_quote_blockquote#1",
+"html": "Message\n<blockquote class=\"gmail_quote\">\n  <div class=\"gmail_default\">\n    My name is William Shakespeare.\n    <br/>\n  </div>\n</blockquote>",
+"eigenHtml": "Message\n<blockquote class=\"gmail_quote\">\n  <div class=\"gmail_default\">\n    My name is William Shakespeare.\n    <br/>\n  </div>\n</blockquote>",
+"quelle": "talon tests/html_quotations_test.py"
+},
+{
+"name": "test_yahoo_quote#1",
+"html": "Reply\n<div id=\"yahoo_quoted_0033794750\" class=\"yahoo_quoted\">\n    <div style=\"font-family:'Helvetica Neue', Helvetica, Arial, sans-serif;font-size:13px;color:#26282a;\">\n        <div>\n            On Tuesday, June 4, 2019, 5:41:43 PM PDT, John Smith &lt;jsmith@example.com&gt; wrote:\n        </div>\n        <div><br></div>\n        <div><br></div>\n        <div>\n            <div id=\"yiv3423441790\">\n                <div dir=\"ltr\">Test</div>\n            </div>\n        </div>\n    </div>\n</div>\n",
+"eigenHtml": "<html><head></head><body>Reply</body></html>",
+"quelle": "talon tests/html_quotations_test.py"
+},
+{
+"name": "test_unicode_in_reply#1",
+"html": "Reply     Text<br>\n\n<div>\n  <br>\n</div>\n\n<blockquote>\n  Quote\n</blockquote>",
+"eigenHtml": "<html><head></head><body>Reply&#160;&#160;Text<br><div><br></div></body></html>",
+"quelle": "talon tests/html_quotations_test.py"
+},
+{
+"name": "test_blockquote_disclaimer#1",
+"html": "\n<html>\n  <body>\n  <div>\n    <div>\n      message\n    </div>\n    <blockquote>\n      Quote\n    </blockquote>\n  </div>\n  <div>\n    disclaimer\n  </div>\n  </body>\n</html>\n",
+"eigenHtml": "\n<html>\n  <head></head>\n  <body>\n  <div>\n    <div>\n      message\n    </div>\n  </div>\n  <div>\n    disclaimer\n  </div>\n  </body>\n</html>\n",
+"quelle": "talon tests/html_quotations_test.py"
+},
+{
+"name": "test_date_block#1",
+"html": "\n<div>\n  message<br>\n  <div>\n    <hr>\n    Date: Fri, 23 Mar 2012 12:35:31 -0600<br>\n    To: <a href=\"mailto:bob@example.com\">bob@example.com</a><br>\n    From: <a href=\"mailto:rob@example.com\">rob@example.com</a><br>\n    Subject: You Have New Mail From Mary!<br><br>\n\n    text\n  </div>\n</div>\n",
+"eigenHtml": "<html><head></head><body><div>message<br></div></body></html>",
+"quelle": "talon tests/html_quotations_test.py"
+},
+{
+"name": "test_from_block#1",
+"html": "<div>\nmessage<br>\n<div>\n<hr>\nFrom: <a href=\"mailto:bob@example.com\">bob@example.com</a><br>\nDate: Fri, 23 Mar 2012 12:35:31 -0600<br>\nTo: <a href=\"mailto:rob@example.com\">rob@example.com</a><br>\nSubject: You Have New Mail From Mary!<br><br>\n\ntext\n</div></div>\n",
+"eigenHtml": "<html><head></head><body><div>message<br></div></body></html>",
+"quelle": "talon tests/html_quotations_test.py"
+},
+{
+"name": "test_reply_shares_div_with_from_block#1",
+"html": "\n<body>\n  <div>\n\n    Blah<br><br>\n\n    <hr>Date: Tue, 22 May 2012 18:29:16 -0600<br>\n    To: xx@hotmail.ca<br>\n    From: quickemail@ashleymadison.com<br>\n    Subject: You Have New Mail From x!<br><br>\n\n  </div>\n</body>",
+"eigenHtml": "<html><head></head><body><div>Blah<br><br></div></body></html>",
+"quelle": "talon tests/html_quotations_test.py"
+},
+{
+"name": "test_from_block_and_quotations_in_separate_divs#1",
+"html": "\nReply\n<div>\n  <hr/>\n  <div>\n    <font>\n      <b>From: bob@example.com</b>\n      <b>Date: Thu, 24 Mar 2016 08:07:12 -0700</b>\n    </font>\n  </div>\n  <div>\n    Quoted message\n  </div>\n</div>\n",
+"eigenHtml": "<html><head></head><body>Reply<div><hr></div></body></html>",
+"quelle": "talon tests/html_quotations_test.py"
+},
+{
+"name": "test_readable_html_empty#1",
+"html": "\n<blockquote>\n  Reply\n  <div>\n    On 11-Apr-2011, at 6:54 PM, Bob &lt;bob@example.com&gt; wrote:\n  </div>\n\n  <div>\n    Test\n  </div>\n\n</blockquote>",
+"eigenHtml": "\n<blockquote>\n  Reply\n  <div>\n    On 11-Apr-2011, at 6:54 PM, Bob &lt;bob@example.com&gt; wrote:\n  </div>\n\n  <div>\n    Test\n  </div>\n\n</blockquote>",
+"quelle": "talon tests/html_quotations_test.py"
+},
+{
+"name": "test_bad_html#1",
+"html": "<html></html>",
+"eigenHtml": "<html></html>",
+"quelle": "talon tests/html_quotations_test.py"
+}
+]

@@ -1,0 +1,22 @@
+name: Feature request
+description: Something berg:work or Fernwork should do.
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: product
+    attributes:
+      label: Product
+      options:
+        - berg:work Projects
+        - berg:work PDF
+        - berg:work Image
+        - Fernwork (fernwork.net)
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What should it do?
+      description: The task you want to get done, and how you do it today.
+    validations:
+      required: true

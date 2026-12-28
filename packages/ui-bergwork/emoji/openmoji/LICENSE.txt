@@ -1,0 +1,11 @@
+OpenMoji – the open-source emoji and icon project
+https://openmoji.org/ · https://github.com/hfg-gmuend/openmoji
+
+All emoji designs are by OpenMoji (HfG Schwäbisch Gmünd and contributors), licensed under the
+Creative Commons Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0):
+https://creativecommons.org/licenses/by-sa/4.0/
+
+The files <name>.svg are the published designs, taken from the Iconify set @iconify-json/openmoji 1.2.36
+(packages/ui-bergwork/scripts/openmoji.mjs). The files <name>.dark.svg are the same designs with one change: the black
+outline (#000) is light grey (#d6d5d2), so it stays visible on dark backgrounds. These adapted files are licensed under
+CC BY-SA 4.0 as well.

@@ -1,0 +1,107 @@
+/* Aufgeklappte Aktivität (shell/ActivityDetails.tsx): Angaben als ruhige Zweispalter, Aufträge als kurze Liste */
+.ad {
+  display: grid;
+  gap: 6px;
+  margin-top: 2px;
+}
+.ad-facts {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  font-size: var(--app-text-meta);
+}
+.ad-fact {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 8px;
+}
+.ad-fact dt {
+  color: var(--ui-fg-tertiary, var(--ui-fg-secondary));
+}
+.ad-fact dd {
+  margin: 0;
+  color: var(--ui-fg-secondary);
+  overflow-wrap: anywhere;
+}
+.ad-more {
+  width: 26px;
+  height: 26px;
+}
+/* Aufträge an Microsoft 365 (graph/auftraege.ts): alle, gruppiert; lange Listen scrollen in sich */
+.ad-queue {
+  max-height: min(48vh, 340px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0 -4px;
+  font-size: var(--app-text-meta);
+}
+.ad-ops {
+  display: grid;
+  margin: 0;
+  padding: 0 4px;
+  list-style: none;
+}
+.ad-group {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 6px 2px;
+  color: var(--ui-fg-tertiary, var(--ui-fg-secondary));
+  font-weight: 500;
+}
+.ad-op-jump {
+  display: grid;
+  gap: 0;
+  width: 100%;
+  min-width: 0;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ad-op-jump:hover {
+  background: var(--ui-state-hover);
+}
+.ad-op-jump:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: -2px;
+}
+.ad-op-jump.is-static {
+  cursor: default;
+}
+.ad-op-jump.is-static:hover {
+  background: none;
+}
+.ad-op-name {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ui-fg-primary);
+}
+.ad-op-action {
+  flex: none;
+  color: var(--ui-fg-tertiary, var(--ui-fg-secondary));
+}
+.ad-op-to,
+.ad-op-state {
+  color: var(--ui-fg-secondary);
+}
+.ad-op-state {
+  overflow-wrap: anywhere;
+}
+.ad-op.is-running .ad-op-state {
+  color: var(--app-accent);
+}
+.ad-op.is-stuck .ad-op-state {
+  color: var(--app-danger);
+}
+.ad-op.is-done .ad-op-state {
+  color: var(--app-ok);
+}
+.ad {
+  cursor: auto;
+}

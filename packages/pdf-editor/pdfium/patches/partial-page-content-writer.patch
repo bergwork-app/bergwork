@@ -1,0 +1,1144 @@
+--- a/BUILD.gn
++++ b/BUILD.gn
+@@ -321,6 +321,7 @@
+     "fpdfsdk/fernwork_object_state_unittest.cpp",
+     "fpdfsdk/fernwork_standard_font_cache_unittest.cpp",
+     "fpdfsdk/fernwork_save_api_unittest.cpp",
++    "fpdfsdk/fernwork_partial_content_unittest.cpp",
+     "fpdfsdk/fernwork_inspect_api_unittest.cpp",
+   ]
+   deps = [
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
+@@ -6,6 +6,10 @@
+ 
+ #include "core/fpdfapi/edit/cpdf_pagecontentgenerator.h"
+ 
++#include <algorithm>
++#include <array>
++#include <cmath>
++#include <cstring>
+ #include <map>
+ #include <memory>
+ #include <optional>
+@@ -43,12 +47,15 @@
+ #include "core/fpdfapi/parser/cpdf_number.h"
+ #include "core/fpdfapi/parser/cpdf_reference.h"
+ #include "core/fpdfapi/parser/cpdf_stream.h"
++#include "core/fpdfapi/parser/cpdf_stream_acc.h"
+ #include "core/fpdfapi/parser/fpdf_parser_decode.h"
+ #include "core/fpdfapi/parser/fpdf_parser_utility.h"
+ #include "core/fpdfapi/parser/object_tree_traversal_util.h"
+ #include "core/fxcrt/check.h"
+ #include "core/fxcrt/check_op.h"
+ #include "core/fxcrt/containers/contains.h"
++#include "core/fxcrt/data_vector.h"
++#include "core/fxcrt/fx_string.h"
+ #include "core/fxcrt/notreached.h"
+ #include "core/fxcrt/numerics/safe_conversions.h"
+ #include "core/fxcrt/span.h"
+@@ -738,8 +745,315 @@
+   return streams;
+ }
+ 
++namespace {
++
++// Parses "q a b c d e f cm\n" ending exactly at `begin` and "\nQ\n" starting
++// at `end`: the wrapper of an earlier transform-only edit, or an equivalent one
++// from the source. Only numbers and single spaces are accepted, so the bytes
++// between `q` and `cm` cannot hide another operator.
++struct PaintWrapper {
++  uint32_t prefix_begin = 0;
++};
++
++std::optional<PaintWrapper> FindPaintWrapper(pdfium::span<const uint8_t> data,
++                                             uint32_t begin,
++                                             uint32_t end) {
++  static constexpr uint32_t kMaxPrefix = 160;
++  static constexpr char kSuffix[] = "\nQ\n";
++  static constexpr char kCm[] = " cm\n";
++  if (end + 3 > data.size() || begin < 16 ||
++      memcmp(&data[end], kSuffix, 3) != 0 ||
++      memcmp(&data[begin - 4], kCm, 4) != 0) {
++    return std::nullopt;
++  }
++  const uint32_t limit = begin > kMaxPrefix ? begin - kMaxPrefix : 0;
++  uint32_t cursor = begin - 4;
++  int value_index = 5;
++  while (value_index >= 0) {
++    uint32_t number_end = cursor;
++    while (cursor > limit) {
++      const uint8_t c = data[cursor - 1];
++      if (!((c >= '0' && c <= '9') || c == '.' || c == '-')) {
++        break;
++      }
++      --cursor;
++    }
++    if (cursor == number_end || cursor <= limit || data[cursor - 1] != ' ') {
++      return std::nullopt;
++    }
++    --value_index;
++    --cursor;  // The separating space.
++  }
++  if (cursor < 1 || data[cursor - 1] != 'q' ||
++      (cursor >= 2 && data[cursor - 2] != '\n' && data[cursor - 2] != ' ')) {
++    return std::nullopt;
++  }
++  return PaintWrapper{cursor - 1};
++}
++
++float ReparsedFloat(float value) {
++  fxcrt::ostringstream text;
++  WriteFloat(text, value);
++  return StringToFloat(ByteStringView(text.str().c_str()));
++}
++
++// What the parser will compute from the written wrapper: its numbers read back
++// from their decimal text, then the same float product as the "cm" operator.
++CFX_Matrix ReparsedProduct(const CFX_Matrix& wrapper, const CFX_Matrix& base) {
++  return CFX_Matrix(ReparsedFloat(wrapper.a), ReparsedFloat(wrapper.b),
++                    ReparsedFloat(wrapper.c), ReparsedFloat(wrapper.d),
++                    ReparsedFloat(wrapper.e), ReparsedFloat(wrapper.f)) *
++         base;
++}
++
++// An edited object must reopen with exactly its live matrix: bindings, inverse
++// commands and history compare it bit for bit, as the canonical writer allows.
++// The ideal wrapper rarely survives float products, so its translation is
++// searched in units in the last place around the ideal value.
++std::optional<CFX_Matrix> ExactWrapperMatrix(const CFX_Matrix& target,
++                                             const CFX_Matrix& base) {
++  CFX_Matrix ideal = target * base.GetInverse();
++  const auto snap = [](float value, float exact) {
++    return fabs(value - exact) < 1e-5f ? exact : value;
++  };
++  ideal.a = snap(ideal.a, 1);
++  ideal.d = snap(ideal.d, 1);
++  ideal.b = snap(ideal.b, 0);
++  ideal.c = snap(ideal.c, 0);
++  const auto matches = [&](const CFX_Matrix& candidate) {
++    const CFX_Matrix product = ReparsedProduct(candidate, base);
++    return product.a == target.a && product.b == target.b &&
++           product.c == target.c && product.d == target.d &&
++           product.e == target.e && product.f == target.f;
++  };
++  if (matches(ideal)) {
++    return ideal;
++  }
++  static constexpr int kMaxUlps = 12;
++  const auto stepped = [](float value, int ulps) {
++    const float direction = ulps > 0 ? HUGE_VALF : -HUGE_VALF;
++    for (int step = 0; step < abs(ulps); ++step) {
++      value = std::nextafter(value, direction);
++    }
++    return value;
++  };
++  for (int de = -kMaxUlps; de <= kMaxUlps; ++de) {
++    for (int df = -kMaxUlps; df <= kMaxUlps; ++df) {
++      CFX_Matrix candidate = ideal;
++      candidate.e = stepped(ideal.e, de);
++      candidate.f = stepped(ideal.f, df);
++      if (matches(candidate)) {
++        return candidate;
++      }
++    }
++  }
++  return std::nullopt;
++}
++
++}  // namespace
++
++namespace {
++
++// The wrapper moves the paint operators but not the clip set earlier in the
++// stream, while the live object carries its clip along (`page_delta`). That is
++// only the same picture when no clip touches the object at either place: every
++// clip must be a rectangle containing the object both where the stream keeps it
++// and where the live object took it.
++bool ClipCannotCutMovedObject(const CPDF_PageObject& object,
++                              const CFX_Matrix& page_delta) {
++  const CFX_FloatRect rect = object.GetRect();
++  if (const CFX_FloatRect* dropped = object.dropped_clip_rect()) {
++    if (!dropped->Contains(rect)) {
++      return false;
++    }
++  }
++  const CPDF_ClipPath& clip = object.clip_path();
++  if (!clip.HasRef()) {
++    return true;
++  }
++  if (clip.GetTextCount() > 0 || page_delta.b != 0 || page_delta.c != 0 ||
++      page_delta.a == 0 || page_delta.d == 0) {
++    return false;
++  }
++  const CFX_Matrix inverse = page_delta.GetInverse();
++  for (size_t index = 0; index < clip.GetPathCount(); ++index) {
++    CPDF_Path path = clip.GetPath(index);
++    if (!path.IsRect()) {
++      return false;
++    }
++    const CFX_FloatRect moved = path.GetBoundingBox();
++    if (!moved.Contains(rect) || !inverse.TransformRect(moved).Contains(rect)) {
++      return false;
++    }
++  }
++  return true;
++}
++
++}  // namespace
++
++DataVector<uint8_t> CPDF_PageContentGenerator::ReadParsedContent() const {
++  const auto& parsed = obj_holder_->ParsedContentStreams();
++  const size_t expected_size = obj_holder_->ParsedContentSize();
++  if (parsed.empty() || expected_size == 0) {
++    return {};
++  }
++  RetainPtr<const CPDF_Object> contents =
++      obj_holder_->GetDict()->GetDirectObjectFor(pdfium::page_object::kContents);
++  if (!contents) {
++    return {};
++  }
++  const CPDF_Array* array = contents->AsArray();
++  if (obj_holder_->ParsedContentIsArray() != !!array ||
++      (array ? array->size() : 1u) != parsed.size()) {
++    return {};
++  }
++  DataVector<uint8_t> content;
++  content.reserve(expected_size);
++  for (size_t index = 0; index < parsed.size(); ++index) {
++    RetainPtr<const CPDF_Stream> stream =
++        array ? ToStream(array->GetDirectObjectAt(index))
++              : ToStream(contents);
++    if (!stream || stream != parsed[index].stream ||
++        stream->data_generation() != parsed[index].data_generation) {
++      return {};
++    }
++    auto access = pdfium::MakeRetain<CPDF_StreamAcc>(std::move(stream));
++    access->LoadAllDataFiltered();
++    pdfium::span<const uint8_t> data = access->GetSpan();
++    content.insert(content.end(), data.begin(), data.end());
++    if (array) {
++      content.push_back(' ');
++    }
++  }
++  if (content.size() != expected_size) {
++    return {};
++  }
++  return content;
++}
++
++int CPDF_PageContentGenerator::GenerateTransformOnlyContent(
++    pdfium::span<CPDF_PageObject* const> targets) {
++  enum Reason {
++    kWritten = 0,
++    kNotPage = 1,
++    kDirtyStreams = 2,
++    kUnsupportedTarget = 3,
++    kOtherDirtyObject = 4,
++    kSpanConflict = 5,
++    kContentChanged = 6,
++    kSingularMatrix = 7,
++    kInexactMatrix = 8,
++  };
++  if (!obj_holder_->IsPage()) {
++    return kNotPage;
++  }
++  std::set<CPDF_PageObjectHolder*> visited;
++  MarkDirtyFormAncestors(obj_holder_, visited);
++  if (obj_holder_->HasDirtyStreams()) {
++    return kDirtyStreams;
++  }
++  std::set<const CPDF_PageObject*> target_set(targets.begin(), targets.end());
++  for (const auto& object : page_objects_) {
++    if (!object->IsDirty()) {
++      continue;
++    }
++    if (!pdfium::Contains(target_set, object.get())) {
++      return kOtherDirtyObject;
++    }
++  }
++  struct Edit {
++    CPDF_PageObject* object;
++    uint32_t begin;
++    uint32_t end;
++    CFX_Matrix current;
++    CFX_Matrix original;
++  };
++  std::vector<Edit> edits;
++  edits.reserve(targets.size());
++  for (CPDF_PageObject* target : targets) {
++    bool member = false;
++    for (const auto& object : page_objects_) {
++      member = member || object.get() == target;
++    }
++    if (!member || !target->IsActive() || !target->HasPaintSpan() ||
++        !(target->IsPath() || target->IsImage())) {
++      return kUnsupportedTarget;
++    }
++    const CFX_Matrix current = target->IsPath() ? target->AsPath()->matrix()
++                                                : target->AsImage()->matrix();
++    const CFX_Matrix original = target->original_matrix();
++    const float determinant = original.a * original.d - original.b * original.c;
++    if (determinant == 0.0f || !std::isfinite(determinant)) {
++      return kSingularMatrix;
++    }
++    if (!ClipCannotCutMovedObject(*target,
++                                  original.GetInverse() * current)) {
++      return kUnsupportedTarget;
++    }
++    edits.push_back({target, target->paint_span_begin(),
++                     target->paint_span_end(), current, original});
++  }
++  std::sort(edits.begin(), edits.end(), [](const Edit& a, const Edit& b) {
++    return a.begin < b.begin;
++  });
++  for (size_t index = 1; index < edits.size(); ++index) {
++    if (edits[index].begin < edits[index - 1].end) {
++      return kSpanConflict;
++    }
++  }
++  DataVector<uint8_t> content = ReadParsedContent();
++  if (content.empty()) {
++    return kContentChanged;
++  }
++  if (!edits.empty() && edits.back().end > content.size()) {
++    return kSpanConflict;
++  }
++  pdfium::span<const uint8_t> bytes(content);
++  fxcrt::ostringstream output;
++  size_t cursor = 0;
++  for (const Edit& edit : edits) {
++    const CFX_Matrix* wrapper_base = edit.object->paint_wrapper_base();
++    const std::optional<PaintWrapper> wrapper =
++        wrapper_base ? FindPaintWrapper(bytes, edit.begin, edit.end)
++                     : std::nullopt;
++    const std::optional<CFX_Matrix> matrix = ExactWrapperMatrix(
++        edit.current, wrapper ? *wrapper_base : edit.original);
++    if (!matrix.has_value()) {
++      return kInexactMatrix;
++    }
++    const size_t keep_until = wrapper ? wrapper->prefix_begin : edit.begin;
++    if (keep_until < cursor) {
++      return kSpanConflict;
++    }
++    output.write(reinterpret_cast<const char*>(bytes.data()) + cursor,
++                 keep_until - cursor);
++    output << "q ";
++    WriteMatrix(output, *matrix) << " cm\n";
++    output.write(reinterpret_cast<const char*>(bytes.data()) + edit.begin,
++                 edit.end - edit.begin);
++    output << "\nQ\n";
++    cursor = wrapper ? edit.end + 3 : edit.end;
++  }
++  output.write(reinterpret_cast<const char*>(bytes.data()) + cursor,
++               content.size() - cursor);
++  {
++    CPDF_PageContentManager page_content_manager(obj_holder_, document_);
++    page_content_manager.ReplaceWithSingleStream(&output);
++  }
++  // The new stream invalidates every paint span. The objects keep their
++  // current geometry; a later generation on this handle is canonical.
++  obj_holder_->ClearParsedContentStreams();
++  for (const auto& object : page_objects_) {
++    object->SetPaintSpan(0, 0);
++    object->SetDirty(false);
++    object->SetMatrixDirty(false);
++  }
++  return kWritten;
++}
++
+ void CPDF_PageContentGenerator::ReplaceContentStreamsWithSingleStream(
+     fxcrt::ostringstream&& stream_data) {
++  obj_holder_->ClearParsedContentStreams();
+   default_graphics_name_ = GetOrCreateDefaultGraphics();
+   CPDF_PageContentManager page_content_manager(obj_holder_, document_);
+   page_content_manager.ReplaceWithSingleStream(&stream_data);
+@@ -748,6 +1062,7 @@
+ void CPDF_PageContentGenerator::UpdateContentStreams(
+     std::map<int32_t, fxcrt::ostringstream>&& new_stream_data) {
+   CHECK(!new_stream_data.empty());
++  obj_holder_->ClearParsedContentStreams();
+ 
+   // Make sure default graphics are created.
+   default_graphics_name_ = GetOrCreateDefaultGraphics();
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator.h
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator.h
+@@ -14,8 +14,10 @@
+ #include <vector>
+ 
+ #include "core/fxcrt/bytestring.h"
++#include "core/fxcrt/data_vector.h"
+ #include "core/fxcrt/fx_string_wrappers.h"
+ #include "core/fxcrt/retain_ptr.h"
++#include "core/fxcrt/span.h"
+ #include "core/fxcrt/unowned_ptr.h"
+ 
+ class CPDF_ContentMarks;
+@@ -42,6 +44,12 @@
+   void GenerateContent();
+   bool ProcessPageObjects(fxcrt::ostringstream* buf);
+ 
++  // Fernwork: rewrites the page by wrapping only the paint operators of
++  // `targets` in "q <delta> cm .. Q" and leaving every other byte of the parsed
++  // content untouched. Returns 0 on success; any other value is the reason it
++  // does not apply, and then nothing was changed.
++  int GenerateTransformOnlyContent(pdfium::span<CPDF_PageObject* const> targets);
++
+  private:
+   friend class CPDFPageContentGeneratorTest;
+ 
+@@ -98,6 +106,10 @@
+   void ReplaceContentStreamsWithSingleStream(
+       fxcrt::ostringstream&& stream_data);
+ 
++  // Concatenates the page's content exactly as the parser did. Empty when the
++  // streams are no longer the ones the current objects were parsed from.
++  DataVector<uint8_t> ReadParsedContent() const;
++
+   // Sets the stream index of all page objects with stream index ==
+   // |CPDF_PageObject::kNoContentStream|. These are new objects that had not
+   // been parsed from or written to any content stream yet.
+--- a/core/fpdfapi/page/cpdf_contentparser.cpp
++++ b/core/fpdfapi/page/cpdf_contentparser.cpp
+@@ -173,11 +173,39 @@
+                                      : Stage::kGetContent;
+ }
+ 
++void CPDF_ContentParser::RecordParsedContentStreams() {
++  if (!page_object_holder_->IsPage()) {
++    return;
++  }
++  std::vector<CPDF_PageObjectHolder::ParsedContentStream> streams;
++  const bool is_array = !stream_array_.empty();
++  if (is_array) {
++    for (const auto& access : stream_array_) {
++      RetainPtr<const CPDF_Stream> stream = access->GetStream();
++      if (!stream) {
++        return;
++      }
++      const uint32_t generation = stream->data_generation();
++      streams.push_back({std::move(stream), generation});
++    }
++  } else if (single_stream_) {
++    RetainPtr<const CPDF_Stream> stream = single_stream_->GetStream();
++    if (!stream) {
++      return;
++    }
++    const uint32_t generation = stream->data_generation();
++    streams.push_back({std::move(stream), generation});
++  }
++  page_object_holder_->SetParsedContentStreams(std::move(streams), is_array,
++                                               GetData().size());
++}
++
+ CPDF_ContentParser::Stage CPDF_ContentParser::PrepareContent() {
+   current_offset_ = 0;
+ 
+   if (stream_array_.empty()) {
+     data_ = single_stream_->GetSpan();
++    RecordParsedContentStreams();
+     return Stage::kParse;
+   }
+ 
+@@ -204,8 +232,9 @@
+     data_span.front() = ' ';
+     data_span = data_span.subspan<1u>();
+   }
+-  stream_array_.clear();
+   data_ = std::move(buffer);
++  RecordParsedContentStreams();
++  stream_array_.clear();
+   return Stage::kParse;
+ }
+ 
+@@ -264,6 +293,7 @@
+     CFX_FloatRect old_rect(point0.x, point0.y, point2.x, point2.y);
+     if (old_rect.Contains(pObj->GetRect())) {
+       page_object_holder_->MarkTextShowClipOptimizedAway(pObj.get());
++      pObj->SetDroppedClipRect(old_rect);
+       clip_path.SetNull();
+     }
+   }
+--- a/core/fpdfapi/page/cpdf_contentparser.h
++++ b/core/fpdfapi/page/cpdf_contentparser.h
+@@ -63,6 +63,7 @@
+   void HandlePageContentStream(const CPDF_Stream* pStream);
+   bool HandlePageContentArray(const CPDF_Array* pArray);
+   void HandlePageContentFailure();
++  void RecordParsedContentStreams();
+ 
+   bool is_owned() const {
+     return std::holds_alternative<FixedSizeDataVector<uint8_t>>(data_);
+--- a/core/fpdfapi/page/cpdf_pageobject.h
++++ b/core/fpdfapi/page/cpdf_pageobject.h
+@@ -138,6 +138,37 @@
+ 
+   const CFX_Matrix& original_matrix() const { return original_matrix_; }
+ 
++  // Fernwork: byte range of the operators that paint this path or image in the
++  // parsed page content (see CPDF_PageObjectHolder::ParsedContentStreams()).
++  // Only set when wrapping those bytes in "q .. cm .. Q" cannot affect any
++  // other operator: no graphics state or clip change is inside the range.
++  void SetPaintSpan(uint32_t begin, uint32_t end) {
++    paint_span_begin_ = begin;
++    paint_span_end_ = end;
++  }
++  bool HasPaintSpan() const { return paint_span_end_ > paint_span_begin_; }
++  uint32_t paint_span_begin() const { return paint_span_begin_; }
++  // Fernwork: the CTM outside a "q a b c d e f cm" that directly encloses the
++  // paint span, so that a later move replaces that wrapper exactly.
++  void SetPaintWrapperBase(const CFX_Matrix& matrix) {
++    paint_wrapper_base_ = matrix;
++    has_paint_wrapper_base_ = true;
++  }
++  const CFX_Matrix* paint_wrapper_base() const {
++    return has_paint_wrapper_base_ ? &paint_wrapper_base_ : nullptr;
++  }
++
++  // Fernwork: the rectangular clip the content parser dropped from this object
++  // because the object fits inside it. The clip still applies in the stream.
++  void SetDroppedClipRect(const CFX_FloatRect& rect) {
++    dropped_clip_rect_ = rect;
++    has_dropped_clip_rect_ = true;
++  }
++  const CFX_FloatRect* dropped_clip_rect() const {
++    return has_dropped_clip_rect_ ? &dropped_clip_rect_ : nullptr;
++  }
++  uint32_t paint_span_end() const { return paint_span_end_; }
++
+  protected:
+   void CopyData(const CPDF_PageObject* pSrcObject);
+   void InitializeOriginalMatrix(const CFX_Matrix& matrix);
+@@ -160,6 +191,12 @@
+   bool matrix_dirty_ = false;
+   bool is_active_ = true;
+   int32_t content_stream_;
++  uint32_t paint_span_begin_ = 0;
++  uint32_t paint_span_end_ = 0;
++  CFX_Matrix paint_wrapper_base_;
++  bool has_paint_wrapper_base_ = false;
++  CFX_FloatRect dropped_clip_rect_;
++  bool has_dropped_clip_rect_ = false;
+   // The resource name for this object.
+   ByteString resource_name_;
+ };
+--- a/core/fpdfapi/page/cpdf_pageobjectholder.h
++++ b/core/fpdfapi/page/cpdf_pageobjectholder.h
+@@ -22,6 +22,7 @@
+ 
+ #include "core/fpdfapi/page/cpdf_transparency.h"
+ #include "core/fpdfapi/parser/cpdf_dictionary.h"
++#include "core/fpdfapi/parser/cpdf_stream.h"
+ #include "core/fxcrt/bytestring.h"
+ #include "core/fxcrt/fx_coordinates.h"
+ #include "core/fxcrt/retain_ptr.h"
+@@ -189,6 +190,30 @@
+   }
+   void AddImageMaskBoundingBox(const CFX_FloatRect& box);
+   bool HasDirtyStreams() const { return !dirty_streams_.empty(); }
++
++  // Fernwork: the page content streams the current object list was parsed
++  // from, with the data generation each had. Paint spans index their
++  // concatenation (each stream followed by one space for /Contents arrays).
++  struct ParsedContentStream {
++    RetainPtr<const CPDF_Stream> stream;
++    uint32_t data_generation;
++  };
++  void SetParsedContentStreams(std::vector<ParsedContentStream> streams,
++                               bool is_array,
++                               size_t size) {
++    parsed_content_streams_ = std::move(streams);
++    parsed_content_is_array_ = is_array;
++    parsed_content_size_ = size;
++  }
++  const std::vector<ParsedContentStream>& ParsedContentStreams() const {
++    return parsed_content_streams_;
++  }
++  bool ParsedContentIsArray() const { return parsed_content_is_array_; }
++  size_t ParsedContentSize() const { return parsed_content_size_; }
++  void ClearParsedContentStreams() {
++    parsed_content_streams_.clear();
++    parsed_content_size_ = 0;
++  }
+   // True only while the holder's object identities/order and native dirty
+   // state still exactly match the completed parse. This is a local check;
+   // callers admitting a stream-preserving rewrite must also validate nested
+@@ -253,6 +278,9 @@
+ 
+   // The indexes of Content streams that are dirty and need to be regenerated.
+   std::set<int32_t> dirty_streams_;
++  std::vector<ParsedContentStream> parsed_content_streams_;
++  bool parsed_content_is_array_ = false;
++  size_t parsed_content_size_ = 0;
+ 
+   // All the resources from `resources_` that are unused. Hold on to them here
+   // in case they need to be restored.
+--- a/core/fpdfapi/page/cpdf_pathobject.cpp
++++ b/core/fpdfapi/page/cpdf_pathobject.cpp
+@@ -55,6 +55,11 @@
+   SetRect(rect);
+ }
+ 
++void CPDF_PathObject::SetInitialPathMatrix(const CFX_Matrix& matrix) {
++  InitializeOriginalMatrix(matrix);
++  SetPathMatrix(matrix);
++}
++
+ void CPDF_PathObject::SetPathMatrix(const CFX_Matrix& matrix) {
+   matrix_ = matrix;
+   CalcBoundingBox();
+--- a/core/fpdfapi/page/cpdf_pathobject.h
++++ b/core/fpdfapi/page/cpdf_pathobject.h
+@@ -62,6 +62,8 @@
+ 
+   const CFX_Matrix& matrix() const { return matrix_; }
+   void SetPathMatrix(const CFX_Matrix& matrix);
++  // Parser only: also records the matrix as original_matrix().
++  void SetInitialPathMatrix(const CFX_Matrix& matrix);
+ 
+  private:
+   bool stroke_ = false;
+--- a/core/fpdfapi/page/cpdf_streamcontentparser.cpp
++++ b/core/fpdfapi/page/cpdf_streamcontentparser.cpp
+@@ -596,7 +596,61 @@
+   }
+ }
+ 
++// A path is only wrappable when nothing but construction operators separates
++// its first byte from its painting operator. W/W* change the clip for
++// everything that follows and stay out of any span; state operators between
++// construction and painting are illegal but tolerated by the parser.
++void CPDF_StreamContentParser::NotePaintSpanOperator(ByteStringView op) {
++  if (op == "cm" && previous_operator_was_q_) {
++    has_wrapper_candidate_ = true;
++    wrapper_candidate_end_ = syntax_->GetPos() + start_parse_offset_;
++    wrapper_candidate_base_ = cur_states_->current_transformation_matrix();
++  }
++  previous_operator_was_q_ = op == "q";
++  if (op == "BT") {
++    inside_text_block_ = true;
++  } else if (op == "ET") {
++    inside_text_block_ = false;
++  }
++  const bool constructs = op == "m" || op == "l" || op == "c" || op == "v" ||
++                          op == "y" || op == "h" || op == "re";
++  if (constructs) {
++    if (path_points_.empty()) {
++      path_span_begin_ = operator_begin_;
++      path_span_clean_ = !inside_text_block_ && object_holder_->IsPage();
++    }
++    return;
++  }
++  const bool paints = op == "f" || op == "F" || op == "f*" || op == "B" ||
++                      op == "B*" || op == "b" || op == "b*" || op == "S" ||
++                      op == "s" || op == "n";
++  if (!paints) {
++    path_span_clean_ = false;
++  }
++}
++
++void CPDF_StreamContentParser::SetObjectPaintSpan(CPDF_PageObject* object,
++                                                  uint32_t begin) {
++  // Only plain page coordinates: the writer reasons in content-stream CTMs.
++  if (!mt_content_to_user_.IsIdentity()) {
++    return;
++  }
++  object->SetPaintSpan(begin, syntax_->GetPos() + start_parse_offset_);
++  // One separating byte at most, as FindPaintWrapper() verifies in the text.
++  if (has_wrapper_candidate_ && begin >= wrapper_candidate_end_ &&
++      begin - wrapper_candidate_end_ <= 1) {
++    object->SetPaintWrapperBase(wrapper_candidate_base_);
++  }
++}
++
++void CPDF_StreamContentParser::SetImagePaintSpan(CPDF_PageObject* object) {
++  if (object && !inside_text_block_ && object_holder_->IsPage()) {
++    SetObjectPaintSpan(object, operator_begin_);
++  }
++}
++
+ void CPDF_StreamContentParser::OnOperator(ByteStringView op) {
++  NotePaintSpanOperator(op);
+   const int32_t operator_stream = GetCurrentStreamIndex();
+   const uint32_t merged_begin =
+       syntax_->GetLastElementStart() + start_parse_offset_;
+@@ -755,6 +809,7 @@
+     }
+   }
+   CPDF_ImageObject* pObj = AddImageFromStream(std::move(pStream), /*name=*/"");
++  SetImagePaintSpan(pObj);
+   // Record the bounding box of this image, so rendering code can draw it
+   // properly.
+   if (pObj && pObj->GetImage()->IsMask()) {
+@@ -835,6 +890,7 @@
+   if (name == last_image_name_ && last_image_ && last_image_->GetStream() &&
+       last_image_->GetStream()->GetObjNum()) {
+     CPDF_ImageObject* pObj = AddLastImage();
++    SetImagePaintSpan(pObj);
+     // Record the bounding box of this image, so rendering code can draw it
+     // properly.
+     if (pObj && pObj->GetImage()->IsMask()) {
+@@ -859,6 +915,7 @@
+         pXObject->IsInline()
+             ? AddImageFromStream(ToStream(pXObject->Clone()), name)
+             : AddImageFromStreamObjNum(pXObject->GetObjNum(), name);
++    SetImagePaintSpan(pObj);
+ 
+     last_image_name_ = std::move(name);
+     if (pObj) {
+@@ -1787,7 +1844,11 @@
+     pPathObj->set_filltype(fill_type);
+     pPathObj->path() = path;
+     SetGraphicStates(pPathObj.get(), true, false, true);
+-    pPathObj->SetPathMatrix(matrix);
++    pPathObj->SetInitialPathMatrix(matrix);
++    if (path_span_clean_ &&
++        path_clip_type == CFX_FillRenderOptions::FillType::kNoFill) {
++      SetObjectPaintSpan(pPathObj.get(), path_span_begin_);
++    }
+     object_holder_->AppendPageObject(std::move(pPathObj));
+   }
+   if (path_clip_type != CFX_FillRenderOptions::FillType::kNoFill) {
+@@ -1835,6 +1896,10 @@
+       case CPDF_StreamParser::ElementType::kEndOfData:
+         return syntax_->GetPos();
+       case CPDF_StreamParser::ElementType::kKeyword:
++        if (param_count_ == 0) {
++          operator_begin_ =
++              syntax_->GetLastElementStart() + start_parse_offset_;
++        }
+         OnOperator(syntax_->GetWord());
+         ClearAllParams();
+         break;
+@@ -1843,10 +1908,15 @@
+           first_param_element_start_ =
+               syntax_->GetLastElementStart() + start_parse_offset_;
+           first_param_element_end_ = syntax_->GetPos() + start_parse_offset_;
++          operator_begin_ = first_param_element_start_;
+         }
+         AddNumberParam(syntax_->GetWord());
+         break;
+       case CPDF_StreamParser::ElementType::kName: {
++        if (param_count_ == 0) {
++          operator_begin_ =
++              syntax_->GetLastElementStart() + start_parse_offset_;
++        }
+         auto word = syntax_->GetWord();
+         AddNameParam(word.Last(word.GetLength() - 1));
+         break;
+@@ -1856,6 +1926,7 @@
+           first_param_element_start_ =
+               syntax_->GetLastElementStart() + start_parse_offset_;
+           first_param_element_end_ = syntax_->GetPos() + start_parse_offset_;
++          operator_begin_ = first_param_element_start_;
+         }
+         AddObjectParam(syntax_->GetObject());
+     }
+--- a/core/fpdfapi/page/cpdf_streamcontentparser.h
++++ b/core/fpdfapi/page/cpdf_streamcontentparser.h
+@@ -221,6 +221,21 @@
+   uint32_t param_start_pos_ = 0;
+   uint32_t param_count_ = 0;
+   uint32_t first_param_element_start_ = 0;
++  // Fernwork paint spans: first byte of the current operator with its operands,
++  // the first byte of the path under construction, and whether only path
++  // construction operators have followed it.
++  uint32_t operator_begin_ = 0;
++  uint32_t path_span_begin_ = 0;
++  bool path_span_clean_ = false;
++  bool inside_text_block_ = false;
++  // The "cm" directly after a "q": its end offset and the CTM before it.
++  bool previous_operator_was_q_ = false;
++  bool has_wrapper_candidate_ = false;
++  uint32_t wrapper_candidate_end_ = 0;
++  CFX_Matrix wrapper_candidate_base_;
++  void NotePaintSpanOperator(ByteStringView op);
++  void SetImagePaintSpan(CPDF_PageObject* object);
++  void SetObjectPaintSpan(CPDF_PageObject* object, uint32_t begin);
+   uint32_t first_param_element_end_ = 0;
+   std::unique_ptr<CPDF_StreamParser> syntax_;
+   std::unique_ptr<CPDF_AllStates> cur_states_;
+--- a/core/fpdfapi/parser/cpdf_stream.cpp
++++ b/core/fpdfapi/parser/cpdf_stream.cpp
+@@ -89,6 +89,7 @@
+ void CPDF_Stream::InitStreamFromFile(RetainPtr<IFX_SeekableReadStream> file) {
+   const int size = pdfium::checked_cast<int>(file->GetSize());
+   data_ = std::move(file);
++  ++data_generation_;
+   flate_cache_ = DataVector<uint8_t>();
+   flate_cache_level_ = kNoFlateCache;
+   dict_ = pdfium::MakeRetain<CPDF_Dictionary>();
+@@ -140,6 +141,7 @@
+ void CPDF_Stream::TakeData(DataVector<uint8_t> data) {
+   const int size = pdfium::checked_cast<int>(data.size());
+   data_ = std::move(data);
++  ++data_generation_;
+   flate_cache_ = DataVector<uint8_t>();
+   flate_cache_level_ = kNoFlateCache;
+   SetLengthInDict(size);
+--- a/core/fpdfapi/parser/cpdf_stream.h
++++ b/core/fpdfapi/parser/cpdf_stream.h
+@@ -64,6 +64,10 @@
+   }
+   bool HasFilter() const;
+ 
++  // Fernwork: increases with every data change, so a holder can prove that the
++  // bytes it parsed are still the bytes of this stream.
++  uint32_t data_generation() const { return data_generation_; }
++
+   // Fernwork: serializer cache for the Flate encoding of this stream's
+   // unfiltered data at one compression level. Any data change drops it, so a
+   // save only re-encodes streams written since the previous save.
+@@ -103,6 +107,7 @@
+   RetainPtr<CPDF_Dictionary> dict_;
+   mutable DataVector<uint8_t> flate_cache_;
+   mutable int flate_cache_level_ = kNoFlateCache;
++  uint32_t data_generation_ = 0;
+   static constexpr int kNoFlateCache = -2;
+ };
+ 
+--- a/fpdfsdk/BUILD.gn
++++ b/fpdfsdk/BUILD.gn
+@@ -59,6 +59,7 @@
+     "fernwork_text_envelope_api.cpp",
+     "fernwork_text_isolation_api.cpp",
+     "fernwork_save_api.cpp",
++    "fernwork_partial_content.cpp",
+     "fernwork_inspect_api.cpp",
+     "fpdf_ext.cpp",
+     "fpdf_flatten.cpp",
+--- a/public/fpdf_fernwork.h
++++ b/public/fpdf_fernwork.h
+@@ -160,6 +160,17 @@
+ // `max_segments` segments. Returns -1 for invalid input and -(required slots)
+ // when the dash array or segments do not fit. Read-only.
+ FPDF_EXPORT int FPDF_CALLCONV EPDFPageObj_Inspect(FPDF_PAGEOBJECT object,int max_segments,uint32_t* buffer,int buffer_slots);
++// Writes a page whose only pending change is a matrix change of `objects`
++// (top-level paths and images parsed from this page's content, inside every
++// clip of theirs before and after the move, and only rectangular clips) by
++// wrapping their paint operators in "q <delta> cm .. Q". Every other byte of
++// the content is preserved; /Contents arrays become one stream. Returns 0 when
++// written; otherwise the reason (1 not a page, 2 dirty streams, 3 unsupported
++// target, 4 another object is dirty, 5 overlapping spans, 6 content changed
++// since parsing, 7 singular matrix, 8 the object could not reopen with exactly
++// its current matrix) with the document unchanged, and the caller
++// falls back to FPDFPage_GenerateContent.
++FPDF_EXPORT int FPDF_CALLCONV EPDFPage_GenerateTransformOnlyContent(FPDF_PAGE page,const FPDF_PAGEOBJECT* objects,size_t count);
+ #ifdef __cplusplus
+ }  // extern "C"
+ #endif
+--- /dev/null
++++ b/fpdfsdk/fernwork_partial_content.cpp
+@@ -0,0 +1,34 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++
++#include <vector>
++
++#include "core/fpdfapi/edit/cpdf_pagecontentgenerator.h"
++#include "core/fpdfapi/page/cpdf_page.h"
++#include "core/fpdfapi/page/cpdf_pageobject.h"
++#include "fpdfsdk/cpdfsdk_helpers.h"
++#include "public/fpdf_fernwork.h"
++
++FPDF_EXPORT int FPDF_CALLCONV
++EPDFPage_GenerateTransformOnlyContent(FPDF_PAGE page,
++                                      const FPDF_PAGEOBJECT* objects,
++                                      size_t count) {
++  CPDF_Page* cpage = CPDFPageFromFPDFPage(page);
++  if (!cpage || !objects || count == 0) {
++    return 1;
++  }
++  std::vector<CPDF_PageObject*> targets;
++  targets.reserve(count);
++  // SAFETY: the caller provides `count` handles.
++  UNSAFE_BUFFERS({
++    for (size_t index = 0; index < count; ++index) {
++      CPDF_PageObject* object = CPDFPageObjectFromFPDFPageObject(objects[index]);
++      if (!object) {
++        return 3;
++      }
++      targets.push_back(object);
++    }
++  });
++  CPDF_PageContentGenerator generator(cpage);
++  return generator.GenerateTransformOnlyContent(targets);
++}
+--- /dev/null
++++ b/fpdfsdk/fernwork_partial_content_unittest.cpp
+@@ -0,0 +1,275 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++
++#include <string>
++#include <utility>
++#include <vector>
++
++#include "core/fpdfapi/edit/cpdf_pagecontentgenerator.h"
++#include "core/fpdfapi/page/cpdf_form.h"
++#include "core/fpdfapi/page/cpdf_page.h"
++#include "core/fpdfapi/page/cpdf_pageobject.h"
++#include "core/fpdfapi/page/cpdf_pathobject.h"
++#include "core/fpdfapi/page/test_with_page_module.h"
++#include "core/fpdfapi/parser/cpdf_array.h"
++#include "core/fpdfapi/parser/cpdf_dictionary.h"
++#include "core/fpdfapi/parser/cpdf_document.h"
++#include "core/fpdfapi/parser/cpdf_reference.h"
++#include "core/fpdfapi/parser/cpdf_stream.h"
++#include "core/fpdfapi/parser/cpdf_stream_acc.h"
++#include "core/fpdfapi/parser/cpdf_test_document.h"
++#include "core/fxcrt/bytestring.h"
++#include "core/fxcrt/fx_string_wrappers.h"
++#include "testing/gtest/include/gtest/gtest.h"
++
++namespace {
++
++class FernworkPartialContentTest : public TestWithPageModule {
++ protected:
++  RetainPtr<CPDF_Stream> NewStream(ByteStringView data) {
++    fxcrt::ostringstream buffer;
++    buffer << data;
++    return document_.NewIndirect<CPDF_Stream>(&buffer);
++  }
++
++  RetainPtr<CPDF_Page> LoadPage(ByteStringView content) {
++    RetainPtr<CPDF_Dictionary> page_dict = PageDict();
++    page_dict->SetNewFor<CPDF_Reference>("Contents", &document_,
++                                         NewStream(content)->GetObjNum());
++    return Parse(page_dict);
++  }
++
++  RetainPtr<CPDF_Page> LoadPageFromArray(std::vector<ByteStringView> parts) {
++    RetainPtr<CPDF_Dictionary> page_dict = PageDict();
++    auto array = page_dict->SetNewFor<CPDF_Array>("Contents");
++    for (ByteStringView part : parts) {
++      array->AppendNew<CPDF_Reference>(&document_, NewStream(part)->GetObjNum());
++    }
++    return Parse(page_dict);
++  }
++
++  ByteString Content(CPDF_Page* page) {
++    RetainPtr<const CPDF_Object> contents =
++        page->GetDict()->GetDirectObjectFor("Contents");
++    if (const CPDF_Array* array = contents ? contents->AsArray() : nullptr) {
++      EXPECT_EQ(1u, array->size());
++      contents = array->GetDirectObjectAt(0);
++    }
++    RetainPtr<const CPDF_Stream> stream = ToStream(std::move(contents));
++    EXPECT_TRUE(stream);
++    if (!stream) {
++      return ByteString();
++    }
++    auto access = pdfium::MakeRetain<CPDF_StreamAcc>(std::move(stream));
++    access->LoadAllDataFiltered();
++    return ByteString(ByteStringView(access->GetSpan()));
++  }
++
++  int Move(CPDF_Page* page, std::vector<size_t> indices, float dx, float dy) {
++    std::vector<CPDF_PageObject*> targets;
++    for (size_t index : indices) {
++      CPDF_PageObject* object = page->GetPageObjectByIndex(index);
++      object->Transform(CFX_Matrix(1, 0, 0, 1, dx, dy));
++      targets.push_back(object);
++    }
++    CPDF_PageContentGenerator generator(page);
++    return generator.GenerateTransformOnlyContent(targets);
++  }
++
++  RetainPtr<CPDF_Dictionary> PageDict() {
++    if (!created_) {
++      document_.CreateNewDoc();
++      created_ = true;
++    }
++    return document_.CreateNewPage(page_count_++);
++  }
++
++  RetainPtr<CPDF_Page> Parse(RetainPtr<CPDF_Dictionary> page_dict) {
++    page_dict->SetRectFor("MediaBox", CFX_FloatRect(0, 0, 200, 200));
++    page_dict->SetNewFor<CPDF_Dictionary>("Resources");
++    auto page = pdfium::MakeRetain<CPDF_Page>(&document_, page_dict);
++    page->ParseContent();
++    return page;
++  }
++
++  CPDF_TestDocument document_;
++  bool created_ = false;
++  int page_count_ = 0;
++};
++
++constexpr char kThreePaths[] =
++    "q\n0.5 g\n10 10 20 20 re f\nQ\n1 0 0 rg 50 50 m 70 70 l h B\n0 0 1 RG\n"
++    "2 w 100 100 m 150 150 l S\n";
++
++TEST_F(FernworkPartialContentTest, TranslationWrapsOnlyTheTargetOperators) {
++  RetainPtr<CPDF_Page> page = LoadPage(kThreePaths);
++  ASSERT_EQ(3u, page->GetPageObjectCount());
++  EXPECT_EQ(0, Move(page.Get(), {1}, 7, -3));
++  EXPECT_EQ(ByteString("q\n0.5 g\n10 10 20 20 re f\nQ\n1 0 0 rg "
++                       "q 1 0 0 1 7 -3 cm\n50 50 m 70 70 l h B\nQ\n\n"
++                       "0 0 1 RG\n2 w 100 100 m 150 150 l S\n"),
++            Content(page.Get()));
++}
++
++TEST_F(FernworkPartialContentTest, ReparsedGeometryMatchesTheMovedObject) {
++  RetainPtr<CPDF_Page> page = LoadPage(kThreePaths);
++  CFX_FloatRect expected = page->GetPageObjectByIndex(2)->GetRect();
++  expected.Translate(5, 9);
++  ASSERT_EQ(0, Move(page.Get(), {2}, 5, 9));
++  const ByteString content = Content(page.Get());
++  RetainPtr<CPDF_Page> reparsed = LoadPage(content.AsStringView());
++  ASSERT_EQ(3u, reparsed->GetPageObjectCount());
++  const CFX_FloatRect actual = reparsed->GetPageObjectByIndex(2)->GetRect();
++  EXPECT_FLOAT_EQ(expected.left, actual.left);
++  EXPECT_FLOAT_EQ(expected.top, actual.top);
++  // The stroke keeps its color and width from outside the wrapper.
++  EXPECT_EQ(2.0f, reparsed->GetPageObjectByIndex(2)->graph_state().GetLineWidth());
++}
++
++TEST_F(FernworkPartialContentTest, SecondMoveReplacesTheWrapper) {
++  RetainPtr<CPDF_Page> page = LoadPage(kThreePaths);
++  ASSERT_EQ(0, Move(page.Get(), {1}, 7, -3));
++  const ByteString first = Content(page.Get());
++  RetainPtr<CPDF_Page> reparsed = LoadPage(first.AsStringView());
++  ASSERT_EQ(0, Move(reparsed.Get(), {1}, 3, 3));
++  const ByteString second = Content(reparsed.Get());
++  EXPECT_NE(second.Find("q 1 0 0 1 10 0 cm\n50 50 m 70 70 l h B\nQ\n"),
++            std::nullopt)
++      << second;
++  EXPECT_EQ(std::nullopt, second.Find("7 -3 cm"));
++}
++
++TEST_F(FernworkPartialContentTest, ReopenedMatrixIsBitExactUnderARealCtm) {
++  RetainPtr<CPDF_Page> page = LoadPage(
++      "q 0.5 0 0 0.5 3.3333 7.7777 cm\n10 10 m 400 300 l S\n"
++      "71.37 13.91 77 21 re f\nQ\n");
++  ASSERT_EQ(2u, page->GetPageObjectCount());
++  CPDF_PageObject* object = page->GetPageObjectByIndex(1);
++  object->Transform(CFX_Matrix(1, 0, 0, 1, 12.37f, -3.91f));
++  const CFX_Matrix expected = object->AsPath()->matrix();
++  std::vector<CPDF_PageObject*> targets = {object};
++  CPDF_PageContentGenerator generator(page.Get());
++  ASSERT_EQ(0, generator.GenerateTransformOnlyContent(targets));
++  const ByteString first = Content(page.Get());
++  RetainPtr<CPDF_Page> reparsed = LoadPage(first.AsStringView());
++  CPDF_PageObject* again = reparsed->GetPageObjectByIndex(1);
++  const CFX_Matrix actual = again->AsPath()->matrix();
++  EXPECT_EQ(expected.a, actual.a);
++  EXPECT_EQ(expected.d, actual.d);
++  EXPECT_EQ(expected.e, actual.e);
++  EXPECT_EQ(expected.f, actual.f);
++
++  // A move back restores the source matrix exactly, through the same wrapper.
++  again->Transform(CFX_Matrix(1, 0, 0, 1, -12.37f, 3.91f));
++  const CFX_Matrix back = again->AsPath()->matrix();
++  CPDF_PageContentGenerator second(reparsed.Get());
++  std::vector<CPDF_PageObject*> second_targets = {again};
++  ASSERT_EQ(0, second.GenerateTransformOnlyContent(second_targets));
++  const ByteString content = Content(reparsed.Get());
++  size_t wrappers = 0;
++  for (std::optional<size_t> at = content.Find("q 1 0 0 1 "); at.has_value();
++       at = content.Find("q 1 0 0 1 ", at.value() + 1)) {
++    ++wrappers;
++  }
++  EXPECT_EQ(1u, wrappers) << content;
++  RetainPtr<CPDF_Page> third = LoadPage(content.AsStringView());
++  EXPECT_EQ(back.e, third->GetPageObjectByIndex(1)->AsPath()->matrix().e);
++  EXPECT_EQ(back.f, third->GetPageObjectByIndex(1)->AsPath()->matrix().f);
++}
++
++TEST_F(FernworkPartialContentTest, ContentArrayIsConcatenatedLikeTheParser) {
++  RetainPtr<CPDF_Page> page =
++      LoadPageFromArray({"0 1 0 rg", "10 10 m 40 40 l h f", "60 60 m 90 90 l S"});
++  ASSERT_EQ(2u, page->GetPageObjectCount());
++  EXPECT_EQ(0, Move(page.Get(), {1}, 1, 2));
++  EXPECT_EQ(ByteString("0 1 0 rg 10 10 m 40 40 l h f q 1 0 0 1 1 2 cm\n"
++                       "60 60 m 90 90 l S\nQ\n "),
++            Content(page.Get()));
++}
++
++TEST_F(FernworkPartialContentTest, PathWithClipOperatorHasNoSpan) {
++  RetainPtr<CPDF_Page> page = LoadPage("10 10 50 50 re W f\n1 g 0 0 5 5 re f\n");
++  ASSERT_EQ(2u, page->GetPageObjectCount());
++  EXPECT_FALSE(page->GetPageObjectByIndex(0)->HasPaintSpan());
++  EXPECT_TRUE(page->GetPageObjectByIndex(1)->HasPaintSpan());
++}
++
++TEST_F(FernworkPartialContentTest, ObjectCutByItsClipIsRefused) {
++  RetainPtr<CPDF_Page> page =
++      LoadPage("q 0 0 100 100 re W n 10 10 200 200 re f Q\n");
++  ASSERT_EQ(1u, page->GetPageObjectCount());
++  const ByteString before = Content(page.Get());
++  ASSERT_TRUE(page->GetPageObjectByIndex(0)->clip_path().HasRef());
++  EXPECT_EQ(3, Move(page.Get(), {0}, 1, 1));
++  EXPECT_EQ(before, Content(page.Get()));
++}
++
++TEST_F(FernworkPartialContentTest, ObjectInsideARectangularClipCanMove) {
++  RetainPtr<CPDF_Page> page =
++      LoadPage("0 0 150 150 re W n 10 10 20 20 re f 40 40 m 50 50 l S\n");
++  ASSERT_EQ(2u, page->GetPageObjectCount());
++  // The worker moves the clip together with the object.
++  CPDF_PageObject* object = page->GetPageObjectByIndex(0);
++  object->TransformClipPath(CFX_Matrix(1, 0, 0, 1, 5, 6));
++  EXPECT_EQ(0, Move(page.Get(), {0}, 5, 6));
++  EXPECT_NE(Content(page.Get()).Find("q 1 0 0 1 5 6 cm\n10 10 20 20 re f\nQ\n"),
++            std::nullopt);
++}
++
++TEST_F(FernworkPartialContentTest, MoveThatLeavesTheClipIsRefused) {
++  RetainPtr<CPDF_Page> page =
++      LoadPage("0 0 150 150 re W n 10 10 20 20 re f 40 40 m 50 50 l S\n");
++  CPDF_PageObject* object = page->GetPageObjectByIndex(0);
++  object->TransformClipPath(CFX_Matrix(1, 0, 0, 1, 140, 0));
++  EXPECT_EQ(3, Move(page.Get(), {0}, 140, 0));
++}
++
++TEST_F(FernworkPartialContentTest, NonRectangularClipIsRefused) {
++  RetainPtr<CPDF_Page> page =
++      LoadPage("0 0 m 100 0 l 50 100 l h W n 40 10 5 5 re f\n");
++  ASSERT_EQ(1u, page->GetPageObjectCount());
++  EXPECT_EQ(3, Move(page.Get(), {0}, 1, 1));
++}
++
++TEST_F(FernworkPartialContentTest, DroppedClipStillGuardsTheMove) {
++  // The parser removes this clip from the object because the object fits.
++  RetainPtr<CPDF_Page> page = LoadPage("q 0 0 40 40 re W n 10 10 5 5 re f Q\n");
++  ASSERT_EQ(1u, page->GetPageObjectCount());
++  CPDF_PageObject* object = page->GetPageObjectByIndex(0);
++  EXPECT_FALSE(object->clip_path().HasRef());
++  ASSERT_TRUE(object->dropped_clip_rect());
++  EXPECT_EQ(3, Move(page.Get(), {0}, 100, 0));
++}
++
++TEST_F(FernworkPartialContentTest, OtherDirtyObjectIsRefused) {
++  RetainPtr<CPDF_Page> page = LoadPage(kThreePaths);
++  page->GetPageObjectByIndex(0)->SetDirty(true);
++  EXPECT_EQ(4, Move(page.Get(), {1}, 1, 1));
++  EXPECT_EQ(ByteString(kThreePaths), Content(page.Get()));
++}
++
++TEST_F(FernworkPartialContentTest, ChangedStreamIsRefused) {
++  RetainPtr<CPDF_Page> page = LoadPage(kThreePaths);
++  RetainPtr<CPDF_Stream> stream = ToStream(page->GetMutableDict()->GetMutableDirectObjectFor("Contents"));
++  ASSERT_TRUE(stream);
++  const ByteString same_size(kThreePaths);
++  stream->SetData(same_size.unsigned_span());
++  EXPECT_EQ(6, Move(page.Get(), {1}, 1, 1));
++}
++
++TEST_F(FernworkPartialContentTest, SpanLivesOnlyUntilTheFirstWrite) {
++  RetainPtr<CPDF_Page> page = LoadPage(kThreePaths);
++  ASSERT_EQ(0, Move(page.Get(), {1}, 1, 1));
++  EXPECT_FALSE(page->GetPageObjectByIndex(1)->HasPaintSpan());
++  EXPECT_EQ(3, Move(page.Get(), {1}, 1, 1));
++}
++
++TEST_F(FernworkPartialContentTest, CanonicalGenerationInvalidatesSpans) {
++  RetainPtr<CPDF_Page> page = LoadPage(kThreePaths);
++  page->GetPageObjectByIndex(0)->SetDirty(true);
++  CPDF_PageContentGenerator canonical(page.Get());
++  canonical.GenerateContent();
++  EXPECT_EQ(6, Move(page.Get(), {1}, 1, 1));
++}
++
++}  // namespace

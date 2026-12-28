@@ -1,0 +1,54 @@
+diff --git a/fpdfsdk/fpdf_annot.cpp b/fpdfsdk/fpdf_annot.cpp
+index 1e57b5360..70dd54047 100644
+--- a/fpdfsdk/fpdf_annot.cpp
++++ b/fpdfsdk/fpdf_annot.cpp
+@@ -1508,6 +1508,32 @@ FPDFAnnot_AppendAttachmentPoints(FPDF_ANNOTATION annot,
+   return true;
+ }
+ 
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++EPDFAnnot_RemoveAttachmentPoints(FPDF_ANNOTATION annot, size_t quad_index) {
++  if (!FPDFAnnot_HasAttachmentPoints(annot)) {
++    return false;
++  }
++  RetainPtr<CPDF_Dictionary> dict =
++      CPDFAnnotContextFromFPDFAnnotation(annot)->GetMutableAnnotDict();
++  RetainPtr<CPDF_Array> quads =
++      GetMutableQuadPointsArrayFromDictionary(dict.Get());
++  if (!IsValidQuadPointsIndex(quads.Get(), quad_index)) {
++    return false;
++  }
++  // Detach a potentially shared array before editing it.
++  quads = ToArray(quads->Clone());
++  for (size_t i = 0; i < 8; ++i) {
++    quads->RemoveAt(quad_index * 8);
++  }
++  if (quads->IsEmpty()) {
++    dict->RemoveFor("QuadPoints");
++  } else {
++    dict->SetFor("QuadPoints", quads);
++    UpdateBBox(dict.Get());
++  }
++  return true;
++}
++
+ FPDF_EXPORT size_t FPDF_CALLCONV
+ FPDFAnnot_CountAttachmentPoints(FPDF_ANNOTATION annot) {
+   if (!FPDFAnnot_HasAttachmentPoints(annot)) {
+diff --git a/public/fpdf_annot.h b/public/fpdf_annot.h
+index 6082caa13..72a176044 100644
+--- a/public/fpdf_annot.h
++++ b/public/fpdf_annot.h
+@@ -517,6 +517,12 @@ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
+ FPDFAnnot_AppendAttachmentPoints(FPDF_ANNOTATION annot,
+                                  const FS_QUADPOINTSF* quad_points);
+ 
++// Fernwork extension. Removes exactly one quad, retaining the annotation,
++// popup/reply links and /Rect. Returns false for an invalid subtype or index.
++// An empty attachment array is removed from the dictionary.
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++EPDFAnnot_RemoveAttachmentPoints(FPDF_ANNOTATION annot, size_t quad_index);
++
+ // Experimental API.
+ // Get the number of sets of quadpoints of an annotation.
+ //

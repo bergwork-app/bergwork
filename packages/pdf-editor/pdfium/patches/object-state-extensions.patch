@@ -1,0 +1,254 @@
+diff --git a/fpdfsdk/BUILD.gn b/fpdfsdk/BUILD.gn
+index b903c2b..708f66f 100644
+--- a/fpdfsdk/BUILD.gn
++++ b/fpdfsdk/BUILD.gn
+@@ -47,6 +47,8 @@ source_set("fpdfsdk") {
+     "fpdf_editpage.cpp",
+     "fpdf_editpath.cpp",
+     "fpdf_edittext.cpp",
++    "fernwork_object_state.cpp",
++    "fernwork_object_state.h",
+     "fpdf_ext.cpp",
+     "fpdf_flatten.cpp",
+     "fpdf_formfill.cpp",
+@@ -112,6 +114,7 @@ pdfium_unittest_source_set("unittests") {
+     "fpdf_catalog_unittest.cpp",
+     "fpdf_doc_unittest.cpp",
+     "fpdf_edit_unittest.cpp",
++    "fernwork_object_state_unittest.cpp",
+     "fpdf_view_unittest.cpp",
+   ]
+   deps = [
+diff --git a/fpdfsdk/fernwork_object_state.h b/fpdfsdk/fernwork_object_state.h
+new file mode 100644
+index 0000000..a6e8649
+--- /dev/null
++++ b/fpdfsdk/fernwork_object_state.h
+@@ -0,0 +1,30 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++
++#ifndef FPDFSDK_FERNWORK_OBJECT_STATE_H_
++#define FPDFSDK_FERNWORK_OBJECT_STATE_H_
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++int PDFiumExt_GetObjectOpacity(void* page_object,
++                              float* fill_alpha,
++                              float* stroke_alpha);
++int PDFiumExt_SetObjectAlphaChannels(void* page_object,
++                                    float fill_alpha,
++                                    float stroke_alpha);
++int PDFiumExt_SetObjectOpacity(void* page_object, float opacity);
++
++// Callers must prove both objects belong to the same live document and exact
++// same page/Form resource holder. Geometry and matrix are not copied.
++int PDFiumExt_CopyObjectGraphicsState(void* target, void* source);
++
++int PDFiumExt_GetObjectMiterLimit(void* page_object, float* miter_limit);
++int PDFiumExt_SetObjectMiterLimit(void* page_object, float miter_limit);
++
++#ifdef __cplusplus
++}
++#endif
++
++#endif  // FPDFSDK_FERNWORK_OBJECT_STATE_H_
+diff --git a/fpdfsdk/fernwork_object_state.cpp b/fpdfsdk/fernwork_object_state.cpp
+new file mode 100644
+index 0000000..adfd991
+--- /dev/null
++++ b/fpdfsdk/fernwork_object_state.cpp
+@@ -0,0 +1,99 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++
++#include "fpdfsdk/fernwork_object_state.h"
++
++#include <cmath>
++
++#if defined(__EMSCRIPTEN__)
++#include <emscripten.h>
++#define FERNWORK_KEEPALIVE EMSCRIPTEN_KEEPALIVE
++#else
++#define FERNWORK_KEEPALIVE
++#endif
++
++#include "core/fpdfapi/page/cpdf_pageobject.h"
++#include "fpdfsdk/cpdfsdk_helpers.h"
++
++namespace {
++
++CPDF_PageObject* PageObjectFromVoid(void* page_object) {
++  return CPDFPageObjectFromFPDFPageObject(
++      reinterpret_cast<FPDF_PAGEOBJECT>(page_object));
++}
++
++}  // namespace
++
++extern "C" {
++
++FERNWORK_KEEPALIVE int PDFiumExt_GetObjectOpacity(
++    void* page_object,
++    float* fill_alpha,
++    float* stroke_alpha) {
++  CPDF_PageObject* object = PageObjectFromVoid(page_object);
++  if (!object || !fill_alpha || !stroke_alpha)
++    return 0;
++  *fill_alpha = object->general_state().GetFillAlpha();
++  *stroke_alpha = object->general_state().GetStrokeAlpha();
++  return 1;
++}
++
++FERNWORK_KEEPALIVE int PDFiumExt_SetObjectAlphaChannels(
++    void* page_object,
++    float fill_alpha,
++    float stroke_alpha) {
++  CPDF_PageObject* object = PageObjectFromVoid(page_object);
++  // Validate the complete pair before obtaining mutable state.
++  if (!object || !std::isfinite(fill_alpha) || fill_alpha < 0.0f ||
++      fill_alpha > 1.0f || !std::isfinite(stroke_alpha) ||
++      stroke_alpha < 0.0f || stroke_alpha > 1.0f) {
++    return 0;
++  }
++  object->mutable_general_state().SetFillAlpha(fill_alpha);
++  object->mutable_general_state().SetStrokeAlpha(stroke_alpha);
++  object->SetDirty(true);
++  return 1;
++}
++
++FERNWORK_KEEPALIVE int PDFiumExt_SetObjectOpacity(void* page_object,
++                                                 float opacity) {
++  return PDFiumExt_SetObjectAlphaChannels(page_object, opacity, opacity);
++}
++
++FERNWORK_KEEPALIVE int PDFiumExt_CopyObjectGraphicsState(void* target,
++                                                        void* source) {
++  CPDF_PageObject* target_object = PageObjectFromVoid(target);
++  CPDF_PageObject* source_object = PageObjectFromVoid(source);
++  if (!target_object || !source_object || target_object == source_object)
++    return 0;
++
++  target_object->mutable_clip_path() = source_object->clip_path();
++  target_object->mutable_graph_state() = source_object->graph_state();
++  target_object->mutable_color_state() = source_object->color_state();
++  target_object->mutable_text_state() = source_object->text_state();
++  target_object->mutable_general_state() = source_object->general_state();
++  target_object->SetContentMarks(*source_object->GetContentMarks());
++  target_object->SetDirty(true);
++  return 1;
++}
++
++FERNWORK_KEEPALIVE int PDFiumExt_GetObjectMiterLimit(void* page_object,
++                                                    float* miter_limit) {
++  CPDF_PageObject* object = PageObjectFromVoid(page_object);
++  if (!object || !miter_limit)
++    return 0;
++  *miter_limit = object->graph_state().GetMiterLimit();
++  return 1;
++}
++
++FERNWORK_KEEPALIVE int PDFiumExt_SetObjectMiterLimit(void* page_object,
++                                                    float miter_limit) {
++  CPDF_PageObject* object = PageObjectFromVoid(page_object);
++  if (!object || !std::isfinite(miter_limit) || miter_limit < 1.0f)
++    return 0;
++  object->mutable_graph_state().SetMiterLimit(miter_limit);
++  object->SetDirty(true);
++  return 1;
++}
++
++}  // extern "C"
+diff --git a/fpdfsdk/fernwork_object_state_unittest.cpp b/fpdfsdk/fernwork_object_state_unittest.cpp
+new file mode 100644
+index 0000000..bcaa4b7
+--- /dev/null
++++ b/fpdfsdk/fernwork_object_state_unittest.cpp
+@@ -0,0 +1,85 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++
++#include "fpdfsdk/fernwork_object_state.h"
++
++#include <limits>
++
++#include "public/fpdf_edit.h"
++#include "testing/gtest/include/gtest/gtest.h"
++
++namespace {
++
++TEST(FernworkObjectStateTest, AlphaPairRejectsAtomically) {
++  FPDF_PAGEOBJECT path = FPDFPageObj_CreateNewPath(0, 0);
++  ASSERT_TRUE(path);
++  ASSERT_TRUE(PDFiumExt_SetObjectAlphaChannels(path, 0.4f, 0.8f));
++
++  EXPECT_FALSE(PDFiumExt_SetObjectAlphaChannels(
++      path, std::numeric_limits<float>::quiet_NaN(), 0.2f));
++  EXPECT_FALSE(PDFiumExt_SetObjectAlphaChannels(
++      path, 0.2f, std::numeric_limits<float>::infinity()));
++  EXPECT_FALSE(PDFiumExt_SetObjectAlphaChannels(path, -0.1f, 0.2f));
++  EXPECT_FALSE(PDFiumExt_SetObjectAlphaChannels(path, 0.2f, 1.1f));
++
++  float fill = 0;
++  float stroke = 0;
++  ASSERT_TRUE(PDFiumExt_GetObjectOpacity(path, &fill, &stroke));
++  EXPECT_FLOAT_EQ(0.4f, fill);
++  EXPECT_FLOAT_EQ(0.8f, stroke);
++  FPDFPageObj_Destroy(path);
++}
++
++TEST(FernworkObjectStateTest, ScalarOpacityDelegatesToBothChannels) {
++  FPDF_PAGEOBJECT path = FPDFPageObj_CreateNewPath(0, 0);
++  ASSERT_TRUE(path);
++  ASSERT_TRUE(PDFiumExt_SetObjectOpacity(path, 0.7f));
++  float fill = 0;
++  float stroke = 0;
++  ASSERT_TRUE(PDFiumExt_GetObjectOpacity(path, &fill, &stroke));
++  EXPECT_FLOAT_EQ(0.7f, fill);
++  EXPECT_FLOAT_EQ(0.7f, stroke);
++  FPDFPageObj_Destroy(path);
++}
++
++TEST(FernworkObjectStateTest, CopiesGraphicsStateAndContentMarks) {
++  FPDF_PAGEOBJECT source = FPDFPageObj_CreateNewPath(0, 0);
++  FPDF_PAGEOBJECT target = FPDFPageObj_CreateNewPath(0, 0);
++  ASSERT_TRUE(source);
++  ASSERT_TRUE(target);
++  ASSERT_TRUE(PDFiumExt_SetObjectAlphaChannels(source, 0.4f, 0.8f));
++  ASSERT_TRUE(PDFiumExt_SetObjectMiterLimit(source, 6.5f));
++  ASSERT_TRUE(FPDFPageObj_AddMark(source, "SourceMark"));
++  ASSERT_EQ(1, FPDFPageObj_CountMarks(source));
++
++  ASSERT_TRUE(PDFiumExt_CopyObjectGraphicsState(target, source));
++  float fill = 0;
++  float stroke = 0;
++  float miter = 0;
++  ASSERT_TRUE(PDFiumExt_GetObjectOpacity(target, &fill, &stroke));
++  ASSERT_TRUE(PDFiumExt_GetObjectMiterLimit(target, &miter));
++  EXPECT_FLOAT_EQ(0.4f, fill);
++  EXPECT_FLOAT_EQ(0.8f, stroke);
++  EXPECT_FLOAT_EQ(6.5f, miter);
++  EXPECT_EQ(1, FPDFPageObj_CountMarks(target));
++
++  FPDFPageObj_Destroy(target);
++  FPDFPageObj_Destroy(source);
++}
++
++TEST(FernworkObjectStateTest, RejectsInvalidHandlesAndMiter) {
++  float value = 0;
++  EXPECT_FALSE(PDFiumExt_GetObjectOpacity(nullptr, &value, &value));
++  EXPECT_FALSE(PDFiumExt_SetObjectOpacity(nullptr, 0.5f));
++  EXPECT_FALSE(PDFiumExt_CopyObjectGraphicsState(nullptr, nullptr));
++  EXPECT_FALSE(PDFiumExt_GetObjectMiterLimit(nullptr, &value));
++
++  FPDF_PAGEOBJECT path = FPDFPageObj_CreateNewPath(0, 0);
++  ASSERT_TRUE(path);
++  EXPECT_FALSE(PDFiumExt_SetObjectMiterLimit(path, 0.5f));
++  EXPECT_FALSE(PDFiumExt_SetObjectMiterLimit(
++      path, std::numeric_limits<float>::infinity()));
++  FPDFPageObj_Destroy(path);
++}
++
++}  // namespace
+

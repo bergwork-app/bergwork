@@ -1,0 +1,31 @@
+{
+  "name": "@bergwork/image",
+  "version": "0.1.6",
+  "private": true,
+  "license": "BUSL-1.1",
+  "description": "berg:work Image: the image editor of packages/image-editor in berg:work's window, as the web app at bergwork.app/app/image/ and as a Tauri 2 app.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "vitest run tests/unit",
+    "tauri:dev": "node scripts/tauri.mjs dev",
+    "tauri:build": "node scripts/tauri.mjs build",
+    "cli": "node cli/bin/bergwork-image-cli.mjs",
+    "test:cli": "node --test --test-concurrency=1 cli/test/"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.11.5",
+    "@vitejs/plugin-react": "6.1.1",
+    "vite": "8.3.0",
+    "vitest": "5.0.1"
+  },
+  "bin": {
+    "bergwork-image-cli": "cli/bin/bergwork-image-cli.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.1",
+    "zod": "4.6.7"
+  }
+}

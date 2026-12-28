@@ -1,0 +1,180 @@
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
+@@ -1882,8 +1882,56 @@
+   EndProcessGraphics(*buf);
+ }
+ 
++namespace {
++
++// Fernwork: `x y w h re` is written only for a path that is exactly what the
++// content parser makes of it (CPDF_StreamContentParser::AddPathRect): move to
++// (x, y), lines to (x + w, y), (x + w, y + h), (x, y + h) and back to (x, y),
++// closed on the last point. Four of those corners closed on the fourth are the
++// same path once parsed if the fourth is not the first (`h` then adds the line
++// back), so they may be written as `re` as well.
++// CFX_Path::IsRect() also accepts paths that are not that: four points without
++// a close, a line of zero height or width drawn as four points (its far end is
++// neither point 0 nor point 2), a rectangle with a repeated point (points 0 and
++// 2 are then two corners of one edge), or a rectangle traced the other way
++// round. Writing those as a rectangle of points 0 and 2 shortened lines, closed
++// open paths and turned rectangles into lines on the page's first write; they
++// are now written point by point, so a parse of the written stream gives every
++// path back with its segments and points.
++bool IsRectangleOperatorPath(pdfium::span<const CFX_Path::Point> points) {
++  if (points.size() != 4 && points.size() != 5) {
++    return false;
++  }
++  if (points[0].type_ != CFX_Path::Point::Type::kMove) {
++    return false;
++  }
++  for (size_t i = 0; i < points.size(); ++i) {
++    if (i > 0 && points[i].type_ != CFX_Path::Point::Type::kLine) {
++      return false;
++    }
++    if (points[i].close_figure_ != (i + 1 == points.size())) {
++      return false;
++    }
++  }
++  if (points.size() == 5 ? points[4].point_ != points[0].point_
++                          : points[3].point_ == points[0].point_) {
++    return false;
++  }
++  const CFX_PointF& origin = points[0].point_;
++  const CFX_PointF size = points[2].point_ - origin;
++  // The parser adds the size to the origin: the sums must give the corners
++  // back exactly, or the path is written point by point.
++  const CFX_PointF far_corner(origin.x + size.x, origin.y + size.y);
++  return far_corner == points[2].point_ &&
++         points[1].point_ == CFX_PointF(far_corner.x, origin.y) &&
++         points[3].point_ == CFX_PointF(origin.x, far_corner.y);
++}
++
++}  // namespace
++
+ // Processing path construction with operators from Table 4.9 of PDF spec 1.7:
+-// "re" appends a rectangle (here, used only if the whole path is a rectangle)
++// "re" appends a rectangle (here, used only if the whole path is exactly the
++// path the parser makes of it, IsRectangleOperatorPath())
+ // "m" moves current point to the given coordinates
+ // "l" creates a line from current point to the new point
+ // "c" adds a Bezier curve from current to last point, using the two other
+@@ -1893,7 +1941,7 @@
+ void CPDF_PageContentGenerator::ProcessPathPoints(fxcrt::ostringstream* buf,
+                                                   CPDF_Path* pPath) {
+   pdfium::span<const CFX_Path::Point> points = pPath->GetPoints();
+-  if (pPath->IsRect()) {
++  if (IsRectangleOperatorPath(points)) {
+     CFX_PointF diff = points[2].point_ - points[0].point_;
+     WritePoint(*buf, points[0].point_) << " ";
+     WritePoint(*buf, diff) << " re";
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator_unittest.cpp
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator_unittest.cpp
+@@ -97,6 +97,24 @@
+   CPDF_PageContentGenerator generator(pTestPage.Get());
+   fxcrt::ostringstream buf;
+   TestProcessPath(&generator, &buf, pPathObj.get());
++  // Fernwork: AppendRect() traces left edge first; `re` would come back from a
++  // parse with its corners in the other order, so it is written as it is.
++  EXPECT_EQ("q 10 5 m 10 30 l 13 30 l 13 5 l 10 5 l h B* Q\n",
++            ByteString(buf));
++
++  pPathObj = std::make_unique<CPDF_PathObject>();
++  pPathObj->set_stroke(true);
++  pPathObj->set_filltype(CFX_FillRenderOptions::FillType::kEvenOdd);
++  pPathObj->path().AppendPoint(CFX_PointF(10, 5), CFX_Path::Point::Type::kMove);
++  pPathObj->path().AppendPoint(CFX_PointF(13, 5), CFX_Path::Point::Type::kLine);
++  pPathObj->path().AppendPoint(CFX_PointF(13, 30),
++                               CFX_Path::Point::Type::kLine);
++  pPathObj->path().AppendPoint(CFX_PointF(10, 30),
++                               CFX_Path::Point::Type::kLine);
++  pPathObj->path().AppendPointAndClose(CFX_PointF(10, 5),
++                                       CFX_Path::Point::Type::kLine);
++  buf.str("");
++  TestProcessPath(&generator, &buf, pPathObj.get());
+   EXPECT_EQ("q 10 5 3 25 re B* Q\n", ByteString(buf));
+ 
+   pPathObj = std::make_unique<CPDF_PathObject>();
+@@ -112,6 +130,60 @@
+   EXPECT_EQ("q 0 0 5.1999998 3.78 re n Q\n", ByteString(buf));
+ }
+ 
++// Fernwork: paths CFX_Path::IsRect() takes for a rectangle but `re` does not
++// describe are written point by point (they were written as the rectangle of
++// points 0 and 2: shorter lines, closed open paths, rectangles turned lines).
++TEST_F(CPDFPageContentGeneratorTest, ProcessPathsThatAreNotRectangles) {
++  auto dummy_page_dict = pdfium::MakeRetain<CPDF_Dictionary>();
++  auto pTestPage = pdfium::MakeRetain<CPDF_Page>(nullptr, dummy_page_dict);
++  CPDF_PageContentGenerator generator(pTestPage.Get());
++  const auto write = [&](const std::vector<CFX_PointF>& points, bool close) {
++    auto path_object = std::make_unique<CPDF_PathObject>();
++    path_object->set_stroke(true);
++    for (size_t i = 0; i < points.size(); ++i) {
++      const auto type =
++          i ? CFX_Path::Point::Type::kLine : CFX_Path::Point::Type::kMove;
++      if (close && i + 1 == points.size()) {
++        path_object->path().AppendPointAndClose(points[i], type);
++      } else {
++        path_object->path().AppendPoint(points[i], type);
++      }
++    }
++    fxcrt::ostringstream buf;
++    TestProcessPath(&generator, &buf, path_object.get());
++    return ByteString(buf);
++  };
++  // A line of zero height drawn as a closed four-point path: its far end is
++  // point 1, which a rectangle of points 0 and 2 loses.
++  EXPECT_EQ("q 20 190 m 60 190 l 15 190 l 20 190 l h S Q\n",
++            write({{20, 190}, {60, 190}, {15, 190}, {20, 190}}, true));
++  // The same, vertical and open.
++  EXPECT_EQ("q 190 20 m 190 60 l 190 15 l 190 20 l S Q\n",
++            write({{190, 20}, {190, 60}, {190, 15}, {190, 20}}, false));
++  // Three sides of a box, open.
++  EXPECT_EQ("q 20 100 m 60 100 l 60 140 l 20 140 l S Q\n",
++            write({{20, 100}, {60, 100}, {60, 140}, {20, 140}}, false));
++  // Four sides back to the start without a close.
++  EXPECT_EQ("q 90 20 m 130 20 l 130 50 l 90 50 l 90 20 l S Q\n",
++            write({{90, 20}, {130, 20}, {130, 50}, {90, 50}, {90, 20}}, false));
++  // A rectangle with its first point repeated: points 0 and 2 are one edge.
++  EXPECT_EQ(
++      "q 150 100 m 150 100 l 185 100 l 185 125 l 150 125 l 150 100 l h S Q\n",
++      write({{150, 100},
++             {150, 100},
++             {185, 100},
++             {185, 125},
++             {150, 125},
++             {150, 100}},
++            true));
++  // A point drawn as four equal points, closed: `re` would parse to five.
++  EXPECT_EQ("q 100 100 m 100 100 l 100 100 l 100 100 l h S Q\n",
++            write({{100, 100}, {100, 100}, {100, 100}, {100, 100}}, true));
++  // A rectangle of zero height in `re` order is what `re` parses to.
++  EXPECT_EQ("q 70 60 20 0 re S Q\n",
++            write({{70, 60}, {90, 60}, {90, 60}, {70, 60}, {70, 60}}, true));
++}
++
+ TEST_F(CPDFPageContentGeneratorTest, Bug937) {
+   static const std::vector<float> rgb = {0.000000000000000000001f, 0.7f, 0.35f};
+   RetainPtr<CPDF_ColorSpace> pCS =
+@@ -120,9 +192,19 @@
+     auto pPathObj = std::make_unique<CPDF_PathObject>();
+     pPathObj->set_filltype(CFX_FillRenderOptions::FillType::kWinding);
+ 
+-    // Test code in ProcessPath that generates re operator
+-    pPathObj->path().AppendRect(0.000000000000000000001,
+-                                0.000000000000000000001, 100, 100);
++    // Test code in ProcessPath that generates re operator (Fernwork: the
++    // corners in `re` order; AppendRect() traces them the other way round).
++    const float tiny = 0.000000000000000000001f;
++    pPathObj->path().AppendPoint(CFX_PointF(tiny, tiny),
++                                 CFX_Path::Point::Type::kMove);
++    pPathObj->path().AppendPoint(CFX_PointF(100, tiny),
++                                 CFX_Path::Point::Type::kLine);
++    pPathObj->path().AppendPoint(CFX_PointF(100, 100),
++                                 CFX_Path::Point::Type::kLine);
++    pPathObj->path().AppendPoint(CFX_PointF(tiny, 100),
++                                 CFX_Path::Point::Type::kLine);
++    pPathObj->path().AppendPointAndClose(CFX_PointF(tiny, tiny),
++                                         CFX_Path::Point::Type::kLine);
+ 
+     pPathObj->mutable_color_state().SetFillColor(pCS, rgb);
+     pPathObj->mutable_color_state().SetStrokeColor(pCS, rgb);

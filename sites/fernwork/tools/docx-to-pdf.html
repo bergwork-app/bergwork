@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>DOCX to PDF Converter - Convert Word to PDF locally | Fernwork</title>
+  <meta name="description" content="Convert DOCX Word documents to PDF locally in your browser.">
+  <script src="../assets/theme.js?v=20260419p"></script>
+  <link rel="stylesheet" href="../assets/kit/tokens.css?v=20261023t">
+  <link rel="stylesheet" href="../assets/style.css?v=20261023t">
+  <link rel="stylesheet" href="../assets/kit/components.css?v=20261106a">
+  <link rel="stylesheet" href="./conversion-intent.css?v=20261023t">
+  <link rel="canonical" href="https://fernwork.net/tools/docx-to-pdf">
+  <meta property="og:site_name" content="Fernwork">
+  <meta property="og:title" content="DOCX to PDF Converter - Convert Word to PDF locally | Fernwork">
+  <meta property="og:description" content="Convert DOCX Word documents to PDF locally in your browser.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://fernwork.net/tools/docx-to-pdf">
+  <meta property="og:image" content="https://fernwork.net/assets/icons/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="DOCX to PDF Converter - Convert Word to PDF locally | Fernwork">
+  <meta name="twitter:description" content="Convert DOCX Word documents to PDF locally in your browser.">
+  <meta name="twitter:image" content="https://fernwork.net/assets/icons/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="color-scheme" content="dark light">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+</head>
+<body>
+  <main class="main-content conversion-intent-page">
+    <header class="fw-page-header cv-preset-head">
+      <div class="fw-page-header__titles">
+        <h1 class="fw-h1">DOCX to PDF Converter</h1>
+        <p class="fw-lede">Convert a Word DOCX document to PDF.</p>
+      </div>
+    </header>
+
+    <section class="conversion-tool-shell" aria-label="DOCX to PDF Converter">
+      <div class="tab-content active" id="tab-documents"></div>
+    </section>
+
+    <nav class="conversion-related cv-related" aria-labelledby="related-conversions-title">
+      <h2 class="cv-related__h" id="related-conversions-title">Related</h2>
+      <div class="conversion-quick-link-row fw-chips">
+          <a class="fw-chip conversion-chip" href="./odt-to-pdf">ODT to PDF</a>
+          <a class="fw-chip conversion-chip" href="./rtf-to-pdf">RTF to PDF</a>
+          <a class="fw-chip conversion-chip" href="./docx-to-txt">DOCX to TXT</a>
+          <a class="fw-chip conversion-chip" href="./odt-to-docx">ODT to DOCX</a>
+          <a class="fw-chip conversion-chip" href="./markdown-to-pdf">Markdown to PDF</a>
+          <a class="fw-chip conversion-chip" href="./jpeg-to-png">JPEG to PNG</a>
+      </div>
+    </nav>
+
+    <noscript>
+      <section style="max-width:800px;margin:24px auto;padding:16px;border:1px solid #444;border-radius:8px;font-family:system-ui,sans-serif;line-height:1.5;">
+        <h2 style="margin-top:0;">JavaScript required</h2>
+        <p>DOCX to PDF Converter runs locally in your browser, so JavaScript has to be enabled.</p>
+        <p>Open a DOCX file and export it as PDF without uploading the document.</p>
+        <ul>
+          <li>DOCX input preselected</li>
+          <li>PDF output preselected</li>
+          <li>Private local processing</li>
+        </ul>
+        <p><a href="./converters#documents">All converters</a></p>
+      </section>
+    </noscript>
+  </main>
+
+  <script type="module">
+    window.__fernworkNavParent = 'converters';
+    window.__fernworkConversionIntent = {"slug":"docx-to-pdf","tab":"documents","from":"docx","to":"pdf","output":"pdf"};
+
+    import { injectSeo, registerServiceWorker } from '../assets/seo.js?v=20260628c';
+    import { initNav } from '../assets/nav.js?v=20261023t';
+
+    injectSeo({
+      pageTitle: "DOCX to PDF Converter - Convert Word to PDF locally | Fernwork",
+      pageDescription: "Convert DOCX Word documents to PDF locally in your browser.",
+      pagePath: "/tools/docx-to-pdf"
+    });
+    registerServiceWorker();
+    initNav();
+
+    const { init } = await import('./js/converters.js?v=20261023t');
+    init({ only: [window.__fernworkConversionIntent.tab], intent: window.__fernworkConversionIntent });
+  </script>
+</body>
+</html>

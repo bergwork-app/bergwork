@@ -1,0 +1,10 @@
+{
+  "_zweck": "Feste Namen aus der Demo, die Abnahmeskripte und Proben suchen. projekte: allgemeines Büro (installierte App ab 0.1.105). frueher: Standardbüro bis 0.1.104, damit eine Probe auch gegen ältere Fassungen läuft. Geprüft gegen die erzeugten Beispieldaten in src/store/demo-allgemein-422.test.ts. Wer ein Skript um einen Demo-Namen erweitert, trägt ihn hier ein.",
+  "de": {
+    "projekte": ["Sommerfest Uferbogen", "Eröffnung Hofladen Mühlenhof"],
+    "frueher": ["Teilung Uferbogen 12", "Absteckung Mühlenhof"]
+  },
+  "en": {
+    "projekte": ["Riverbend summer party", "Mill Farm shop opening"]
+  }
+}

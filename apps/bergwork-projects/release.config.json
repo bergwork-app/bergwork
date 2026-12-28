@@ -1,0 +1,10 @@
+{
+  "$comment": "Release der Desktop-App (scripts/release.mjs, docs/RELEASE.md). Keine Geheimnisse hier: der private Signaturschlüssel liegt außerhalb des Repos.",
+  "channel": "test",
+  "updateBaseUrl": "https://updates.bergwork.app/projects",
+  "artifactBaseUrl": "{updateBaseUrl}/{channel}/{version}",
+  "signingKey": "~/.config/bergwork-projects/updater/bergwork-projects.key",
+  "graphClientId": "2dfbee8d-69e4-42d8-8d73-f3a5b8e0fdb3",
+  "graphTenantId": "common",
+  "publish": { "bucket": "bergwork-updates", "prefix": "projects", "keep": 5 }
+}

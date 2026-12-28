@@ -1,0 +1,232 @@
+{
+  "about": "Tests that fail on main for a known reason (docs/testing/STRATEGY.md, red means new). scripts/test-known.mjs runs a node:test suite and fails only on a failure that is NOT listed here; a listed test that passes again is reported so its entry can go. Playwright tests (file test/e2e/…, name = describe › title, optional project) are read by test/reporters/history.ts, which names every red test not listed here as NEW at the end of a run. kind: red (fails every time; the test runs with a short timeout, 30 s or the entry's timeoutMs in ms, see test/support/playwright-test.ts, and is reported as GREEN AGAIN when it passes) or flaky (quarantined wobbler, red and green on one commit, keeps its own timeout). Every entry names its note in todo (the path of a interne Notiz file; npm run wiki:check fails when it does not exist), since and expires (date, at most 4 weeks out; after it the runners print EXPIRED). Remove an entry in the commit that fixes it. Do not list a test to hide a regression: a new failure is a bug until shown otherwise.",
+  "failures": [
+    {
+      "file": "test/unit/games/bounce-mechanics-parity.test.mjs",
+      "namePrefix": "pre-port frame parity:",
+      "why": "Physics traces differ from the recorded pre-port trace on macOS (same on main 4791f228); not checked on Linux, where they were recorded.",
+      "todo": "interne Notiz t-games-parity-game-mechanics-parity",
+      "since": "2026-10-31"
+    },
+    {
+      "file": "test/unit/games/arena-mechanics-parity.test.mjs",
+      "namePrefix": "arena level ",
+      "why": "As bounce-mechanics-parity: trace parity on macOS.",
+      "todo": "interne Notiz t-games-parity-game-mechanics-parity",
+      "since": "2026-10-31"
+    },
+    {
+      "file": "test/unit/games/tower-mechanics-parity.test.mjs",
+      "namePrefix": "tower level ",
+      "why": "As bounce-mechanics-parity: trace parity on macOS.",
+      "todo": "interne Notiz t-games-parity-game-mechanics-parity",
+      "since": "2026-10-31"
+    },
+    {
+      "file": "test/unit/games/rangers-mechanics-golden.test.mjs",
+      "name": "all 44 campaigns retain pre-port mechanics under bot, idle and fixed sweep inputs",
+      "why": "As bounce-mechanics-parity: trace parity on macOS.",
+      "todo": "interne Notiz t-games-parity-game-mechanics-parity",
+      "since": "2026-10-31"
+    },
+    {
+      "file": "test/e2e/pdf-native-layer-actions.spec.ts",
+      "name": "native layer actions persist in PDF paint order › ambiguous overlapping native text objects never enable a guessed duplicate target",
+      "kind": "red",
+      "why": "Since the PDFium text source (U1c, 2026-11-17) the row of two identical text objects on the same spot offers Duplicate; the click changes nothing and says the page changed. Red on the PC and on Oracle (red since 2026-11-17).",
+      "todo": "interne Notiz duplicate-on-overprinted-text-fails",
+      "since": "2026-12-18",
+      "expires": "2027-01-15"
+    },
+    {
+      "file": "test/e2e/pdf-history-order.spec.ts",
+      "name": "verlauf 1 U, red, B, blue quickly in Properties: four Undo steps, newest first",
+      "kind": "flaky",
+      "why": "Rarely (Oracle 4 of 63, PC twice in November) one of the four quick inputs never reaches the style queue: a test click on a moved control or a lost input, open (red since 2026-12-07).",
+      "todo": "interne Notiz quick-styles-merge-undo-steps",
+      "since": "2026-12-18",
+      "expires": "2027-01-15"
+    },
+    {
+      "file": "test/e2e/pdf-ui-gallery.spec.ts",
+      "name": "gallery on phone › every entry matches its baseline (light)",
+      "kind": "flaky",
+      "why": "Red on Oracle only (every run): the entry pointer-chip differs by 158 px of anti-aliasing of white text on the dark chip; green on the PC (red since 2026-11-30).",
+      "todo": "interne Notiz gallery-phone-light-pointer-chip-cloud",
+      "since": "2026-12-18",
+      "expires": "2027-01-15"
+    },
+    {
+      "file": "test/e2e/games-help.spec.ts",
+      "name": "Fernwork Games help › \"?\" opens the help from the menu, in play and in the pause card; it pauses the level",
+      "kind": "flaky",
+      "why": "Pause-Klick hängt in Software-WebGL (PC und Oracle 18.12., Nov. am PC 3/4 grün)",
+      "todo": "interne Notiz games-reds-cost-full-run",
+      "since": "2026-12-19",
+      "expires": "2027-01-16"
+    },
+    {
+      "file": "test/e2e/live-edit-full-corpus-rotation.spec.ts",
+      "name": "full local PDF corpus rotation audit › keeps every page editable through every page rotation: long-book",
+      "kind": "red",
+      "why": "Speichern der 1118-Seiten-Datei nach Drehen aller Seiten > 30 s (PC und Oracle); long-book seit 2026-12-04 im Satz, nie gruen",
+      "todo": "interne Notiz save-after-rotating-1118-pages-slow",
+      "since": "2026-12-19",
+      "expires": "2027-01-16"
+    },
+    {
+      "file": "test/e2e/tanks-touch.games.spec.ts",
+      "name": "Bounce Brigade touch, landscape › the arena fills the phone, nothing important sits on it, the page neither scrolls nor zooms",
+      "project": "mobile",
+      "kind": "red",
+      "why": "HUD liegt im Querformat (Pixel 7) ueber der hinteren Arenawand; rot seit 2026-11-06",
+      "todo": "interne Notiz bounce-brigade-hud-over-far-wall-landscape",
+      "since": "2026-12-19",
+      "expires": "2027-01-16"
+    },
+    {
+      "file": "test/e2e/games-input-release.spec.ts",
+      "name": "momo: releasing a direction during pause cannot keep moving after resume",
+      "kind": "flaky",
+      "why": "Red on Oracle under load (HimmelCAD at 75, software WebGL): camera, timing or screenshot not settled in time; green on the PC in November (red since the first full Oracle run, 2026-12-18).",
+      "todo": "interne Notiz games-reds-cost-full-run",
+      "since": "2026-12-19",
+      "expires": "2027-01-16"
+    },
+    {
+      "file": "test/e2e/hub-scenes-ux.spec.ts",
+      "name": "each character opens a bubble; every answer shows its panel inside the viewport",
+      "kind": "flaky",
+      "why": "Red on Oracle under load (HimmelCAD at 75, software WebGL): camera, timing or screenshot not settled in time; green on the PC in November (red since the first full Oracle run, 2026-12-18).",
+      "todo": "interne Notiz games-reds-cost-full-run",
+      "since": "2026-12-19",
+      "expires": "2027-01-16"
+    },
+    {
+      "file": "test/e2e/pdf-text-edit-preview-frames.spec.ts",
+      "name": "text frames drawn by PDFium while they are typed (PDF-A15 step 2b) › CAD plan: Enter in the turned label stays drawn by PDFium, typed = committed",
+      "kind": "flaky",
+      "why": "On a loaded Oracle the editor gives PDFium's picture up as too slow (`reason: slow` at the first letter of the new line); red on main as well (2026-12-22).",
+      "todo": "interne Notiz text-preview-gives-up-when-slow",
+      "since": "2026-12-22",
+      "expires": "2027-01-19"
+    },
+    {
+      "file": "test/e2e/pdf-multi-annotation-live-drag.spec.ts",
+      "name": "mixed-native-and-annotation multiselection moves annotation ink live and holds release without a source flash",
+      "kind": "flaky",
+      "why": "The comment's icon is saved at 20, 22 or 24 pt for the same steps; at 22 the exported corner is off by exactly 2. On unchanged main 3 of 20 (mixed) and 1 of 6 (annotation-only) red.",
+      "todo": "interne Notiz comment-icon-saved-at-changing-size",
+      "since": "2026-12-23",
+      "expires": "2027-01-19"
+    },
+    {
+      "file": "test/e2e/pdf-multi-annotation-live-drag.spec.ts",
+      "name": "annotation-only multiselection moves annotation ink live and holds release without a source flash",
+      "kind": "flaky",
+      "why": "The comment's icon is saved at 20, 22 or 24 pt for the same steps; at 22 the exported corner is off by exactly 2. On unchanged main 3 of 20 (mixed) and 1 of 6 (annotation-only) red.",
+      "todo": "interne Notiz comment-icon-saved-at-changing-size",
+      "since": "2026-12-23",
+      "expires": "2027-01-19"
+    },
+    {
+      "file": "test/e2e/pdf-chrome-input-contract.spec.ts",
+      "name": "tool letters and file shortcuts still work",
+      "kind": "flaky",
+      "why": "Over its 60 s once in a full set on a loaded Oracle; green on main and on the branch in a smaller run.",
+      "todo": "interne Notiz full-pdf-set-reds-2026-12-23",
+      "since": "2026-12-23",
+      "expires": "2027-01-19"
+    },
+    {
+      "file": "test/e2e/pdf-drag-composition-coordinates.spec.ts",
+      "name": "rotate-270: UI drag matches native rotation and Poppler P1",
+      "kind": "flaky",
+      "why": "Now and then the hottest tile is over its 18 % on Oracle (20.83 % seen); red in 3 of 8 runs of 20-23 Dec, green in smaller runs.",
+      "todo": "interne Notiz full-pdf-set-reds-2026-12-23",
+      "since": "2026-12-23",
+      "expires": "2027-01-19"
+    },
+    {
+      "file": "test/e2e/pdf-transform-preview.spec.ts",
+      "name": "resize and rotate drawn by PDFium at a pointer rest (PDF-A15 step 2c) › path, image and group: rest = committed, no switch at release",
+      "kind": "flaky",
+      "why": "Now and then the image's picture before release is not the committed one; red in 2 of 6 runs of 20-23 Dec, green on main and on the branch in a smaller run.",
+      "todo": "interne Notiz full-pdf-set-reds-2026-12-23",
+      "since": "2026-12-23",
+      "expires": "2027-01-19"
+    },
+    {
+      "file": "test/e2e/pdf-phone-typing.spec.ts",
+      "name": "a comment written on a phone (small sideways) is there after a reload",
+      "kind": "flaky",
+      "why": "The comment field had no focus after 15 s in full sets on a loaded Oracle; red in 3 of 10 runs of 20-23 Dec, green alone.",
+      "todo": "interne Notiz full-pdf-set-reds-2026-12-23",
+      "since": "2026-12-23",
+      "expires": "2027-01-19"
+    },
+    {
+      "file": "test/e2e/pdf-edit-crash-recovery.spec.ts",
+      "name": "resize and rotation baselines replay across later moves from a stale workspace",
+      "kind": "flaky",
+      "why": "A state was not reached within 5 s in a full set on a loaded Oracle; red in 2 of 7 runs of 20-23 Dec, green in smaller runs.",
+      "todo": "interne Notiz full-pdf-set-reds-2026-12-23",
+      "since": "2026-12-23",
+      "expires": "2027-01-19"
+    },
+    {
+      "file": "test/e2e/pdf-phone-compact.spec.ts",
+      "name": "turning the phone keeps the page in view and back",
+      "kind": "flaky",
+      "why": "Now and then the page keeps the upright zoom after the turn (25 % of the window): main 2 of 12, text-edit branch 1 of 12 on Oracle.",
+      "todo": "interne Notiz phone-turn-sometimes-keeps-old-zoom",
+      "since": "2026-12-23",
+      "expires": "2027-01-19"
+    },
+    {
+      "file": "test/e2e/pdf-phone-compact.spec.ts",
+      "name": "turning the phone sideways, upright and sideways again keeps the page in view",
+      "kind": "flaky",
+      "why": "Now and then the page sits 227 px beside the middle: main 1 of 12, text-edit branch 2 of 12 on Oracle.",
+      "todo": "interne Notiz phone-turn-sometimes-keeps-old-zoom",
+      "since": "2026-12-23",
+      "expires": "2027-01-19"
+    },
+    {
+      "file": "test/e2e/true-edit-diagnostics.spec.ts",
+      "name": "True edit diagnostics › rotated custom-font inline edit applies as a true object edit without duplicate source text",
+      "kind": "red",
+      "why": "The test expects the old upright picture right after Rotate page right, but the page is already repainted; red on Oracle since 2026-12-22, the edit after it stays unchecked.",
+      "todo": "interne Notiz private-pdf-specs-red",
+      "since": "2026-12-23",
+      "expires": "2027-01-19"
+    },
+    {
+      "file": "test/e2e/pdf-message-cause-recovery.spec.ts",
+      "name": "an edit crossing a page-update boundary is queued and applied without a readiness error",
+      "kind": "flaky",
+      "why": "Now and then Delete during a page lock does nothing: 2 of 7 on Oracle, then 20 of 20 green on main and on the landing state.",
+      "todo": "interne Notiz delete-during-page-lock-now-and-then-lost",
+      "since": "2026-12-23",
+      "expires": "2027-01-19"
+    },
+    {
+      "file": "test/e2e/pdf-multi-annotation-live-drag.spec.ts",
+      "name": "S2 single Comment predecessor and active multi successor: accept",
+      "kind": "flaky",
+      "why": "Drags a comment too and is off by exactly 2, as the two tests above; probably the icon saved at a changing size. Red in 3 runs of the landing state, green once on main.",
+      "todo": "interne Notiz comment-icon-saved-at-changing-size",
+      "since": "2026-12-23",
+      "expires": "2027-01-19"
+    },
+    {
+      "file": "test/e2e/pdf-select-all-dense.spec.ts",
+      "name": "Ctrl+A on 36 000 objects selects them all, outlined by one layer; Delete, a move and Undo act on every member",
+      "kind": "flaky",
+      "why": "Ctrl+A right after Undo selects only the object that came back, when the page has not read its objects again. Older than landing 9bc70ff18: red 1 of 2 on 6aeb16029 (the state before), red 2 of 4 on 9bc70ff18, always at the last count. Fixed on fix/select-all-right-after-undo (3597af919 and later); this entry goes with that fix.",
+      "todo": "interne Notiz select-all-right-after-undo",
+      "since": "2026-12-26",
+      "expires": "2027-01-02"
+    }
+  ]
+}

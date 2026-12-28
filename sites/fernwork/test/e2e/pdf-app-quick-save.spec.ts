@@ -1,0 +1,91 @@
+import { expect, test, type Page } from '@playwright/test';
+import { writeFileSync } from 'node:fs';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
+import { extractPdfText, openPdfTools, selectAllObjects, uploadPdf } from './util';
+
+// Hand test of 0.1.4 on a busy computer: Ctrl+X, Ctrl+V, Ctrl+S one after the other. The file had an older state (once without the line), and
+// the app then said that another program had changed it. Here the engine answers late, and the disk writes when the test says so.
+async function open(page: Page, at: string) {
+  const pdf = await PDFDocument.create(), sheet = pdf.addPage([420, 300]), font = await pdf.embedFont(StandardFonts.Helvetica);
+  sheet.drawText('Erste Zeile', { x: 40, y: 240, size: 20, font });
+  sheet.drawText('Zweite Zeile', { x: 40, y: 150, size: 20, font });
+  writeFileSync(at, await pdf.save({ useObjectStreams: false }));
+  await page.addInitScript(() => {
+    const w = window as any, post = Worker.prototype.postMessage as (...args: any[]) => void;
+    let due = 0;
+    Worker.prototype.postMessage = function (this: Worker, ...args: any[]) {
+      if (!w.__engineDelay) return post.apply(this, args);
+      due = Math.max(due, performance.now() + w.__engineDelay);
+      setTimeout(() => post.apply(this, args), due - performance.now()); // in their order: due never goes back
+    } as any;
+    let modifiedMs = 1;
+    w.__disk = { writing: 0, written: [] as number[][], gate: Promise.resolve() };
+    const handle = (nativeFile: any) => {
+      const own = { kind: 'file', name: 'plan.pdf', nativeFile, async createWritable() {
+        const parts: any[] = [];
+        return { write: async (data: any) => { parts.push(data); }, abort: async () => {}, close: async () => {
+          w.__disk.writing += 1;
+          await w.__disk.gate;
+          w.__disk.written.push([...new Uint8Array(await new Blob(parts).arrayBuffer())]);
+          own.nativeFile = { ...nativeFile, stamp: { modifiedMs: modifiedMs += 1, size: 1 } };
+        } };
+      } };
+      return own;
+    };
+    w.__appHost = { capabilities: { shell: { version: 1, desktop: {
+      nativeFileOf: () => ({ path: '/home/plan.pdf', stamp: { modifiedMs: 1, size: 1 }, bindingVersion: 1 }),
+      saveHandle: (file: any) => (file ? handle(file) : null), filesForDrop: () => undefined, fileActionsBlocked: () => false,
+      recentFiles: async () => [], connect: (editor: any) => { w.__editor = editor; return () => {}; }, documentsChanged: () => {},
+    } } } };
+  });
+  await page.route(/\/tools\/js\/pdf-tools-shell\.js/u, async route => {
+    const answer = await route.fetch(), source = await answer.text();
+    expect(source).toContain('bundle.mount(host, {');
+    await route.fulfill({ response: answer, body: source.replace('bundle.mount(host, {', 'bundle.mount(host, { host: window.__appHost,') });
+  });
+  await openPdfTools(page, 'document', { disableNativeSavePicker: false });
+  await page.evaluate(() => { (window as any).showSaveFilePicker = async () => { throw new Error('no question expected'); }; });
+  await uploadPdf(page, at);
+  await expect(page.locator('.oo-pdf-viewport')).toHaveAttribute('data-pdf-session-status', 'open', { timeout: 30_000 });
+  await selectAllObjects(page);
+  const line = page.locator('.oo-pdf-textbox[data-current-text="Erste Zeile"]');
+  await line.first().click();
+  await expect(line.first()).toHaveClass(/is-selected/u);
+  await page.evaluate(() => { (window as any).__engineDelay = 250; });
+  return line;
+}
+const state = (page: Page) => page.evaluate(() => {
+  const w = window as any, [doc] = w.__editor.documents();
+  return { writes: w.__disk.written.length, stamp: doc.nativeFile?.stamp?.modifiedMs, unsaved: doc.unsaved, saving: doc.saving };
+});
+
+for (const pause of [60, 700]) test(`Cut, Paste and Save ${pause} ms apart: the file has what was done before the Save`, async ({ page }, info) => {
+  const line = await open(page, info.outputPath('plan.pdf'));
+  for (const key of ['x', 'v', 's']) {
+    await page.keyboard.press(`ControlOrMeta+${key}`);
+    await page.waitForTimeout(pause);
+  }
+  await expect.poll(async () => (await state(page)).writes, { timeout: 45_000 }).toBe(1);
+  await page.waitForTimeout(4_000); // what comes late changes the document again
+  await expect(line).toHaveCount(1);
+  // Nothing done before the Save is left over.
+  expect(await state(page)).toEqual({ writes: 1, stamp: 2, unsaved: false, saving: false });
+  const text = await extractPdfText(Buffer.from(await page.evaluate(() => (window as any).__disk.written[0])));
+  expect(text.match(/Erste Zeile/gu)).toHaveLength(1);
+});
+
+for (const pause of [300, 900, 1_500]) test(`a Paste while the file is written (${pause} ms) leaves the document its file`, async ({ page }, info) => {
+  const line = await open(page, info.outputPath('plan.pdf'));
+  await page.keyboard.press('ControlOrMeta+c');
+  await page.waitForTimeout(1_500);
+  await page.evaluate(() => { const disk = (window as any).__disk; disk.gate = new Promise(resolve => { disk.finish = resolve; }); });
+  await page.keyboard.press('ControlOrMeta+s');
+  await expect.poll(() => page.evaluate(() => (window as any).__disk.writing), { timeout: 45_000 }).toBe(1);
+  await page.keyboard.press('ControlOrMeta+v');
+  await page.waitForTimeout(pause);
+  await page.evaluate(() => (window as any).__disk.finish());
+  await expect(line).toHaveCount(2, { timeout: 45_000 });
+  await page.waitForTimeout(1_500);
+  // The stamp of our own write: another one is taken for a change by another program.
+  expect(await state(page)).toEqual({ writes: 1, stamp: 2, unsaved: true, saving: false });
+});

@@ -1,0 +1,129 @@
+# Desktop-Builds der berg:work-Apps auf GitHub Actions: macOS (ohne Apple-Konto), Windows oder Linux.
+#
+# Läuft NIE von selbst: nur von Hand (workflow_dispatch) UND nur, wenn im Repository die Variable
+# BERGWORK_CI_BUILDS = "true" gesetzt ist (Settings › Secrets and variables › Actions › Variables).
+#
+# Keine Geheimnisse, auch nicht als GitHub-Secrets: Die Signierschlüssel für Updates bleiben beim Herausgeber. Was hier
+# entsteht, sind Pakete zum Testen ohne Update-Signatur. Veröffentlicht wird von hier nichts.
+#
+# macOS: ohne Apple-Konto, also nicht notarisiert. Die App bekommt nur die örtliche Signatur („-“), ohne die sie auf
+# Apple-Chips als beschädigt gilt. Beim ersten Start: Systemeinstellungen › Datenschutz & Sicherheit › „Dennoch öffnen“.
+# Gebaut wird für Apple-Chips (arm64), nicht für Intel-Macs.
+name: desktop-builds
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: "Plattform"
+        type: choice
+        options: [macos, windows, linux]
+        default: macos
+        required: true
+      apps:
+        description: "Apps (Komma-getrennt): pdf, image, projects"
+        default: "pdf,image"
+        required: true
+
+permissions:
+  contents: read
+
+# Kein pull_request-Auslöser: fremde Pull Requests starten hier nichts. Aktionen sind auf Prüfsummen festgelegt (ein
+# verschobenes Tag ändert nichts); neue Versionen von Hand eintragen.
+concurrency:
+  group: desktop-builds-${{ inputs.platform }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: vars.BERGWORK_CI_BUILDS == 'true'
+    runs-on: ${{ fromJSON('{"macos":"macos-15","windows":"windows-2022","linux":"ubuntu-24.04"}')[inputs.platform] }}
+    env:
+      BUNDLES: ${{ fromJSON('{"macos":"dmg,app","windows":"nsis","linux":"appimage,deb"}')[inputs.platform] }}
+      # Nur macOS liest das; „-“ ist die Signatur ohne Konto und ohne Schlüssel
+      APPLE_SIGNING_IDENTITY: "-"
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Rust 1.88
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-22
+        with:
+          toolchain: "1.88"
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: |
+            . -> target
+            apps/bergwork-image/src-tauri -> target
+            apps/bergwork-projects/src-tauri -> target
+
+      - name: Linux-Pakete für WebKitGTK
+        if: inputs.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf
+
+      - name: npm ci
+        run: |
+          npm ci
+          npm ci --prefix packages/image-editor
+
+      - name: berg:work PDF
+        if: contains(inputs.apps, 'pdf')
+        shell: bash
+        run: |
+          cd apps/bergwork-pdf
+          node scripts/tauri.mjs build --bundles "$BUNDLES" \
+            --config "{\"bundle\":{\"createUpdaterArtifacts\":false,\"licenseFile\":\"../../../docs/legal/INSTALLER-LICENSE.en.txt\"}}"
+
+      - name: berg:work Image
+        if: contains(inputs.apps, 'image')
+        shell: bash
+        run: |
+          cd apps/bergwork-image
+          node scripts/tauri.mjs build --bundles "$BUNDLES" \
+            --config "{\"bundle\":{\"createUpdaterArtifacts\":false,\"licenseFile\":\"../../../docs/legal/INSTALLER-LICENSE.en.txt\"}}"
+
+      # Abhängigkeiten von Projects verlangen ein neueres Rust als PDF und Image (mail-parser: 1.98)
+      - name: Rust 1.98 für Projects
+        if: contains(inputs.apps, 'projects')
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-22
+        with:
+          toolchain: "1.98"
+
+      - name: berg:work Projects
+        if: contains(inputs.apps, 'projects')
+        # Projects baut seine Releases am PC (apps/bergwork-projects/docs/RELEASE.md); hier nur Testpakete. macOS: pdfium
+        # für die Inhaltssuche gibt es dort noch nicht (scripts/fetch-pdfium.mjs kennt linux/windows).
+        continue-on-error: ${{ inputs.platform == 'macos' }}
+        shell: bash
+        run: |
+          cd apps/bergwork-projects
+          npm ci
+          npm run build:desktop
+          node scripts/tauri-build.mjs --bundles "$BUNDLES" \
+            --config "{\"build\":{\"beforeBuildCommand\":\"\"},\"bundle\":{\"createUpdaterArtifacts\":false}}"
+
+      - name: Pakete einsammeln
+        shell: bash
+        run: |
+          mkdir -p out
+          find target apps/bergwork-image/src-tauri/target apps/bergwork-projects/src-tauri/target \
+            -path '*/release/bundle/*' -type f \
+            \( -name '*.AppImage' -o -name '*.deb' -o -name '*-setup.exe' -o -name '*.dmg' \) \
+            -exec cp {} out/ \; 2>/dev/null || true
+          ls -la out
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: bergwork-${{ inputs.platform }}
+          path: out/
+          retention-days: 14

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Privacy Policy | Fernwork</title>
+  <meta name="description" content="Privacy policy for Fernwork — how the in-browser tool suite handles your data (spoiler: it doesn't leave your device).">
+  <script src="../assets/theme.js?v=20260419p"></script>
+  <link rel="stylesheet" href="../assets/kit/tokens.css?v=20261023t">
+  <link rel="stylesheet" href="../assets/style.css?v=20261023t">
+  <link rel="stylesheet" href="../assets/kit/components.css?v=20261106a">
+
+  <link rel="canonical" href="https://fernwork.net/legal/privacy">
+  <meta name="robots" content="index, follow">
+  <meta property="og:site_name" content="Fernwork">
+  <meta property="og:title" content="Privacy Policy | Fernwork">
+  <meta property="og:description" content="Privacy policy for Fernwork.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://fernwork.net/legal/privacy">
+  <link rel="alternate" hreflang="en" href="https://fernwork.net/legal/privacy">
+  <link rel="alternate" hreflang="de" href="https://fernwork.net/de/legal/privacy">
+  <link rel="alternate" hreflang="x-default" href="https://fernwork.net/legal/privacy">
+
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/icon-32.png">
+  <link rel="shortcut icon" href="../assets/icons/favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/icons/apple-touch-icon.png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="color-scheme" content="dark light">
+
+  <script type="module">
+    import { injectSeo, registerServiceWorker } from '../assets/seo.js?v=20260628c';
+    injectSeo();
+    registerServiceWorker();
+  </script>
+</head>
+<body>
+  <main class="main-content">
+    <div class="page-header">
+      <div class="breadcrumb">
+        <a href="../">Home</a>
+        <span class="sep">›</span>
+        <span>Legal</span>
+        <span class="sep">›</span>
+        <span>Privacy</span>
+      </div>
+    </div>
+
+    <article class="legal-doc">
+      <nav class="legal-lang" aria-label="Language">
+        <a href="privacy" hreflang="en" lang="en" aria-current="page">English</a>
+        <a href="../de/legal/privacy" hreflang="de" lang="de">Deutsch</a>
+      </nav>
+      <h1>Privacy Policy</h1>
+      <p class="legal-meta">Last updated: 28 December 2026. Applies to <code>fernwork.net</code> and all sub-pages.</p>
+
+      <h2>Summary</h2>
+      <p>Fernwork is a collection of productivity tools (PDF, images, viewers, converters, unit converter, crypto helpers, …) that run <strong>entirely inside your browser</strong>. The documents, images and text you process never leave your device — there is no upload, no server-side conversion, and no account system. A few features download a helper library, a map tile or an AI model from another service the first time you use them; section 4 lists every one of them and what that service gets to see.</p>
+
+      <h2>1. Controller</h2>
+      <p>Controller within the meaning of Art. 4 No. 7 GDPR is:</p>
+      <address>
+        Florian Fischer<br>
+        Anschrift / Address: <a href="https://fernwork.net/legal/imprint">fernwork.net/legal/imprint</a><br>
+
+        Germany<br>
+        <a href="mailto:info@fernwork.net">info@fernwork.net</a>
+      </address>
+
+      <h2>2. Hosting and server logs</h2>
+      <p>The site is hosted by Cloudflare, Inc. (101 Townsend St, San Francisco, CA 94107, USA) and delivered through its worldwide network. When you open a page, Cloudflare processes the access data your browser sends with every request: IP address, date and time, requested URL, referrer, browser and operating system (user agent). This is necessary to deliver the site and to defend it against attacks and abuse (Art. 6 (1) (f) GDPR — legitimate interest). Request logs are kept for a maximum of 14 days and then deleted or anonymised. Cloudflare may process this data in the USA; see <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Cloudflare's privacy policy</a>.</p>
+
+      <h2>3. Files you process inside the tools</h2>
+      <p>Every tool on this site runs client-side as JavaScript / WebAssembly. That means:</p>
+      <ul>
+        <li>Your files are read into the browser's memory with the native <code>File</code> API.</li>
+        <li>All processing (PDF editing, OCR, conversion, viewing, hashing, AI image functions, …) happens in the browser.</li>
+        <li>No file content, file name or metadata is transmitted to any server — neither ours nor a third party's.</li>
+      </ul>
+
+      <h2>4. Connections to other services</h2>
+      <p>Most of Fernwork is delivered from <code>fernwork.net</code> itself. The following features load something from another service, and only when you use them. Your browser then connects directly to that service, which gets your <strong>IP address</strong>, your <strong>user agent</strong>, the <strong>referring page on fernwork.net</strong> and the <strong>name of the file requested</strong> (a library, a language file, a model, an EPSG code or a map tile). It never gets your documents, images or drawings.</p>
+      <ul>
+        <li><strong>jsDelivr</strong> (<code>cdn.jsdelivr.net</code>, a public CDN for open-source packages) — PDF Tools load a few helper libraries from it on demand: ZIP downloads, text comparison, the OCR engine and its language files (OCR languages beyond the six built in), and the font library used when editing text.</li>
+        <li><strong>updates.bergwork.app</strong> (our own server, at Cloudflare) — the AI models for background removal in best quality (Image Tools and Image Pro) and for object selection (Image Pro) are downloaded once when you first use the function, then kept in your browser. Your images are processed locally and never sent there.</li>
+        <li><strong>Hugging Face</strong> (<code>huggingface.co</code>; the files are served from its CDN under <code>*.hf.co</code>) — only as a fallback: if a model cannot be loaded from our server, the tool gets it there. Your images are never sent there in that case either.</li>
+        <li><strong>epsg.io</strong> — the DXF and Shapefile viewers look up a coordinate reference system there when you enter an EPSG code that is not in the built-in list. Only the code is sent; the answer is kept in your browser.</li>
+        <li><strong>OpenFreeMap</strong> (<code>tiles.openfreemap.org</code>, via Cloudflare) and <strong>VersaTiles</strong> (<code>tiles.versatiles.org</code>) — when you select a background map in the DXF or Shapefile viewer, your browser loads maps, labels and imagery from one or both services, depending on the view. The services involved receive your IP address and the identifiers of the visible map tiles, which reveal the area on screen. Your drawing stays on your device. The viewer remembers your choice and may load the map again when restoring your session. Your browser may cache tiles.</li>
+      </ul>
+      <p>These requests are necessary to provide the respective feature and rely on legitimate interest (Art. 6 (1) (f) GDPR). Fernwork sends these services no identifier of its own and embeds no tracking. The services may process the data outside the EU, including in the USA, under their own privacy policies.</p>
+      <p>No analytics service, tag manager, advertising network or social-media pixel is embedded. Links to other websites (for example in the “⋯” menu) are ordinary links: nothing is loaded from them until you click one.</p>
+
+      <h2>5. Storage in your browser</h2>
+      <p>To keep preferences and downloaded helpers between visits, Fernwork uses your browser's storage (<code>localStorage</code>, IndexedDB and the cache):</p>
+      <ul>
+        <li>Your theme selection (system / light / dark) and your dismissal of the storage notice.</li>
+        <li>Per-tool preferences (active tab, last-used unit, recently opened document metadata — no file content) and resolved coordinate systems.</li>
+        <li>Downloaded OCR language files, AI models and map tiles, so they are not fetched again.</li>
+      </ul>
+      <p>These entries are stored only on your device. You can clear them at any time via your browser's settings.</p>
+
+      <h2>6. Service worker / offline cache</h2>
+      <p>A service worker (<code>sw.js</code>) caches the static HTML, CSS and JavaScript so the tools keep working offline. The cache is re-validated on each visit and contains no personal data.</p>
+
+      <h2>7. Cookies</h2>
+      <p>Fernwork does <strong>not</strong> set any tracking or advertising cookies. The only persistent browser storage is the one described in section 5 — it is technically required to remember your settings and to keep the storage notice dismissed.</p>
+
+      <h2>8. Email to us</h2>
+      <p>If you write to info@fernwork.net (also through “Request Fernwork for Enterprise”), I process your address and your message to answer it, and for an enterprise request also to make an offer (Art. 6 (1) (b) and (f) GDPR). Nothing is sent until you send the email from your mail program yourself. Cloudflare (Email Routing) forwards the address to a mailbox at Google (Gmail, Google Ireland Ltd.; data may also be processed in the USA, Google is certified under the EU–US Data Privacy Framework). Emails are deleted once dealt with, unless the law requires keeping them (for example business letters for up to 6 years).</p>
+
+      <h2>9. Your rights (GDPR)</h2>
+      <p>You have the following rights concerning the personal data we process (mainly: server log entries):</p>
+      <ul>
+        <li>Right of access (Art. 15 GDPR).</li>
+        <li>Right to rectification (Art. 16 GDPR).</li>
+        <li>Right to erasure (Art. 17 GDPR).</li>
+        <li>Right to restrict processing (Art. 18 GDPR).</li>
+        <li>Right to data portability (Art. 20 GDPR).</li>
+        <li>Right to object to processing (Art. 21 GDPR).</li>
+        <li>Right to lodge a complaint with a supervisory authority (Art. 77 GDPR), for example the State Commissioner for Data Protection and Freedom of Information of Baden-Württemberg (LfDI), Heilbronner Straße 35, 70191 Stuttgart, Germany.</li>
+      </ul>
+      <p>To exercise any of these rights, contact me at <a href="mailto:info@fernwork.net">info@fernwork.net</a>.</p>
+
+      <h2>10. Changes to this policy</h2>
+      <p>The policy can be updated to reflect changes in the service or in the legal landscape. The version currently in force is always the one published here; the "Last updated" date above reflects the latest change.</p>
+    </article>
+  </main>
+
+  <script type="module">
+    import { initNav } from '../assets/nav.js?v=20261023t';
+    initNav();
+  </script>
+</body>
+</html>

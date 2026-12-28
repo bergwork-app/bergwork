@@ -1,0 +1,530 @@
+diff --git a/fpdfsdk/fernwork_text_isolation_api.cpp b/fpdfsdk/fernwork_text_isolation_api.cpp
+index 6a4d03f..1b178c8 100644
+--- a/fpdfsdk/fernwork_text_isolation_api.cpp
++++ b/fpdfsdk/fernwork_text_isolation_api.cpp
+@@ -3,8 +3,8 @@
+ 
+ #include "public/fpdf_fernwork.h"
+ 
+-#include <vector>
+ #include <utility>
++#include <vector>
+ 
+ #if defined(__EMSCRIPTEN__)
+ #include <emscripten.h>
+@@ -21,75 +21,104 @@
+ #include "public/fpdf_text.h"
+ 
+ namespace {
+-
+ constexpr size_t kMaxIsolationPageObjects = 100'000;
+ constexpr unsigned long kMaxIsolationTextBytes = 16 * 1024 * 1024;
++constexpr int kMaxRenderDimension = 1 << 20;
++constexpr int kRenderTargetOnly = 1;
++constexpr int kRenderWithoutTarget = 2;
+ 
+-struct ObjectState {
+-  CPDF_PageObject* object = nullptr;
+-  bool active = false;
+-  bool dirty = false;
+-};
+-
++struct ObjectState { CPDF_PageObject* object; bool active; bool dirty; };
+ class ScopedObjectStateRestore final {
+  public:
+-  explicit ScopedObjectStateRestore(std::vector<ObjectState> states)
+-      : states_(std::move(states)) {}
++  explicit ScopedObjectStateRestore(std::vector<ObjectState> states) : states_(std::move(states)) {}
+   ~ScopedObjectStateRestore() {
+     for (const ObjectState& state : states_) {
+       state.object->SetIsActive(state.active);
+       state.object->SetDirty(state.dirty);
+     }
+   }
+-
+  private:
+   std::vector<ObjectState> states_;
+ };
+-
+ }  // namespace
+ 
+ extern "C" {
+ 
+ FERNWORK_KEEPALIVE unsigned long FPDF_CALLCONV
+-PDFiumExt_GetTextObjectTextInIsolation(FPDF_PAGE page,
+-                                       FPDF_PAGEOBJECT object,
+-                                       FPDF_WCHAR* buffer,
+-                                       unsigned long length) {
++PDFiumExt_GetTextObjectTextInIsolation(FPDF_PAGE page, FPDF_PAGEOBJECT object,
++                                       FPDF_WCHAR* buffer, unsigned long length) {
+   CPDF_Page* native_page = CPDFPageFromFPDFPage(page);
+   CPDF_PageObject* target = CPDFPageObjectFromFPDFPageObject(object);
+-  if (!native_page || !target || !target->AsText() || !target->IsActive()) {
+-    return 0;
+-  }
+-  const size_t object_count = native_page->GetPageObjectCount();
+-  if (object_count == 0 || object_count > kMaxIsolationPageObjects ||
+-      length > kMaxIsolationTextBytes) {
+-    return 0;
+-  }
++  if (!native_page || !target || !target->AsText() || !target->IsActive()) return 0;
++  const size_t count = native_page->GetPageObjectCount();
++  if (count == 0 || count > kMaxIsolationPageObjects || length > kMaxIsolationTextBytes) return 0;
+   std::vector<ObjectState> states;
+-  states.reserve(object_count);
++  states.reserve(count);
+   bool found = false;
+-  for (const auto& page_object : *native_page) {
+-    CPDF_PageObject* current = page_object.get();
++  for (const auto& item : *native_page) {
++    CPDF_PageObject* current = item.get();
+     states.push_back({current, current->IsActive(), current->IsDirty()});
+-    found = found || current == target;
+-  }
+-  if (!found) {
+-    return 0;
++    found |= current == target;
+   }
+-
++  if (!found) return 0;
+   ScopedObjectStateRestore restore(std::move(states));
+-  for (const auto& page_object : *native_page) {
+-    CPDF_PageObject* current = page_object.get();
+-    current->SetIsActive(current == target);
+-  }
++  for (const auto& item : *native_page) item->SetIsActive(item.get() == target);
+   FPDF_TEXTPAGE text_page = FPDFText_LoadPage(page);
+-  if (!text_page) {
+-    return 0;
+-  }
+-  const unsigned long result =
+-      FPDFTextObj_GetText(object, text_page, buffer, length);
++  if (!text_page) return 0;
++  const unsigned long result = FPDFTextObj_GetText(object, text_page, buffer, length);
+   FPDFText_ClosePage(text_page);
+   return result;
+ }
+ 
++FERNWORK_KEEPALIVE FPDF_BOOL FPDF_CALLCONV
++PDFiumExt_SetIsActivePreservingDirty(FPDF_PAGEOBJECT object, FPDF_BOOL active) {
++  CPDF_PageObject* native_object = CPDFPageObjectFromFPDFPageObject(object);
++  if (!native_object) return false;
++  const bool dirty = native_object->IsDirty();
++  native_object->SetIsActive(!!active);
++  native_object->SetDirty(dirty);
++  return true;
++}
++
++FERNWORK_KEEPALIVE FPDF_BOOL FPDF_CALLCONV
++PDFiumExt_RenderPageObjectIsolation(FPDF_BITMAP bitmap, FPDF_PAGE page,
++                                    FPDF_PAGEOBJECT object, int start_x,
++                                    int start_y, int size_x, int size_y,
++                                    int rotate, int flags, int mode) {
++  CPDF_Page* native_page = CPDFPageFromFPDFPage(page);
++  CPDF_PageObject* target = CPDFPageObjectFromFPDFPageObject(object);
++  const int bitmap_width = bitmap ? FPDFBitmap_GetWidth(bitmap) : 0;
++  const int bitmap_height = bitmap ? FPDFBitmap_GetHeight(bitmap) : 0;
++  const int bitmap_stride = bitmap ? FPDFBitmap_GetStride(bitmap) : 0;
++  if (!bitmap || bitmap_width <= 0 || bitmap_height <= 0 ||
++      bitmap_width > kMaxRenderDimension || bitmap_height > kMaxRenderDimension ||
++      FPDFBitmap_GetFormat(bitmap) != FPDFBitmap_BGRA ||
++      bitmap_stride < bitmap_width * 4 || !FPDFBitmap_GetBuffer(bitmap) ||
++      !native_page || !target || size_x <= 0 || size_y <= 0 ||
++      size_x > kMaxRenderDimension || size_y > kMaxRenderDimension ||
++      rotate < 0 || rotate > 3 || (mode != kRenderTargetOnly && mode != kRenderWithoutTarget) ||
++      !target->IsActive()) return false;
++  const size_t count = native_page->GetPageObjectCount();
++  if (count == 0 || count > kMaxIsolationPageObjects) return false;
++  std::vector<ObjectState> states;
++  states.reserve(count);
++  bool found = false;
++  for (const auto& item : *native_page) {
++    CPDF_PageObject* current = item.get();
++    states.push_back({current, current->IsActive(), current->IsDirty()});
++    found |= current == target;
++  }
++  if (!found) return false;
++  ScopedObjectStateRestore restore(std::move(states));
++  for (const auto& item : *native_page) {
++    CPDF_PageObject* current = item.get();
++    if (mode == kRenderTargetOnly) current->SetIsActive(current == target);
++    else if (current == target) current->SetIsActive(false);
++  }
++  const int render_flags = mode == kRenderTargetOnly ? flags & ~FPDF_ANNOT : flags;
++  FPDF_RenderPageBitmap(bitmap, page, start_x, start_y, size_x, size_y, rotate,
++                        render_flags);
++  return true;
++}
++
+ }  // extern "C"
+diff --git a/fpdfsdk/fernwork_text_isolation_api_unittest.cpp b/fpdfsdk/fernwork_text_isolation_api_unittest.cpp
+index 2f9b096..5ca5d1b 100644
+--- a/fpdfsdk/fernwork_text_isolation_api_unittest.cpp
++++ b/fpdfsdk/fernwork_text_isolation_api_unittest.cpp
+@@ -4,6 +4,7 @@
+ #include "public/fpdf_fernwork.h"
+ 
+ #include <array>
++#include <cstdint>
+ #include <utility>
+ #include <vector>
+ 
+@@ -17,10 +18,11 @@
+ #include "core/fpdfapi/parser/cpdf_stream.h"
+ #include "core/fpdfapi/parser/cpdf_test_document.h"
+ #include "fpdfsdk/cpdfsdk_helpers.h"
++#include "public/fpdf_edit.h"
++#include "public/fpdf_save.h"
+ #include "testing/gtest/include/gtest/gtest.h"
+ 
+ namespace {
+-
+ class FernworkTextIsolationApiTest : public TestWithPageModule {};
+ 
+ struct IsolationFixture {
+@@ -39,15 +41,11 @@ struct IsolationFixture {
+     auto resources = page_dict->SetNewFor<CPDF_Dictionary>("Resources");
+     auto fonts = resources->SetNewFor<CPDF_Dictionary>("Font");
+     fonts->SetNewFor<CPDF_Reference>("F0", &document, font->GetObjNum());
+-    page_dict->SetNewFor<CPDF_Reference>("Contents", &document,
+-                                         contents->GetObjNum());
++    page_dict->SetNewFor<CPDF_Reference>("Contents", &document, contents->GetObjNum());
+     page = pdfium::MakeRetain<CPDF_Page>(&document, page_dict);
+     page->ParseContent();
+-    for (const auto& object : *page) {
+-      if (object->IsText()) text.push_back(object.get());
+-    }
++    for (const auto& object : *page) if (object->IsText()) text.push_back(object.get());
+   }
+-
+   FPDF_PAGE fpage() { return FPDFPageFromIPDFPage(page.Get()); }
+   CPDF_TestDocument document;
+   RetainPtr<CPDF_Stream> contents;
+@@ -56,8 +54,7 @@ struct IsolationFixture {
+   std::vector<CPDF_PageObject*> text;
+ };
+ 
+-TEST_F(FernworkTextIsolationApiTest,
+-       ExtractsOnlyTargetAndRestoresExactActiveDirtyStates) {
++TEST_F(FernworkTextIsolationApiTest, ExtractsOnlyTargetAndRestoresExactActiveDirtyStates) {
+   IsolationFixture fixture;
+   ASSERT_EQ(2u, fixture.text.size());
+   CPDF_PageObject* path = fixture.page->GetPageObjectByIndex(0);
+@@ -69,45 +66,39 @@ TEST_F(FernworkTextIsolationApiTest,
+       {fixture.text[0]->IsActive(), fixture.text[0]->IsDirty()},
+       {fixture.text[1]->IsActive(), fixture.text[1]->IsDirty()},
+   };
+-  FPDF_PAGEOBJECT target =
+-      FPDFPageObjectFromCPDFPageObject(fixture.text[1]);
+-  const unsigned long required = PDFiumExt_GetTextObjectTextInIsolation(
+-      fixture.fpage(), target, nullptr, 0);
++  FPDF_PAGEOBJECT target = FPDFPageObjectFromCPDFPageObject(fixture.text[1]);
++  const unsigned long required = PDFiumExt_GetTextObjectTextInIsolation(fixture.fpage(), target, nullptr, 0);
+   ASSERT_EQ(14u, required);
+   std::array<FPDF_WCHAR, 7> buffer = {};
+-  EXPECT_EQ(required, PDFiumExt_GetTextObjectTextInIsolation(
+-                          fixture.fpage(), target, buffer.data(),
+-                          sizeof(buffer)));
+-  EXPECT_EQ((std::array<FPDF_WCHAR, 7>{'T', 'A', 'R', 'G', 'E', 'T', 0}),
+-            buffer);
++  EXPECT_EQ(required, PDFiumExt_GetTextObjectTextInIsolation(fixture.fpage(), target, buffer.data(), sizeof(buffer)));
++  EXPECT_EQ((std::array<FPDF_WCHAR, 7>{'T', 'A', 'R', 'G', 'E', 'T', 0}), buffer);
+   EXPECT_EQ(before[0], std::pair(path->IsActive(), path->IsDirty()));
+-  EXPECT_EQ(before[1],
+-            std::pair(fixture.text[0]->IsActive(), fixture.text[0]->IsDirty()));
+-  EXPECT_EQ(before[2],
+-            std::pair(fixture.text[1]->IsActive(), fixture.text[1]->IsDirty()));
+-
++  EXPECT_EQ(before[1], std::pair(fixture.text[0]->IsActive(), fixture.text[0]->IsDirty()));
++  EXPECT_EQ(before[2], std::pair(fixture.text[1]->IsActive(), fixture.text[1]->IsDirty()));
+   std::array<FPDF_WCHAR, 2> small = {77, 88};
+-  EXPECT_EQ(required, PDFiumExt_GetTextObjectTextInIsolation(
+-                          fixture.fpage(), target, small.data(), sizeof(small)));
++  EXPECT_EQ(required, PDFiumExt_GetTextObjectTextInIsolation(fixture.fpage(), target, small.data(), sizeof(small)));
+   EXPECT_EQ((std::array<FPDF_WCHAR, 2>{77, 88}), small);
+   EXPECT_EQ(before[0], std::pair(path->IsActive(), path->IsDirty()));
+-  EXPECT_EQ(before[1],
+-            std::pair(fixture.text[0]->IsActive(), fixture.text[0]->IsDirty()));
+-  EXPECT_EQ(before[2],
+-            std::pair(fixture.text[1]->IsActive(), fixture.text[1]->IsDirty()));
+-
++  EXPECT_EQ(before[1], std::pair(fixture.text[0]->IsActive(), fixture.text[0]->IsDirty()));
++  EXPECT_EQ(before[2], std::pair(fixture.text[1]->IsActive(), fixture.text[1]->IsDirty()));
+ }
+ 
+-TEST_F(FernworkTextIsolationApiTest,
+-       PristineIsolationReadPreservesEnvelopeAdmission) {
++TEST_F(FernworkTextIsolationApiTest, PristineIsolationReadPreservesEnvelopeAdmission) {
+   IsolationFixture fixture;
+   ASSERT_EQ(2u, fixture.text.size());
+   ASSERT_TRUE(fixture.page->HasUnmodifiedParsedObjectList());
+-  FPDF_PAGEOBJECT target =
+-      FPDFPageObjectFromCPDFPageObject(fixture.text[1]);
+-  ASSERT_EQ(14u, PDFiumExt_GetTextObjectTextInIsolation(
+-                     fixture.fpage(), target, nullptr, 0));
++  FPDF_PAGEOBJECT target = FPDFPageObjectFromCPDFPageObject(fixture.text[1]);
++  ASSERT_EQ(14u, PDFiumExt_GetTextObjectTextInIsolation(fixture.fpage(), target, nullptr, 0));
+   EXPECT_TRUE(fixture.page->HasUnmodifiedParsedObjectList());
++  FPDF_BITMAP bitmap = FPDFBitmap_Create(100, 30, 1);
++  ASSERT_TRUE(bitmap);
++  for (int mode : {1, 2}) {
++    FPDFBitmap_FillRect(bitmap, 0, 0, 100, 30, 0x00000000);
++    ASSERT_TRUE(PDFiumExt_RenderPageObjectIsolation(
++        bitmap, fixture.fpage(), target, 0, 0, 100, 30, 0, 0, mode));
++    EXPECT_TRUE(fixture.page->HasUnmodifiedParsedObjectList());
++  }
++  FPDFBitmap_Destroy(bitmap);
+   std::array<FPDF_PAGEOBJECT, 1> selected = {target};
+   const std::array<FPDF_WCHAR, 1> replacement = {'X'};
+   unsigned long object_count = 0;
+@@ -121,30 +112,152 @@ TEST_F(FernworkTextIsolationApiTest,
+ TEST_F(FernworkTextIsolationApiTest, RejectsNullInactiveMissingAndForeignObjects) {
+   IsolationFixture fixture;
+   ASSERT_EQ(2u, fixture.text.size());
+-  FPDF_PAGEOBJECT target =
+-      FPDFPageObjectFromCPDFPageObject(fixture.text[1]);
+-  EXPECT_EQ(0u, PDFiumExt_GetTextObjectTextInIsolation(nullptr, target,
+-                                                        nullptr, 0));
+-  EXPECT_EQ(0u, PDFiumExt_GetTextObjectTextInIsolation(fixture.fpage(), nullptr,
+-                                                        nullptr, 0));
++  FPDF_PAGEOBJECT target = FPDFPageObjectFromCPDFPageObject(fixture.text[1]);
++  EXPECT_EQ(0u, PDFiumExt_GetTextObjectTextInIsolation(nullptr, target, nullptr, 0));
++  EXPECT_EQ(0u, PDFiumExt_GetTextObjectTextInIsolation(fixture.fpage(), nullptr, nullptr, 0));
+   fixture.text[1]->SetIsActive(false);
+   fixture.text[1]->SetDirty(false);
+-  EXPECT_EQ(0u, PDFiumExt_GetTextObjectTextInIsolation(fixture.fpage(), target,
+-                                                        nullptr, 0));
++  EXPECT_EQ(0u, PDFiumExt_GetTextObjectTextInIsolation(fixture.fpage(), target, nullptr, 0));
+   EXPECT_FALSE(fixture.text[1]->IsActive());
+   EXPECT_FALSE(fixture.text[1]->IsDirty());
+-
+   IsolationFixture foreign;
+-  FPDF_PAGEOBJECT foreign_target =
+-      FPDFPageObjectFromCPDFPageObject(foreign.text[1]);
+-  EXPECT_EQ(0u, PDFiumExt_GetTextObjectTextInIsolation(
+-                    fixture.fpage(), foreign_target, nullptr, 0));
++  EXPECT_EQ(0u, PDFiumExt_GetTextObjectTextInIsolation(fixture.fpage(), FPDFPageObjectFromCPDFPageObject(foreign.text[1]), nullptr, 0));
+   auto missing = fixture.text[1]->AsText()->Clone();
+   missing->SetIsActive(true);
+   missing->SetDirty(false);
+-  EXPECT_EQ(0u, PDFiumExt_GetTextObjectTextInIsolation(
+-                    fixture.fpage(),
+-                    FPDFPageObjectFromCPDFPageObject(missing.get()), nullptr, 0));
++  EXPECT_EQ(0u, PDFiumExt_GetTextObjectTextInIsolation(fixture.fpage(), FPDFPageObjectFromCPDFPageObject(missing.get()), nullptr, 0));
++}
++
++class FernworkRenderIsolationApiTest : public TestWithPageModule {};
++
++struct Fixture {
++  Fixture() {
++    document = FPDF_CreateNewDocument();
++    page = FPDFPage_New(document, 0, 64, 64);
++    background = FPDFPageObj_CreateNewRect(0, 0, 64, 64);
++    EXPECT_TRUE(FPDFPageObj_SetFillColor(background, 255, 0, 0, 255));
++    EXPECT_TRUE(FPDFPath_SetDrawMode(background, FPDF_FILLMODE_WINDING, false));
++    FPDFPage_InsertObject(page, background);
++    target = FPDFPageObj_NewTextObj(document, "Helvetica", 28);
++    static constexpr std::array<unsigned short, 2> kText = {'X', 0};
++    EXPECT_TRUE(FPDFText_SetText(target, kText.data()));
++    EXPECT_TRUE(FPDFPageObj_SetFillColor(target, 0, 0, 255, 192));
++    FPDFPageObj_Transform(target, 1, 0, 0, 1, 16, 18);
++    FPDFPage_InsertObject(page, target);
++    sentinel = FPDFPageObj_CreateNewRect(2, 2, 4, 4);
++    EXPECT_TRUE(FPDFPageObj_SetFillColor(sentinel, 0, 255, 0, 255));
++    EXPECT_TRUE(FPDFPath_SetDrawMode(sentinel, FPDF_FILLMODE_WINDING, false));
++    FPDFPage_InsertObject(page, sentinel);
++    CPDFPageObjectFromFPDFPageObject(background)->SetDirty(true);
++    CPDFPageObjectFromFPDFPageObject(target)->SetDirty(false);
++    CPDFPageObjectFromFPDFPageObject(sentinel)->SetIsActive(false);
++    CPDFPageObjectFromFPDFPageObject(sentinel)->SetDirty(false);
++  }
++  ~Fixture() { FPDF_ClosePage(page); FPDF_CloseDocument(document); }
++  FPDF_DOCUMENT document = nullptr;
++  FPDF_PAGE page = nullptr;
++  FPDF_PAGEOBJECT background = nullptr;
++  FPDF_PAGEOBJECT target = nullptr;
++  FPDF_PAGEOBJECT sentinel = nullptr;
++};
++
++std::array<std::pair<bool, bool>, 3> States(const Fixture& fixture) {
++  auto state = [](FPDF_PAGEOBJECT object) {
++    CPDF_PageObject* native = CPDFPageObjectFromFPDFPageObject(object);
++    return std::pair(native->IsActive(), native->IsDirty());
++  };
++  return {state(fixture.background), state(fixture.target), state(fixture.sentinel)};
++}
++
++TEST_F(FernworkRenderIsolationApiTest, RendersBothModesAndRestoresEveryStateRepeatedly) {
++  Fixture fixture;
++  const auto before = States(fixture);
++  for (int iteration = 0; iteration < 4; ++iteration) {
++    FPDF_BITMAP foreground = FPDFBitmap_Create(64, 64, 1);
++    ASSERT_TRUE(foreground);
++    FPDFBitmap_FillRect(foreground, 0, 0, 64, 64, 0x00000000);
++    ASSERT_TRUE(PDFiumExt_RenderPageObjectIsolation(foreground, fixture.page,
++        fixture.target, 0, 0, 64, 64, iteration, FPDF_ANNOT, 1));
++    auto* foreground_bytes = static_cast<uint8_t*>(FPDFBitmap_GetBuffer(foreground));
++    const int foreground_stride = FPDFBitmap_GetStride(foreground);
++    size_t painted = 0;
++    size_t partially_transparent = 0;
++    for (int y = 0; y < 64; ++y) for (int x = 0; x < 64; ++x) {
++      const uint8_t* pixel = foreground_bytes + y * foreground_stride + x * 4;
++      if (pixel[3] > 0) {
++        ++painted;
++        partially_transparent += pixel[3] < 192;
++        EXPECT_EQ(255, pixel[0]);
++        EXPECT_EQ(0, pixel[1]);
++        EXPECT_EQ(0, pixel[2]);
++        EXPECT_LE(pixel[3], 192);
++      }
++    }
++    EXPECT_GT(painted, 0u);
++    EXPECT_GT(partially_transparent, 0u);
++    EXPECT_EQ(0, foreground_bytes[3]);
++    FPDFBitmap_Destroy(foreground);
++    EXPECT_EQ(before, States(fixture));
++
++    FPDF_BITMAP background = FPDFBitmap_Create(64, 64, 1);
++    ASSERT_TRUE(background);
++    FPDFBitmap_FillRect(background, 0, 0, 64, 64, 0x00000000);
++    ASSERT_TRUE(PDFiumExt_RenderPageObjectIsolation(background, fixture.page,
++        fixture.target, 0, 0, 64, 64, iteration, FPDF_ANNOT, 2));
++    auto* background_bytes = static_cast<uint8_t*>(FPDFBitmap_GetBuffer(background));
++    const int stride = FPDFBitmap_GetStride(background);
++    for (int y = 0; y < 64; ++y) for (int x = 0; x < 64; ++x) {
++      const uint8_t* pixel = background_bytes + y * stride + x * 4;
++      EXPECT_EQ(0, pixel[0]); EXPECT_EQ(0, pixel[1]);
++      EXPECT_EQ(255, pixel[2]); EXPECT_EQ(255, pixel[3]);
++    }
++    FPDFBitmap_Destroy(background);
++    EXPECT_EQ(before, States(fixture));
++  }
++
++  FPDF_BITMAP tile = FPDFBitmap_Create(32, 32, 1);
++  ASSERT_TRUE(tile);
++  FPDFBitmap_FillRect(tile, 0, 0, 32, 32, 0x00000000);
++  ASSERT_TRUE(PDFiumExt_RenderPageObjectIsolation(tile, fixture.page,
++      fixture.target, -16, -16, 64, 64, 0, 0, 2));
++  auto* tile_bytes = static_cast<uint8_t*>(FPDFBitmap_GetBuffer(tile));
++  const int tile_stride = FPDFBitmap_GetStride(tile);
++  for (int y = 0; y < 32; ++y) for (int x = 0; x < 32; ++x) {
++    const uint8_t* pixel = tile_bytes + y * tile_stride + x * 4;
++    EXPECT_EQ(0, pixel[0]); EXPECT_EQ(0, pixel[1]);
++    EXPECT_EQ(255, pixel[2]); EXPECT_EQ(255, pixel[3]);
++  }
++  FPDFBitmap_Destroy(tile);
++  EXPECT_EQ(before, States(fixture));
+ }
+ 
++TEST_F(FernworkRenderIsolationApiTest, PreservingSetterAndBadArgumentsAreFailClosed) {
++  Fixture fixture;
++  const auto before = States(fixture);
++  ASSERT_TRUE(PDFiumExt_SetIsActivePreservingDirty(fixture.background, false));
++  EXPECT_FALSE(CPDFPageObjectFromFPDFPageObject(fixture.background)->IsActive());
++  EXPECT_TRUE(CPDFPageObjectFromFPDFPageObject(fixture.background)->IsDirty());
++  ASSERT_TRUE(PDFiumExt_SetIsActivePreservingDirty(fixture.background, true));
++  EXPECT_EQ(before, States(fixture));
++  EXPECT_FALSE(PDFiumExt_SetIsActivePreservingDirty(nullptr, true));
++
++  FPDF_BITMAP bitmap = FPDFBitmap_Create(64, 64, 1);
++  ASSERT_TRUE(bitmap);
++  FPDF_PAGEOBJECT foreign = FPDFPageObj_CreateNewRect(0, 0, 1, 1);
++  EXPECT_FALSE(PDFiumExt_RenderPageObjectIsolation(nullptr, fixture.page, fixture.target, 0, 0, 64, 64, 0, 0, 1));
++  EXPECT_FALSE(PDFiumExt_RenderPageObjectIsolation(bitmap, nullptr, fixture.target, 0, 0, 64, 64, 0, 0, 1));
++  EXPECT_FALSE(PDFiumExt_RenderPageObjectIsolation(bitmap, fixture.page, nullptr, 0, 0, 64, 64, 0, 0, 1));
++  EXPECT_FALSE(PDFiumExt_RenderPageObjectIsolation(bitmap, fixture.page, foreign, 0, 0, 64, 64, 0, 0, 1));
++  EXPECT_FALSE(PDFiumExt_RenderPageObjectIsolation(bitmap, fixture.page, fixture.target, 0, 0, 1048577, 64, 0, 0, 1));
++  EXPECT_FALSE(PDFiumExt_RenderPageObjectIsolation(bitmap, fixture.page, fixture.target, 0, 0, 0, 64, 0, 0, 1));
++  EXPECT_FALSE(PDFiumExt_RenderPageObjectIsolation(bitmap, fixture.page, fixture.target, 0, 0, 64, -1, 0, 0, 1));
++  EXPECT_FALSE(PDFiumExt_RenderPageObjectIsolation(bitmap, fixture.page, fixture.target, 0, 0, 64, 64, 4, 0, 1));
++  EXPECT_FALSE(PDFiumExt_RenderPageObjectIsolation(bitmap, fixture.page, fixture.target, 0, 0, 64, 64, 0, 0, 0));
++  ASSERT_TRUE(PDFiumExt_SetIsActivePreservingDirty(fixture.target, false));
++  EXPECT_FALSE(PDFiumExt_RenderPageObjectIsolation(bitmap, fixture.page, fixture.target, 0, 0, 64, 64, 0, 0, 1));
++  ASSERT_TRUE(PDFiumExt_SetIsActivePreservingDirty(fixture.target, true));
++  EXPECT_EQ(before, States(fixture));
++  FPDFPageObj_Destroy(foreign);
++  FPDFBitmap_Destroy(bitmap);
++}
+ }  // namespace
+diff --git a/public/fpdf_fernwork.h b/public/fpdf_fernwork.h
+index 8758fe4..43e2c79 100644
+--- a/public/fpdf_fernwork.h
++++ b/public/fpdf_fernwork.h
+@@ -1,67 +1,23 @@
+ // Copyright 2026 The Fernwork Authors
+ // Use of this source code is governed by a BSD-style license.
+-
+ #ifndef PUBLIC_FPDF_FERNWORK_H_
+ #define PUBLIC_FPDF_FERNWORK_H_
+-
+ #include <stdint.h>
+-
+-// NOLINTNEXTLINE(build/include_directory)
+ #include "fpdfview.h"
+-
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+-
+-// Performs the complete read-only admission check for an owned text envelope.
+-// On success, writes the exact old-page object count required by Apply.
+-// `replacement_length` is a UTF-16 code-unit count and excludes a terminator.
+-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
+-PDFiumExt_PrepareOwnedTextEnvelopeReplacement(
+-    FPDF_DOCUMENT document,
+-    FPDF_PAGE page,
+-    int page_index,
+-    const FPDF_PAGEOBJECT* selected_objects,
+-    unsigned long selected_count,
+-    const FPDF_WCHAR* replacement,
+-    unsigned long replacement_length,
+-    unsigned long* out_old_object_count);
+-
+-// Atomically applies a previously admissible replacement after independently
+-// repeating admission. `old_to_new_capacity` must exactly equal the current
+-// old-page object count. Each entry maps an old physical paint index to its
+-// fresh-page index; -1 denotes a selected show collapsed into the surviving
+-// first selected object. The returned page is owned by the caller and must be
+-// closed with FPDF_ClosePage(). `out_fresh_target` is borrowed from that page.
+-// The caller-owned old `page` is never closed and is stale after success.
+-FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
+-PDFiumExt_ApplyOwnedTextEnvelopeReplacement(
+-    FPDF_DOCUMENT document,
+-    FPDF_PAGE page,
+-    int page_index,
+-    const FPDF_PAGEOBJECT* selected_objects,
+-    unsigned long selected_count,
+-    const FPDF_WCHAR* replacement,
+-    unsigned long replacement_length,
+-    int32_t* old_to_new,
+-    unsigned long old_to_new_capacity,
+-    FPDF_PAGE* out_fresh_page,
+-    FPDF_PAGEOBJECT* out_fresh_target,
+-    unsigned long* out_mapping_count);
+-
+-// Gets one active page Text object's text while temporarily excluding every
+-// other page object from text-page extraction. `length` is the buffer size in
+-// bytes, matching FPDFTextObj_GetText. A null buffer with zero length queries
+-// the required UTF-16LE byte count. All page-object active and dirty states are
+-// restored exactly before return.
+-FPDF_EXPORT unsigned long FPDF_CALLCONV
+-PDFiumExt_GetTextObjectTextInIsolation(FPDF_PAGE page,
+-                                       FPDF_PAGEOBJECT object,
+-                                       FPDF_WCHAR* buffer,
+-                                       unsigned long length);
+-
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV PDFiumExt_PrepareOwnedTextEnvelopeReplacement(FPDF_DOCUMENT,FPDF_PAGE,int,const FPDF_PAGEOBJECT*,unsigned long,const FPDF_WCHAR*,unsigned long,unsigned long*);
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV PDFiumExt_ApplyOwnedTextEnvelopeReplacement(FPDF_DOCUMENT,FPDF_PAGE,int,const FPDF_PAGEOBJECT*,unsigned long,const FPDF_WCHAR*,unsigned long,int32_t*,unsigned long,FPDF_PAGE*,FPDF_PAGEOBJECT*,unsigned long*);
++FPDF_EXPORT unsigned long FPDF_CALLCONV PDFiumExt_GetTextObjectTextInIsolation(FPDF_PAGE page,FPDF_PAGEOBJECT object,FPDF_WCHAR* buffer,unsigned long length);
++// Changes active state while preserving the object's pre-call dirty bit.
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV PDFiumExt_SetIsActivePreservingDirty(FPDF_PAGEOBJECT object,FPDF_BOOL active);
++// Synchronously renders either only `object` (mode 1; annotations forced off)
++// or the page without `object` (mode 2). `object` must be active and an exact
++// top-level member of `page`. The bitmap may be a cropped tile while size_x
++// and size_y describe the full page raster. All active/dirty states restore.
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV PDFiumExt_RenderPageObjectIsolation(FPDF_BITMAP bitmap,FPDF_PAGE page,FPDF_PAGEOBJECT object,int start_x,int start_y,int size_x,int size_y,int rotate,int flags,int mode);
+ #ifdef __cplusplus
+ }  // extern "C"
+ #endif
+-
+ #endif  // PUBLIC_FPDF_FERNWORK_H_

@@ -1,0 +1,57 @@
+{
+  "$schema": "./manifest.schema.json",
+  "schemaVersion": 1,
+  "source": {
+    "repository": "https://github.com/mozilla/pdf.js",
+    "revision": "8b73b828b6fa520c3d7c9f696580117793d8f7fe",
+    "release": "v4.7.76",
+    "license": "Apache-2.0",
+    "licenseUrl": "https://raw.githubusercontent.com/mozilla/pdf.js/8b73b828b6fa520c3d7c9f696580117793d8f7fe/LICENSE"
+  },
+  "files": [
+    {
+      "name": "basicapi.pdf",
+      "upstreamPath": "test/pdfs/basicapi.pdf",
+      "url": "https://raw.githubusercontent.com/mozilla/pdf.js/8b73b828b6fa520c3d7c9f696580117793d8f7fe/test/pdfs/basicapi.pdf",
+      "bytes": 105779,
+      "sha256": "925853d98d67d5dae7473c635f932958e1695ce1029d23b2ecd2531cb65f1f14",
+      "expectedPages": 3,
+      "editTarget": "text",
+      "expectedOutcome": "transform",
+      "provenance": "Basic API Test; Author Brendan Dahl; Creator pdf.js; Producer TCPDF 5.9.133."
+    },
+    {
+      "name": "blendmode.pdf",
+      "upstreamPath": "test/pdfs/blendmode.pdf",
+      "url": "https://raw.githubusercontent.com/mozilla/pdf.js/8b73b828b6fa520c3d7c9f696580117793d8f7fe/test/pdfs/blendmode.pdf",
+      "bytes": 50567,
+      "sha256": "39ce34c2d32738c7c94970fd76559ecb9efd671f5ab99e515a853674e7a824ce",
+      "expectedPages": 1,
+      "editTarget": "image",
+      "expectedOutcome": "transform",
+      "provenance": "PDF Blending Modes Example; Author Brendan Dahl; Producer TCPDF 5.9.133; exercises images, soft masks, transparency, and blend modes."
+    },
+    {
+      "name": "close-path-bug.pdf",
+      "upstreamPath": "test/pdfs/close-path-bug.pdf",
+      "url": "https://raw.githubusercontent.com/mozilla/pdf.js/8b73b828b6fa520c3d7c9f696580117793d8f7fe/test/pdfs/close-path-bug.pdf",
+      "bytes": 1451,
+      "sha256": "7fd3763b267ac95ea7a0d2796d154eb9d3c77713f0812a3d1b86a9e39c66c83f",
+      "expectedPages": 1,
+      "editTarget": "path",
+      "expectedOutcome": "transform",
+      "provenance": "Minimal PDF 1.4 path-closing regression fixture from the pdf.js test corpus; exercises native vector path parsing and mutation."
+    },
+    {
+      "name": "alphatrans.pdf",
+      "upstreamPath": "test/pdfs/alphatrans.pdf",
+      "url": "https://raw.githubusercontent.com/mozilla/pdf.js/8b73b828b6fa520c3d7c9f696580117793d8f7fe/test/pdfs/alphatrans.pdf",
+      "bytes": 16910,
+      "sha256": "234c0ab8e9458f4d17133b08d2b66170eeb92be2a80e1508aa5117a2bf568f63",
+      "expectedPages": 1,
+      "editTarget": "image",
+      "expectedOutcome": "transform",
+      "provenance": "Alpha transparency regression fixture from the pdf.js test corpus; exercises inherited sibling ExtGState, image alpha, and shading state that PDFium cannot safely regenerate."
+    }
+  ]
+}

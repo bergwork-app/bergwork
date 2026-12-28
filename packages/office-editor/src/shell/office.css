@@ -1,0 +1,260 @@
+/* Fernwork Office shell. Colours come from the --pdf-* tokens (office-tokens.css); sizes from the --pdf-ui-* tokens of
+   the building blocks (ui.css). Class names: oo-office-*. */
+
+.main-content.office-layout {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.app-container.fw-body:has(.office-layout),
+.app-container:has(.office-layout) {
+  flex: 0 0 auto;
+  align-items: stretch;
+  /* The editor fills the window below the bar and scrolls inside; the page itself never scrolls. */
+  height: calc(100vh - var(--appbar-h, 56px));
+  height: calc(100dvh - var(--appbar-h, 56px) - env(safe-area-inset-top, 0px));
+  min-height: 0;
+}
+
+/* An Office page never scrolls the window: the editor's height is measured to the window (OfficeApp) and the page
+   area scrolls inside it, whatever the site layout around it does. */
+html.oo-office-active,
+html.oo-office-active body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+#office-root {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.oo-office-shell {
+  position: relative;
+  display: flex;
+  flex: 1; /* width: the row it sits in; height: measured to the window (OfficeApp) */
+  align-self: flex-start;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--pdf-bg);
+  color: var(--pdf-text);
+  font-size: var(--pdf-ui-text-body, 13px);
+}
+
+.oo-office-shell,
+.oo-office-shell *,
+.oo-office-shell *::before,
+.oo-office-shell *::after {
+  box-sizing: border-box;
+}
+
+.oo-office-bar,
+.oo-office-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--pdf-ui-space-2);
+  min-height: 48px;
+  padding: 0 var(--pdf-ui-space-3);
+  border-bottom: 1px solid var(--pdf-border);
+  background: var(--pdf-panel);
+}
+
+.oo-office-toolbar {
+  min-height: 44px;
+  gap: var(--pdf-ui-space-1);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.oo-office-toolbar-sep {
+  width: 1px;
+  align-self: stretch;
+  margin: 8px var(--pdf-ui-space-1);
+  background: var(--pdf-border);
+}
+
+.oo-office-appname {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pdf-ui-space-2);
+  font-weight: 700;
+}
+
+.oo-office-appname {
+  flex: none;
+}
+
+.oo-office-docname {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--pdf-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oo-office-dirty {
+  color: var(--pdf-accent-strong);
+  font-weight: 700;
+}
+
+.oo-office-spacer {
+  flex: 1;
+}
+
+.oo-office-notice {
+  display: flex;
+  align-items: center;
+  gap: var(--pdf-ui-space-2);
+  margin: 0;
+  padding: var(--pdf-ui-space-2) var(--pdf-ui-space-3);
+  border-bottom: 1px solid var(--pdf-border);
+}
+
+.oo-office-notice .oo-ui-note-text {
+  flex: 1;
+}
+
+.oo-office-stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.oo-office-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pdf-ui-space-3);
+  padding: var(--pdf-ui-space-5) var(--pdf-ui-space-4);
+  text-align: center;
+}
+
+.oo-office-empty-icon {
+  width: 48px;
+  height: 48px;
+  color: var(--pdf-accent-strong);
+}
+
+.oo-office-empty-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.oo-office-empty-title {
+  margin: 0;
+  font-size: 22px;
+}
+
+.oo-office-empty-text,
+.oo-office-empty-hint {
+  max-width: 420px;
+  margin: 0;
+  color: var(--pdf-muted);
+  line-height: 1.5;
+}
+
+.oo-office-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pdf-ui-space-2);
+  justify-content: center;
+}
+
+/* The file input is real (the site's file hand-over and paste look for a visible file input) but invisible. */
+.oo-office-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.oo-office-drop {
+  position: absolute;
+  inset: 12px;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--pdf-accent-strong);
+  border-radius: var(--pdf-ui-radius-lg);
+  background: color-mix(in srgb, var(--pdf-bg) 88%, transparent);
+  font-size: 18px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.oo-office-statusbar {
+  display: flex;
+  align-items: center;
+  gap: var(--pdf-ui-space-1);
+  min-height: 32px;
+  padding: 0 var(--pdf-ui-space-3);
+  border-top: 1px solid var(--pdf-border);
+  background: var(--pdf-panel);
+  color: var(--pdf-muted);
+  font-size: var(--pdf-ui-text);
+}
+
+@media (max-width: 640px) {
+  .oo-office-bar {
+    gap: var(--pdf-ui-space-1);
+    padding: 0 var(--pdf-ui-space-2);
+  }
+
+  /* Phone: the app's icon stays, the name and the buttons' words give the file name its room. */
+  .oo-office-appname-text,
+  .oo-office-bar-button .oo-ui-button-label {
+    display: none;
+  }
+}
+
+/* Ctrl+K belongs to the command palette on the Office pages: the site search in the bar does not advertise it. */
+body.oo-office-route .fw-cmdpill .fw-kbd,
+body.oo-office-route .fw-cmdpill kbd {
+  display: none;
+}
+
+.oo-office-status-text {
+  padding: 0 var(--pdf-ui-space-2);
+  white-space: nowrap;
+}
+
+/* Focus mode (view.focus): only the page. */
+.oo-office-shell[data-focus="true"] .oo-office-bar,
+.oo-office-shell[data-focus="true"] .oo-office-ribbon,
+.oo-office-shell[data-focus="true"] .oo-office-toolbar,
+.oo-office-shell[data-focus="true"] .oo-office-statusbar,
+.oo-office-shell[data-focus="true"] .oo-office-pane {
+  display: none;
+}
+
+.oo-office-focus-exit {
+  position: absolute;
+  top: var(--pdf-ui-space-3);
+  right: var(--pdf-ui-space-4);
+  z-index: 20;
+  opacity: 0.7;
+}
+
+.oo-office-focus-exit:hover,
+.oo-office-focus-exit:focus-within {
+  opacity: 1;
+}
+
+/* The site's toasts (opened, saved) sit above the status bar, not over its zoom controls. */
+body.oo-office-route {
+  --toast-offset: 40px;
+}

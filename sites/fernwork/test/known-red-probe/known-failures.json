@@ -1,0 +1,9 @@
+{
+  "about": "The known failures of the probe spec next to this file (playwright.known-red-probe.config.ts), same format as test/known-failures.json. Entry files are named test/e2e/<spec> as there: the reporter and the fixture name every spec that way.",
+  "failures": [
+    { "file": "test/e2e/known-red-timeout.spec.ts", "name": "red with an own timeout stays at the entry's timeout", "kind": "red", "timeoutMs": 4000, "why": "probe", "todo": "probe", "since": "2026-11-14", "expires": "2026-12-09" },
+    { "file": "test/e2e/known-red-timeout.spec.ts", "namePrefix": "red by prefix:", "kind": "red", "why": "probe", "todo": "probe", "since": "2026-11-14", "expires": "2026-12-09" },
+    { "file": "test/e2e/known-red-timeout.spec.ts", "name": "a red test that hangs ends at its short timeout", "kind": "red", "timeoutMs": 1500, "why": "probe", "todo": "probe", "since": "2026-11-14", "expires": "2026-12-09" },
+    { "file": "test/e2e/known-red-timeout.spec.ts", "name": "flaky keeps the timeout of the test", "kind": "flaky", "why": "probe", "todo": "probe", "since": "2026-11-14", "expires": "2026-12-09" }
+  ]
+}

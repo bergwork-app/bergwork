@@ -1,0 +1,19 @@
+{
+  "build": {
+    "beforeBundleCommand": "node ../../packages/host-tauri/scripts/check-clipboard-guard.mjs bergwork-image"
+  },
+  "bundle": {
+    "targets": ["deb", "rpm"],
+    "fileAssociations": [
+      { "ext": ["fwimg"], "name": "Fernwork image project", "description": "berg:work Image project", "role": "Editor", "mimeType": "application/vnd.fernwork.image" },
+      { "ext": ["psd", "psb"], "name": "Photoshop document", "description": "Layered image document", "role": "Editor", "mimeType": "image/vnd.adobe.photoshop" },
+      { "ext": ["png"], "name": "PNG", "role": "Editor", "mimeType": "image/png" },
+      { "ext": ["jpg", "jpeg"], "name": "JPEG", "role": "Editor", "mimeType": "image/jpeg" },
+      { "ext": ["tif", "tiff"], "name": "TIFF", "role": "Editor", "mimeType": "image/tiff" },
+      { "ext": ["webp"], "name": "WebP", "role": "Editor", "mimeType": "image/webp" },
+      { "ext": ["avif"], "name": "AVIF", "role": "Editor", "mimeType": "image/avif" },
+      { "ext": ["gif"], "name": "GIF", "role": "Editor", "mimeType": "image/gif" },
+      { "ext": ["dng"], "name": "DNG", "role": "Editor", "mimeType": "image/x-adobe-dng" }
+    ]
+  }
+}

@@ -1,0 +1,611 @@
+diff --git a/BUILD.gn b/BUILD.gn
+index 7ffbfbd..40fcd81 100644
+--- a/BUILD.gn
++++ b/BUILD.gn
+@@ -309,6 +309,7 @@ test("fernwork_text_envelope_tests") {
+   sources = [
+     "fpdfsdk/fernwork_text_envelope_test_main.cpp",
+     "core/fpdfapi/page/test_with_page_module.cpp",
++    "core/fpdfapi/edit/cpdf_pagecontentgenerator_unittest.cpp",
+     "fpdfsdk/fernwork_content_stream_unittest.cpp",
+     "fpdfsdk/fernwork_annot_appearance_import_unittest.cpp",
+     "fpdfsdk/fernwork_text_envelope_plan_unittest.cpp",
+diff --git a/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp b/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
+index a5d7b18..7153326 100644
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
+@@ -80,6 +80,77 @@ bool MarkDirtyFormAncestors(
+   return dirty;
+ }
+ 
++// Structural equality for direct objects; indirect objects are equal only by
++// reference number and streams only by identity.
++bool EquivalentPdfObjects(const CPDF_Object* a, const CPDF_Object* b,
++                          int depth = 0) {
++  if (a == b) {
++    return true;
++  }
++  if (!a || !b || depth > 32 || a->GetType() != b->GetType()) {
++    return false;
++  }
++  switch (a->GetType()) {
++    case CPDF_Object::kBoolean:
++    case CPDF_Object::kNumber:
++    case CPDF_Object::kString:
++    case CPDF_Object::kName:
++      return a->GetString() == b->GetString();
++    case CPDF_Object::kNullobj:
++      return true;
++    case CPDF_Object::kReference:
++      return a->AsReference()->GetRefObjNum() ==
++             b->AsReference()->GetRefObjNum();
++    case CPDF_Object::kArray: {
++      const CPDF_Array* left = a->AsArray();
++      const CPDF_Array* right = b->AsArray();
++      if (left->size() != right->size()) {
++        return false;
++      }
++      for (size_t i = 0; i < left->size(); ++i) {
++        if (!EquivalentPdfObjects(left->GetObjectAt(i).Get(),
++                                  right->GetObjectAt(i).Get(), depth + 1)) {
++          return false;
++        }
++      }
++      return true;
++    }
++    case CPDF_Object::kDictionary: {
++      const CPDF_Dictionary* left = a->AsDictionary();
++      const CPDF_Dictionary* right = b->AsDictionary();
++      const std::vector<ByteString> keys = left->GetKeys();
++      if (keys != right->GetKeys()) {
++        return false;
++      }
++      for (const ByteString& key : keys) {
++        if (!EquivalentPdfObjects(left->GetObjectFor(key.AsStringView()).Get(),
++                                  right->GetObjectFor(key.AsStringView()).Get(),
++                                  depth + 1)) {
++          return false;
++        }
++      }
++      return true;
++    }
++    default:
++      return false;
++  }
++}
++
++// Whether `declared` (as found in the current holder) denotes the retained
++// state `retained`. A direct state has no identity beyond its content: the
++// holder's resources may have been copied since parsing, and several moved
++// objects may carry separate parses of the same direct state.
++bool DenotesGraphicsState(const CPDF_Dictionary* declared,
++                          const CPDF_Dictionary* retained) {
++  if (!declared || !retained) {
++    return false;
++  }
++  if (declared == retained) {
++    return true;
++  }
++  return !retained->GetObjNum() && EquivalentPdfObjects(declared, retained);
++}
++
+ bool IsPureGraphicsOverride(const CPDF_Dictionary* dict) {
+   if (!dict) {
+     return false;
+@@ -858,6 +929,51 @@ ByteString CPDF_PageContentGenerator::RealizeResource(
+   }
+ }
+ 
++bool CPDF_PageContentGenerator::RealizeGraphicsResource(
++    GraphicsResource& resource) const {
++  RetainPtr<const CPDF_Dictionary> resources = obj_holder_->GetResources();
++  RetainPtr<const CPDF_Dictionary> ext_gstates =
++      resources ? resources->GetDictFor("ExtGState") : nullptr;
++  RetainPtr<const CPDF_Dictionary> declared =
++      ext_gstates ? ext_gstates->GetDictFor(resource.name.AsStringView())
++                  : nullptr;
++  if (declared && (!resource.dict ||
++                   DenotesGraphicsState(declared.Get(), resource.dict.Get()))) {
++    resource.dict = std::move(declared);
++    return true;
++  }
++  if (!resource.dict) {
++    return false;
++  }
++
++  if (ext_gstates) {
++    CPDF_DictionaryLocker locker(ext_gstates);
++    for (const auto& entry : locker) {
++      RetainPtr<const CPDF_Dictionary> candidate =
++          entry.second ? ToDictionary(entry.second->GetDirect()) : nullptr;
++      if (DenotesGraphicsState(candidate.Get(), resource.dict.Get())) {
++        resource.name = entry.first;
++        resource.dict = std::move(candidate);
++        return true;
++      }
++    }
++  }
++
++  // RealizeResource() references an indirect object of this document. A
++  // state that was a direct object in its original resource dictionary, or
++  // that is not this document's object under its number, is copied once; the
++  // copy is kept on the object so later generations reuse its entry.
++  const uint32_t objnum = resource.dict->GetObjNum();
++  if (!objnum ||
++      document_->GetIndirectObject(objnum).Get() != resource.dict.Get()) {
++    RetainPtr<CPDF_Dictionary> copy = ToDictionary(resource.dict->Clone());
++    document_->AddIndirectObject(copy);
++    resource.dict = std::move(copy);
++  }
++  resource.name = RealizeResource(resource.dict.Get(), "ExtGState");
++  return true;
++}
++
+ bool CPDF_PageContentGenerator::ProcessPageObjects(fxcrt::ostringstream* buf) {
+   bool bDirty = false;
+   std::unique_ptr<const CPDF_ContentMarks> empty_content_marks =
+@@ -1151,41 +1267,62 @@ void CPDF_PageContentGenerator::ProcessGraphics(fxcrt::ostringstream* buf,
+                                                 CPDF_PageObject* pPageObj) {
+   *buf << "q ";
+ 
+-  std::vector<ByteString> retained_names(
+-      pPageObj->GetGraphicsResourceNames().begin(),
+-      pPageObj->GetGraphicsResourceNames().end());
+   RetainPtr<const CPDF_Dictionary> ext_gstates =
+       obj_holder_->GetResources()
+           ? obj_holder_->GetResources()->GetDictFor("ExtGState")
+           : nullptr;
+ 
++  // Pair each retained name with the dictionary it resolved to when parsed.
++  // The object may have moved to another holder since (e.g. a cross-page
++  // move), so the name alone may be undeclared or bound to a different state
++  // here. Fall back to this holder's entry when the parse-time dictionary is
++  // unknown.
++  const CPDF_GeneralState& general_state = pPageObj->general_state();
++  const pdfium::span<const ByteString> names =
++      general_state.GetGraphicsResourceNames();
++  std::vector<GraphicsResource> retained;
++  retained.reserve(names.size());
++  for (size_t i = 0; i < names.size(); ++i) {
++    RetainPtr<const CPDF_Dictionary> dict =
++        general_state.GetGraphicsResourceDict(i);
++    if (!dict && ext_gstates) {
++      dict = ext_gstates->GetDictFor(names[i].AsStringView());
++    }
++    retained.push_back({names[i], std::move(dict)});
++  }
++
+   // A cold parse copies the stream-level default ExtGState into each object's
+   // cumulative state. It is redundant only when this generator has emitted an
+   // equivalent stream default. Preserve defaults inherited by callers of
+   // ProcessPageObjects(), and preserve every mid-chain default reset.
+-  if (stream_has_explicit_default_graphics_ && ext_gstates) {
+-    while (!retained_names.empty() &&
+-           IsPureDefaultGraphics(
+-               ext_gstates->GetDictFor(retained_names.front().AsStringView()).Get())) {
+-      retained_names.erase(retained_names.begin());
++  if (stream_has_explicit_default_graphics_) {
++    while (!retained.empty() &&
++           IsPureDefaultGraphics(retained.front().dict.Get())) {
++      retained.erase(retained.begin());
+     }
+   }
+ 
+-  RetainPtr<const CPDF_Dictionary> prior_override;
+-  ByteString prior_override_name;
+-  if (!retained_names.empty() && ext_gstates) {
+-    prior_override_name = retained_names.back();
+-    prior_override = ext_gstates->GetDictFor(prior_override_name.AsStringView());
+-    if (IsPureGraphicsOverride(prior_override.Get())) {
+-      retained_names.pop_back();
+-    } else {
+-      prior_override.Reset();
+-    }
++  std::optional<GraphicsResource> prior_override;
++  if (!retained.empty() && IsPureGraphicsOverride(retained.back().dict.Get())) {
++    prior_override = std::move(retained.back());
++    retained.pop_back();
+   }
+ 
+-  for (const ByteString& gs_name : retained_names) {
+-    *buf << "/" << PDF_NameEncode(gs_name) << " gs ";
++  // Emit only names declared in this holder's resources. States that are
++  // undeclared here are re-registered from their dictionary; a state whose
++  // dictionary is unknown cannot be reproduced and is not referenced.
++  std::vector<GraphicsResource> emitted;
++  emitted.reserve(retained.size() + 1);
++  for (GraphicsResource& resource : retained) {
++    if (!RealizeGraphicsResource(resource)) {
++      continue;
++    }
++    *buf << "/" << PDF_NameEncode(resource.name) << " gs ";
++    emitted.push_back(std::move(resource));
+   }
++  ext_gstates = obj_holder_->GetResources()
++                    ? obj_holder_->GetResources()->GetDictFor("ExtGState")
++                    : nullptr;
+ 
+   GraphicsData graphics_data;
+   graphics_data.fillAlpha = pPageObj->general_state().GetFillAlpha();
+@@ -1193,41 +1330,55 @@ void CPDF_PageContentGenerator::ProcessGraphics(fxcrt::ostringstream* buf,
+   graphics_data.blendType = pPageObj->general_state().GetBlendType();
+   const ByteString blend_mode = pPageObj->general_state().GetBlendMode();
+   const bool needs_override =
+-      !retained_names.empty() || prior_override ||
++      !emitted.empty() || prior_override.has_value() ||
+       graphics_data.fillAlpha != 1.0f ||
+       graphics_data.strokeAlpha != 1.0f ||
+       graphics_data.blendType != BlendMode::kNormal;
+ 
+   if (needs_override) {
+-    ByteString override_name;
+-    if (PureGraphicsOverrideMatches(prior_override.Get(), graphics_data,
+-                                    blend_mode.AsStringView())) {
+-      override_name = prior_override_name;
++    std::optional<GraphicsResource> override_state;
++    if (prior_override.has_value() &&
++        PureGraphicsOverrideMatches(prior_override->dict.Get(), graphics_data,
++                                    blend_mode.AsStringView()) &&
++        RealizeGraphicsResource(*prior_override)) {
++      override_state = std::move(prior_override);
+     } else if (std::optional<ByteString> cached_name =
+                    obj_holder_->GraphicsMapSearch(graphics_data)) {
+       RetainPtr<const CPDF_Dictionary> cached_dict =
+           ext_gstates ? ext_gstates->GetDictFor(cached_name->AsStringView()) : nullptr;
+       if (PureGraphicsOverrideMatches(cached_dict.Get(), graphics_data,
+                                       blend_mode.AsStringView())) {
+-        override_name = *cached_name;
++        override_state = GraphicsResource{*cached_name, std::move(cached_dict)};
+       }
+     }
+ 
+-    if (override_name.IsEmpty()) {
++    if (!override_state.has_value()) {
+       auto override_dict = pdfium::MakeRetain<CPDF_Dictionary>();
+       override_dict->SetNewFor<CPDF_Number>("ca", graphics_data.fillAlpha);
+       override_dict->SetNewFor<CPDF_Number>("CA", graphics_data.strokeAlpha);
+       override_dict->SetNewFor<CPDF_Name>("BM", blend_mode);
+       document_->AddIndirectObject(override_dict);
+-      override_name = RealizeResource(std::move(override_dict), "ExtGState");
++      ByteString override_name =
++          RealizeResource(override_dict.Get(), "ExtGState");
+       obj_holder_->GraphicsMapInsert(graphics_data, override_name);
++      override_state =
++          GraphicsResource{std::move(override_name), std::move(override_dict)};
+     }
+ 
+-    *buf << "/" << PDF_NameEncode(override_name) << " gs ";
+-    retained_names.push_back(override_name);
++    *buf << "/" << PDF_NameEncode(override_state->name) << " gs ";
++    emitted.push_back(std::move(*override_state));
++  }
++
++  std::vector<ByteString> emitted_names;
++  std::vector<RetainPtr<const CPDF_Dictionary>> emitted_dicts;
++  emitted_names.reserve(emitted.size());
++  emitted_dicts.reserve(emitted.size());
++  for (GraphicsResource& resource : emitted) {
++    emitted_names.push_back(std::move(resource.name));
++    emitted_dicts.push_back(std::move(resource.dict));
+   }
+-  pPageObj->mutable_general_state().SetGraphicsResourceNames(
+-      std::move(retained_names));
++  pPageObj->mutable_general_state().SetGraphicsResources(
++      std::move(emitted_names), std::move(emitted_dicts));
+ 
+   if (const CPDF_Color* fill = pPageObj->color_state().GetFillColor()) {
+     EmitColor(*buf, fill, /*is_stroke=*/false, pPageObj);
+diff --git a/core/fpdfapi/edit/cpdf_pagecontentgenerator.h b/core/fpdfapi/edit/cpdf_pagecontentgenerator.h
+index 1b1ffaf..2093569 100644
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator.h
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator.h
+@@ -15,9 +15,11 @@
+ 
+ #include "core/fxcrt/bytestring.h"
+ #include "core/fxcrt/fx_string_wrappers.h"
++#include "core/fxcrt/retain_ptr.h"
+ #include "core/fxcrt/unowned_ptr.h"
+ 
+ class CPDF_ContentMarks;
++class CPDF_Dictionary;
+ class CPDF_Document;
+ class CPDF_FormObject;
+ class CPDF_ImageObject;
+@@ -43,6 +45,12 @@ class CPDF_PageContentGenerator {
+  private:
+   friend class CPDFPageContentGeneratorTest;
+ 
++  // An ExtGState name and the dictionary it denotes.
++  struct GraphicsResource {
++    ByteString name;
++    RetainPtr<const CPDF_Dictionary> dict;
++  };
++
+   void ProcessPageObject(fxcrt::ostringstream* buf, CPDF_PageObject* pPageObj);
+   void ProcessPathPoints(fxcrt::ostringstream* buf, CPDF_Path* pPath);
+   void ProcessPath(fxcrt::ostringstream* buf, CPDF_PathObject* pPathObj);
+@@ -60,6 +68,11 @@ class CPDF_PageContentGenerator {
+   ByteString RealizeColorSpaceObject(const CPDF_ColorSpace* cs);
+   ByteString RealizeResource(const CPDF_Object* pResource,
+                              ByteStringView type) const;
++  // Makes `resource.name` denote `resource.dict` in this holder's ExtGState
++  // resources, reusing a declared entry or registering the dictionary under a
++  // new name. Returns false when neither is possible (unknown dictionary and
++  // undeclared name).
++  bool RealizeGraphicsResource(GraphicsResource& resource) const;
+   const CPDF_ContentMarks* ProcessContentMarks(fxcrt::ostringstream* buf,
+                                                const CPDF_PageObject* pPageObj,
+                                                const CPDF_ContentMarks* pPrev);
+diff --git a/core/fpdfapi/edit/cpdf_pagecontentgenerator_unittest.cpp b/core/fpdfapi/edit/cpdf_pagecontentgenerator_unittest.cpp
+index 5b14873..f32064e 100644
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator_unittest.cpp
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator_unittest.cpp
+@@ -21,6 +21,7 @@
+ #include "core/fpdfapi/parser/cpdf_dictionary.h"
+ #include "core/fpdfapi/parser/cpdf_document.h"
+ #include "core/fpdfapi/parser/cpdf_name.h"
++#include "core/fpdfapi/parser/cpdf_number.h"
+ #include "core/fpdfapi/parser/cpdf_parser.h"
+ #include "core/fpdfapi/parser/cpdf_reference.h"
+ #include "core/fpdfapi/parser/cpdf_stream.h"
+@@ -300,11 +301,13 @@ TEST_F(CPDFPageContentGeneratorTest, ProcessStandardText) {
+   ByteString gs_name = GetResourceNameBeforeOperator(text_string, " gs ");
+   ByteString font_name = GetResourceNameBeforeOperator(text_string, " 10 Tf ");
+ 
+-  std::string expected =
+-      "q .5 .69999999 .34999999 rg 1 .89999998 0 RG /";
++  // As in ProcessGraphics: the state is emitted before color and explicit
++  // line state, so inherited ExtGState entries cannot override edits.
++  std::string expected = "q /";
+   expected += gs_name.c_str();
+   expected +=
+-      " gs 1 0 0 1 100 100 cm BT 1 0 0 1 0 0 Tm /";
++      " gs .5 .69999999 .34999999 rg 1 .89999998 0 RG "
++      "1 w 0 J 0 j 10 M [] 0 d 1 0 0 1 100 100 cm BT 1 0 0 1 0 0 Tm /";
+   expected += font_name.c_str();
+   expected += " 10 Tf 0 Tr <48656C6C6F20576F726C64> Tj ET Q\n";
+   EXPECT_EQ(ByteString(expected.c_str()), text_string);
+@@ -428,6 +431,140 @@ TEST_F(CPDFPageContentGeneratorTest, GeneralStateCopyOnWriteKeepsResourceNames)
+   ASSERT_EQ(2u, original.GetGraphicsResourceNames().size());
+ }
+ 
++// An object moved from another page keeps the ExtGState it was parsed with.
++// Its name may be undeclared on the destination or bound to another state
++// there; the generator must reference the original state under a declared
++// name and never emit a name it cannot resolve.
++TEST_F(CPDFPageContentGeneratorTest, ProcessGraphicsImportsMovedExtGState) {
++  auto doc = std::make_unique<CPDF_TestDocument>();
++  doc->CreateNewDoc();
++  auto moved_state = doc->NewIndirect<CPDF_Dictionary>();
++  moved_state->SetNewFor<CPDF_Number>("ca", 0.47f);
++  moved_state->SetNewFor<CPDF_Name>("SMask", "None");
++  auto direct_state = pdfium::MakeRetain<CPDF_Dictionary>();
++  direct_state->SetNewFor<CPDF_Number>("CA", 0.5f);
++  direct_state->SetNewFor<CPDF_Name>("SMask", "None");
++  auto colliding_state = doc->NewIndirect<CPDF_Dictionary>();
++  colliding_state->SetNewFor<CPDF_Number>("ca", 1.0f);
++  colliding_state->SetNewFor<CPDF_Name>("SMask", "None");
++
++  RetainPtr<CPDF_Dictionary> page_dict(doc->CreateNewPage(0));
++  page_dict->GetOrCreateDictFor("Resources")
++      ->GetOrCreateDictFor("ExtGState")
++      ->SetNewFor<CPDF_Reference>("GS0", doc.get(),
++                                  colliding_state->GetObjNum());
++  auto page = pdfium::MakeRetain<CPDF_Page>(doc.get(), page_dict);
++
++  auto path = std::make_unique<CPDF_PathObject>();
++  path->set_filltype(CFX_FillRenderOptions::FillType::kWinding);
++  path->path().AppendPoint(CFX_PointF(1, 2), CFX_Path::Point::Type::kMove);
++  path->path().AppendPointAndClose(CFX_PointF(3, 4),
++                                   CFX_Path::Point::Type::kLine);
++  path->mutable_general_state().AppendGraphicsResource("GS0", moved_state);
++  path->mutable_general_state().AppendGraphicsResourceName("Missing");
++  path->mutable_general_state().AppendGraphicsResource("GS1", direct_state);
++  path->mutable_general_state().SetFillAlpha(0.47f);
++  path->mutable_general_state().SetStrokeAlpha(0.5f);
++
++  CPDF_PageContentGenerator generator(page.Get());
++  fxcrt::ostringstream buf;
++  TestProcessPath(&generator, &buf, path.get());
++  const std::string output(ByteString(buf).c_str());
++
++  RetainPtr<const CPDF_Dictionary> ext_gstates =
++      page->GetResources()->GetDictFor("ExtGState");
++  ASSERT_TRUE(ext_gstates);
++  const std::vector<ByteString> names(
++      path->general_state().GetGraphicsResourceNames().begin(),
++      path->general_state().GetGraphicsResourceNames().end());
++  ASSERT_EQ(3u, names.size());
++  EXPECT_NE(ByteString("GS0"), names[0]);
++  EXPECT_EQ(moved_state.Get(),
++            ext_gstates->GetDictFor(names[0].AsStringView()).Get());
++  EXPECT_EQ(colliding_state.Get(), ext_gstates->GetDictFor("GS0").Get());
++  RetainPtr<const CPDF_Dictionary> direct_copy =
++      ext_gstates->GetDictFor(names[1].AsStringView());
++  ASSERT_TRUE(direct_copy);
++  EXPECT_NE(0u, direct_copy->GetObjNum());
++  EXPECT_EQ(0.5f, direct_copy->GetFloatFor("CA"));
++  EXPECT_EQ(std::string::npos, output.find("/Missing"));
++  for (const ByteString& name : names) {
++    EXPECT_TRUE(ext_gstates->KeyExist(name.AsStringView())) << name;
++    EXPECT_NE(std::string::npos,
++              output.find("/" + std::string(name.c_str()) + " gs "))
++        << output;
++  }
++
++  // Regenerating reuses the registered entries instead of adding new ones.
++  const size_t declared = ext_gstates->size();
++  buf.str("");
++  TestProcessPath(&generator, &buf, path.get());
++  EXPECT_EQ(declared, page->GetResources()->GetDictFor("ExtGState")->size());
++  const std::vector<ByteString> names2(
++      path->general_state().GetGraphicsResourceNames().begin(),
++      path->general_state().GetGraphicsResourceNames().end());
++  EXPECT_EQ(names, names2);
++}
++
++// A direct state has no identity beyond its content. After the holder's
++// resources were copied (e.g. unsharing), an object on its own page keeps its
++// name, and objects carrying separate parses of one direct state share one
++// destination entry.
++TEST_F(CPDFPageContentGeneratorTest, ProcessGraphicsMatchesDirectExtGStateByContent) {
++  auto doc = std::make_unique<CPDF_TestDocument>();
++  doc->CreateNewDoc();
++  auto make_state = [] {
++    auto state = pdfium::MakeRetain<CPDF_Dictionary>();
++    state->SetNewFor<CPDF_Number>("ca", 0.25f);
++    state->SetNewFor<CPDF_Name>("SMask", "None");
++    return state;
++  };
++
++  RetainPtr<CPDF_Dictionary> page_dict(doc->CreateNewPage(0));
++  RetainPtr<CPDF_Dictionary> own_ext_gstates =
++      page_dict->GetOrCreateDictFor("Resources")->GetOrCreateDictFor("ExtGState");
++  own_ext_gstates->SetFor("GS2", make_state());
++  auto page = pdfium::MakeRetain<CPDF_Page>(doc.get(), page_dict);
++
++  auto make_path = [&](RetainPtr<CPDF_Dictionary> state, const char* name) {
++    auto path = std::make_unique<CPDF_PathObject>();
++    path->set_filltype(CFX_FillRenderOptions::FillType::kWinding);
++    path->path().AppendPoint(CFX_PointF(1, 2), CFX_Path::Point::Type::kMove);
++    path->path().AppendPointAndClose(CFX_PointF(3, 4),
++                                     CFX_Path::Point::Type::kLine);
++    path->mutable_general_state().AppendGraphicsResource(name, std::move(state));
++    path->mutable_general_state().SetFillAlpha(0.25f);
++    return path;
++  };
++  // Own page: parsed from an earlier copy of the same direct state.
++  auto own = make_path(make_state(), "GS2");
++  // Two objects moved in, each carrying its own parse of a foreign GS7.
++  auto moved_a = make_path(make_state(), "GS7");
++  auto moved_b = make_path(make_state(), "GS7");
++  own->mutable_general_state().SetFillAlpha(1.0f);
++
++  CPDF_PageContentGenerator generator(page.Get());
++  fxcrt::ostringstream buf;
++  TestProcessPath(&generator, &buf, own.get());
++  TestProcessPath(&generator, &buf, moved_a.get());
++  TestProcessPath(&generator, &buf, moved_b.get());
++
++  EXPECT_EQ(ByteString("GS2"), own->general_state().GetGraphicsResourceNames()[0]);
++  EXPECT_EQ(ByteString("GS2"),
++            moved_a->general_state().GetGraphicsResourceNames()[0]);
++  EXPECT_EQ(ByteString("GS2"),
++            moved_b->general_state().GetGraphicsResourceNames()[0]);
++  RetainPtr<const CPDF_Dictionary> ext_gstates =
++      page->GetResources()->GetDictFor("ExtGState");
++  EXPECT_FALSE(ext_gstates->KeyExist("GS7"));
++  const size_t declared = ext_gstates->size();
++  buf.str("");
++  TestProcessPath(&generator, &buf, own.get());
++  TestProcessPath(&generator, &buf, moved_a.get());
++  TestProcessPath(&generator, &buf, moved_b.get());
++  EXPECT_EQ(declared, page->GetResources()->GetDictFor("ExtGState")->size());
++}
++
+ TEST_F(CPDFPageContentGeneratorTest, ProcessFormWithPath) {
+   auto doc = std::make_unique<CPDF_TestDocument>();
+   doc->CreateNewDoc();
+diff --git a/core/fpdfapi/page/cpdf_generalstate.cpp b/core/fpdfapi/page/cpdf_generalstate.cpp
+index 5529a16..70cd048 100644
+--- a/core/fpdfapi/page/cpdf_generalstate.cpp
++++ b/core/fpdfapi/page/cpdf_generalstate.cpp
+@@ -267,11 +267,40 @@ void CPDF_GeneralState::SetTextKnockout(bool knockout) {
+ 
+ void CPDF_GeneralState::SetGraphicsResourceNames(
+     std::vector<ByteString> names) {
+-  ref_.GetPrivateCopy()->graphics_resource_names_ = std::move(names);
++  StateData* data = ref_.GetPrivateCopy();
++  data->graphics_resource_dicts_.assign(names.size(), nullptr);
++  data->graphics_resource_names_ = std::move(names);
+ }
+ 
+ void CPDF_GeneralState::AppendGraphicsResourceName(ByteString name) {
+-  ref_.GetPrivateCopy()->graphics_resource_names_.push_back(std::move(name));
++  AppendGraphicsResource(std::move(name), nullptr);
++}
++
++void CPDF_GeneralState::SetGraphicsResources(
++    std::vector<ByteString> names,
++    std::vector<RetainPtr<const CPDF_Dictionary>> dicts) {
++  StateData* data = ref_.GetPrivateCopy();
++  dicts.resize(names.size());
++  data->graphics_resource_names_ = std::move(names);
++  data->graphics_resource_dicts_ = std::move(dicts);
++}
++
++void CPDF_GeneralState::AppendGraphicsResource(
++    ByteString name,
++    RetainPtr<const CPDF_Dictionary> dict) {
++  StateData* data = ref_.GetPrivateCopy();
++  data->graphics_resource_dicts_.resize(data->graphics_resource_names_.size());
++  data->graphics_resource_names_.push_back(std::move(name));
++  data->graphics_resource_dicts_.push_back(std::move(dict));
++}
++
++RetainPtr<const CPDF_Dictionary> CPDF_GeneralState::GetGraphicsResourceDict(
++    size_t index) const {
++  const StateData* data = ref_.GetObject();
++  if (!data || index >= data->graphics_resource_dicts_.size()) {
++    return nullptr;
++  }
++  return data->graphics_resource_dicts_[index];
+ }
+ 
+ pdfium::span<const ByteString> CPDF_GeneralState::GetGraphicsResourceNames()
+@@ -306,7 +335,8 @@ CPDF_GeneralState::StateData::StateData(const StateData& that)
+       ht_(that.ht_),
+       flatness_(that.flatness_),
+       smoothness_(that.smoothness_),
+-      graphics_resource_names_(that.graphics_resource_names_) {}
++      graphics_resource_names_(that.graphics_resource_names_),
++      graphics_resource_dicts_(that.graphics_resource_dicts_) {}
+ 
+ CPDF_GeneralState::StateData::~StateData() = default;
+ 
+diff --git a/core/fpdfapi/page/cpdf_generalstate.h b/core/fpdfapi/page/cpdf_generalstate.h
+index d01a76f..853348f 100644
+--- a/core/fpdfapi/page/cpdf_generalstate.h
++++ b/core/fpdfapi/page/cpdf_generalstate.h
+@@ -83,6 +83,17 @@ class CPDF_GeneralState {
+   void AppendGraphicsResourceName(ByteString name);
+   pdfium::span<const ByteString> GetGraphicsResourceNames() const;
+ 
++  // The ExtGState dictionaries the names resolved to when parsed, parallel to
++  // the names; null when unknown. A content generator uses them to
++  // re-register a state in another resource scope, e.g. after the object
++  // moved to a different page.
++  void SetGraphicsResources(
++      std::vector<ByteString> names,
++      std::vector<RetainPtr<const CPDF_Dictionary>> dicts);
++  void AppendGraphicsResource(ByteString name,
++                              RetainPtr<const CPDF_Dictionary> dict);
++  RetainPtr<const CPDF_Dictionary> GetGraphicsResourceDict(size_t index) const;
++
+  private:
+   class StateData final : public Retainable {
+    public:
+@@ -112,6 +123,8 @@ class CPDF_GeneralState {
+     float smoothness_ = 0.0f;
+     // The resource names of the graphics states that apply to this object.
+     std::vector<ByteString> graphics_resource_names_;
++    // Parallel to `graphics_resource_names_`.
++    std::vector<RetainPtr<const CPDF_Dictionary>> graphics_resource_dicts_;
+ 
+    private:
+     StateData();
+diff --git a/core/fpdfapi/page/cpdf_streamcontentparser.cpp b/core/fpdfapi/page/cpdf_streamcontentparser.cpp
+index f9c4ed2..66746bc 100644
+--- a/core/fpdfapi/page/cpdf_streamcontentparser.cpp
++++ b/core/fpdfapi/page/cpdf_streamcontentparser.cpp
+@@ -1017,8 +1017,8 @@ void CPDF_StreamContentParser::Handle_SetExtendGraphState() {
+   }
+ 
+   CHECK(!name.IsEmpty());
+-  cur_states_->mutable_general_state().AppendGraphicsResourceName(
+-      std::move(name));
++  cur_states_->mutable_general_state().AppendGraphicsResource(std::move(name),
++                                                              pGS);
+   cur_states_->ProcessExtGS(pGS.Get(), this);
+ }
+ 

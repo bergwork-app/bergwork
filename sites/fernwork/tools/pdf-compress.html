@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Compress PDF files locally | Fernwork</title>
+  <meta name="description" content="Compress PDF files in the browser with private local processing and no upload queue.">
+  <script src="../assets/theme.js?v=20260419p"></script>
+  <link rel="stylesheet" href="../assets/kit/tokens.css?v=20261023t">
+  <link rel="stylesheet" href="../assets/style.css?v=20261023t">
+  <link rel="stylesheet" href="../assets/kit/components.css?v=20261106a">
+  <link rel="canonical" href="https://fernwork.net/tools/pdf-compress">
+  <meta property="og:site_name" content="Fernwork">
+  <meta property="og:title" content="Compress PDF files locally | Fernwork">
+  <meta property="og:description" content="Compress PDF files in the browser with private local processing and no upload queue.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://fernwork.net/tools/pdf-compress">
+  <meta property="og:image" content="https://fernwork.net/assets/icons/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Compress PDF files locally | Fernwork">
+  <meta name="twitter:description" content="Compress PDF files in the browser with private local processing and no upload queue.">
+  <meta name="twitter:image" content="https://fernwork.net/assets/icons/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+  <script type="module">
+    import { injectSeo, registerServiceWorker } from '../assets/seo.js?v=20260628c';
+    import { initNav } from '../assets/nav.js?v=20261023t';
+    injectSeo({ pageTitle: "Compress PDF files locally | Fernwork", pageDescription: "Compress PDF files in the browser with private local processing and no upload queue.", pagePath: '/tools/pdf-compress' });
+    registerServiceWorker();
+    initNav();
+  </script>
+  <style>
+    .pdf-landing { max-width: 760px; }
+    .pdf-landing__intake { margin-top: var(--space-6); }
+    .pdf-landing__list { margin: var(--space-6) 0 0; padding-left: 20px; color: var(--text-2); font-size: var(--text-base); line-height: 1.8; }
+  </style>
+</head>
+<body>
+  <main class="main-content">
+    <div class="fw-page pdf-landing">
+      <header class="fw-page-header">
+        <div class="fw-page-header__titles">
+          <h1 class="fw-h1">Compress PDF Files</h1>
+          <p class="fw-lede">Make PDF files smaller for email or upload.</p>
+        </div>
+      </header>
+      <div class="fw-intake pdf-landing__intake" id="pdf-landing-drop" data-target="./pdf-tools#optimize" data-leaf="compress-pdf" aria-label="Choose a PDF, or drop one here">
+        <span class="fw-intake__icon" data-icon="file-text" data-size="22"></span>
+        <span class="fw-intake__title fw-pointer-copy">Drop a PDF here</span>
+        <span class="fw-intake__actions">
+          <button class="fw-btn fw-btn--primary" type="button" data-pick>Choose PDF</button>
+          <a class="fw-btn fw-btn--ghost" href="./pdf-tools#optimize">Open tool</a>
+        </span>
+        <span class="fw-local"><span data-icon="lock" data-size="12"></span>Files stay on your device</span>
+      </div>
+      <ul class="pdf-landing__list">
+        <li>Photos are recompressed to 150 dpi by default; text, links and forms stay as they are.</li>
+        <li>See the expected size first, or choose lossless repacking, a stronger image setting or a raster copy.</li>
+        <li>A file that would not get smaller is given back unchanged.</li>
+      </ul>
+    </div>
+  </main>
+  <script type="module">
+    import { mountIntake, handoff, toast, enhance } from '../assets/kit/shell.js';
+    // The chosen PDF goes straight into PDF Tools, which opens this tool with it.
+    const drop = document.getElementById('pdf-landing-drop');
+    enhance(drop);
+    const open = async (files) => {
+      const pdfs = files.filter((file) => /\.pdf$/i.test(file.name) || file.type === 'application/pdf');
+      if (!pdfs.length) { toast('Choose a PDF file.', { type: 'warning' }); return; }
+      await handoff(pdfs, { leaf: drop.dataset.leaf });
+      location.href = drop.dataset.target;
+    };
+    mountIntake(drop, { accept: '.pdf,application/pdf', multiple: true, onFiles: open });
+    // mountIntake only highlights a drag; accepting the drop is up to the page.
+    drop.addEventListener('dragover', (event) => {
+      if (![...(event.dataTransfer?.types || [])].includes('Files')) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'copy';
+    });
+    drop.addEventListener('drop', (event) => {
+      const files = [...(event.dataTransfer?.files || [])];
+      if (!files.length) return;
+      event.preventDefault();
+      void open(files);
+    });
+  </script>
+</body>
+</html>

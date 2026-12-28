@@ -1,0 +1,18 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main-capability",
+  "description": "Native file dialogs and access to paths explicitly selected by the user; opening web and mail addresses (legal pages, enterprise request) in the system browser or mail program",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-destroy",
+    "core:window:allow-set-theme",
+    "dialog:default",
+    "fs:read-files",
+    "fs:write-files",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "https://*" }, { "url": "mailto:*" }]
+    }
+  ]
+}

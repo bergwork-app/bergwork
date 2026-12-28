@@ -1,0 +1,97 @@
+--- a/fpdfsdk/fernwork_annot_appearance_import_unittest.cpp
++++ b/fpdfsdk/fernwork_annot_appearance_import_unittest.cpp
+@@ -32,6 +32,51 @@
+     return ByteString(ByteStringView(access->GetSpan()));
+   }
+ };
++
++TEST_F(FernworkAnnotAppearanceImportTest,
++       ListSelectionScrollsTheFieldRatherThanTheChildWidget) {
++  static constexpr char kPdf[] = R"(%PDF-1.7
++1 0 obj << /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R]
++/DA (/Helv 12 Tf 0 g) /DR << /Font << /Helv 6 0 R >> >> >> >> endobj
++2 0 obj << /Type /Pages /Count 1 /Kids [3 0 R] >> endobj
++3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200]
++/Resources << >> /Annots [5 0 R] >> endobj
++4 0 obj << /FT /Ch /T (list) /Kids [5 0 R] /V (A) /I [0]
++/Opt [(A)(B)(C)(D)(E)(F)(G)(H)] >> endobj
++5 0 obj << /Type /Annot /Subtype /Widget /Parent 4 0 R /P 3 0 R
++/Rect [10 10 150 54] >> endobj
++6 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
++trailer << /Root 1 0 R /Size 7 >>
++%%EOF
++)";
++  ScopedFPDFDocument doc(FPDF_LoadMemDocument(kPdf, sizeof(kPdf) - 1, nullptr));
++  ASSERT_TRUE(doc);
++  FPDF_FORMFILLINFO info = {};
++  info.version = 1;
++  ScopedFPDFFormHandle form(FPDFDOC_InitFormFillEnvironment(doc.get(), &info));
++  ASSERT_TRUE(form);
++  ScopedFPDFPage page(FPDF_LoadPage(doc.get(), 0));
++  ASSERT_TRUE(page);
++  FORM_OnAfterLoadPage(page.get(), form.get());
++  ScopedFPDFAnnotation annot(FPDFPage_GetAnnot(page.get(), 0));
++  ASSERT_TRUE(annot);
++  auto* pdf = CPDFDocumentFromFPDFDocument(doc.get());
++  auto field = ToDictionary(pdf->GetOrParseIndirectObject(4));
++  auto widget = ToDictionary(pdf->GetOrParseIndirectObject(5));
++  ASSERT_TRUE(field);
++  ASSERT_TRUE(widget);
++  for (int selected : {7, 0}) {
++    ASSERT_TRUE(FORM_SetFocusedAnnot(form.get(), annot.get()));
++    ASSERT_TRUE(FORM_SetIndexSelected(form.get(), page.get(), selected, true));
++    ASSERT_TRUE(FORM_ForceToKillFocus(form.get()));
++    EXPECT_EQ(selected == 7 ? "H" : "A", field->GetByteStringFor("V"));
++    int top = field->GetIntegerFor("TI");
++    EXPECT_GE(top, selected == 7 ? 5 : 0);
++    EXPECT_LE(top, selected);
++    EXPECT_FALSE(widget->KeyExist("TI"));
++  }
++  FORM_OnBeforeClosePage(page.get(), form.get());
++}
+
+ TEST_F(FernworkAnnotAppearanceImportTest,
+        ImportedContentExecutesInsideItsResourceOwner) {
+--- a/core/fpdfdoc/cpdf_formfield.h
++++ b/core/fpdfdoc/cpdf_formfield.h
+@@ -132,6 +132,7 @@
+                     NotificationOption notify);
+
+   int GetTopVisibleIndex() const;
++  void SetTopVisibleIndex(int index);
+   int CountSelectedOptions() const;
+   int GetSelectedOptionIndex(int index) const;
+   bool IsSelectedOption(const WideString& wsOptValue) const;
+--- a/core/fpdfdoc/cpdf_formfield.cpp
++++ b/core/fpdfdoc/cpdf_formfield.cpp
+@@ -791,6 +791,14 @@
+   return pObj ? pObj->GetInteger() : 0;
+ }
+
++void CPDF_FormField::SetTopVisibleIndex(int index) {
++  if (GetType() != kListBox || index < 0 || index >= CountOptions() ||
++      index == GetTopVisibleIndex()) {
++    return;
++  }
++  dict_->SetNewFor<CPDF_Number>("TI", index);
++}
++
+ int CPDF_FormField::CountSelectedOptions() const {
+   RetainPtr<const CPDF_Array> pArray = ToArray(GetSelectedIndicesObject());
+   return pArray ? fxcrt::CollectionSize<int>(*pArray) : 0;
+--- a/fpdfsdk/cpdfsdk_widget.cpp
++++ b/fpdfsdk/cpdfsdk_widget.cpp
+@@ -649,7 +649,12 @@
+ #endif  // PDF_ENABLE_XFA
+ }
+
+-void CPDFSDK_Widget::SetTopVisibleIndex(int index) {}
++void CPDFSDK_Widget::SetTopVisibleIndex(int index) {
++  // Save on the field that owns /V and /I, also for a separate child widget.
++  if (CPDF_FormField* field = GetFormField()) {
++    field->SetTopVisibleIndex(index);
++  }
++}
+
+ #ifdef PDF_ENABLE_XFA
+ void CPDFSDK_Widget::ResetXFAAppearance(ValueChanged bValueChanged) {

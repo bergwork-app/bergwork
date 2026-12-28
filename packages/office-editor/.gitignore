@@ -1,0 +1,8 @@
+# Pinned Craft checkouts and Rust build output (scripts/fetch-upstream.mjs, scripts/build-runtime.mjs)
+/.upstream/
+/dist/
+# The WASM runtime files are not committed (docs/office/PLAN.md); runtime/manifest.json names them by sha256.
+/runtime/word/
+/runtime/sheets/
+/runtime/slides/
+/runtime-store/.store/

@@ -1,0 +1,26 @@
+/* OpenMoji (CC BY-SA 4.0, emoji/openmoji/LICENSE.txt) as custom properties, one per emoji berg:work shows (list and
+ * provenance: scripts/openmoji.mjs). Dark themes get the same emoji with a light outline. Use:
+ *   .x { background: var(--openmoji-raised-hand) center / contain no-repeat; }
+ * Studie 8 (Rückmeldung 2026-12-18): colour only in the emoji; control icons stay single-colour lines. */
+:root,
+html:root.hc-theme-light {
+  --openmoji-page-facing-up: url('./openmoji/page-facing-up.svg');
+  --openmoji-raised-hand: url('./openmoji/raised-hand.svg');
+  --openmoji-pencil: url('./openmoji/pencil.svg');
+  --openmoji-framed-picture: url('./openmoji/framed-picture.svg');
+  --openmoji-crayon: url('./openmoji/crayon.svg');
+  --openmoji-triangular-ruler: url('./openmoji/triangular-ruler.svg');
+  --openmoji-toolbox: url('./openmoji/toolbox.svg');
+  --openmoji-bookmark-tabs: url('./openmoji/bookmark-tabs.svg');
+}
+html:root.hc-theme-dark,
+html:root:not(.hc-theme-light) {
+  --openmoji-page-facing-up: url('./openmoji/page-facing-up.dark.svg');
+  --openmoji-raised-hand: url('./openmoji/raised-hand.dark.svg');
+  --openmoji-pencil: url('./openmoji/pencil.dark.svg');
+  --openmoji-framed-picture: url('./openmoji/framed-picture.dark.svg');
+  --openmoji-crayon: url('./openmoji/crayon.dark.svg');
+  --openmoji-triangular-ruler: url('./openmoji/triangular-ruler.dark.svg');
+  --openmoji-toolbox: url('./openmoji/toolbox.dark.svg');
+  --openmoji-bookmark-tabs: url('./openmoji/bookmark-tabs.dark.svg');
+}

@@ -1,0 +1,23 @@
+// Cloudflare static-assets deployment of bergwork.app.
+// Workers Builds (Git-connected) runs in this folder (root directory sites/bergwork):
+//   build command:  node build.mjs   (builds the static brand and download site into dist/)
+//   deploy command: npx wrangler deploy
+// Generated deployment directory: sites/bergwork/dist. Do not deploy source files.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bergwork",
+  "compatibility_date": "2026-09-25",
+  // worker.js sends plain-HTTP pages to HTTPS, redirects legacy /app/* URLs to Fernwork, answers the stable
+  // download links (/download/<product>/<platform>, switches in downloads.config.mjs) and writes the current release into their pages;
+  // the German pages under /de/ do the same.
+  "main": "worker.js",
+  "routes": [
+    { "pattern": "bergwork.app", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/", "/projects/", "/projects", "/pdf/", "/pdf", "/image/", "/image", "/roadmap/", "/roadmap", "/download", "/download/*", "/legal/", "/legal", "/privacy/", "/privacy", "/app/*", "/demo/projects", "/demo/projects/", "/freigabe", "/freigabe/", "/.well-known/microsoft-identity-association.json", "/de", "/de/*"]
+  }
+}

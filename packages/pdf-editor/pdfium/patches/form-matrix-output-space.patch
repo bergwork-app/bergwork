@@ -1,0 +1,31 @@
+diff --git a/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp b/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
+index 9604a20ee..a8ffcb9e5 100644
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
+@@ -627,7 +627,12 @@ CPDF_PageContentGenerator::GenerateModifiedStreams() {
+     // Set the default graphic state values. Update CTM to be the identity
+     // matrix for the duration of this stream, if it is not already.
+     buf << "q\n";
+-    const CFX_Matrix ctm = obj_holder_->GetCTMAtBeginningOfStream(dirty_stream);
++    // Parsed Form children include the Form dictionary's /Matrix. Keep the
++    // dictionary unchanged and cancel that matrix only in the output program;
++    // live object/clip geometry must stay in the parsed coordinate system.
++    const CFX_Matrix ctm = obj_holder_->GetMutableFormStream()
++        ? obj_holder_->GetDict()->GetMatrixFor("Matrix")
++        : obj_holder_->GetCTMAtBeginningOfStream(dirty_stream);
+     if (!ctm.IsIdentity()) {
+       WriteMatrix(buf, ctm.GetInverse()) << " cm\n";
+     }
+@@ -679,6 +684,12 @@ CPDF_PageContentGenerator::GenerateModifiedStreams() {
+       affects_ctm = false;
+     }
+ 
++    // A Form has one self-contained stream, with no CTM handoff to a next
++    // stream. Re-emitting its parsed final CTM would accumulate /Matrix on
++    // repeated regeneration.
++    if (obj_holder_->GetMutableFormStream()) {
++      affects_ctm = false;
++    }
+     const bool is_empty = pdfium::Contains(empty_streams, dirty_stream);
+ 
+     fxcrt::ostringstream* buf = &streams[dirty_stream];

@@ -1,0 +1,223 @@
+diff --git a/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp b/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
+@@ -711,6 +711,9 @@
+                                        span.end - span.mark_begin));
+       begin = mark_begin + (span.begin - span.mark_begin);
+       content_marks = pPageObj->GetContentMarks();
++      if (const CPDF_TextObject* text = pPageObj->AsText()) {
++        last_text_[buf] = text;
++      }
+     } else {
+       if (group_open && !keeps_group) {
+         *buf << "Q\n";
+@@ -1906,6 +1909,70 @@
+   }
+ }
+ 
++namespace {
++
++std::optional<CFX_Matrix> StrokeSpaceOfText(const CPDF_TextObject* text);
++CFX_Matrix TextMatrixInSpace(const CFX_Matrix& matrix, const CFX_Matrix& space);
++
++bool HasReplacementText(const CPDF_ContentMarkItem* item) {
++  if (item->GetParamType() == CPDF_ContentMarkItem::kNone) {
++    return false;
++  }
++  RetainPtr<const CPDF_Dictionary> params = item->GetParam();
++  return params && params->KeyExist("ActualText");
++}
++
++bool IsUnderReplacementText(const CPDF_TextObject* text) {
++  const CPDF_ContentMarks* marks = text->GetContentMarks();
++  for (size_t i = 0; i < marks->CountItems(); ++i) {
++    if (HasReplacementText(marks->GetItem(i))) {
++      return true;
++    }
++  }
++  return false;
++}
++
++// Writes "BT" and the text matrix, with the matrices before it.
++void WriteTextPosition(fxcrt::ostringstream& buf, const CPDF_TextObject* text) {
++  const CFX_Matrix& M = text->GetTextMatrix();
++  const std::optional<CFX_Matrix> space = StrokeSpaceOfText(text);
++  // Texts under one replacement text share the user space (see EndMarks()).
++  if (!space && IsUnderReplacementText(text)) {
++    buf << "BT ";
++    WriteMatrix(buf, M) << " Tm ";
++    return;
++  }
++
++  // Separate translation (cm) from pure text matrix (Tm)
++  if (M.e != 0 || M.f != 0) {
++    WriteMatrix(buf, CFX_Matrix(1, 0, 0, 1, M.e, M.f)) << " cm ";
++  }
++
++  CFX_Matrix TmNoTranslate(M.a, M.b, M.c, M.d, 0, 0);
++  if (space) {
++    WriteMatrix(buf, *space) << " cm ";
++    TmNoTranslate = TextMatrixInSpace(TmNoTranslate, *space);
++  }
++
++  buf << "BT ";
++
++  if (!TmNoTranslate.IsIdentity()) {
++    WriteMatrix(buf, TmNoTranslate) << " Tm ";
++  } else {
++    buf << "1 0 0 1 0 0 Tm ";
++  }
++}
++
++void WriteTextSpacing(fxcrt::ostringstream& buf, const CPDF_TextObject* text) {
++  const float tc = text->GetCharSpace();
++  const float tw = text->GetWordSpace();
++
++  if (tc != 0.0f) WriteFloat(buf, tc) << " Tc ";
++  if (tw != 0.0f) WriteFloat(buf, tw) << " Tw ";
++}
++
++}  // namespace
++
+ const CPDF_ContentMarks* CPDF_PageContentGenerator::ProcessContentMarks(
+     fxcrt::ostringstream* buf,
+     const CPDF_PageObject* pPageObj,
+@@ -1914,12 +1981,7 @@
+   const size_t first_different = pPrev->FindFirstDifference(pNext);
+ 
+   // Close all marks that are in prev but not in next.
+-  // Technically we should iterate backwards to close from the top to the
+-  // bottom, but since the EMC operators do not identify which mark they are
+-  // closing, it does not matter.
+-  for (size_t i = first_different; i < pPrev->CountItems(); ++i) {
+-    *buf << "EMC\n";
+-  }
++  EndMarks(buf, pPrev, first_different);
+ 
+   // Open all marks that are in next but not in prev.
+   for (size_t i = first_different; i < pNext->CountItems(); ++i) {
+@@ -1954,18 +2016,57 @@
+     *buf << "BDC\n";
+   }
+ 
++  if (const CPDF_TextObject* text = pPageObj->AsText()) {
++    last_text_[buf] = text;
++  }
+   return pNext;
+ }
+ 
+-void CPDF_PageContentGenerator::FinishMarks(
+-    fxcrt::ostringstream* buf,
+-    const CPDF_ContentMarks* pContentMarks) {
++// Fernwork (replacement text). Closes the marks from `first` on.
++//
++// Poppler places the /ActualText of a mark at EMC: at the user space positions
++// of the glyphs under it, but with the matrix, the font and the character
++// spacing valid at the EMC. Every object is written in its own q .. Q, so
++// these were gone by then: the text of lines nobody had touched landed in a
++// corner of the page, one unit high, and copying gave it in another order.
++// Show no text in the state of the last text under such a mark and end the
++// mark there. It paints nothing, and a parse makes no object of it.
++void CPDF_PageContentGenerator::EndMarks(fxcrt::ostringstream* buf,
++                                         const CPDF_ContentMarks* marks,
++                                         size_t first) {
++  const auto it = last_text_.find(buf);
++  const CPDF_TextObject* text = it == last_text_.end() ? nullptr : it->second;
++  bool restores_text_state = false;
++  if (text && !text->GetResourceName().IsEmpty()) {
++    const size_t shared = text->GetContentMarks()->FindFirstDifference(marks);
++    for (size_t i = first; i < std::min(shared, marks->CountItems()); ++i) {
++      restores_text_state |= HasReplacementText(marks->GetItem(i));
++    }
++  }
++  if (restores_text_state) {
++    *buf << "q ";
++    WriteTextPosition(*buf, text);
++    *buf << "/" << PDF_NameEncode(text->GetResourceName()) << " ";
++    WriteFloat(*buf, text->GetFontSize()) << " Tf ";
++    WriteTextSpacing(*buf, text);
++    *buf << "<> Tj ET\n";
++  }
+   // Technically we should iterate backwards to close from the top to the
+   // bottom, but since the EMC operators do not identify which mark they are
+   // closing, it does not matter.
+-  for (size_t i = 0; i < pContentMarks->CountItems(); ++i) {
++  for (size_t i = first; i < marks->CountItems(); ++i) {
+     *buf << "EMC\n";
+   }
++  if (restores_text_state) {
++    *buf << "Q\n";
++  }
++}
++
++void CPDF_PageContentGenerator::FinishMarks(
++    fxcrt::ostringstream* buf,
++    const CPDF_ContentMarks* pContentMarks) {
++  EndMarks(buf, pContentMarks, 0);
++  last_text_.erase(buf);
+ }
+ 
+ void CPDF_PageContentGenerator::ProcessPageObject(fxcrt::ostringstream* buf,
+@@ -2577,26 +2678,7 @@
+ void CPDF_PageContentGenerator::ProcessText(fxcrt::ostringstream* buf,
+                                             CPDF_TextObject* pTextObj) {
+   ProcessGraphics(buf, pTextObj);
+-
+-  // Separate translation (cm) from pure text matrix (Tm)
+-  const CFX_Matrix& M = pTextObj->GetTextMatrix();
+-  if (M.e != 0 || M.f != 0) {
+-    WriteMatrix(*buf, CFX_Matrix(1, 0, 0, 1, M.e, M.f)) << " cm ";
+-  }
+-
+-  CFX_Matrix TmNoTranslate(M.a, M.b, M.c, M.d, 0, 0);
+-  if (std::optional<CFX_Matrix> space = StrokeSpaceOfText(pTextObj)) {
+-    WriteMatrix(*buf, *space) << " cm ";
+-    TmNoTranslate = TextMatrixInSpace(TmNoTranslate, *space);
+-  }
+-
+-  *buf << "BT ";
+-
+-  if (!TmNoTranslate.IsIdentity()) {
+-    WriteMatrix(*buf, TmNoTranslate) << " Tm ";
+-  } else {
+-    *buf << "1 0 0 1 0 0 Tm ";
+-  }
++  WriteTextPosition(*buf, pTextObj);
+ 
+   // Ensure we have a font.
+   RetainPtr<CPDF_Font> font(pTextObj->GetFont());
+@@ -2668,11 +2750,7 @@
+   WriteFloat(*buf, pTextObj->GetFontSize()) << " Tf ";
+   *buf << static_cast<int>(pTextObj->GetTextRenderMode()) << " Tr ";
+ 
+-  const float tc = pTextObj->GetCharSpace();
+-  const float tw = pTextObj->GetWordSpace();
+-
+-  if (tc != 0.0f) WriteFloat(*buf, tc) << " Tc ";
+-  if (tw != 0.0f) WriteFloat(*buf, tw) << " Tw ";
++  WriteTextSpacing(*buf, pTextObj);
+ 
+   if (TextObjectNeedsTJ(pTextObj)) {
+     WriteTextAsTJ(*buf, pTextObj, font.Get());
+diff --git a/core/fpdfapi/edit/cpdf_pagecontentgenerator.h b/core/fpdfapi/edit/cpdf_pagecontentgenerator.h
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator.h
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator.h
+@@ -111,6 +111,9 @@
+   const CPDF_ContentMarks* ProcessContentMarks(fxcrt::ostringstream* buf,
+                                                const CPDF_PageObject* pPageObj,
+                                                const CPDF_ContentMarks* pPrev);
++  void EndMarks(fxcrt::ostringstream* buf,
++                const CPDF_ContentMarks* marks,
++                size_t first);
+   void FinishMarks(fxcrt::ostringstream* buf,
+                    const CPDF_ContentMarks* pContentMarks);
+ 
+@@ -178,6 +181,8 @@
+   // Fernwork (clip-run grouping): set while WriteCanonicalPage() writes an
+   // object whose clip the enclosing "q <clip> W n .. Q" group already sets.
+   bool clip_from_group_ = false;
++  // The text object written last to each stream (see EndMarks()).
++  std::map<const fxcrt::ostringstream*, const CPDF_TextObject*> last_text_;
+   std::vector<CanonicalPlacement> canonical_placements_;
+   uint32_t path_paint_begin_ = 0;
+   std::vector<uint32_t> prefix_lengths_;

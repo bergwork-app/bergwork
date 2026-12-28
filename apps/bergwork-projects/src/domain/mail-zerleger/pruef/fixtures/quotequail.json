@@ -1,0 +1,360 @@
+[
+{
+"name": "test_quote.py#0",
+"text": "Hello world.\n\nOn 2012-10-16 at 17:02 , Someone <someone@example.com> wrote:\n\n> Some quoted text\n",
+"eigen": "Hello world.\n",
+"zitat": true,
+"quelle": "quotequail tests/test_quote.py"
+},
+{
+"name": "test_quote.py#1",
+"text": "Hello world.\n\nOn 2012-10-16 at 17:02 , Someone <\nsomeone@example.com> wrote:\n\n> Some quoted text\n",
+"eigen": "Hello world.\n",
+"zitat": true,
+"quelle": "quotequail tests/test_quote.py"
+},
+{
+"name": "test_quote.py#2",
+"text": "Hello world.\n\nOn 2012-10-16 at 17:02 , Someone <someone@example.com>\nwrote:\n\n> Some quoted text\n",
+"eigen": "Hello world.\n",
+"zitat": true,
+"quelle": "quotequail tests/test_quote.py"
+},
+{
+"name": "test_quote.py#3",
+"text": "Hello world.\n\nBegin forwarded message:\n\n> From: Someone <someone@example.com>\n> Subject: The email\n>\n> Some quoted text.\n",
+"eigen": "Hello world.\n",
+"zitat": true,
+"quelle": "quotequail tests/test_quote.py"
+},
+{
+"name": "test_quote.py#4",
+"text": "Hello world.\n\n---------- Forwarded message ----------\nFrom: Someone <someone@example.com>\nSubject: The email\n\nSome quoted text.\n",
+"eigen": "Hello world.\n",
+"zitat": true,
+"quelle": "quotequail tests/test_quote.py"
+},
+{
+"name": "test_quote.py#5",
+"text": "Hello world.\n\n> Begin forwarded message:\n>\n> From: Someone <someone@example.com>\n> Subject: The email\n>\n> Some quoted text.\n",
+"eigen": "Hello world.\n",
+"zitat": true,
+"quelle": "quotequail tests/test_quote.py"
+},
+{
+"name": "test_unwrap.py#0",
+"text": "Hello\n\n---------- Forwarded message ----------\nFrom: Someone <noreply@example.com>\nDate: Fri, Apr 26, 2013 at 8:13 PM\nSubject: Weekend Spanish classes\nTo: recipient@example.com\n\nSpanish Classes\nLearn Spanish\n",
+"kopf": {
+"text_top": "Hello",
+"type": "forward",
+"from": "Someone <noreply@example.com>",
+"date": "Fri, Apr 26, 2013 at 8:13 PM",
+"subject": "Weekend Spanish classes",
+"to": "recipient@example.com",
+"text": "Spanish Classes\nLearn Spanish"
+},
+"quelle": "quotequail tests/test_unwrap.py"
+},
+{
+"name": "test_unwrap.py#1",
+"text": "Hello\n\nBegin forwarded message:\n\n> From: \"Some One\" <some.one@example.com>\n> Date: 1. August 2011 23:28:15 GMT-07:00\n> To: \"Other Person\" <other@example.com>\n> Subject: AW: AW: Some subject\n>\n> Original text\n\nText bottom\n",
+"kopf": {
+"text_top": "Hello",
+"type": "forward",
+"from": "\"Some One\" <some.one@example.com>",
+"date": "1. August 2011 23:28:15 GMT-07:00",
+"subject": "AW: AW: Some subject",
+"to": "\"Other Person\" <other@example.com>",
+"text": "Original text",
+"text_bottom": "Text bottom"
+},
+"quelle": "quotequail tests/test_unwrap.py"
+},
+{
+"name": "test_unwrap.py#2",
+"text": "Hello\n\n> Begin forwarded message:\n>\n> From: \"Some One\" <some.one@example.com>\n> Date: 1. August 2011 23:28:15 GMT-07:00\n> To: \"Other Person\" <other@example.com>\n> Subject: AW: AW: Some subject\n>\n> Original text\n\nText bottom\n",
+"kopf": {
+"text_top": "Hello",
+"type": "forward",
+"from": "\"Some One\" <some.one@example.com>",
+"date": "1. August 2011 23:28:15 GMT-07:00",
+"subject": "AW: AW: Some subject",
+"to": "\"Other Person\" <other@example.com>",
+"text": "Original text",
+"text_bottom": "Text bottom"
+},
+"quelle": "quotequail tests/test_unwrap.py"
+},
+{
+"name": "test_unwrap.py#3",
+"text": "Hello\n\nForwarded message:\n\n> From: Some One <some.one@example.com>\n> To: Other person <other@example.com>\n> Date: Thursday, March 7, 2013 7:09:41 PM\n> Subject: Re: Syncing Up\n>\n> OHAI\n>\n> Great news!\n\nText bottom\n",
+"kopf": {
+"text_top": "Hello",
+"type": "forward",
+"from": "Some One <some.one@example.com>",
+"date": "Thursday, March 7, 2013 7:09:41 PM",
+"subject": "Re: Syncing Up",
+"to": "Other person <other@example.com>",
+"text": "OHAI\n\nGreat news!",
+"text_bottom": "Text bottom"
+},
+"quelle": "quotequail tests/test_unwrap.py"
+},
+{
+"name": "test_unwrap.py#4",
+"text": "Hello\n\nForwarded message:\n\n*From:* Some One <some@example.com>\n*To:* Other Person <other@example.com>\n*Date:* Wednesday, February 6, 2013 7:46:53 AM\n*Subject:* Fwd: Hottest Startups\n\nThis is interesting.",
+"kopf": {
+"text_top": "Hello",
+"type": "forward",
+"from": "Some One <some@example.com>",
+"date": "Wednesday, February 6, 2013 7:46:53 AM",
+"subject": "Fwd: Hottest Startups",
+"to": "Other Person <other@example.com>",
+"text": "This is interesting."
+},
+"quelle": "quotequail tests/test_unwrap.py"
+},
+{
+"name": "test_unwrap.py#5",
+"text": "Hello\n\nFrom: \"Some One\" <some.one@example.com>\nDate: 1. August 2011 23:28:15 GMT-07:00\nTo: \"Other Person\" <other@example.com>\nSubject: AW: AW: Some subject\n\nOriginal text\n",
+"kopf": {
+"text_top": "Hello",
+"type": "forward",
+"from": "\"Some One\" <some.one@example.com>",
+"date": "1. August 2011 23:28:15 GMT-07:00",
+"subject": "AW: AW: Some subject",
+"to": "\"Other Person\" <other@example.com>",
+"text": "Original text"
+},
+"quelle": "quotequail tests/test_unwrap.py"
+},
+{
+"name": "test_unwrap.py#6",
+"text": "Hello\n\n> From: \"Some One\" <some.one@example.com>\n> Date: 1. August 2011 23:28:15 GMT-07:00\n> To: \"Other Person\" <other@example.com>\n> Subject: AW: AW: Some subject\n>\n> Original text\n",
+"kopf": {
+"text_top": "Hello",
+"type": "forward",
+"from": "\"Some One\" <some.one@example.com>",
+"date": "1. August 2011 23:28:15 GMT-07:00",
+"subject": "AW: AW: Some subject",
+"to": "\"Other Person\" <other@example.com>",
+"text": "Original text"
+},
+"quelle": "quotequail tests/test_unwrap.py"
+},
+{
+"name": "test_unwrap.py#7",
+"text": "-------- Original Message --------\nSubject: \tSome Newsletter\nDate: \tFri, 19 Jun 2009 19:16:04 +0200\nFrom: \tfrom <from@example.com>\nReply-To: \treply <reply@example.com>\nTo: \tto@example.com\n\nOHAI",
+"kopf": {
+"type": "forward",
+"from": "from <from@example.com>",
+"reply-to": "reply <reply@example.com>",
+"date": "Fri, 19 Jun 2009 19:16:04 +0200",
+"subject": "Some Newsletter",
+"to": "to@example.com",
+"text": "OHAI"
+},
+"quelle": "quotequail tests/test_unwrap.py"
+},
+{
+"name": "test_unwrap.py#8",
+"text": "-------- Origineel bericht --------\nOnderwerp: \tSome Newsletter\nDatum: \tFri, 19 Jun 2009 19:16:04 +0200\nVan: \tfrom <from@example.com>\nAan: \tto@example.com\n\nOHAI",
+"kopf": {
+"type": "forward",
+"from": "from <from@example.com>",
+"date": "Fri, 19 Jun 2009 19:16:04 +0200",
+"subject": "Some Newsletter",
+"to": "to@example.com",
+"text": "OHAI"
+},
+"quelle": "quotequail tests/test_unwrap.py"
+},
+{
+"name": "test_unwrap.py#9",
+"text": "hello world\n\n-----Original Message-----\nFrom: \"Some One\" <some.one@example.com>\n\nDate: Sat, 22 Mar 2008 12:16:06\nTo:<to@example.com>\n\n\nSubject: Antw: FW: html\n\n\nOHAI...\n",
+"kopf": {
+"text_top": "hello world",
+"type": "forward",
+"from": "\"Some One\" <some.one@example.com>",
+"date": "Sat, 22 Mar 2008 12:16:06",
+"subject": "Antw: FW: html",
+"to": "<to@example.com>",
+"text": "OHAI..."
+},
+"quelle": "quotequail tests/test_unwrap.py"
+},
+{
+"name": "test_unwrap.py#10",
+"text": "hello world\n\nHey: This is very important\n\n> Lorem ipsum\n> dolor sit amet\n> adipiscing elit.\n\n--\nkthxbye\n",
+"kopf": {
+"type": "quote",
+"text_top": "hello world\n\nHey: This is very important",
+"text": "Lorem ipsum\ndolor sit amet\nadipiscing elit.",
+"text_bottom": "--\nkthxbye"
+},
+"quelle": "quotequail tests/test_unwrap.py"
+},
+{
+"name": "test_unwrap.py#12",
+"text": "Begin forwarded message:\nHello\n",
+"kopf": {
+"type": "forward",
+"text": "Hello"
+},
+"quelle": "quotequail tests/test_unwrap.py"
+},
+{
+"name": "test_unwrap.py#13",
+"text": "Phone: 12345\nFax: 67890\nSkype: foobar\n\n---------- Forwarded message ----------\nFrom: Someone <someone@example.com>\nSubject: The email\n\nEmail text.\n",
+"kopf": {
+"text_top": "Phone: 12345\nFax: 67890\nSkype: foobar",
+"type": "forward",
+"from": "Someone <someone@example.com>",
+"subject": "The email",
+"text": "Email text."
+},
+"quelle": "quotequail tests/test_unwrap.py"
+},
+{
+"name": "test_unwrap.py#14",
+"text": "---------- Forwarded message ----------\nFrom: Someone <someone@example.com>\nSubject: The email has a very long and confusing subject with spans over\nmultiple lines.\nTo: Destination <to@example.com>\n\nEmail text.\n",
+"kopf": {
+"type": "forward",
+"from": "Someone <someone@example.com>",
+"to": "Destination <to@example.com>",
+"subject": "The email has a very long and confusing subject with spans over multiple lines.",
+"text": "Email text."
+},
+"quelle": "quotequail tests/test_unwrap.py"
+},
+{
+"name": "test_unwrap.py#15",
+"text": "Hello world.\n\nOn 2012-10-16 at 17:02 , Someone <someone@example.com> wrote:\n\n> Some quoted text\n",
+"kopf": {
+"type": "reply",
+"date": "2012-10-16 at 17:02",
+"from": "Someone <someone@example.com>",
+"text_top": "Hello world.",
+"text": "Some quoted text"
+},
+"quelle": "quotequail tests/test_unwrap.py"
+},
+{
+"name": "test_unwrap.py#16",
+"text": "Hello world.\n\nOn 2012-10-16 at 17:02 , Someone <\nsomeone@example.com> wrote:\n\n> Some quoted text\n",
+"kopf": {
+"type": "reply",
+"date": "2012-10-16 at 17:02",
+"from": "Someone <someone@example.com>",
+"text_top": "Hello world.",
+"text": "Some quoted text"
+},
+"quelle": "quotequail tests/test_unwrap.py"
+},
+{
+"name": "test_unwrap.py#17",
+"text": "Hello world.\n\nOp 24 feb. 2015 om 22:48 heeft John Doe <john@doe.example> geschreven:\n\n> Some quoted text\n",
+"kopf": {
+"type": "reply",
+"date": "24 feb. 2015 om 22:48",
+"from": "John Doe <john@doe.example>",
+"text_top": "Hello world.",
+"text": "Some quoted text"
+},
+"quelle": "quotequail tests/test_unwrap.py"
+},
+{
+"name": "test_unwrap.py#18",
+"text": "\nDe : Someone <someone@example.com>\nRépondre à : Reply <reply@example.com>\nDate : Wednesday, 17 September 2014 4:24 pm\nÀ : \"Someone Else\" <else@example.com>\nObjet : Re: test subject\n\nHello, thanks for your reply\n        ",
+"kopf": {
+"type": "forward",
+"date": "Wednesday, 17 September 2014 4:24 pm",
+"from": "Someone <someone@example.com>",
+"reply-to": "Reply <reply@example.com>",
+"to": "\"Someone Else\" <else@example.com>",
+"subject": "Re: test subject",
+"text": "Hello, thanks for your reply"
+},
+"quelle": "quotequail tests/test_unwrap.py"
+},
+{
+"name": "test_unwrap.py#19",
+"text": "\nText before\n\nDébut du message réexpédié :\n\nDe: \"Foo Bar\" <from@example.com>\nDate: 14 novembre 2015 15:14:53 UTC+1\nÀ: \"'Ham Spam'\" <to@example.com>\nObjet: RE: The subject\n\nText after\n",
+"kopf": {
+"date": "14 novembre 2015 15:14:53 UTC+1",
+"from": "\"Foo Bar\" <from@example.com>",
+"subject": "RE: The subject",
+"text": "Text after",
+"text_top": "Text before",
+"to": "\"'Ham Spam'\" <to@example.com>",
+"type": "forward"
+},
+"quelle": "quotequail tests/test_unwrap.py"
+},
+{
+"name": "test_unwrap.py#20",
+"text": "\nText before\n\n-------- Message transféré --------\nSujet :     Re: Some subject\nDate :  Wed, 11 Nov 2015 12:31:25 +0100\nDe :    Foo Bar <from@example.com>\nPour :  Ham Spam <to@example.com>\n\nText after\n",
+"kopf": {
+"date": "Wed, 11 Nov 2015 12:31:25 +0100",
+"from": "Foo Bar <from@example.com>",
+"subject": "Re: Some subject",
+"text": "Text after",
+"text_top": "Text before",
+"to": "Ham Spam <to@example.com>",
+"type": "forward"
+},
+"quelle": "quotequail tests/test_unwrap.py"
+},
+{
+"name": "test_unwrap.py#21",
+"text": "Hello\n\n---------- Vidarebefordrat meddelande ----------\nFrån: Someone <noreply@example.com>\nDatum: 26 april 2013 20:13\nÄmne: Weekend Spanish classes\nTill: recipient@example.com\n\nSpanish Classes\nLearn Spanish\n",
+"kopf": {
+"text_top": "Hello",
+"type": "forward",
+"from": "Someone <noreply@example.com>",
+"date": "26 april 2013 20:13",
+"subject": "Weekend Spanish classes",
+"to": "recipient@example.com",
+"text": "Spanish Classes\nLearn Spanish"
+},
+"quelle": "quotequail tests/test_unwrap.py"
+},
+{
+"name": "test_unwrap.py#22",
+"text": "Hello\n\n---------- Doorgestuurd bericht ----------\nVan: Someone <noreply@example.com>\nDatum: 26 april 2013 20:13\nOnderwerp: Weekend Dutch classes\nAan: recipient@example.com\n\nDutch Classes\nLearn Dutch\n",
+"kopf": {
+"text_top": "Hello",
+"type": "forward",
+"from": "Someone <noreply@example.com>",
+"date": "26 april 2013 20:13",
+"subject": "Weekend Dutch classes",
+"to": "recipient@example.com",
+"text": "Dutch Classes\nLearn Dutch"
+},
+"quelle": "quotequail tests/test_unwrap.py"
+},
+{
+"name": "test_unwrap_html_ios_mail_reply_with_unescaped_address",
+"html": "<html><head><meta http-equiv=\"content-type\" content=\"text/html; charset=utf-8\"></head><body dir=\"auto\"><div dir=\"ltr\">Sounds good, I'll be there at 2.</div><div dir=\"ltr\"><br></div><div dir=\"ltr\">Sent from my iPhone</div><div dir=\"ltr\"><br>On Sep 4, 2025, at 11:30 AM, Jane Roe <jane@example.com> wrote:<br><br></div><blockquote type=\"cite\"><div dir=\"ltr\"><meta http-equiv=\"content-type\" content=\"text/html; charset=utf-8\"><div dir=\"ltr\">Hey - can we reschedule our 1pm to 2pm tomorrow?</div><div dir=\"ltr\"><br></div><div dir=\"ltr\">Thanks,<br>Jane</div></div></blockquote></body></html>\n",
+"kopf": {
+"type": "reply",
+"date": "Sep 4, 2025, at 11:30 AM",
+"from": "Jane Roe <jane@example.com>",
+"html_top": "<html><head><meta http-equiv=\"content-type\" content=\"text/html; charset=utf-8\"></head><body dir=\"auto\"><div dir=\"ltr\">Sounds good, I'll be there at 2.</div><div dir=\"ltr\"><br></div><div dir=\"ltr\">Sent from my iPhone</div></body></html>",
+"html": "<html><head><meta http-equiv=\"content-type\" content=\"text/html; charset=utf-8\"></head><body dir=\"auto\"><div><div dir=\"ltr\"><div dir=\"ltr\">Hey - can we reschedule our 1pm to 2pm tomorrow?</div><div dir=\"ltr\"><br></div><div dir=\"ltr\">Thanks,<br>Jane</div></div></div></body></html>"
+},
+"quelle": "quotequail tests/test_unwrap_html.py"
+},
+{
+"name": "test_unwrap_html_yahoo_reply_with_unescaped_address",
+"html": "<html>\n <head></head>\n <body>\n  <div dir=\"ltr\">Thanks Jane, that looks great. One question on item 2 - can we ship it before Friday?<br><br>Dan</div>\n  <div><br></div>\n  <div class=\"ydp9b1f0a55yahoo_quoted\" id=\"ydp9b1f0a55yahoo_quoted_5894033310\">\n   <div style=\"font-family:'Helvetica Neue', Helvetica, Arial, sans-serif;font-size:13px;color:#26282a;\">\n    <div>On Thursday, September 4, 2025 at 11:30:41 AM EDT, Jane Roe <jane@example.com> wrote:</div>\n    <div><br></div>\n    <div><br></div>\n    <div><div id=\"ydp7a3d9f5fyiv2841930122\">\n      <div>\n       <div dir=\"ltr\">Hi Dan,<br><br>Here's the updated quote with three line items:<br>\n        <ol>\n         <li>Track lights - $1,420</li>\n         <li>Pendant fixtures - $890</li>\n         <li>Installation labor - $640</li>\n        </ol>\n        Let me know if you want any tweaks.<br><br>Best,<br>Jane\n       </div>\n      </div>\n     </div></div>\n   </div>\n  </div>\n </body>\n</html>\n",
+"kopf": {
+"type": "reply",
+"date": "Thursday, September 4, 2025 at 11:30:41 AM EDT",
+"from": "Jane Roe <jane@example.com>",
+"html_top": "<html>\n <head></head>\n <body>\n  <div dir=\"ltr\">Thanks Jane, that looks great. One question on item 2 - can we ship it before Friday?<br><br>Dan</div></body></html>",
+"html": "<html><head></head>\n <body><div class=\"ydp9b1f0a55yahoo_quoted\" id=\"ydp9b1f0a55yahoo_quoted_5894033310\"><div style=\"font-family:'Helvetica Neue', Helvetica, Arial, sans-serif;font-size:13px;color:#26282a;\"><div><div id=\"ydp7a3d9f5fyiv2841930122\"><div><div dir=\"ltr\">Hi Dan,<br><br>Here's the updated quote with three line items:<br>\n        <ol>\n         <li>Track lights - $1,420</li>\n         <li>Pendant fixtures - $890</li>\n         <li>Installation labor - $640</li>\n        </ol>\n        Let me know if you want any tweaks.<br><br>Best,<br>Jane\n       </div>\n      </div>\n     </div></div>\n   </div>\n  </div>\n </body>\n</html>"
+},
+"quelle": "quotequail tests/test_unwrap_html.py"
+}
+]

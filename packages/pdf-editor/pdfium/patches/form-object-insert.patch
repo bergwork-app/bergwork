@@ -1,0 +1,507 @@
+--- a/fpdfsdk/fernwork_form_content_writer.cpp
++++ b/fpdfsdk/fernwork_form_content_writer.cpp
+@@ -15,8 +15,11 @@
+ #include "core/fpdfapi/edit/cpdf_pagecontentgenerator.h"
+ #include "core/fpdfapi/page/cpdf_form.h"
+ #include "core/fpdfapi/page/cpdf_formobject.h"
++#include "core/fpdfapi/page/cpdf_imageobject.h"
+ #include "core/fpdfapi/page/cpdf_pageobject.h"
+ #include "core/fpdfapi/page/cpdf_pageobjectholder.h"
++#include "core/fpdfapi/page/cpdf_pathobject.h"
++#include "core/fpdfapi/page/cpdf_shadingobject.h"
+ #include "core/fpdfapi/parser/cpdf_dictionary.h"
+ #include "core/fpdfapi/parser/cpdf_document.h"
+ #include "core/fpdfapi/parser/cpdf_reference.h"
+@@ -33,6 +36,25 @@
+   uint32_t stream_object_number = 0;
+ };
+
++void CalculateBoundingBox(CPDF_PageObject* page_object) {
++  switch (page_object->GetType()) {
++    case CPDF_PageObject::Type::kText:
++      break;
++    case CPDF_PageObject::Type::kPath:
++      page_object->AsPath()->CalcBoundingBox();
++      break;
++    case CPDF_PageObject::Type::kImage:
++      page_object->AsImage()->CalcBoundingBox();
++      break;
++    case CPDF_PageObject::Type::kShading:
++      page_object->AsShading()->CalcBoundingBox();
++      break;
++    case CPDF_PageObject::Type::kForm:
++      page_object->AsForm()->CalcBoundingBox();
++      break;
++  }
++}
++
+ uint32_t SaturatingIncrement(uint32_t value) {
+   return value == std::numeric_limits<uint32_t>::max() ? value : value + 1;
+ }
+@@ -283,6 +305,93 @@
+   return true;
+ }
+
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++EPDFFormObj_InsertObjectAtIndex(FPDF_PAGEOBJECT form_object,
++                                FPDF_PAGEOBJECT page_object,
++                                size_t index) {
++  CPDF_PageObject* raw_form = CPDFPageObjectFromFPDFPageObject(form_object);
++  CPDF_FormObject* target = raw_form ? raw_form->AsForm() : nullptr;
++  CPDF_PageObject* child = CPDFPageObjectFromFPDFPageObject(page_object);
++  if (!target || !CPDFPageObjectOwner(target) || !child ||
++      CPDFPageObjectOwner(child)) {
++    return false;
++  }
++
++  std::set<CPDF_FormObject*> detached;
++  if (!EnsureUniqueInvocation(target, detached) ||
++      !EnsureOwnFormResources(target->form())) {
++    return false;
++  }
++
++  CPDF_Form* form = target->form();
++  const size_t clamped_index = std::min(index, form->GetPageObjectCount());
++  child->SetDirty(true);
++  // A Form XObject has one content stream, represented by holder index 0.
++  // Leaving a new child at kNoContentStream would make the generic generator
++  // add a temporary stream and then overwrite it while updating stream 0.
++  child->SetContentStream(0);
++  CalculateBoundingBox(child);
++
++  // Ownership crosses the C ABI only after every fallible validation and
++  // copy-on-write step. Restore it to the caller if the holder rejects it.
++  std::unique_ptr<CPDF_PageObject> owned_child(child);
++  if (!form->InsertPageObjectAtIndex(clamped_index, std::move(owned_child))) {
++    owned_child.release();
++    return false;
++  }
++  target->SetDirty(true);
++  return true;
++}
++
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++EPDFFormObj_MoveObjectToIndex(FPDF_PAGEOBJECT form_object,
++                              FPDF_PAGEOBJECT page_object,
++                              size_t new_index) {
++  CPDF_PageObject* raw_form = CPDFPageObjectFromFPDFPageObject(form_object);
++  CPDF_FormObject* target = raw_form ? raw_form->AsForm() : nullptr;
++  CPDF_PageObject* child = CPDFPageObjectFromFPDFPageObject(page_object);
++  if (!target || !CPDFPageObjectOwner(target) || !child ||
++      CPDFPageObjectOwner(child) != target->form()) {
++    return false;
++  }
++
++  CPDF_Form* form = target->form();
++  const size_t count = form->GetPageObjectCount();
++  size_t old_index = count;
++  for (size_t i = 0; i < count; ++i) {
++    if (form->GetPageObjectByIndex(i) == child) {
++      old_index = i;
++      break;
++    }
++  }
++  if (old_index == count) {
++    return false;
++  }
++  const size_t clamped_index = std::min(new_index, count - 1);
++  if (old_index == clamped_index) {
++    return true;
++  }
++
++  std::set<CPDF_FormObject*> detached;
++  if (!EnsureUniqueInvocation(target, detached) ||
++      !EnsureOwnFormResources(target->form())) {
++    return false;
++  }
++
++  form = target->form();
++  std::unique_ptr<CPDF_PageObject> moved = form->RemovePageObject(child);
++  if (!moved) {
++    return false;
++  }
++  moved->SetDirty(true);
++  CalculateBoundingBox(moved.get());
++  if (!form->InsertPageObjectAtIndex(clamped_index, std::move(moved))) {
++    return false;
++  }
++  target->SetDirty(true);
++  return true;
++}
++
+ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
+ EPDFFormObj_GenerateContent(FPDF_PAGEOBJECT form_object, uint32_t flags) {
+   if (flags != EPDF_FORM_GENERATE_DEFAULT) {
+--- a/fpdfsdk/fernwork_form_content_writer_unittest.cpp
++++ b/fpdfsdk/fernwork_form_content_writer_unittest.cpp
+@@ -4,7 +4,9 @@
+ #include "public/fpdf_fernwork.h"
+
+ #include <array>
++#include <fstream>
+ #include <iterator>
++#include <limits>
+ #include <memory>
+ #include <string>
+ #include <utility>
+@@ -27,13 +29,33 @@
+ #include "core/fxcrt/bytestring.h"
+ #include "core/fxcrt/retain_ptr.h"
+ #include "fpdfsdk/cpdfsdk_helpers.h"
++#include "public/cpp/fpdf_scopers.h"
+ #include "public/fpdf_edit.h"
++#include "public/fpdf_save.h"
++#include "public/fpdf_text.h"
+ #include "testing/gtest/include/gtest/gtest.h"
+
+ namespace {
+
+ class FernworkFormContentWriterTest : public TestWithPageModule {
+  protected:
++  struct StringWriter final : FPDF_FILEWRITE {
++    StringWriter() {
++      version = 1;
++      WriteBlock = &StringWriter::Write;
++    }
++
++    static int Write(FPDF_FILEWRITE* writer,
++                     const void* data,
++                     unsigned long size) {
++      auto* self = static_cast<StringWriter*>(writer);
++      self->bytes.append(static_cast<const char*>(data), size);
++      return 1;
++    }
++
++    std::string bytes;
++  };
++
+   void SetUp() override {
+     TestWithPageModule::SetUp();
+     document_ = std::make_unique<CPDF_TestDocument>();
+@@ -148,6 +170,64 @@
+         std::distance(document_->begin(), document_->end()));
+   }
+
++  ScopedFPDFFont LoadDejaVuSans() {
++    std::ifstream stream("test_fonts/DejaVuSans.ttf", std::ios::binary);
++    std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(stream)),
++                               std::istreambuf_iterator<char>());
++    EXPECT_FALSE(bytes.empty());
++    return ScopedFPDFFont(FPDFText_LoadFont(
++        FPDFDocumentFromCPDFDocument(document_.get()), bytes.data(),
++        bytes.size(), FPDF_FONT_TRUETYPE, /*cid=*/true));
++  }
++
++  ScopedFPDFPageObject NewTextObject(FPDF_FONT font,
++                                     std::u16string_view text,
++                                     float x = 10,
++                                     float y = 20) {
++    ScopedFPDFPageObject object(FPDFPageObj_CreateTextObj(
++        FPDFDocumentFromCPDFDocument(document_.get()), font, 12));
++    EXPECT_TRUE(object);
++    if (!object) {
++      return object;
++    }
++    std::vector<FPDF_WCHAR> characters(text.begin(), text.end());
++    characters.push_back(0);
++    EXPECT_TRUE(FPDFText_SetText(object.get(), characters.data()));
++    const FS_MATRIX matrix = {1, 0, 0, 1, x, y};
++    EXPECT_TRUE(FPDFPageObj_SetMatrix(object.get(), &matrix));
++    return object;
++  }
++
++  std::string SaveDocument() {
++    StringWriter writer;
++    EXPECT_TRUE(FPDF_SaveAsCopy(FPDFDocumentFromCPDFDocument(document_.get()),
++                                &writer, FPDF_NO_INCREMENTAL));
++    EXPECT_FALSE(writer.bytes.empty());
++    return writer.bytes;
++  }
++
++  std::u16string ExtractPageText(const std::string& bytes) {
++    ScopedFPDFDocument reopened(
++        FPDF_LoadMemDocument64(bytes.data(), bytes.size(), nullptr));
++    EXPECT_TRUE(reopened);
++    if (!reopened) {
++      return {};
++    }
++    ScopedFPDFPage page(FPDF_LoadPage(reopened.get(), 0));
++    EXPECT_TRUE(page);
++    ScopedFPDFTextPage text_page(FPDFText_LoadPage(page.get()));
++    EXPECT_TRUE(text_page);
++    if (!text_page) {
++      return {};
++    }
++    const int count = FPDFText_CountChars(text_page.get());
++    EXPECT_GE(count, 0);
++    std::vector<FPDF_WCHAR> buffer(static_cast<size_t>(count) + 1);
++    EXPECT_EQ(count + 1,
++              FPDFText_GetText(text_page.get(), 0, count, buffer.data()));
++    return std::u16string(buffer.begin(), buffer.begin() + count);
++  }
++
+   std::unique_ptr<CPDF_TestDocument> document_;
+   RetainPtr<CPDF_Dictionary> font_;
+ };
+@@ -347,5 +427,246 @@
+   EXPECT_EQ(untouched_number, second->form()->GetStream()->GetObjNum());
+   EXPECT_EQ(untouched_before, ReadStream(second->form()->GetStream()));
+ }
++
++class FernworkFormObjectInsertTest : public FernworkFormContentWriterTest {};
++
++TEST_F(FernworkFormObjectInsertTest,
++       InsertLoadedFontTextSurvivesReloadAndUsesFormResourcesOnly) {
++  RetainPtr<CPDF_Stream> form = NewForm("0 0 2 2 re f", NewResources(false));
++  auto page = NewPage(0, "/Fm Do", {{"Fm", form}});
++  CPDF_FormObject* invocation = FormAt(page.Get(), 0);
++  ASSERT_TRUE(invocation);
++  ScopedFPDFFont font = LoadDejaVuSans();
++  ASSERT_TRUE(font);
++  ScopedFPDFPageObject text = NewTextObject(font.get(), u"INSERTED");
++  ASSERT_TRUE(text);
++
++  ASSERT_TRUE(EPDFFormObj_InsertObjectAtIndex(
++      FPDFPageObjectFromCPDFPageObject(invocation), text.get(),
++      std::numeric_limits<size_t>::max()));
++  FPDF_PAGEOBJECT inserted = text.release();
++  EXPECT_FALSE(EPDFFormObj_InsertObjectAtIndex(
++      FPDFPageObjectFromCPDFPageObject(invocation), inserted, 0));
++  ASSERT_TRUE(Generate(invocation));
++
++  ASSERT_TRUE(invocation->form()->GetResources()->GetDictFor("Font"));
++  EXPECT_FALSE(page->GetResources()->GetDictFor("Font"));
++  const std::string saved = SaveDocument();
++  EXPECT_NE(std::u16string::npos, ExtractPageText(saved).find(u"INSERTED"));
++
++  ScopedFPDFDocument reopened(
++      FPDF_LoadMemDocument64(saved.data(), saved.size(), nullptr));
++  ASSERT_TRUE(reopened);
++  ScopedFPDFPage reopened_page(FPDF_LoadPage(reopened.get(), 0));
++  ASSERT_TRUE(reopened_page);
++  CPDF_Page* reopened_cpage = CPDFPageFromFPDFPage(reopened_page.get());
++  CPDF_FormObject* reopened_form = FormAt(reopened_cpage, 0);
++  ASSERT_TRUE(reopened_form);
++  EXPECT_TRUE(reopened_form->form()->GetResources()->GetDictFor("Font"));
++  EXPECT_FALSE(reopened_cpage->GetResources()->GetDictFor("Font"));
++}
++
++TEST_F(FernworkFormObjectInsertTest,
++       ReplaceFragmentedRunAtFirstIndexKeepsPaintOrderAndText) {
++  RetainPtr<CPDF_Stream> form = NewForm(
++      "0 0 5 5 re f BT /F0 12 Tf 1 0 0 1 10 20 Tm "
++      "(Au) Tj (\\337) Tj (enanlagen:) Tj ET 20 0 5 5 re f");
++  auto page = NewPage(0, "/Fm Do", {{"Fm", form}});
++  CPDF_FormObject* invocation = FormAt(page.Get(), 0);
++  ASSERT_TRUE(invocation);
++  std::vector<FPDF_PAGEOBJECT> fragments;
++  size_t first_text_index = invocation->form()->GetPageObjectCount();
++  CPDF_PageObject* first_path = invocation->form()->GetPageObjectByIndex(0);
++  CPDF_PageObject* last_path = invocation->form()->GetPageObjectByIndex(
++      invocation->form()->GetPageObjectCount() - 1);
++  for (size_t i = 0; i < invocation->form()->GetPageObjectCount(); ++i) {
++    CPDF_PageObject* object = invocation->form()->GetPageObjectByIndex(i);
++    if (object->AsText()) {
++      first_text_index = std::min(first_text_index, i);
++      fragments.push_back(FPDFPageObjectFromCPDFPageObject(object));
++    }
++  }
++  ASSERT_EQ(3u, fragments.size());
++  for (FPDF_PAGEOBJECT fragment : fragments) {
++    ASSERT_TRUE(FPDFFormObj_RemoveObject(
++        FPDFPageObjectFromCPDFPageObject(invocation), fragment));
++    FPDFPageObj_Destroy(fragment);
++  }
++
++  ScopedFPDFFont font = LoadDejaVuSans();
++  ASSERT_TRUE(font);
++  ScopedFPDFPageObject replacement =
++      NewTextObject(font.get(), u"Au\u00dfenanlagen:");
++  ASSERT_TRUE(replacement);
++  FPDF_PAGEOBJECT replacement_handle = replacement.get();
++  ASSERT_TRUE(EPDFFormObj_InsertObjectAtIndex(
++      FPDFPageObjectFromCPDFPageObject(invocation), replacement_handle,
++      first_text_index));
++  replacement.release();
++  ASSERT_EQ(3u, invocation->form()->GetPageObjectCount());
++  EXPECT_EQ(first_path, invocation->form()->GetPageObjectByIndex(0));
++  EXPECT_EQ(replacement_handle,
++            FPDFPageObjectFromCPDFPageObject(
++                invocation->form()->GetPageObjectByIndex(1)));
++  EXPECT_EQ(last_path, invocation->form()->GetPageObjectByIndex(2));
++  ASSERT_TRUE(Generate(invocation));
++  EXPECT_NE(std::u16string::npos,
++            ExtractPageText(SaveDocument()).find(u"Au\u00dfenanlagen:"));
++}
++
++TEST_F(FernworkFormObjectInsertTest,
++       SharedFormInsertionDetachesOnlyTargetInvocation) {
++  RetainPtr<CPDF_Stream> shared = NewForm("0 0 5 5 re f", NewResources(false));
++  const std::string original = ReadStream(shared);
++  auto page = NewPage(0, "/Fm Do q 1 0 0 1 80 0 cm /Fm Do Q", {{"Fm", shared}});
++  CPDF_FormObject* first = FormAt(page.Get(), 0);
++  CPDF_FormObject* second = FormAt(page.Get(), 1);
++  ASSERT_TRUE(first);
++  ASSERT_TRUE(second);
++  EXPECT_TRUE(Sharing(first).is_shared);
++  ScopedFPDFFont font = LoadDejaVuSans();
++  ScopedFPDFPageObject text = NewTextObject(font.get(), u"ONLY-FIRST");
++  ASSERT_TRUE(text);
++
++  ASSERT_TRUE(EPDFFormObj_InsertObjectAtIndex(
++      FPDFPageObjectFromCPDFPageObject(first), text.get(), 1));
++  text.release();
++  EXPECT_FALSE(Sharing(first).is_shared);
++  EXPECT_NE(first->form()->GetStream()->GetObjNum(),
++            second->form()->GetStream()->GetObjNum());
++  EXPECT_EQ(2u, first->form()->GetPageObjectCount());
++  EXPECT_EQ(1u, second->form()->GetPageObjectCount());
++  ASSERT_TRUE(Generate(first));
++  EXPECT_EQ(original, ReadStream(second->form()->GetStream()));
++}
++
++TEST_F(FernworkFormObjectInsertTest, InsertsAtDepthTwoAndSurvivesReload) {
++  RetainPtr<CPDF_Stream> inner = NewForm("0 0 5 5 re f", NewResources(false));
++  auto outer_resources = NewResources(false);
++  outer_resources->SetNewFor<CPDF_Dictionary>("XObject")
++      ->SetNewFor<CPDF_Reference>("Inner", document_.get(), inner->GetObjNum());
++  RetainPtr<CPDF_Stream> outer =
++      NewForm("/Inner Do", std::move(outer_resources));
++  auto page = NewPage(0, "/Outer Do", {{"Outer", outer}});
++  CPDF_FormObject* outer_object = FormAt(page.Get(), 0);
++  ASSERT_TRUE(outer_object);
++  CPDF_FormObject* inner_object = FormAt(outer_object->form(), 0);
++  ASSERT_TRUE(inner_object);
++  ScopedFPDFFont font = LoadDejaVuSans();
++  ScopedFPDFPageObject text = NewTextObject(font.get(), u"DEPTH-TWO");
++  ASSERT_TRUE(text);
++
++  ASSERT_TRUE(EPDFFormObj_InsertObjectAtIndex(
++      FPDFPageObjectFromCPDFPageObject(inner_object), text.get(), 1));
++  text.release();
++  ASSERT_TRUE(Generate(inner_object));
++  EXPECT_NE(std::u16string::npos,
++            ExtractPageText(SaveDocument()).find(u"DEPTH-TWO"));
++}
++
++TEST_F(FernworkFormObjectInsertTest, ReordersWithinFormAndKeepsHandleValid) {
++  RetainPtr<CPDF_Stream> form =
++      NewForm("0 0 5 5 re f 10 0 5 5 re f 20 0 5 5 re f", NewResources(false));
++  auto page = NewPage(0, "/Fm Do", {{"Fm", form}});
++  CPDF_FormObject* invocation = FormAt(page.Get(), 0);
++  ASSERT_TRUE(invocation);
++  CPDF_PageObject* first = invocation->form()->GetPageObjectByIndex(0);
++  CPDF_PageObject* second = invocation->form()->GetPageObjectByIndex(1);
++  CPDF_PageObject* third = invocation->form()->GetPageObjectByIndex(2);
++  ASSERT_TRUE(first);
++  ASSERT_TRUE(second);
++  ASSERT_TRUE(third);
++  FPDF_PAGEOBJECT first_handle = FPDFPageObjectFromCPDFPageObject(first);
++
++  ASSERT_TRUE(EPDFFormObj_MoveObjectToIndex(
++      FPDFPageObjectFromCPDFPageObject(invocation), first_handle,
++      std::numeric_limits<size_t>::max()));
++  EXPECT_EQ(second, invocation->form()->GetPageObjectByIndex(0));
++  EXPECT_EQ(third, invocation->form()->GetPageObjectByIndex(1));
++  EXPECT_EQ(first, invocation->form()->GetPageObjectByIndex(2));
++  EXPECT_EQ(FPDF_PAGEOBJ_PATH, FPDFPageObj_GetType(first_handle));
++  EXPECT_TRUE(FPDFPageObj_SetFillColor(first_handle, 1, 2, 3, 255));
++  EXPECT_TRUE(Generate(invocation));
++}
++
++TEST_F(FernworkFormObjectInsertTest, InsertsImageIntoFormResources) {
++  RetainPtr<CPDF_Stream> form = NewForm("0 0 2 2 re f", NewResources(false));
++  auto page = NewPage(0, "/Fm Do", {{"Fm", form}});
++  CPDF_FormObject* invocation = FormAt(page.Get(), 0);
++  ASSERT_TRUE(invocation);
++  ScopedFPDFBitmap bitmap(FPDFBitmap_Create(2, 2, 0));
++  ASSERT_TRUE(bitmap);
++  ASSERT_TRUE(FPDFBitmap_FillRect(bitmap.get(), 0, 0, 2, 2, 0xff336699));
++  ScopedFPDFPageObject image(
++      FPDFPageObj_NewImageObj(FPDFDocumentFromCPDFDocument(document_.get())));
++  ASSERT_TRUE(image);
++  ASSERT_TRUE(FPDFImageObj_SetBitmap(nullptr, 0, image.get(), bitmap.get()));
++  const FS_MATRIX matrix = {20, 0, 0, 20, 20, 30};
++  ASSERT_TRUE(FPDFPageObj_SetMatrix(image.get(), &matrix));
++
++  ASSERT_TRUE(EPDFFormObj_InsertObjectAtIndex(
++      FPDFPageObjectFromCPDFPageObject(invocation), image.get(), 1));
++  image.release();
++  ASSERT_TRUE(Generate(invocation));
++  RetainPtr<const CPDF_Dictionary> form_xobjects =
++      invocation->form()->GetResources()->GetDictFor("XObject");
++  ASSERT_TRUE(form_xobjects);
++  EXPECT_EQ(1u, form_xobjects->size());
++  RetainPtr<const CPDF_Dictionary> page_xobjects =
++      page->GetResources()->GetDictFor("XObject");
++  ASSERT_TRUE(page_xobjects);
++  EXPECT_EQ(1u, page_xobjects->size());
++}
++
++TEST_F(FernworkFormObjectInsertTest,
++       SecondGenerationAfterInsertDoesNotGrowResources) {
++  RetainPtr<CPDF_Stream> form = NewForm("0 0 2 2 re f", NewResources(false));
++  auto page = NewPage(0, "/Fm Do", {{"Fm", form}});
++  CPDF_FormObject* invocation = FormAt(page.Get(), 0);
++  ASSERT_TRUE(invocation);
++  ScopedFPDFFont font = LoadDejaVuSans();
++  ScopedFPDFPageObject text = NewTextObject(font.get(), u"STABLE");
++  ASSERT_TRUE(text);
++  ASSERT_TRUE(EPDFFormObj_InsertObjectAtIndex(
++      FPDFPageObjectFromCPDFPageObject(invocation), text.get(), 1));
++  text.release();
++  ASSERT_TRUE(Generate(invocation));
++  const size_t object_count = IndirectObjectCount();
++  const size_t resource_count = invocation->form()->GetResources()->size();
++  const size_t font_count =
++      invocation->form()->GetResources()->GetDictFor("Font")->size();
++  const std::string first_stream = ReadStream(invocation->form()->GetStream());
++
++  ASSERT_TRUE(Generate(invocation));
++  EXPECT_EQ(object_count, IndirectObjectCount());
++  EXPECT_EQ(resource_count, invocation->form()->GetResources()->size());
++  EXPECT_EQ(font_count,
++            invocation->form()->GetResources()->GetDictFor("Font")->size());
++  EXPECT_EQ(first_stream, ReadStream(invocation->form()->GetStream()));
++}
++
++TEST_F(FernworkFormObjectInsertTest,
++       InsertionLeavesUntouchedFormByteIdentical) {
++  RetainPtr<CPDF_Stream> edited = NewForm("0 0 2 2 re f", NewResources(false));
++  RetainPtr<CPDF_Stream> untouched =
++      NewForm("q 0.2 0.4 0.6 rg 1 2 30 40 re f Q", NewResources(false));
++  const std::string untouched_before = ReadStream(untouched);
++  auto page = NewPage(0, "/A Do /B Do", {{"A", edited}, {"B", untouched}});
++  CPDF_FormObject* first = FormAt(page.Get(), 0);
++  CPDF_FormObject* second = FormAt(page.Get(), 1);
++  ASSERT_TRUE(first);
++  ASSERT_TRUE(second);
++  const uint32_t untouched_number = second->form()->GetStream()->GetObjNum();
++  ScopedFPDFFont font = LoadDejaVuSans();
++  ScopedFPDFPageObject text = NewTextObject(font.get(), u"EDITED");
++  ASSERT_TRUE(text);
++
++  ASSERT_TRUE(EPDFFormObj_InsertObjectAtIndex(
++      FPDFPageObjectFromCPDFPageObject(first), text.get(), 1));
++  text.release();
++  ASSERT_TRUE(Generate(first));
++  EXPECT_EQ(untouched_number, second->form()->GetStream()->GetObjNum());
++  EXPECT_EQ(untouched_before, ReadStream(second->form()->GetStream()));
++}
+
+ }  // namespace
+--- a/public/fpdf_fernwork.h
++++ b/public/fpdf_fernwork.h
+@@ -78,6 +78,12 @@
+ FPDF_EXPORT unsigned long FPDF_CALLCONV EPDFPageOps_GetDiagnostic(FPDF_DOCUMENT destination,uint32_t diagnostic_index,char* utf8_buffer,unsigned long buffer_length);
+ FPDF_EXPORT EPDF_PAGE_OP_STATUS FPDF_CALLCONV EPDFPageOps_Apply(FPDF_DOCUMENT destination,const EPDF_PAGE_OP* operations,uint32_t operation_count,const EPDF_PAGE_OP_OPTIONS* options,EPDF_PAGE_OP_REPORT* report);
+ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV EPDFFormObj_GetSharingInfo(FPDF_PAGEOBJECT form_object,EPDF_FORM_SHARING_INFO* info);
++// Transfers an unowned page object into the Form. `index` is clamped to the
++// current child count. The object matrix is in the target Form's local space.
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV EPDFFormObj_InsertObjectAtIndex(FPDF_PAGEOBJECT form_object,FPDF_PAGEOBJECT page_object,size_t index);
++// Moves an existing direct child to the final clamped index without
++// invalidating its handle.
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV EPDFFormObj_MoveObjectToIndex(FPDF_PAGEOBJECT form_object,FPDF_PAGEOBJECT page_object,size_t new_index);
+ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV EPDFFormObj_GenerateContent(FPDF_PAGEOBJECT form_object,uint32_t flags);
+ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV PDFiumExt_PrepareOwnedTextEnvelopeReplacement(FPDF_DOCUMENT,FPDF_PAGE,int,const FPDF_PAGEOBJECT*,unsigned long,const FPDF_WCHAR*,unsigned long,unsigned long*);
+ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV PDFiumExt_ApplyOwnedTextEnvelopeReplacement(FPDF_DOCUMENT,FPDF_PAGE,int,const FPDF_PAGEOBJECT*,unsigned long,const FPDF_WCHAR*,unsigned long,int32_t*,unsigned long,FPDF_PAGE*,FPDF_PAGEOBJECT*,unsigned long*);

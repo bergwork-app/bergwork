@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Nur für linuxdeploy-plugin-gtk beim AppImage-Bau (scripts/tauri-build.mjs legt diesen Ordner vorn in PATH).
+# Neuere gdk-pixbuf-Versionen (glycin) haben keinen Loader-Ordner mehr; das Plugin bricht dann beim Kopieren ab.
+# Fehlt der Ordner, zeigen die gdk-pixbuf-Variablen auf einen leeren Ersatz.
+here="$(cd "$(dirname "$0")" && pwd)"
+real="$(PATH="$(printf %s "$PATH" | tr : "\n" | grep -vxF "$here" | paste -sd:)" command -v pkgconf || command -v pkg-config)"
+for arg in "$@"; do
+  case "$arg" in
+    --variable=gdk_pixbuf_*)
+      dir="$("$real" --variable=gdk_pixbuf_moduledir gdk-pixbuf-2.0 2>/dev/null)"
+      if [ -n "$dir" ] && [ ! -d "$dir" ]; then
+        # fester, neutraler Ort: Der Pfad steckt danach als Ordner im AppImage (bis 0.1.103 mit TMPDIR, also samt Nutzernamen)
+        fake="/var/tmp/bergwork-appimage-pixbuf/2.10.0"
+        mkdir -p "$fake/loaders" && touch "$fake/loaders.cache"
+        case "$arg" in
+          --variable=gdk_pixbuf_moduledir) echo "$fake/loaders" ;;
+          --variable=gdk_pixbuf_cache_file) echo "$fake/loaders.cache" ;;
+          *) echo "$fake" ;;
+        esac
+        exit 0
+      fi
+      ;;
+  esac
+done
+exec "$real" "$@"

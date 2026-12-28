@@ -1,0 +1,309 @@
+diff --git a/core/fpdfapi/edit/BUILD.gn b/core/fpdfapi/edit/BUILD.gn
+index fd0b1eac7..71843c510 100644
+--- a/core/fpdfapi/edit/BUILD.gn
++++ b/core/fpdfapi/edit/BUILD.gn
+@@ -35,6 +35,7 @@ source_set("edit") {
+     "../font",
+     "../page",
+     "../parser",
++    "../render",
+   ]
+   visibility = [ "../../../*" ]
+ }
+diff --git a/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp b/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
+index 5e8501387..8e140ba06 100644
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
+@@ -10,6 +10,7 @@
+ #include <array>
+ #include <cmath>
+ #include <cstring>
++#include <limits>
+ #include <map>
+ #include <memory>
+ #include <optional>
+@@ -53,6 +54,7 @@
+ #include "core/fpdfapi/parser/fpdf_parser_decode.h"
+ #include "core/fpdfapi/parser/fpdf_parser_utility.h"
+ #include "core/fpdfapi/parser/object_tree_traversal_util.h"
++#include "core/fpdfapi/render/charposlist.h"
+ #include "core/fxcrt/check.h"
+ #include "core/fxcrt/check_op.h"
+ #include "core/fxcrt/containers/contains.h"
+@@ -61,6 +63,9 @@
+ #include "core/fxcrt/notreached.h"
+ #include "core/fxcrt/numerics/safe_conversions.h"
+ #include "core/fxcrt/span.h"
++#include "core/fxge/cfx_font.h"
++#include "core/fxge/cfx_path.h"
++#include "core/fxge/text_char_pos.h"
+ 
+ namespace {
+ 
+@@ -601,10 +606,9 @@ void WriteBytes(fxcrt::ostringstream* buf, pdfium::span<const uint8_t> bytes) {
+ // object: for a non-rectangular clip a page-sized mask per object (Musterdorf
+ // 4681's map: 163 s instead of 0.8 s). Consecutive objects with the same clip
+ // now share one "q <clip> W n .. Q" around their own q..Q, as the source had
+-// it. An object's clip is written this way when it has path clips only; text
+-// clips are not written by this generator at all.
++// it.
+ bool ClipIsGroupable(const CPDF_ClipPath& clip) {
+-  return clip.HasRef() && clip.GetPathCount() > 0 && clip.GetTextCount() == 0;
++  return clip.HasRef() && (clip.GetPathCount() > 0 || clip.GetTextCount() > 0);
+ }
+ 
+ bool SameClipPaths(const CPDF_ClipPath& left, const CPDF_ClipPath& right) {
+@@ -615,6 +619,11 @@ bool SameClipPaths(const CPDF_ClipPath& left, const CPDF_ClipPath& right) {
+       left.GetTextCount() != right.GetTextCount()) {
+     return false;
+   }
++  // Objects drawn under one text clip share it by reference (handled above).
++  // Text clips that are not the same one are not compared glyph by glyph.
++  if (left.GetTextCount() > 0) {
++    return false;
++  }
+   for (size_t i = 0; i < left.GetPathCount(); ++i) {
+     if (left.GetClipType(i) != right.GetClipType(i)) {
+       return false;
+@@ -2397,6 +2406,64 @@ void CPDF_PageContentGenerator::WriteClipPath(fxcrt::ostringstream* buf,
+       // causing any marks to be placed on the page.
+       *buf << "n ";
+     }
++    WriteTextClips(buf, clip_path);
++  }
++}
++
++// Fernwork (text clips). Text shown with Tr 4 to 7 clips what follows it (a
++// picture or a gradient inside letters). The text itself is a page object and
++// is written as one, inside its own q..Q, so its clip ends there. Each object
++// it clips therefore gets the clip as the glyphs' outlines, the geometry the
++// renderer clips to. Showing the text again instead would add one more text
++// object to the page per clipped object and per write.
++// A null entry ends the texts of one BT..ET: they clip as their union.
++void CPDF_PageContentGenerator::WriteTextClips(fxcrt::ostringstream* buf,
++                                               const CPDF_ClipPath& clip_path) {
++  CPDF_Path outlines;
++  bool has_text = false;
++  for (size_t i = 0; i < clip_path.GetTextCount(); ++i) {
++    const CPDF_TextObject* text = clip_path.GetText(i);
++    if (text) {
++      has_text = true;
++      RetainPtr<CPDF_Font> font = text->GetFont();
++      if (!font || font->IsType3Font()) {
++        continue;
++      }
++      const float font_size = text->GetFontSize();
++      for (const TextCharPos& charpos :
++           GetCharPosList(text->GetCharCodes(), text->GetCharPositions(),
++                          font.Get(), font_size)) {
++        const CFX_Font* glyph_font =
++            charpos.fallback_font_position_ == -1
++                ? font->GetFont()
++                : font->GetFontFallback(charpos.fallback_font_position_);
++        const CFX_Path* glyph =
++            glyph_font ? glyph_font->LoadGlyphPath(charpos.glyph_index_,
++                                                   charpos.font_char_width_)
++                       : nullptr;
++        if (!glyph) {
++          continue;
++        }
++        CFX_Matrix matrix = charpos.GetEffectiveMatrix(
++            CFX_Matrix(font_size, 0, 0, font_size, charpos.origin_.x,
++                       charpos.origin_.y));
++        matrix.Concat(text->GetTextMatrix());
++        outlines.Append(*glyph, &matrix);
++      }
++      continue;
++    }
++    if (!has_text) {
++      continue;
++    }
++    if (outlines.GetPoints().empty()) {
++      // Text without outlines (spaces) clips everything away.
++      *buf << "0 0 0 0 re W n ";
++    } else {
++      ProcessPathPoints(buf, &outlines);
++      *buf << " W n ";
++    }
++    outlines = CPDF_Path();
++    has_text = false;
+   }
+ }
+ 
+@@ -2440,6 +2507,68 @@ ByteString CPDF_PageContentGenerator::GetOrCreateDefaultGraphics() const {
+   return name;
+ }
+ 
++namespace {
++
++// Fernwork (stroke space of text). A text object's matrix is Tm x CTM, and the
++// CTM alone, which scales the pen (line width, dashes), is kept beside it for
++// stroked text. Returns that CTM's linear part when it has to be written.
++std::optional<CFX_Matrix> StrokeSpaceOfText(const CPDF_TextObject* text) {
++  if (!TextRenderingModeIsStrokeMode(text->GetTextRenderMode())) {
++    return std::nullopt;
++  }
++  // Stored as a, c, b, d (CPDF_StreamContentParser::AddTextObject()).
++  pdfium::span<const float> ctm = text->text_state().GetCTM();
++  const CFX_Matrix space(ctm[0], ctm[2], ctm[1], ctm[3], 0, 0);
++  const double determinant = static_cast<double>(space.a) * space.d -
++                             static_cast<double>(space.b) * space.c;
++  if (space.IsIdentity() || !std::isfinite(determinant) || determinant == 0) {
++    return std::nullopt;
++  }
++  return space;
++}
++
++// The Tm for which a parse gets exactly `matrix` back from Tm x `space`. The
++// quotient is rounded to floats, so the product can be off in the last bit;
++// the neighbouring floats are tried for one that is not. Without it every
++// write could move the glyph matrix by a bit, and Undo would not restore it.
++CFX_Matrix TextMatrixInSpace(const CFX_Matrix& matrix,
++                             const CFX_Matrix& space) {
++  const double determinant = static_cast<double>(space.a) * space.d -
++                             static_cast<double>(space.b) * space.c;
++  const auto solve_row = [&](float x, float y) {
++    const float first =
++        static_cast<float>((static_cast<double>(x) * space.d -
++                            static_cast<double>(y) * space.c) / determinant);
++    const float second =
++        static_cast<float>((static_cast<double>(y) * space.a -
++                            static_cast<double>(x) * space.b) / determinant);
++    static constexpr std::array<int, 5> kSteps = {{0, 1, -1, 2, -2}};
++    const auto step = [](float value, int count) {
++      const float limit = count < 0 ? -std::numeric_limits<float>::infinity()
++                                    : std::numeric_limits<float>::infinity();
++      for (int i = 0; i < std::abs(count); ++i) {
++        value = std::nextafter(value, limit);
++      }
++      return value;
++    };
++    for (int i : kSteps) {
++      for (int j : kSteps) {
++        const CFX_Matrix candidate(step(first, i), step(second, j), 0, 0, 0, 0);
++        const CFX_Matrix product = candidate * space;
++        if (product.a == x && product.b == y) {
++          return CFX_PointF(candidate.a, candidate.b);
++        }
++      }
++    }
++    return CFX_PointF(first, second);
++  };
++  const CFX_PointF row1 = solve_row(matrix.a, matrix.b);
++  const CFX_PointF row2 = solve_row(matrix.c, matrix.d);
++  return CFX_Matrix(row1.x, row1.y, row2.x, row2.y, 0, 0);
++}
++
++}  // namespace
++
+ // This method adds text to the buffer, BT begins the text object, ET ends it.
+ // Tm sets the text matrix (allows positioning and transforming text).
+ // Tf sets the font name (from Font in Resources) and font size.
+@@ -2455,9 +2584,14 @@ void CPDF_PageContentGenerator::ProcessText(fxcrt::ostringstream* buf,
+     WriteMatrix(*buf, CFX_Matrix(1, 0, 0, 1, M.e, M.f)) << " cm ";
+   }
+ 
++  CFX_Matrix TmNoTranslate(M.a, M.b, M.c, M.d, 0, 0);
++  if (std::optional<CFX_Matrix> space = StrokeSpaceOfText(pTextObj)) {
++    WriteMatrix(*buf, *space) << " cm ";
++    TmNoTranslate = TextMatrixInSpace(TmNoTranslate, *space);
++  }
++
+   *buf << "BT ";
+ 
+-  CFX_Matrix TmNoTranslate(M.a, M.b, M.c, M.d, 0, 0);
+   if (!TmNoTranslate.IsIdentity()) {
+     WriteMatrix(*buf, TmNoTranslate) << " Tm ";
+   } else {
+diff --git a/core/fpdfapi/edit/cpdf_pagecontentgenerator.h b/core/fpdfapi/edit/cpdf_pagecontentgenerator.h
+index 3c5df020e..ecb7d86c9 100644
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator.h
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator.h
+@@ -91,6 +91,7 @@ class CPDF_PageContentGenerator {
+   void ProcessGraphics(fxcrt::ostringstream* buf, CPDF_PageObject* pPageObj);
+   // Fernwork (clip-run grouping): the clip paths as "path W n" operators.
+   void WriteClipPath(fxcrt::ostringstream* buf, const CPDF_ClipPath& clip_path);
++  void WriteTextClips(fxcrt::ostringstream* buf, const CPDF_ClipPath& clip_path);
+   void ProcessDefaultGraphics(fxcrt::ostringstream* buf);
+   void ProcessText(fxcrt::ostringstream* buf, CPDF_TextObject* pTextObj);
+   bool EmitColor(fxcrt::ostringstream& buf,
+diff --git a/core/fpdfapi/render/cpdf_renderstatus.cpp b/core/fpdfapi/render/cpdf_renderstatus.cpp
+index 6f8ec8e54..c9ee8a5d8 100644
+--- a/core/fpdfapi/render/cpdf_renderstatus.cpp
++++ b/core/fpdfapi/render/cpdf_renderstatus.cpp
+@@ -900,8 +900,9 @@ bool CPDF_RenderStatus::ProcessText(CPDF_TextObject* textobj,
+     CFX_Matrix device_matrix;
+     if (is_stroke) {
+       pdfium::span<const float> pCTM = textobj->text_state().GetCTM();
+-      if (pCTM[0] != 1.0f || pCTM[3] != 1.0f) {
+-        CFX_Matrix ctm(pCTM[0], pCTM[1], pCTM[2], pCTM[3], 0, 0);
++      // Stored as a, c, b, d (CPDF_StreamContentParser::AddTextObject()).
++      CFX_Matrix ctm(pCTM[0], pCTM[2], pCTM[1], pCTM[3], 0, 0);
++      if (!ctm.IsIdentity()) {
+         text_matrix *= ctm.GetInverse();
+         device_matrix = ctm * mtObj2Device;
+         pDeviceMatrix = &device_matrix;
+@@ -1139,6 +1140,11 @@ void CPDF_RenderStatus::DrawTextPathWithPattern(const CPDF_TextObject* textobj,
+     return;
+   }
+ 
++  // The pen is scaled by the CTM the text was shown in, as in ProcessText().
++  pdfium::span<const float> text_ctm = textobj->text_state().GetCTM();
++  const CFX_Matrix pen_matrix(text_ctm[0], text_ctm[2], text_ctm[1],
++                              text_ctm[3], 0, 0);
++  const CFX_Matrix text_to_pen = mtTextMatrix * pen_matrix.GetInverse();
+   std::vector<TextCharPos> char_pos_list = GetCharPosList(
+       textobj->GetCharCodes(), textobj->GetCharPositions(), pFont, font_size);
+   for (const TextCharPos& charpos : char_pos_list) {
+@@ -1157,12 +1163,12 @@ void CPDF_RenderStatus::DrawTextPathWithPattern(const CPDF_TextObject* textobj,
+ 
+     CFX_Matrix matrix = charpos.GetEffectiveMatrix(CFX_Matrix(
+         font_size, 0, 0, font_size, charpos.origin_.x, charpos.origin_.y));
+-    matrix.Concat(mtTextMatrix);
++    matrix.Concat(text_to_pen);
+     path.set_stroke(stroke);
+     path.set_filltype(fill ? CFX_FillRenderOptions::FillType::kWinding
+                            : CFX_FillRenderOptions::FillType::kNoFill);
+     path.path().Append(*pPath, &matrix);
+-    path.SetPathMatrix(CFX_Matrix());
++    path.SetPathMatrix(pen_matrix);
+     ProcessPath(&path, mtObj2Device);
+   }
+ }
+diff --git a/fpdfsdk/fernwork_object_state.cpp b/fpdfsdk/fernwork_object_state.cpp
+index 612e38823..3819e795c 100644
+--- a/fpdfsdk/fernwork_object_state.cpp
++++ b/fpdfsdk/fernwork_object_state.cpp
+@@ -3,6 +3,7 @@
+ 
+ #include "fpdfsdk/fernwork_object_state.h"
+ 
++#include <algorithm>
+ #include <cmath>
+ 
+ #if defined(__EMSCRIPTEN__)
+@@ -13,6 +14,8 @@
+ #endif
+ 
+ #include "core/fpdfapi/page/cpdf_pageobject.h"
++#include "core/fpdfapi/page/cpdf_textstate.h"
++#include "core/fxcrt/span.h"
+ #include "fpdfsdk/cpdfsdk_helpers.h"
+ 
+ namespace {
+@@ -88,6 +91,15 @@ FERNWORK_KEEPALIVE int PDFiumExt_CopyObjectPaintState(void* target,
+   target_object->mutable_graph_state() = source_object->graph_state();
+   target_object->mutable_color_state() = source_object->color_state();
+   target_object->mutable_general_state() = source_object->general_state();
++  // The line width and dashes copied above are measured in the source text's
++  // CTM; without it the same width would draw in page units.
++  if (target_object->IsText() && source_object->IsText()) {
++    const CPDF_TextState source_text_state = source_object->text_state();
++    pdfium::span<const float> source_ctm = source_text_state.GetCTM();
++    pdfium::span<float> target_ctm =
++        target_object->mutable_text_state().GetMutableCTM();
++    std::copy(source_ctm.begin(), source_ctm.end(), target_ctm.begin());
++  }
+   target_object->SetDirty(true);
+   return 1;
+ }

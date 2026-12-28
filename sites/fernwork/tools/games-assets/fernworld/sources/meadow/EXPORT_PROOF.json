@@ -1,0 +1,1227 @@
+{
+  "sourceSha256": "84fe661dfd7863c79c5710f9b789571dcaf55903ffd333e88ea5cfe97924d01e",
+  "assets": [
+    {
+      "asset": "meadow_bellflower",
+      "lods": {
+        "hi": {
+          "vertices": 2913,
+          "triangles": 4704,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": false,
+          "sha256": "efd3d2593077a120fde02723aae821443cb187fb50fdd67c4c334d454d3bb5e9",
+          "bounds": [
+            [
+              [
+                -0.16927257180213928,
+                0.0,
+                -0.1448821723461151
+              ],
+              [
+                0.21895256638526917,
+                0.5901633501052856,
+                0.1724747270345688
+              ]
+            ]
+          ]
+        },
+        "lo": {
+          "vertices": 999,
+          "triangles": 1399,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "e1f8cb51f978ff40942fa14bac88b1bac9aa8309e0199f1190c78ac839a9868e",
+          "bounds": [
+            [
+              [
+                -0.16927257180213928,
+                0.0,
+                -0.1448821723461151
+              ],
+              [
+                0.21895256638526917,
+                0.5902149677276611,
+                0.1724747270345688
+              ]
+            ]
+          ]
+        },
+        "sh": {
+          "vertices": 342,
+          "triangles": 349,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "179d9a4785fe16f66059c2f4697e49e7231ac9cc82a18ae27c3b05f6e8f78a1e",
+          "bounds": [
+            [
+              [
+                -0.1677807718515396,
+                0.00020909430168103427,
+                -0.1458583027124405
+              ],
+              [
+                0.21763361990451813,
+                0.5893137454986572,
+                0.17398038506507874
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "asset": "meadow_climbing_vine",
+      "lods": {
+        "hi": {
+          "vertices": 873,
+          "triangles": 1534,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": false,
+          "sha256": "5a75563b375b5d4aa6155c9678ac6c253c4c0865baf0e9747242713ef836a5fc",
+          "bounds": [
+            [
+              [
+                -0.11015371978282928,
+                0.0,
+                -0.12296684086322784
+              ],
+              [
+                0.14339354634284973,
+                0.6528040170669556,
+                0.103188157081604
+              ]
+            ]
+          ]
+        },
+        "lo": {
+          "vertices": 419,
+          "triangles": 678,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "4db1181035ccc818e7ffafde379aac565f2d64ec09ef85e67b5104f2f50d7fe6",
+          "bounds": [
+            [
+              [
+                -0.11015371978282928,
+                0.0,
+                -0.12296684086322784
+              ],
+              [
+                0.14339354634284973,
+                0.6528040170669556,
+                0.103188157081604
+              ]
+            ]
+          ]
+        },
+        "sh": {
+          "vertices": 239,
+          "triangles": 350,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "3ac62b07e5aa02305a9630740272d5c572ac371608c89224507fa141ec4660d5",
+          "bounds": [
+            [
+              [
+                -0.11015371978282928,
+                0.0,
+                -0.12296684086322784
+              ],
+              [
+                0.14339354634284973,
+                0.6525252461433411,
+                0.103188157081604
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "asset": "meadow_clover",
+      "lods": {
+        "hi": {
+          "vertices": 1188,
+          "triangles": 1530,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": false,
+          "sha256": "c97d5d95337e4dbc9dc9cdb54cc6a9b5918bea086efebad82cd5a4789093c9cb",
+          "bounds": [
+            [
+              [
+                -0.15576134622097015,
+                0.0,
+                -0.15828554332256317
+              ],
+              [
+                0.15802332758903503,
+                0.14444030821323395,
+                0.1512632817029953
+              ]
+            ]
+          ]
+        },
+        "lo": {
+          "vertices": 426,
+          "triangles": 504,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "6749e3f838533b262cd3f4b54d42cdbc19130700d452132ab16f4c156063f6a1",
+          "bounds": [
+            [
+              [
+                -0.15576134622097015,
+                0.0,
+                -0.15828554332256317
+              ],
+              [
+                0.15802332758903503,
+                0.14444030821323395,
+                0.1512632817029953
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "asset": "meadow_daisy",
+      "lods": {
+        "hi": {
+          "vertices": 1928,
+          "triangles": 2686,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": false,
+          "sha256": "46a1aedcfc884208bd2b80fb4da864158fb113cb88f74ae4d23954c788b6e680",
+          "bounds": [
+            [
+              [
+                -0.09197336435317993,
+                0.0,
+                -0.09553214907646179
+              ],
+              [
+                0.12999999523162842,
+                0.45548975467681885,
+                0.11145219206809998
+              ]
+            ]
+          ]
+        },
+        "lo": {
+          "vertices": 1035,
+          "triangles": 1240,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "1308d1a4aba502fda457a3fa6227b6f99798fb2d37a238fd34412241e1d54fd8",
+          "bounds": [
+            [
+              [
+                -0.09197336435317993,
+                0.0,
+                -0.09553214907646179
+              ],
+              [
+                0.12999999523162842,
+                0.45548975467681885,
+                0.11145219206809998
+              ]
+            ]
+          ]
+        },
+        "sh": {
+          "vertices": 406,
+          "triangles": 350,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "b76e815b65700edbef83c4406ff7b8f5c9070a835e4173b05a3a8d7c6cf3f0c5",
+          "bounds": [
+            [
+              [
+                -0.09190788865089417,
+                0.00027382804546505213,
+                -0.09550703316926956
+              ],
+              [
+                0.12999999523162842,
+                0.4546410143375397,
+                0.11151423305273056
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "asset": "meadow_dandelion",
+      "lods": {
+        "hi": {
+          "vertices": 2405,
+          "triangles": 2872,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": false,
+          "sha256": "815adbb7ce63dd62a50c3e64d292a96a42675e6a560b91e6f5f0491c3e117cd7",
+          "bounds": [
+            [
+              [
+                -0.1576743870973587,
+                0.0,
+                -0.15942619740962982
+              ],
+              [
+                0.16001223027706146,
+                0.33828040957450867,
+                0.12676672637462616
+              ]
+            ]
+          ]
+        },
+        "lo": {
+          "vertices": 954,
+          "triangles": 1010,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "a6b0dd10facca310b3b6e455686a8b39e7187da0970a3a5dd57a806a3dd2e620",
+          "bounds": [
+            [
+              [
+                -0.1576743870973587,
+                0.0,
+                -0.15942619740962982
+              ],
+              [
+                0.16001223027706146,
+                0.33828040957450867,
+                0.12676672637462616
+              ]
+            ]
+          ]
+        },
+        "sh": {
+          "vertices": 428,
+          "triangles": 350,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "3d644dcbe66168d7d964b8228557fd6d16bf5d5bcbca9b942f1339484cd5b388",
+          "bounds": [
+            [
+              [
+                -0.1576036810874939,
+                0.0,
+                -0.15935873985290527
+              ],
+              [
+                0.15994654595851898,
+                0.33791348338127136,
+                0.12669436633586884
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "asset": "meadow_fern_arching",
+      "lods": {
+        "hi": {
+          "vertices": 21210,
+          "triangles": 25740,
+          "quantizedCollapsedTriangles": 190,
+          "zeroNormals": 0,
+          "authoredLod": false,
+          "sha256": "2df3a0d7a76e90bb9a812508d88f08f241bdb573dc2bd3a38d1d978525382f35",
+          "bounds": [
+            [
+              [
+                -0.3892383873462677,
+                0.0,
+                -0.3989967405796051
+              ],
+              [
+                0.4114428460597992,
+                0.5171859860420227,
+                0.4034781754016876
+              ]
+            ]
+          ]
+        },
+        "lo": {
+          "vertices": 1168,
+          "triangles": 1232,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "81be0a9b98bc42885e822dbaef7bbe111cbdf0007a6c8879cca7503563c1b996",
+          "bounds": [
+            [
+              [
+                -0.3892383873462677,
+                0.0,
+                -0.3989967405796051
+              ],
+              [
+                0.4114428460597992,
+                0.5171859860420227,
+                0.4034781754016876
+              ]
+            ]
+          ]
+        },
+        "sh": {
+          "vertices": 480,
+          "triangles": 568,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "b10993496195596fea82f1b20529ae073be50976456bee3a72b73e744b693a17",
+          "bounds": [
+            [
+              [
+                -0.3892383873462677,
+                0.0,
+                -0.3989967405796051
+              ],
+              [
+                0.4114428460597992,
+                0.5171859860420227,
+                0.4034781754016876
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "asset": "meadow_fern_fiddleheads",
+      "lods": {
+        "hi": {
+          "vertices": 7060,
+          "triangles": 9736,
+          "quantizedCollapsedTriangles": 1,
+          "zeroNormals": 0,
+          "authoredLod": false,
+          "sha256": "8acca06365fd683b1f91fe04db69819d679d60c9e4bd796aaf75997003d63211",
+          "bounds": [
+            [
+              [
+                -0.13176798820495605,
+                0.0,
+                -0.1050596535205841
+              ],
+              [
+                0.1341770440340042,
+                0.4572536051273346,
+                0.11635255068540573
+              ]
+            ]
+          ]
+        },
+        "lo": {
+          "vertices": 1448,
+          "triangles": 2200,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "4f8b4e0b8a9a9b7499ba1dd7779405a55f6c102d085b529c44da74fced027b60",
+          "bounds": [
+            [
+              [
+                -0.13176798820495605,
+                0.0,
+                -0.1050596535205841
+              ],
+              [
+                0.1341770440340042,
+                0.4572536051273346,
+                0.11635255813598633
+              ]
+            ]
+          ]
+        },
+        "sh": {
+          "vertices": 463,
+          "triangles": 650,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "ca12d1ef539e6e39888383c92c3269d4579d2289dca13914833e638a0b1d4020",
+          "bounds": [
+            [
+              [
+                -0.13135027885437012,
+                0.0,
+                -0.104330874979496
+              ],
+              [
+                0.13392534852027893,
+                0.45618265867233276,
+                0.11630909889936447
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "asset": "meadow_fern_rosette",
+      "lods": {
+        "hi": {
+          "vertices": 29694,
+          "triangles": 36036,
+          "quantizedCollapsedTriangles": 289,
+          "zeroNormals": 0,
+          "authoredLod": false,
+          "sha256": "c5bd9fba236eb5a25e7ac43ac57bf761ccc0c7db66529e8c07a8756547ad6eb3",
+          "bounds": [
+            [
+              [
+                -0.3258904814720154,
+                0.0,
+                -0.3340781629085541
+              ],
+              [
+                0.34740209579467773,
+                0.279031902551651,
+                0.33782196044921875
+              ]
+            ]
+          ]
+        },
+        "lo": {
+          "vertices": 2044,
+          "triangles": 2156,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "3773ccec4606d5bd04eb354f0e821d5114d6d20f2880de1ddaf636f1feab6095",
+          "bounds": [
+            [
+              [
+                -0.3258904814720154,
+                0.0,
+                -0.3340781629085541
+              ],
+              [
+                0.34740209579467773,
+                0.279031902551651,
+                0.33782196044921875
+              ]
+            ]
+          ]
+        },
+        "sh": {
+          "vertices": 547,
+          "triangles": 649,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "f7547847e8fe374b8a612388f418494831504d7ddf120c7c4ae30ee87ec61ec8",
+          "bounds": [
+            [
+              [
+                -0.3258904814720154,
+                0.0,
+                -0.3340781629085541
+              ],
+              [
+                0.34740209579467773,
+                0.279031902551651,
+                0.33782196044921875
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "asset": "meadow_grass_seed",
+      "lods": {
+        "hi": {
+          "vertices": 6997,
+          "triangles": 8870,
+          "quantizedCollapsedTriangles": 15,
+          "zeroNormals": 0,
+          "authoredLod": false,
+          "sha256": "8a4e57b77450dd84adcd05e4ba1abe3431e38271da21666700d0879f2dd2c383",
+          "bounds": [
+            [
+              [
+                -0.6073564291000366,
+                0.0,
+                -0.493464857339859
+              ],
+              [
+                0.5997951626777649,
+                0.8215203285217285,
+                0.5566841959953308
+              ]
+            ]
+          ]
+        },
+        "lo": {
+          "vertices": 1792,
+          "triangles": 1400,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "6a782a7edd1f42f12d67a9ce816f2e67a84be06f96a98cf795668dcb0a34a985",
+          "bounds": [
+            [
+              [
+                -0.6073094606399536,
+                7.938998896861449e-05,
+                -0.4934241473674774
+              ],
+              [
+                0.5997386574745178,
+                0.8214884400367737,
+                0.5566041469573975
+              ]
+            ]
+          ]
+        },
+        "sh": {
+          "vertices": 678,
+          "triangles": 350,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "cfad1a149cccac3c09870364878fdc4012e545ef3b02e4e1297c45f2b7fb8ba4",
+          "bounds": [
+            [
+              [
+                -0.6073800921440125,
+                -6.100221798988059e-05,
+                -0.4934881329536438
+              ],
+              [
+                0.5998144745826721,
+                0.8181862235069275,
+                0.5566785931587219
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "asset": "meadow_grass_short",
+      "lods": {
+        "hi": {
+          "vertices": 1287,
+          "triangles": 1560,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": false,
+          "sha256": "f2d146ab152bb65ba42a895775cd6e643b218719193b1594e85e9a6b63b8207c",
+          "bounds": [
+            [
+              [
+                -0.3615036606788635,
+                0.0,
+                -0.2712318003177643
+              ],
+              [
+                0.3068641424179077,
+                0.27918490767478943,
+                0.3804476261138916
+              ]
+            ]
+          ]
+        },
+        "lo": {
+          "vertices": 396,
+          "triangles": 440,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "177d8cfac1d9cf0fe1cb16e63101b21b5b4abfc0fe65816be03e46b959144fcf",
+          "bounds": [
+            [
+              [
+                -0.3615036606788635,
+                0.0,
+                -0.2712318003177643
+              ],
+              [
+                0.3068641424179077,
+                0.27918490767478943,
+                0.3804476261138916
+              ]
+            ]
+          ]
+        },
+        "sh": {
+          "vertices": 135,
+          "triangles": 120,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "52de537cb313063c386965f6ff6aed52d8b9885de3cbd6e86b72c184dc6b6c99",
+          "bounds": [
+            [
+              [
+                -0.3615036606788635,
+                0.0,
+                -0.2712318003177643
+              ],
+              [
+                0.3068641424179077,
+                0.27918490767478943,
+                0.3804476261138916
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "asset": "meadow_grass_tall",
+      "lods": {
+        "hi": {
+          "vertices": 1023,
+          "triangles": 1240,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": false,
+          "sha256": "7f5c1d83a593e15dac442947396673c7af91cb7f3f7d31530ad82dd6b4259402",
+          "bounds": [
+            [
+              [
+                -0.4188250005245209,
+                0.0,
+                -0.5883004665374756
+              ],
+              [
+                0.5602577328681946,
+                0.5583553910255432,
+                0.5552571415901184
+              ]
+            ]
+          ]
+        },
+        "lo": {
+          "vertices": 360,
+          "triangles": 400,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "a31a895ee80c78765fb44c0906fe762ceace0378da1d1756c0b7d5c26037c2b0",
+          "bounds": [
+            [
+              [
+                -0.4188250005245209,
+                0.0,
+                -0.5883004665374756
+              ],
+              [
+                0.5602577328681946,
+                0.5583553910255432,
+                0.5552571415901184
+              ]
+            ]
+          ]
+        },
+        "sh": {
+          "vertices": 126,
+          "triangles": 112,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "1f509c0f43a64ce0c64eb9cfda6a132df72b5516e21bcef1842ac5177beb66a4",
+          "bounds": [
+            [
+              [
+                -0.4188250005245209,
+                0.0,
+                -0.5883004665374756
+              ],
+              [
+                0.5602577328681946,
+                0.5583553910255432,
+                0.5552571415901184
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "asset": "meadow_leaf_litter",
+      "lods": {
+        "hi": {
+          "vertices": 910,
+          "triangles": 1344,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": false,
+          "sha256": "69c04e00b511f4e1c09586f3f0866e67b71fdd469b1585089751ae47e186d8e8",
+          "bounds": [
+            [
+              [
+                -0.2060718834400177,
+                0.0,
+                -0.20053640007972717
+              ],
+              [
+                0.21120943129062653,
+                0.026494305580854416,
+                0.24692431092262268
+              ]
+            ]
+          ]
+        },
+        "lo": {
+          "vertices": 260,
+          "triangles": 320,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "e0fe0b32906a13d8c316b8ee489877c92a5cdfab91cd3aa9c8f2d1f1efd96e13",
+          "bounds": [
+            [
+              [
+                -0.2060718834400177,
+                0.0,
+                -0.20053640007972717
+              ],
+              [
+                0.21120943129062653,
+                0.026494305580854416,
+                0.24692431092262268
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "asset": "meadow_moss",
+      "lods": {
+        "hi": {
+          "vertices": 6375,
+          "triangles": 6800,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": false,
+          "sha256": "20623e25d7acbec8aa564e617e78b663cfa5a1c8fa85bbac69a72311f9237b1a",
+          "bounds": [
+            [
+              [
+                -0.1674438714981079,
+                0.0,
+                -0.17608590424060822
+              ],
+              [
+                0.15288016200065613,
+                0.047717876732349396,
+                0.18227523565292358
+              ]
+            ]
+          ]
+        },
+        "lo": {
+          "vertices": 1440,
+          "triangles": 1280,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "e9b5233e173e17becea674947cd284a36ef298168ffe6c23d5963820ebba0dbe",
+          "bounds": [
+            [
+              [
+                -0.1674438714981079,
+                0.0,
+                -0.17608590424060822
+              ],
+              [
+                0.15288016200065613,
+                0.047717876732349396,
+                0.18227523565292358
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "asset": "meadow_mushrooms",
+      "lods": {
+        "hi": {
+          "vertices": 1845,
+          "triangles": 2718,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": false,
+          "sha256": "d253ac62525b4aa5d53a8fab649220fc134d998354151c4e98e4af95c09e42a0",
+          "bounds": [
+            [
+              [
+                -0.14967544376850128,
+                0.0,
+                -0.12986858189105988
+              ],
+              [
+                0.1482100486755371,
+                0.22160854935646057,
+                0.1010846272110939
+              ]
+            ]
+          ]
+        },
+        "lo": {
+          "vertices": 576,
+          "triangles": 840,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "fca7afbc6cccbbf3c8b61f6373af96de1eecc9ca6d005ab5f1e0180a5dc17d83",
+          "bounds": [
+            [
+              [
+                -0.14967544376850128,
+                0.0,
+                -0.12986858189105988
+              ],
+              [
+                0.1482100486755371,
+                0.22160854935646057,
+                0.1010846272110939
+              ]
+            ]
+          ]
+        },
+        "sh": {
+          "vertices": 202,
+          "triangles": 350,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "e589c2b7ab1d325cbf4e2a94ac868a72343d3ddd1b2a13f10cba2bcbad10f5cc",
+          "bounds": [
+            [
+              [
+                -0.14967544376850128,
+                0.0,
+                -0.12986858189105988
+              ],
+              [
+                0.1482100486755371,
+                0.22160854935646057,
+                0.10048811882734299
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "asset": "meadow_poppy",
+      "lods": {
+        "hi": {
+          "vertices": 950,
+          "triangles": 1352,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": false,
+          "sha256": "799dbe7ac47bea2d023a4dc4097099b16e4871385bfab276b11abe07fc87abb6",
+          "bounds": [
+            [
+              [
+                -0.1120000034570694,
+                0.0,
+                -0.09553214907646179
+              ],
+              [
+                0.1379999965429306,
+                0.598870575428009,
+                0.11591621488332748
+              ]
+            ]
+          ]
+        },
+        "lo": {
+          "vertices": 599,
+          "triangles": 750,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "7ba117b31d70153c2259eef2346f0db2ac4133a9335ea2c12990ffd2bdbedaa5",
+          "bounds": [
+            [
+              [
+                -0.1120000034570694,
+                0.0,
+                -0.09553214907646179
+              ],
+              [
+                0.1379999965429306,
+                0.598870575428009,
+                0.11591621488332748
+              ]
+            ]
+          ]
+        },
+        "sh": {
+          "vertices": 328,
+          "triangles": 350,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "cda193764a2c98e72ef09c0cae581e8ce594b2e5a28bf31d65eb70026e273362",
+          "bounds": [
+            [
+              [
+                -0.1120000034570694,
+                0.0,
+                -0.09550953656435013
+              ],
+              [
+                0.1379999965429306,
+                0.598870575428009,
+                0.11603592336177826
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "asset": "meadow_reed",
+      "lods": {
+        "hi": {
+          "vertices": 5862,
+          "triangles": 6982,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": false,
+          "sha256": "ecaabf48da4d05ea6f38f6d23f51a788d4f03ad1515f86a7317c297ec8d5cb5a",
+          "bounds": [
+            [
+              [
+                -0.2741568088531494,
+                0.0,
+                -0.27554941177368164
+              ],
+              [
+                0.2765234112739563,
+                1.0108447074890137,
+                0.28680741786956787
+              ]
+            ]
+          ]
+        },
+        "lo": {
+          "vertices": 1306,
+          "triangles": 1400,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "5d28dbd705a332388fdefe0501bd6016e4c27d7fdf6e10745326bfa0c787442e",
+          "bounds": [
+            [
+              [
+                -0.2740313708782196,
+                0.0,
+                -0.2753954827785492
+              ],
+              [
+                0.27639514207839966,
+                1.01081120967865,
+                0.2866753041744232
+              ]
+            ]
+          ]
+        },
+        "sh": {
+          "vertices": 439,
+          "triangles": 350,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "e6bcf6f3fd04e157e882420d3c97ef304591077db0851e00fcbaace12cd886b9",
+          "bounds": [
+            [
+              [
+                -0.2741224765777588,
+                0.0002690301917027682,
+                -0.2755482494831085
+              ],
+              [
+                0.2765096127986908,
+                1.0096842050552368,
+                0.286796897649765
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "asset": "meadow_sedge",
+      "lods": {
+        "hi": {
+          "vertices": 825,
+          "triangles": 1000,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": false,
+          "sha256": "e7d977d4e0ae076c31895fe56b497d687ebe6d8cb286966cfa0cbba45d65ae0b",
+          "bounds": [
+            [
+              [
+                -0.2748841941356659,
+                0.0,
+                -0.2802600860595703
+              ],
+              [
+                0.28618577122688293,
+                0.5151545405387878,
+                0.26217299699783325
+              ]
+            ]
+          ]
+        },
+        "lo": {
+          "vertices": 288,
+          "triangles": 320,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "50f4c645e45dc5cfcafabb965f061a7d07af4b7fbd0bee8d15aac6e3da6a3086",
+          "bounds": [
+            [
+              [
+                -0.2748841941356659,
+                0.0,
+                -0.2802600860595703
+              ],
+              [
+                0.28618577122688293,
+                0.5151545405387878,
+                0.26217299699783325
+              ]
+            ]
+          ]
+        },
+        "sh": {
+          "vertices": 108,
+          "triangles": 96,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "c8d86b102a486ea3298886c075480e6e64c0f2160cacf94c72a528f324a6df33",
+          "bounds": [
+            [
+              [
+                -0.2748841941356659,
+                0.0,
+                -0.2802600860595703
+              ],
+              [
+                0.28618577122688293,
+                0.5151545405387878,
+                0.26217299699783325
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "asset": "meadow_star_lily",
+      "lods": {
+        "hi": {
+          "vertices": 933,
+          "triangles": 1506,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": false,
+          "sha256": "3c0f625c4bdd09f26de6288dd87d902864e9228d8cc8cd0625691338e3af14d9",
+          "bounds": [
+            [
+              [
+                -0.09197336435317993,
+                0.0,
+                -0.09553214907646179
+              ],
+              [
+                0.1459999978542328,
+                0.5405762195587158,
+                0.11245895177125931
+              ]
+            ]
+          ]
+        },
+        "lo": {
+          "vertices": 456,
+          "triangles": 664,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "76555e5c2098b75b2c93bfaac04dee53d7e6cedcfd9b1a383326fff0261bf9ae",
+          "bounds": [
+            [
+              [
+                -0.09197336435317993,
+                0.0,
+                -0.09553214907646179
+              ],
+              [
+                0.1459999978542328,
+                0.5405762195587158,
+                0.11245895177125931
+              ]
+            ]
+          ]
+        },
+        "sh": {
+          "vertices": 262,
+          "triangles": 340,
+          "quantizedCollapsedTriangles": 0,
+          "zeroNormals": 0,
+          "authoredLod": true,
+          "sha256": "9f257c4f32fbcfa70bd70ad76559c2753537bc22edb63ba61c028749b4f3d2e4",
+          "bounds": [
+            [
+              [
+                -0.09197336435317993,
+                0.0,
+                -0.09553214907646179
+              ],
+              [
+                0.1459999978542328,
+                0.5405762195587158,
+                0.11245895177125931
+              ]
+            ]
+          ]
+        }
+      }
+    }
+  ],
+  "checks": [
+    "all18 source hashes current",
+    "exact source ground Y=0",
+    "one opaque body/matte group per LOD",
+    "finite bounds; valid attribute lengths and triangle indices",
+    "reported counts match decoded arrays",
+    "all derivative vertex caps met",
+    "Hi/Lo GLBs refreshed without shared catalogue mutation"
+  ],
+  "limitation": "Deliberately open leaf surfaces. Quantized collapsed microtriangles recorded, no watertightness claim."
+}

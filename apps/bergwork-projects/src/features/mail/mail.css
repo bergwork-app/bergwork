@@ -1,0 +1,1996 @@
+/* Mail (Outlook-Ersatz): Ordner | Liste | Lesebereich. Präfix ml-. */
+
+.ml-view {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  background: var(--ui-bg-view);
+}
+.ml-toolbar {
+  gap: 6px;
+  padding-inline: 12px;
+}
+.ml-search input {
+  width: 180px;
+}
+.ml-toolbar .app-btn.is-ghost {
+  max-width: 220px;
+}
+
+/* ---------------------------------------------------------------- Ordner */
+.ml-folders-pane {
+  background: var(--ui-bg-chrome);
+}
+.ml-folders {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px;
+  overflow: auto;
+  flex: 1;
+}
+.ml-folders-head {
+  margin-top: 12px;
+}
+.ml-folder {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: var(--ui-fg-secondary);
+}
+.ml-folder.is-selected {
+  color: var(--ui-fg-primary);
+}
+.ml-folder.is-indent {
+  padding-left: 22px;
+}
+.ml-folder.is-drop {
+  background: var(--ui-state-selected);
+  box-shadow: inset 0 0 0 1px var(--ui-line-active);
+}
+.ml-folder-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  color: var(--ui-fg-tertiary);
+  flex: none;
+}
+.ml-folder.is-selected .ml-folder-icon {
+  color: var(--ui-fg-primary);
+}
+.ml-folder-count {
+  margin-left: auto;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--ui-text-dense);
+}
+.ml-folder-count.is-strong {
+  color: var(--ui-fg-primary);
+  font-weight: 600;
+}
+.ml-folder-group {
+  gap: 2px;
+  padding-left: 4px;
+}
+.ml-folder-caret,
+.ml-folder-name {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  border: 0;
+  border-radius: var(--ui-radius-inner);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.ml-folder-caret {
+  width: 20px;
+  justify-content: center;
+  color: var(--ui-fg-tertiary);
+}
+.ml-folder-name {
+  flex: 1;
+  padding: 0 4px;
+}
+.ml-folder-caret:hover,
+.ml-folder-name:hover {
+  color: var(--ui-fg-primary);
+}
+
+/* ---------------------------------------------------------------- Liste */
+.ml-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 4px 6px 24px;
+  outline: none;
+}
+.ml-list-group {
+  position: sticky;
+  top: -4px;
+  z-index: 1;
+  background: var(--ui-bg-view);
+  padding-top: 4px;
+}
+.ml-row {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 8px 8px 8px 6px;
+  border-radius: var(--ui-radius-field);
+  color: var(--ui-fg-primary);
+  user-select: none;
+}
+.ml-row + .ml-row {
+  margin-top: 1px;
+}
+.ml-row:hover {
+  background: var(--ui-state-hover);
+}
+.ml-row.is-selected {
+  background: var(--ui-state-selected);
+}
+.ml-row.is-unread::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--app-accent);
+}
+.ml-row-check {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 20px;
+  flex: none;
+  margin-top: 1px;
+}
+/* nicht abgehakt, zählt aber nicht als offen (vor dem Beginn mit berg:work bzw. älter als die Frist) */
+.ml-row-check.is-settled .app-check,
+.vl-row-check.is-settled .app-check {
+  border-style: dashed;
+}
+.ml-row-check-ph {
+  width: 16px;
+}
+/* ohne Erledigt-Haken (Mails zählen nicht als offene Arbeit): Abstand zum Ungelesen-Strich */
+.ml-row.no-check {
+  padding-left: 14px;
+}
+.ml-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.ml-row-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 20px;
+}
+.ml-row-from {
+  color: var(--ui-fg-secondary);
+}
+.ml-row.is-unread .ml-row-from,
+.ml-row.is-unread .ml-row-subject {
+  color: var(--ui-fg-primary);
+  font-weight: 600;
+}
+.ml-row-n {
+  color: var(--ui-fg-tertiary);
+  font-size: var(--ui-text-dense);
+}
+.ml-row-icons {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--ui-fg-tertiary);
+}
+.ml-row-time {
+  flex: none;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--ui-text-dense);
+}
+.ml-row-icons + .ml-row-time {
+  margin-left: 0;
+}
+/* ! bündig vor der Zeit (#285) */
+.ml-row-line > .ml-row-from + .ml-row-notice,
+.ml-row-line > .ml-row-n + .ml-row-notice {
+  margin-left: auto;
+}
+.ml-row-notice + .ml-row-time {
+  min-width: 3.2em;
+  margin-left: 0;
+  text-align: right;
+}
+.ml-row-line > .ml-row-from + .ml-row-time,
+.ml-row-line > .ml-row-n + .ml-row-time {
+  margin-left: auto;
+}
+.ml-row-subject {
+  color: var(--ui-fg-primary);
+}
+.ml-row-snippet {
+  flex: 1;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--ui-text-dense);
+}
+.ml-row-project {
+  display: inline-flex;
+  max-width: 45%;
+  min-width: 0;
+  flex: none;
+}
+.ml-row.is-done .ml-row-subject,
+.ml-row.is-done .ml-row-from {
+  color: var(--ui-fg-tertiary);
+}
+.ml-draft-label {
+  flex: none;
+  color: var(--app-danger);
+  font-size: var(--ui-text-dense);
+  font-weight: 600;
+}
+.ml-row-actions {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-bg-popover);
+  box-shadow: 0 0 0 1px var(--ui-line-control);
+  opacity: 0;
+  pointer-events: none;
+}
+.ml-row:hover .ml-row-actions,
+.ml-row:focus-within .ml-row-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ---------------------------------------------------------------- Lesebereich */
+.ml-right {
+  background: var(--ui-bg-view);
+}
+/* Leser/Entwurf hängen in einem festen Knoten (MailView.tsx `HostSlot`): beide Hüllen ohne eigene Box */
+.ml-right-slot,
+.ml-right-host {
+  display: contents;
+}
+.ml-reader {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.ml-reader-bar {
+  gap: 2px;
+  padding: 6px 8px;
+}
+.ml-reader-bar .app-btn.is-ghost {
+  padding: 0 8px;
+}
+.ml-done-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px 0 8px;
+  margin-right: 4px;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+  color: var(--ui-fg-primary);
+  font: inherit;
+}
+.ml-done-btn:hover {
+  background: var(--ui-state-hover);
+}
+.ml-done-btn.is-on {
+  background: var(--ui-state-selected);
+  border-color: transparent;
+}
+.ml-done-btn .app-check {
+  pointer-events: none;
+}
+.ml-reader-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 28px 32px;
+}
+.ml-reader-title {
+  margin: 8px 0 8px;
+  font-size: var(--app-h1);
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.ml-reader-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  font-size: var(--ui-text-dense);
+}
+.ml-meta-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  max-width: 100%;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--ui-radius-inner);
+  background: var(--ui-state-selected);
+  color: var(--ui-fg-primary);
+  font: inherit;
+}
+.ml-reader-meta .app-tag {
+  height: 22px;
+}
+/* Suche älterer Mails in Microsoft 365 (Mail #7) */
+.ml-older {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 12px 14px;
+  font-size: var(--ui-text-dense);
+}
+.ml-older-more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  /* unten Platz für „Nach oben“: am Handy mittig über dem Listenende (ui/scrollJump.ts), sonst läge er auf dem Knopf */
+  padding: 8px 12px 64px;
+}
+.ml-older-hit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.6fr) auto;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--ui-radius-inner);
+  background: none;
+  color: var(--ui-fg-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ml-older-hit:hover {
+  background: var(--ui-state-hover);
+}
+
+/* Senden gescheitert (Mail #4) */
+.ml-send-error-tag {
+  color: var(--app-danger);
+}
+.ml-send-error {
+  margin: 8px 12px 0;
+  padding: 8px 10px;
+  border-radius: var(--ui-radius-inner);
+  border: 1px solid var(--app-danger);
+  color: var(--ui-fg-primary);
+  font-size: var(--ui-text-dense);
+  overflow-wrap: anywhere;
+}
+.ml-assign:hover {
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-primary);
+}
+.ml-meta-link {
+  background: transparent;
+  color: var(--ui-fg-secondary);
+}
+.ml-meta-link:hover {
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-primary);
+}
+
+.ml-thread {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--ui-line-separator);
+}
+.ml-msg {
+  position: relative;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--ui-line-separator);
+}
+.ml-msg.is-collapsed {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid var(--ui-line-separator);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.ml-msg.is-collapsed:hover {
+  background: var(--ui-state-hover);
+}
+.ml-msg-from {
+  flex: none;
+  max-width: 30%;
+  font-weight: 600;
+}
+.ml-msg-snippet {
+  flex: 1;
+}
+.ml-msg-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.ml-msg-who {
+  flex: 1;
+  min-width: 0;
+  cursor: default;
+}
+.ml-msg-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 20px;
+}
+.ml-msg-to {
+  color: var(--ui-fg-secondary);
+  font-size: var(--ui-text-dense);
+  line-height: 18px;
+}
+/* „Empfänger anzeigen“ ist ein Knopf (Tastatur), sieht aber aus wie die Zeile */
+button.ml-msg-to {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--ui-text-dense);
+  text-align: start;
+  cursor: default;
+}
+.ml-msg-time {
+  flex: none;
+  font-size: var(--ui-text-dense);
+  line-height: 20px;
+}
+.ml-msg-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+.ml-msg-actions .app-check {
+  margin: 0 4px;
+}
+.ml-unread-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ui-fg-primary);
+  flex: none;
+}
+.ml-msg-body {
+  margin: 10px 0 0 42px;
+  font-size: var(--app-content);
+  line-height: var(--app-content-leading);
+  overflow-wrap: anywhere;
+}
+.ml-msg-body p {
+  margin: 0 0 10px;
+  white-space: pre-wrap;
+}
+.ml-quote-toggle {
+  height: 18px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--ui-radius-inner);
+  background: var(--ui-state-selected);
+  color: var(--ui-fg-secondary);
+  font: 600 var(--ui-text-caption)/18px var(--ui-font);
+  letter-spacing: 0.1em;
+}
+.ml-quoted {
+  margin: 8px 0 0;
+  padding: 0 0 0 12px;
+  border-left: 2px solid var(--ui-line-strong);
+  color: var(--ui-fg-tertiary);
+  font: var(--ui-text-dense) / 1.5 var(--ui-font);
+  white-space: pre-wrap;
+}
+
+.ml-quick-reply {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 40px;
+  margin-top: 16px;
+  padding: 0 14px;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+  color: var(--ui-fg-tertiary);
+  font: inherit;
+  text-align: left;
+}
+.ml-quick-reply:hover {
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-primary);
+}
+
+/* ---------------------------------------------------------------- Composer */
+.ml-composer {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  background: var(--ui-bg-view);
+}
+.ml-composer.is-inline {
+  flex: none;
+  margin-top: 16px;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-bg-control);
+}
+.ml-composer-fields {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 16px 0;
+}
+.ml-field {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--ui-line-separator);
+}
+.ml-field-label {
+  width: 52px;
+  flex: none;
+  padding-top: 4px;
+  color: var(--ui-fg-tertiary);
+}
+.ml-field-toggle {
+  height: 24px;
+  margin-top: 1px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--ui-radius-inner);
+  background: transparent;
+  color: var(--ui-fg-tertiary);
+  font: inherit;
+  flex: none;
+}
+.ml-field-toggle:hover {
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-primary);
+}
+.ml-from {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  height: 26px;
+  padding: 0 6px;
+  margin-left: -6px;
+  border: 0;
+  border-radius: var(--ui-radius-inner);
+  background: transparent;
+  color: var(--ui-fg-primary);
+  font: inherit;
+}
+.ml-from:hover {
+  background: var(--ui-state-hover);
+}
+.ml-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.ml-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 240px;
+  height: 24px;
+  padding: 0 2px 0 8px;
+  border-radius: var(--ui-radius-inner);
+  background: var(--ui-state-selected);
+}
+.ml-chip.is-invalid {
+  box-shadow: inset 0 0 0 1px var(--app-danger);
+  color: var(--app-danger);
+}
+.ml-chip button {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: var(--ui-radius-inner);
+  background: transparent;
+  color: var(--ui-fg-tertiary);
+  font: inherit;
+  line-height: 1;
+}
+.ml-chip button:hover {
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-primary);
+}
+.ml-chip-input {
+  position: static;
+  flex: 1;
+  min-width: 120px;
+}
+.ml-chip-input input {
+  width: 100%;
+  height: 26px;
+  border: 0;
+  background: transparent;
+  outline: none;
+}
+.ml-token {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.ml-token input {
+  height: 26px;
+}
+.ml-token.is-multiline {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.ml-subject-input {
+  font-weight: 600;
+}
+.ml-body-input {
+  flex: 1;
+  min-height: 180px;
+  padding: 14px 16px;
+  resize: none;
+  font-size: var(--app-content);
+  line-height: var(--app-content-leading);
+}
+.ml-composer.is-inline .ml-body-input {
+  min-height: 160px;
+  max-height: 50vh;
+}
+.ml-composer:not(.is-inline) .ml-token.is-multiline {
+  overflow: auto;
+}
+.ml-problems {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 16px 8px;
+  padding: 6px 10px;
+  border-radius: var(--ui-radius-field);
+  background: color-mix(in srgb, var(--app-warn) 14%, transparent);
+  color: var(--ui-fg-primary);
+  font-size: var(--ui-text-dense);
+}
+.ml-composer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px 10px 16px;
+  border-top: 1px solid var(--ui-line-separator);
+  flex: none;
+}
+.ml-composer-foot .app-spacer {
+  flex: 1;
+}
+.ml-saved {
+  margin-right: 4px;
+  font-size: var(--ui-text-dense);
+}
+
+/* ---------------------------------------------------------------- Sync-Popover */
+.ml-sync {
+  position: relative;
+}
+.ml-popover {
+  max-width: calc(100vw - 16px);
+}
+.ml-popover-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--ui-line-separator);
+}
+.ml-sync-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--app-ok);
+}
+.ml-popover-list {
+  max-height: min(340px, 60dvh);
+  overflow: auto;
+  padding: 4px;
+}
+.ml-sync-row {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  align-items: start;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--ui-radius-field);
+  font-size: var(--ui-text-dense);
+  line-height: 16px;
+}
+.ml-sync-row:hover {
+  background: var(--ui-state-hover);
+}
+.ml-sync-text {
+  overflow-wrap: anywhere;
+}
+
+/* ---------------------------------------------------------------- Mobil */
+.ml-view.is-mobile .ml-list {
+  padding: 4px 4px 24px;
+}
+.ml-view.is-mobile .ml-row {
+  padding: 10px 8px 10px 6px;
+}
+.ml-view.is-mobile .ml-row.no-check {
+  padding-left: 16px;
+}
+.ml-view.is-mobile .ml-row-check {
+  width: 32px;
+  height: 32px;
+  margin: -6px 0 0 -4px;
+}
+.ml-view.is-mobile .ml-row-actions {
+  display: none;
+}
+.ml-view.is-mobile .ml-toolbar {
+  gap: 2px;
+  padding: 4px 8px;
+}
+.ml-view.is-mobile .ml-toolbar .app-btn,
+.ml-view.is-mobile .ml-toolbar .app-icon-btn {
+  min-width: 40px;
+  height: 40px;
+  flex: none;
+}
+.ml-view.is-mobile .ml-toolbar .app-btn.is-primary {
+  margin-left: 4px;
+  padding: 0 12px;
+}
+.ml-view.is-mobile .ml-toolbar .ml-folder-btn {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: none;
+  padding: 0 8px;
+}
+/* Eine Zeile: Ordner-Chip + Filter-Chips (waagrecht scrollend), Lupe rechts fest */
+.ml-view.is-mobile .ml-toolbar.is-chips {
+  padding: 4px 4px 4px 0;
+}
+.ml-view.is-mobile .ml-toolbar.is-chips .ml-fchips {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 4px 0 16px;
+}
+.ml-view.is-mobile .ml-toolbar.is-chips .ml-fchip {
+  height: 34px;
+  min-width: 0;
+}
+.ml-view.is-mobile .ml-toolbar.is-chips .ml-folder-btn {
+  flex: none;
+  gap: 6px;
+  padding: 0 10px 0 12px;
+  max-width: 50%;
+}
+.ml-view.is-mobile .ml-search {
+  flex: 1;
+  height: 40px;
+  min-width: 0;
+  background: var(--ui-state-hover);
+}
+.ml-view.is-mobile .ml-search input {
+  width: 100%;
+  font-size: var(--ui-text-body);
+}
+.ml-view.is-mobile .ml-search .app-icon-btn {
+  min-width: 28px;
+  height: 28px;
+}
+.ml-view.is-mobile .app-icon-btn {
+  min-width: 36px;
+  height: 36px;
+}
+.ml-mobile-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.ml-mobile-back {
+  display: none;
+}
+.ml-view.is-mobile .ml-reader-body {
+  padding: 8px 16px 32px;
+}
+.ml-view.is-mobile .ml-msg-body,
+.ml-view.is-mobile .ml-atts {
+  margin-left: 0;
+}
+.ml-view.is-mobile .ml-reader-title {
+  font-size: var(--app-h2);
+}
+.ml-view.is-mobile .ml-field-label {
+  width: 44px;
+}
+
+@container (max-width: 680px) {
+  .ml-reader-bar .ml-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .ml-reader-bar .ml-done-btn {
+    padding: 0 8px;
+  }
+}
+@container (max-width: 560px) {
+  .ml-reader-bar .ml-opt {
+    display: none;
+  }
+}
+@container (max-width: 520px) {
+  .ml-reader-body {
+    padding: 8px 16px 32px;
+  }
+  .ml-msg-body,
+  .ml-atts {
+    margin-left: 0;
+  }
+}
+
+.ml-reader-body.is-draft-only {
+  display: flex;
+  flex-direction: column;
+}
+.ml-reader-body.is-draft-only .ml-composer.is-inline {
+  /* wächst mit, schrumpft aber nie unter den Inhalt (sonst läuft der Text bei wenig Höhe über Leisten und Knöpfe) */
+  flex: 1 0 auto;
+}
+.ml-reader-body.is-draft-only .ml-composer.is-inline .ml-body-input {
+  max-height: none;
+}
+
+/* ---------------------------------------------------------------- Kennzeichnung, Kategorien, Suche */
+.ml-flag.is-overdue,
+.ml-due.is-overdue,
+.ml-due-chip.is-overdue {
+  color: var(--tc-red);
+}
+.ml-flag.is-today,
+.ml-due.is-today,
+.ml-due-chip.is-today {
+  color: var(--tc-orange);
+}
+.ml-due {
+  flex: none;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--ui-text-dense);
+  white-space: nowrap;
+}
+.ml-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 120px;
+  flex: none;
+  border: 0;
+  font: inherit;
+  font-size: var(--ui-text-dense);
+  cursor: default;
+}
+button.ml-cat {
+  cursor: pointer;
+}
+.ml-cat-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+}
+.ml-due-chip {
+  position: relative;
+  display: inline-flex;
+  border: 0;
+  font: inherit;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-bg-control);
+  color: var(--ui-fg-secondary);
+  font-size: var(--ui-text-dense);
+  cursor: pointer;
+}
+.ml-due-chip:hover {
+  background: var(--ui-state-hover);
+}
+.ml-sp-pop {
+  width: min(400px, calc(100vw - 16px));
+}
+.ml-sp {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 12px;
+}
+.ml-sp-row {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.ml-sp-label {
+  color: var(--ui-fg-secondary);
+  font-size: var(--ui-text-dense);
+}
+.ml-sp-row .app-input {
+  width: 100%;
+  min-width: 0;
+}
+.ml-sp-dates {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.ml-sp-dates .app-input {
+  flex: 1;
+}
+.ml-sp-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 4px 0 0 84px;
+}
+.ml-sp-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--ui-text-dense);
+}
+.ml-sp-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ui-line-separator);
+}
+.ml-search .app-icon-btn.is-on {
+  color: var(--ui-fg-primary);
+}
+@media (--phone) {
+  .ml-sp-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .ml-sp-checks {
+    padding-left: 0;
+  }
+}
+
+/* Mehrfachauswahl: ruhige Mitte im Lesebereich */
+.ml-bulk {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  height: 100%;
+  padding: 32px 24px;
+  text-align: center;
+}
+.ml-bulk-stack {
+  position: relative;
+  width: 64px;
+  height: 52px;
+}
+.ml-bulk-stack span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--ui-line-control);
+  border-radius: 8px;
+  background: var(--ui-bg-view);
+  color: var(--ui-fg-tertiary);
+}
+.ml-bulk-stack span:nth-child(1) {
+  transform: translate(8px, -8px) rotate(4deg);
+  opacity: 0.6;
+}
+.ml-bulk-stack span:nth-child(2) {
+  transform: translate(4px, -4px) rotate(2deg);
+  opacity: 0.8;
+}
+.ml-bulk-title {
+  font-size: var(--app-h3);
+  font-weight: 600;
+}
+.ml-bulk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: 420px;
+}
+
+/* ---------------------------------------------------------------- Inbox Zero */
+.ml-row.is-leaving {
+  pointer-events: none;
+  overflow: hidden;
+  animation: ml-leave 480ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+@keyframes ml-leave {
+  0% {
+    opacity: 1;
+    max-height: 96px;
+  }
+  45% {
+    opacity: 0;
+    transform: translateX(16px);
+    max-height: 96px;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(16px);
+    max-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    margin-top: 0;
+  }
+}
+.ml-zero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex: 1;
+  min-height: 260px;
+  padding: 48px 24px;
+  color: var(--ui-fg-secondary);
+  text-align: center;
+  animation: app-fade 240ms ease-out;
+}
+.ml-zero strong {
+  color: var(--ui-fg-primary);
+  font-size: var(--app-h3);
+  font-weight: 600;
+}
+.ml-zero-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  color: var(--tc-green);
+  background: var(--tc-green-soft, var(--ui-state-hover));
+}
+.ml-folder.is-quiet {
+  color: var(--ui-fg-tertiary);
+}
+
+/* Orte im Mailtext (features/locate/LocLinks.tsx): öffnen in berg:work bzw. im Browser */
+.ml-msg-body .loc-link,
+.ml-quoted .loc-link {
+  color: var(--app-accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--app-accent) 40%, transparent);
+  cursor: pointer;
+  word-break: break-all;
+}
+/* f{} im Entwurf: eingesetzte Werte dezent hinterlegt, Lücken (Platzhalter ohne Wert) deutlich – Hintergrundebene
+   hinter dem durchsichtigen Textfeld mit denselben Zeilenumbrüchen (fields.tsx MarkLayer) */
+.ml-token.has-marks > textarea,
+.ml-token.has-marks > input {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+}
+.ml-mark-layer {
+  position: absolute;
+  z-index: 0;
+  overflow: hidden;
+  border-style: solid;
+  border-color: transparent;
+  color: transparent;
+  white-space: pre;
+  pointer-events: none;
+}
+.ml-mark-layer.is-multiline {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+.ml-mark {
+  border-radius: 3px;
+  color: transparent;
+}
+.ml-mark.is-filled {
+  background: color-mix(in srgb, var(--app-accent) 13%, transparent);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--app-accent) 45%, transparent);
+}
+.ml-mark.is-gap {
+  background: color-mix(in srgb, var(--app-warn) 28%, transparent);
+  box-shadow: inset 0 -1px 0 var(--app-warn);
+}
+.ml-token-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0 16px 8px;
+  padding: 6px 10px;
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-state-hover);
+  font-size: var(--ui-text-dense);
+}
+.ml-token-info.is-gap {
+  background: color-mix(in srgb, var(--app-warn) 14%, transparent);
+}
+.ml-token-info > span {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.ml-token-info code {
+  font-size: inherit;
+}
+.ml-token-info input {
+  min-width: 120px;
+  height: 24px;
+}
+
+/* Aus der Mail entstanden: Termin/Aufgabe („Mail → Termin“) */
+.ml-linked {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 2px;
+}
+.ml-linked-item {
+  max-width: 320px;
+  cursor: pointer;
+}
+.ml-linked-item.is-done {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+/* ---------------------------------------------------------------- Mail-Vorschau wie Outlook (HTML, Einladungen) */
+.ml-html {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ml-html-frame {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  border: 0;
+  border-radius: var(--ui-radius-inner);
+  /* hell (Hellmodus, „Original hell anzeigen“): weißes Blatt wie Outlook */
+  background: #fff;
+  color-scheme: light;
+}
+/* Dunkelmodus: Farben der Mail angepasst, das Dokument trägt Grund und Schrift der Fläche (Rückmeldung 27.11.2026) */
+.ml-html-frame.is-adapted {
+  background: transparent;
+  color-scheme: dark;
+}
+.ml-html.has-light,
+.ml-own-html.has-light {
+  position: relative;
+}
+/* Sonne „Original hell anzeigen“ oben rechts, über dem Blatt; der Kreisel rückt daneben */
+.ml-html-light {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 2;
+  opacity: 0.7;
+}
+.ml-html-light:hover,
+.ml-html-light:focus-visible,
+.ml-html-light.is-on {
+  opacity: 1;
+}
+.ml-html.has-light .ml-html-spin {
+  right: 36px;
+}
+.ml-html.has-light > .ml-html-images {
+  padding-right: 36px;
+}
+.ml-own-html.is-light {
+  padding: 8px 36px 8px 10px;
+  border-radius: var(--ui-radius-inner);
+  background: #fff;
+  color: #1f1f1f;
+  color-scheme: light;
+}
+.ml-own-html.is-light a {
+  color: #0b5cad;
+}
+.ml-html-images {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 4px 4px 4px 10px;
+  border-radius: var(--ui-radius-inner);
+  background: var(--ui-bg-control);
+  color: var(--ui-fg-secondary);
+  font-size: var(--ui-text-dense);
+}
+.ml-html-images.is-quiet {
+  background: none;
+  padding-left: 0;
+}
+.ml-html-images-text {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.ml-invite {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 12px;
+  border: 1px solid var(--ui-line-separator);
+  border-radius: var(--ui-radius-inner);
+  background: var(--ui-bg-view);
+}
+.ml-invite.is-cancelled .ml-invite-what strong {
+  text-decoration: line-through;
+  color: var(--ui-fg-secondary);
+}
+.ml-invite-head {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+}
+.ml-invite-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--ui-radius-inner);
+  background: var(--ui-bg-control);
+  color: var(--ui-fg-secondary);
+}
+.ml-invite-what {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ml-invite-loc {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ml-invite-note {
+  margin: 0;
+  white-space: normal;
+}
+.ml-invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ml-invite-answer {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ml-invite-btn.is-on.is-accepted {
+  background: var(--ui-state-selected);
+  box-shadow: inset 0 0 0 1px var(--ui-line-active);
+  color: var(--ui-fg-primary);
+}
+.ml-invite-btn.is-on.is-tentative,
+.ml-invite-btn.is-on.is-declined {
+  background: var(--ui-state-selected);
+  box-shadow: inset 0 0 0 1px var(--ui-line-active);
+}
+.ml-invite-status {
+  font-size: var(--ui-text-dense);
+}
+.ml-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+.ml-card-list .ml-invite {
+  margin: 0;
+}
+.ml-own-item {
+  align-self: flex-start;
+  max-width: 100%;
+  margin: 2px 0;
+}
+.ml-folder-suggest {
+  flex: none;
+  color: var(--ui-fg-tertiary);
+}
+
+/* ---------------------------------------------------------------- Handy (Etappe 2): Zeile wie Mail-Apps
+ * Avatar 40 statt Erledigt-Kreis (Tipp = Auswahl), Ungelesen als Punkt in der Randspalte, Absender 17 (ungelesen 600),
+ * Betreff 15, Vorschau 15 in Text 3. Wischen (SwipeRow) liegt außen; Trennlinie ab Textbeginn eingerückt. */
+.ml-view.is-mobile .ml-list {
+  padding: 0 0 104px; /* Platz für den Schwebeknopf Neu */
+}
+.ml-view.is-mobile .ml-list-group {
+  padding: 10px 16px 4px;
+}
+.ml-view.is-mobile .ml-row.is-m {
+  gap: 12px;
+  padding: 10px 16px 10px 20px;
+  border-radius: 0;
+}
+.ml-view.is-mobile .ml-row.is-m::after {
+  content: "";
+  position: absolute;
+  left: 72px;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--ui-line-separator);
+}
+.ml-view.is-mobile .ml-row.is-m.is-unread::before {
+  left: 6px;
+  top: 30px;
+  bottom: auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.ml-view.is-mobile .ml-row.is-m .ml-row-from {
+  color: var(--ui-fg-primary);
+  font-size: var(--ui-text-body);
+}
+.ml-view.is-mobile .ml-row.is-m .ml-row-subject {
+  flex: 1;
+  min-width: 0;
+  color: var(--ui-fg-secondary);
+  font-size: var(--ui-text-dense);
+}
+.ml-view.is-mobile .ml-row.is-m.is-unread .ml-row-subject {
+  color: var(--ui-fg-primary);
+  font-weight: 500;
+}
+.ml-view.is-mobile .ml-row.is-m.is-unread .ml-row-time {
+  color: var(--app-accent);
+}
+.ml-view.is-mobile .ml-row.is-m .ml-row-time {
+  margin-left: auto;
+  font-size: var(--app-text-meta);
+}
+.ml-view.is-mobile .ml-row.is-m .ml-row-icons {
+  margin-left: 6px;
+}
+.ml-view.is-mobile .ml-row.is-m.is-done {
+  opacity: 0.6;
+}
+.ml-row-face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--app-accent-fg);
+  -webkit-tap-highlight-color: transparent;
+}
+.ml-row-face.is-on {
+  background: var(--app-accent);
+}
+.ml-view.is-mobile .ml-row.is-m.is-selected {
+  background: var(--app-accent-soft);
+}
+.ml-view.is-mobile .ml-row.is-m .ml-row-project {
+  max-width: 46%;
+}
+.ml-psug {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  max-width: 46%;
+  min-width: 0;
+  border-style: dashed;
+  color: var(--app-accent);
+}
+
+/* Filter-Chips unter der Werkzeugzeile (waagrecht scrollend) */
+.ml-fchips {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 16px 8px;
+  scrollbar-width: none;
+}
+.ml-fchips::-webkit-scrollbar {
+  display: none;
+}
+.ml-fchip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--ui-line-control);
+  border-radius: 17px;
+  background: none;
+  color: var(--ui-fg-primary);
+  font: inherit;
+  font-size: var(--ui-text-dense);
+  font-weight: 500;
+  -webkit-tap-highlight-color: transparent;
+}
+.ml-fchip.is-on {
+  border-color: transparent;
+  background: var(--ui-bg-on);
+}
+.ml-fchip-n {
+  color: var(--ui-fg-tertiary);
+}
+
+/* Schwebeknopf Neu über der Reiterleiste (Gmail/Outlook) */
+.ml-fab {
+  position: fixed;
+  right: 16px;
+  bottom: calc(var(--look-nav-h, 60px) + 16px);
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 20px 0 18px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--app-ink);
+  color: var(--app-ink-fg);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  font: inherit;
+  font-size: var(--ui-text-body);
+  font-weight: 600;
+}
+
+/* Lesen: Leiste unten im Daumenbereich (Erledigt · Kennz. · Projekt · Antworten ▾) */
+.ml-reader.is-m .ml-reader-body {
+  padding-bottom: 96px;
+}
+.ml-mbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: calc(60px + env(safe-area-inset-bottom, 0px));
+  padding: 0 10px env(safe-area-inset-bottom, 0px) 6px;
+  border-top: 1px solid var(--ui-line-separator);
+  background: var(--ui-bg-view);
+}
+.ml-mbar-btn {
+  display: flex;
+  flex: 0 1 68px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 54px;
+  min-width: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ui-fg-secondary);
+  font: inherit;
+  font-size: var(--app-tab-label, var(--app-text-micro));
+  font-weight: 500;
+}
+.ml-mbar-btn .app-check {
+  width: 20px;
+  height: 20px;
+}
+.ml-mbar-btn.is-on {
+  color: var(--ui-fg-primary);
+}
+.ml-mbar-reply {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  margin-left: auto;
+  border-radius: 12px;
+  background: var(--app-ink);
+  color: var(--app-ink-fg);
+}
+.ml-mbar-main,
+.ml-mbar-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--ui-text-body);
+  font-weight: 600;
+}
+.ml-mbar-main {
+  padding: 0 12px 0 14px;
+}
+.ml-mbar-more {
+  width: 40px;
+  justify-content: center;
+  border-left: 1px solid color-mix(in srgb, var(--app-ink-fg) 25%, transparent);
+}
+
+/* Verfassen als Vollbild (Apple Mail/Outlook): Kopf „Abbrechen · Titel · Senden“, Senden oben – nie hinter der Tastatur */
+.ml-composer.is-mfull {
+  position: fixed;
+  inset: 0;
+  z-index: 1955; /* über NavBar (1950), unter Blatt (2200) */
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 0 env(safe-area-inset-bottom, 0px);
+  overflow: auto;
+  border: 0;
+  border-radius: 0;
+  background: var(--ui-bg-view);
+}
+.ml-mhead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  height: calc(52px + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) 8px 0;
+  border-bottom: 1px solid var(--ui-line-separator);
+  background: var(--ui-bg-view);
+}
+.ml-mhead h3 {
+  max-width: 50vw;
+  margin: 0;
+  font-size: var(--ui-text-title);
+  font-weight: 600;
+  text-align: center;
+}
+.ml-mhead-cancel {
+  justify-self: start;
+  height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--app-accent);
+  font: inherit;
+  font-size: var(--ui-text-body);
+}
+.ml-mhead-send {
+  display: grid;
+  justify-self: end;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--app-ink);
+  color: var(--app-ink-fg);
+}
+.ml-composer.is-mfull .ml-body-input {
+  flex: 1 0 200px;
+}
+
+/* Lesen am Handy: Anhänge als volle Karten (60 px, Vorschau 44) wie Outlook mobil */
+.ml-reader.is-m .ml-atts {
+  flex-direction: column;
+  flex-wrap: nowrap;
+}
+.ml-reader.is-m .ml-att {
+  display: flex;
+  max-width: none;
+  min-height: 60px;
+  padding: 8px 6px 8px 8px;
+  border: 0;
+  border-radius: 12px;
+}
+.ml-reader.is-m .ml-att-main {
+  flex: 1;
+  gap: 12px;
+}
+.ml-reader.is-m .ml-att-thumb,
+.ml-reader.is-m .ml-gen.is-small {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+}
+.ml-reader.is-m .ml-att-text {
+  gap: 2px;
+  font-size: var(--ui-text-dense);
+  line-height: 18px;
+}
+.ml-reader.is-m .ml-att-text .app-muted {
+  font-size: var(--app-text-meta);
+}
+
+/* Ort in Outlook (Postfach › Ordner) unter dem Kopf einer Nachricht (domain/mail-ort.ts) */
+.ml-msg-ort {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 0 16px 6px 56px;
+  color: var(--ui-fg-secondary);
+  font-size: var(--ui-text-dense);
+  line-height: 18px;
+}
+.ml-msg-ort-text {
+  min-width: 0;
+}
+.ml-msg-ort-text.is-warn {
+  color: var(--ui-warn-fg, var(--ui-fg));
+}
+
+/* ---------------------------------------------------------------- Inhalt lädt (Rückmeldung 24.11.2026, ui/Loading.tsx)
+ * Bis die HTML-Fassung steht, bleibt der Abgleichstext lesbar (Kreisel oben rechts); das iframe baut sich unsichtbar
+ * darunter auf und ersetzt ihn erst, wenn sein Dokument steht. */
+.ml-html-stage {
+  position: relative;
+}
+.ml-html-stage.is-pending .ml-html-frame {
+  position: absolute;
+  inset: 0 0 auto 0;
+  visibility: hidden;
+}
+.ml-body-pending {
+  display: flow-root;
+}
+.ml-body-spin {
+  float: right;
+  margin: 4px 0 4px 8px;
+}
+.ml-html-spin {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+}
+.ml-body-lines {
+  max-width: 560px;
+}
+
+/* ---------------------------------------------------------------- Konversation wie Outlook (#169, #187) */
+.ml-msg-kind {
+  flex: none;
+  color: var(--ui-fg-tertiary);
+}
+.ml-msg-fwd {
+  gap: 4px;
+}
+.ml-quote {
+  margin-top: 6px;
+}
+.ml-quote.is-open > .ml-quote-toggle {
+  margin-bottom: 2px;
+}
+/* Weitergeleitet: Kopfzeile mit Absender, Inhalt eingerückt mit Linie (wie Outlooks Trennlinie über „Von:“) */
+.ml-quote-fwd {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--ui-radius-inner);
+  background: var(--ui-state-selected);
+  color: var(--ui-fg-secondary);
+  font: 600 var(--ui-text-dense) / 24px var(--ui-font);
+}
+.ml-quote-fwd:hover,
+.ml-quote-toggle:hover {
+  color: var(--ui-fg-primary);
+}
+.ml-quote.is-forward.is-open > .ml-quoted,
+.ml-quote.is-forward.is-open > .ml-html-frame {
+  margin-top: 6px;
+  padding-left: 12px;
+  border-left: 2px solid var(--ui-line-strong);
+}
+.ml-quote.is-forward .ml-quoted {
+  padding-left: 0;
+  border-left: 0;
+  color: var(--ui-fg-secondary);
+}
+.ml-html .ml-quote .ml-html-frame {
+  margin-top: 4px;
+}
+
+/* ---------------------------------------------------------------- Editor mit Bildern (#177) */
+.ml-rich {
+  overflow: auto;
+  outline: none;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  cursor: text;
+}
+.ml-rich p,
+.ml-rich div {
+  margin: 0;
+}
+.ml-rich img {
+  max-width: 100%;
+  /* gesetzte Größe (#266) trägt die Höhe im Stil für Outlook; im Editor folgt sie der Breite, damit ein auf die
+     Fensterbreite gekapptes Bild nicht verzerrt */
+  height: auto !important;
+  vertical-align: bottom;
+}
+/* ---------------------------------------------------------------- Bildgröße ändern (#266, wie Outlook) */
+.ir-frame {
+  position: fixed;
+  z-index: calc(var(--ui-z-popover) - 1);
+  box-sizing: border-box;
+  border: 1px solid var(--ui-line-active);
+  pointer-events: none;
+}
+.ir-handle {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  box-sizing: border-box;
+  border: 1px solid var(--ui-line-active);
+  border-radius: var(--ui-radius-dot);
+  background: var(--ui-bg-popover);
+  pointer-events: auto;
+  touch-action: none;
+}
+.ir-handle.is-nw {
+  left: -5px;
+  top: -5px;
+  cursor: nwse-resize;
+}
+.ir-handle.is-ne {
+  right: -5px;
+  top: -5px;
+  cursor: nesw-resize;
+}
+.ir-handle.is-sw {
+  left: -5px;
+  bottom: -5px;
+  cursor: nesw-resize;
+}
+.ir-handle.is-se {
+  right: -5px;
+  bottom: -5px;
+  cursor: nwse-resize;
+}
+.ml-rich img:focus,
+.ml-rich img::selection {
+  outline: 2px solid var(--ui-focus-ring, currentColor);
+}
+.ml-rich a {
+  color: var(--app-link, #0b5cad);
+}
+.ml-rich:empty::before {
+  content: attr(data-placeholder);
+  color: var(--ui-fg-tertiary);
+  pointer-events: none;
+}
+.ml-compose-quote {
+  flex: none;
+  padding: 0 16px 10px;
+}
+.ml-compose-quote-body {
+  max-height: 40vh;
+  margin-top: 8px;
+  padding-left: 12px;
+  overflow: auto;
+  border-left: 2px solid var(--ui-line-strong);
+}
+.ml-quoted-head {
+  margin: 0 0 6px;
+  color: var(--ui-fg-tertiary);
+  font: var(--ui-text-dense) / 1.5 var(--ui-font);
+  white-space: pre-wrap;
+}
+
+/* ---------------------------------------------------------------- Antwort unten angedockt (#186) */
+.ml-reply-dock {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  min-height: 0;
+  padding: 0 28px 12px;
+  border-top: 1px solid var(--ui-line-separator);
+  background: var(--ui-bg-view);
+}
+.ml-reply-dock .ml-composer.is-inline {
+  flex: 1;
+  min-height: 0;
+  margin-top: 10px;
+}
+.ml-reply-dock .ml-composer.is-inline .ml-body-input {
+  min-height: 80px;
+  max-height: none;
+}
+.ml-reply-dock .ml-composer.is-inline .ml-compose-quote-body {
+  max-height: none;
+}
+.ml-reply-dock .ml-composer.is-inline > .ml-rich,
+.ml-reply-dock .ml-composer.is-inline > .ml-token {
+  flex: 1 1 auto;
+  min-height: 80px;
+}
+/* Griff an der Oberkante: ganze Breite greifbar, sichtbar als kurzer Balken */
+.ml-reply-grip {
+  position: absolute;
+  inset: -5px 0 auto;
+  z-index: 2;
+  height: 12px;
+  cursor: ns-resize;
+  touch-action: none;
+}
+.ml-reply-grip::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 36px;
+  height: 4px;
+  margin-left: -18px;
+  border-radius: 2px;
+  background: var(--ui-line-strong);
+}
+.ml-reply-grip:hover::after,
+.ml-reply-grip:focus-visible::after {
+  background: var(--ui-fg-tertiary);
+}
+.ml-reply-grip:focus-visible {
+  outline: none;
+}
+@container (max-width: 560px) {
+  .ml-reply-dock {
+    padding: 0 12px 10px;
+  }
+}
+/* eigene HTML-Mail im Lesebereich (ohne iframe) */
+.ml-own-html img {
+  max-width: 100%;
+  height: auto;
+}
+.ml-own-html p {
+  white-space: normal;
+}
+.ml-own-quoted {
+  margin-top: 8px;
+  padding-left: 12px;
+  border-left: 2px solid var(--ui-line-strong);
+  color: var(--ui-fg-secondary);
+}
+.ml-quote.is-forward .ml-own-quoted {
+  padding-left: 12px;
+  border-left: 2px solid var(--ui-line-strong);
+}
+
+/* ---------------------------------------------------------------- Signatur bearbeiten (#158): Editor wie ein Feld */
+.ml-rich.ml-sig-editor {
+  min-height: 160px;
+  max-height: min(55vh, 480px);
+  padding: 8px 10px;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-bg-control);
+  color: var(--ui-fg-primary);
+  line-height: 1.5;
+  transition: box-shadow var(--ui-motion-fast), border-color var(--ui-motion-fast);
+}
+.ml-rich.ml-sig-editor:focus {
+  border-color: color-mix(in srgb, var(--app-accent) 60%, transparent);
+  box-shadow: 0 0 0 3px var(--app-accent-soft);
+}
+
+/* Formatleiste im Composer (verlauf/Formatleiste.tsx), über dem Text */
+.ml-composer-fmt {
+  margin: 2px 0 4px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--ui-line-separator);
+}
+
+/* ---------------------------------------------------------------- Verbesserungen aus dem Verlauf (verlauf/klassisch.tsx)
+ * Zitat gegliedert unter dem Blatt, Zwischenmails gestrichelt und Hops zwischen den Nachrichten, Sprungziel kurz markiert */
+.ml-gegliedert {
+  margin-top: 6px;
+}
+.ml-zwischen {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ui-line-separator);
+}
+.ml-zwischen .vl-card {
+  max-width: none;
+}
+.ml-hop {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--ui-line-separator);
+}
+.ml-msg.is-flash {
+  background: color-mix(in srgb, var(--app-accent) 10%, transparent);
+  transition: background 0.4s;
+}
+/* Empfänger-Chip ausgewählt (#301: anklicken, Strg C/X, Entf, Ziehen) – wie ein gewähltes Token in Outlook, ruhig wie
+   die Erwähnung im Chat (weicher Akzentgrund, feiner Akzentrand) */
+.ml-chip {
+  cursor: default;
+}
+.ml-chip:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 1px;
+}
+.ml-chip.is-picked {
+  background: var(--app-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--app-accent);
+  color: var(--ui-fg-primary);
+}

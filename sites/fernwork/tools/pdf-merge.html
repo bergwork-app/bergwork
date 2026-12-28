@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Merge PDF files locally | Fernwork</title>
+  <meta name="description" content="Merge multiple PDF files in your browser. No upload, no account and no server-side processing.">
+  <script src="../assets/theme.js?v=20260419p"></script>
+  <link rel="stylesheet" href="../assets/kit/tokens.css?v=20261023t">
+  <link rel="stylesheet" href="../assets/style.css?v=20261023t">
+  <link rel="stylesheet" href="../assets/kit/components.css?v=20261106a">
+  <link rel="canonical" href="https://fernwork.net/tools/pdf-merge">
+  <meta property="og:site_name" content="Fernwork">
+  <meta property="og:title" content="Merge PDF files locally | Fernwork">
+  <meta property="og:description" content="Merge multiple PDF files in your browser. No upload, no account and no server-side processing.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://fernwork.net/tools/pdf-merge">
+  <meta property="og:image" content="https://fernwork.net/assets/icons/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Merge PDF files locally | Fernwork">
+  <meta name="twitter:description" content="Merge multiple PDF files in your browser. No upload, no account and no server-side processing.">
+  <meta name="twitter:image" content="https://fernwork.net/assets/icons/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+  <script type="module">
+    import { injectSeo, registerServiceWorker } from '../assets/seo.js?v=20260628c';
+    import { initNav } from '../assets/nav.js?v=20261023t';
+    injectSeo({ pageTitle: "Merge PDF files locally | Fernwork", pageDescription: "Merge multiple PDF files in your browser. No upload, no account and no server-side processing.", pagePath: '/tools/pdf-merge' });
+    registerServiceWorker();
+    initNav();
+  </script>
+  <style>
+    .pdf-landing { max-width: 760px; }
+    .pdf-landing__intake { margin-top: var(--space-6); }
+    .pdf-landing__list { margin: var(--space-6) 0 0; padding-left: 20px; color: var(--text-2); font-size: var(--text-base); line-height: 1.8; }
+    .pdf-merge { margin-top: var(--space-6); display: flex; flex-direction: column; gap: var(--space-3); }
+    .pdf-merge[hidden] { display: none; }
+    .pdf-merge__order { margin: 0; padding: 0; list-style: none; }
+    .pdf-merge__order .fw-item { grid-template-columns: 32px minmax(0, 1fr) auto; min-height: 56px; animation: none; }
+    .pdf-merge__index { color: var(--text-3); font-variant-numeric: tabular-nums; text-align: center; }
+    .pdf-merge__bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+    .pdf-merge__hint { margin: 0; color: var(--text-3); font-size: var(--text-sm); }
+  </style>
+</head>
+<body>
+  <main class="main-content">
+    <div class="fw-page pdf-landing">
+      <header class="fw-page-header">
+        <div class="fw-page-header__titles">
+          <h1 class="fw-h1">Merge PDF Files</h1>
+          <p class="fw-lede">Combine several PDFs into one and put the pages in the order you need.</p>
+        </div>
+      </header>
+      <div class="fw-intake pdf-landing__intake" id="pdf-landing-drop" data-target="./pdf-tools#merge" data-leaf="merge-pdf" aria-label="Choose PDFs, or drop them here">
+        <span class="fw-intake__icon" data-icon="file-text" data-size="22"></span>
+        <span class="fw-intake__title fw-pointer-copy">Drop PDFs here</span>
+        <span class="fw-intake__actions">
+          <button class="fw-btn fw-btn--primary" type="button" data-pick>Choose PDFs</button>
+          <a class="fw-btn fw-btn--ghost" href="./pdf-tools#document">Open tool</a>
+        </span>
+        <span class="fw-local"><span data-icon="lock" data-size="12"></span>Files stay on your device</span>
+      </div>
+      <section class="pdf-merge" id="pdf-merge-files" aria-label="PDFs to merge" hidden>
+        <ol class="pdf-merge__order fw-items" id="pdf-merge-order"></ol>
+        <p class="pdf-merge__hint" id="pdf-merge-hint" aria-live="polite"></p>
+        <div class="pdf-merge__bar">
+          <button class="fw-btn fw-btn--primary" type="button" id="pdf-merge-run"><span data-icon="merge" data-size="16"></span><span id="pdf-merge-run-label">Merge PDFs</span></button>
+          <button class="fw-btn fw-btn--ghost" type="button" id="pdf-merge-add"><span data-icon="plus" data-size="16"></span>Add PDFs</button>
+        </div>
+      </section>
+      <ul class="pdf-landing__list">
+        <li>Choose two or more PDFs and put them in order.</li>
+        <li>Merge them into one PDF, then remove, rotate or reorder single pages.</li>
+        <li>Save the merged PDF.</li>
+      </ul>
+    </div>
+  </main>
+  <script type="module">
+    import { mountIntake, handoff, toast, enhance, formatBytes } from '../assets/kit/shell.js';
+    // Chosen PDFs are listed in merge order first; "Merge" hands them to PDF Tools, which opens them as one PDF
+    // (#merge, M1). One PDF opens as it is: more pages can be added there.
+    const drop = document.getElementById('pdf-landing-drop');
+    const panel = document.getElementById('pdf-merge-files');
+    const order = document.getElementById('pdf-merge-order');
+    const hint = document.getElementById('pdf-merge-hint');
+    const run = document.getElementById('pdf-merge-run');
+    const runLabel = document.getElementById('pdf-merge-run-label');
+    let chosen = [];
+    enhance(drop);
+    enhance(panel);
+    const button = (icon, label, onClick, disabled = false) => {
+      const node = document.createElement('button');
+      node.type = 'button';
+      node.className = 'fw-iconbtn fw-iconbtn--sm';
+      node.setAttribute('aria-label', label);
+      node.title = label;
+      node.disabled = disabled;
+      node.innerHTML = `<span data-icon="${icon}" data-size="16"></span>`;
+      node.addEventListener('click', onClick);
+      return node;
+    };
+    const move = (from, to) => {
+      const [file] = chosen.splice(from, 1);
+      chosen.splice(to, 0, file);
+      render(to);
+    };
+    function render(focusIndex = null) {
+      panel.hidden = !chosen.length;
+      order.replaceChildren(...chosen.map((file, index) => {
+        const row = document.createElement('li');
+        row.className = 'fw-item';
+        const number = document.createElement('span');
+        number.className = 'pdf-merge__index';
+        number.textContent = String(index + 1);
+        const main = document.createElement('span');
+        main.className = 'fw-item__main';
+        const name = document.createElement('span');
+        name.className = 'fw-item__name';
+        name.textContent = file.name;
+        const meta = document.createElement('span');
+        meta.className = 'fw-item__meta';
+        meta.textContent = formatBytes(file.size);
+        main.append(name, meta);
+        const actions = document.createElement('span');
+        actions.className = 'fw-item__actions';
+        actions.append(
+          button('arrow-up', `Move ${file.name} up`, () => move(index, index - 1), index === 0),
+          button('arrow-down', `Move ${file.name} down`, () => move(index, index + 1), index === chosen.length - 1),
+          button('x', `Remove ${file.name}`, () => { chosen.splice(index, 1); render(); }),
+        );
+        row.append(number, main, actions);
+        return row;
+      }));
+      enhance(order);
+      runLabel.textContent = chosen.length > 1 ? `Merge ${chosen.length} PDFs` : 'Open this PDF';
+      hint.textContent = chosen.length > 1
+        ? 'The PDFs are merged in this order. You can still reorder single pages afterwards.'
+        : 'Add at least one more PDF to merge, or open this one and add pages there.';
+      if (focusIndex != null) order.children[focusIndex]?.querySelector(`[aria-label^="Move"]:not([disabled])`)?.focus();
+    }
+    const add = (files) => {
+      const pdfs = files.filter((file) => /\.pdf$/i.test(file.name) || file.type === 'application/pdf');
+      if (!pdfs.length) { toast('Choose PDF files.', { type: 'warning' }); return; }
+      if (pdfs.length < files.length) toast('Only PDF files can be merged here; the others were left out.', { type: 'warning' });
+      chosen = [...chosen, ...pdfs];
+      render();
+      run.focus();
+    };
+    run.addEventListener('click', async () => {
+      if (!chosen.length) return;
+      await handoff(chosen, { leaf: drop.dataset.leaf });
+      location.href = chosen.length > 1 ? drop.dataset.target : './pdf-tools#document';
+    });
+    mountIntake(drop, { accept: '.pdf,application/pdf', multiple: true, onFiles: add });
+    document.getElementById('pdf-merge-add').addEventListener('click', () => drop.querySelector('input[type="file"]')?.click());
+    // mountIntake only highlights a drag; accepting the drop is up to the page.
+    drop.addEventListener('dragover', (event) => {
+      if (![...(event.dataTransfer?.types || [])].includes('Files')) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'copy';
+    });
+    drop.addEventListener('drop', (event) => {
+      const files = [...(event.dataTransfer?.files || [])];
+      if (!files.length) return;
+      event.preventDefault();
+      add(files);
+    });
+  </script>
+</body>
+</html>

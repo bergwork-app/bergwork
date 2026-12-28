@@ -1,0 +1,21 @@
+[package]
+name = "bergwork-update"
+version = "0.1.0"
+description = "Updates from inside the berg:work desktop apps: tauri-plugin-updater with signed packages, channels, backup before install"
+# No workspace inheritance: berg:work Image (own Cargo.lock, outside the root workspace) uses this crate by path too.
+edition = "2021"
+rust-version = "1.85"
+license = "BUSL-1.1"
+publish = false
+
+[dependencies]
+tauri = { version = "2", features = [] }
+# Signed packages (minisign), Windows NSIS per user, Linux AppImage; rustls instead of OpenSSL (as in berg:work Projects)
+tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# One message from Rust: the update failed after the app had closed
+tauri-plugin-dialog = "2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Globalization"] }

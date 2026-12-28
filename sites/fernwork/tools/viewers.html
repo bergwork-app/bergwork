@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>File Viewers | Fernwork</title>
+  <meta name="description" content="View and edit spreadsheets (CSV, Excel, ODS), Markdown and SVG, and open DXF drawings, point clouds, Shapefiles, IFC models, 3D files and databases — all locally in your browser.">
+  <script src="../assets/theme.js?v=20260419y"></script>
+  <link rel="stylesheet" href="../assets/kit/tokens.css?v=20261023t">
+  <link rel="stylesheet" href="../assets/style.css?v=20261023t">
+  <link rel="stylesheet" href="../assets/kit/components.css?v=20261106a">
+  <link rel="stylesheet" href="./viewers.css?v=20261023t">
+  <link rel="stylesheet" href="./office-canvas.css?v=20261023t">
+  <link rel="stylesheet" href="./viewers-geo.css?v=20261023t">
+  <link rel="stylesheet" href="./viewers-docs.css?v=20261106a">
+  <!-- oo:seo-block -->
+  <!-- ─── SEO + PWA — see assets/seo.js ─────────────────────────────
+       Static OG/Twitter tags below are the source of truth for crawlers
+       that don't execute JavaScript (WhatsApp, Telegram, Twitterbot,
+       Facebook external hit, LinkedIn). seo.js adds the per-runtime
+       extras (canonical normalization, JSON-LD, icons, PWA meta) once
+       the page mounts in a real browser. -->
+  <link rel="canonical" href="https://fernwork.net/tools/viewers">
+
+  <!-- Open Graph (Facebook, LinkedIn, WhatsApp, Discord, Slack, Telegram, …) -->
+  <meta property="og:site_name" content="Fernwork">
+  <meta property="og:title" content="File Viewers | Fernwork">
+  <meta property="og:description" content="View and edit spreadsheets (CSV, Excel, ODS), Markdown and SVG, and open DXF drawings, point clouds, Shapefiles, IFC models, 3D files and databases — all locally in your browser.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://fernwork.net/tools/viewers">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://fernwork.net/assets/icons/og-image.png">
+  <meta property="og:image:secure_url" content="https://fernwork.net/assets/icons/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Fernwork — Private browser tools for remote work.">
+
+  <!-- Twitter / X -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="File Viewers | Fernwork">
+  <meta name="twitter:description" content="View and edit spreadsheets (CSV, Excel, ODS), Markdown and SVG, and open DXF drawings, point clouds, Shapefiles, IFC models, 3D files and databases — all locally in your browser.">
+  <meta name="twitter:image" content="https://fernwork.net/assets/icons/og-image.png">
+  <meta name="twitter:image:alt" content="Fernwork — Private browser tools for remote work.">
+
+  <!-- Favicons (SVG preferred, PNG fallback, ICO for legacy browsers) -->
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/icon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../assets/icons/icon-192.png">
+  <link rel="shortcut icon" href="../assets/icons/favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/icons/apple-touch-icon.png">
+  <link rel="mask-icon" href="../assets/icons/favicon.svg" color="#15803d">
+
+  <!-- PWA: install to home screen, run as standalone app on iOS/Android -->
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="color-scheme" content="dark light">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Fernwork">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="msapplication-TileColor" content="#0a0a0a">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="author" content="Fernwork">
+  <meta name="application-name" content="Fernwork">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+
+  <!-- JSON-LD + service-worker registration. Inert if JS is disabled. -->
+  <script type="module">
+    import { injectSeo, registerServiceWorker } from '../assets/seo.js?v=20260628c';
+    injectSeo();
+    registerServiceWorker();
+  </script>
+</head>
+<body>
+  <main class="main-content">
+    <!-- oo:seo-content -->
+    <!-- ─── Crawler-friendly content ────────────────────────────────────
+         The visible UI is JavaScript-rendered, which most modern crawlers
+         (Googlebot, Bingbot) can read but slowly and with extra cost.
+         The two blocks below give them — and screen-reader users — the
+         essential page summary up front, indexable on first crawl pass.
+           - The .sr-only block is hidden visually but is real semantic
+             content (Google's John Mueller: "use sr-only for legitimate
+             accessibility content; that's not cloaking"). It mirrors
+             what the visible UI already conveys via icons / labels.
+           - The <noscript> block is a friendly fallback for crawlers
+             that don't run JS at all (some social-media bots) and for
+             the rare visitor with JS disabled. -->
+    <h1 class="sr-only">Free Online File Viewers — Spreadsheets, CSV, Markdown, SVG, DXF, Point Cloud, Shapefile, IFC, STL, Databases</h1>
+    <p class="sr-only">Open, inspect and edit common file types directly in your browser — no software install, no upload. Fernwork viewers support spreadsheets (XLSX, XLS, ODS, CSV, TSV, JSON, NDJSON), Markdown, CAD drawings (DXF), point clouds (E57/LAS/LAZ/PLY/PCD/XYZ), GIS shapefiles, BIM models (IFC), 3D meshes (STL/OBJ/PLY/3MF), SVG graphics and SQLite, Parquet and Arrow databases. Files stay on your device thanks to client-side parsing.</p>
+    <noscript>
+      <div style="max-width:800px;margin:24px auto;padding:16px;border:1px solid #444;border-radius:8px;font-family:system-ui,sans-serif;line-height:1.5;">
+        <h2 style="margin-top:0;">JavaScript required</h2>
+        <p>Fernwork runs entirely in your browser, which means it needs JavaScript enabled to work. Please enable JavaScript and reload the page.</p>
+        <p><strong>What this page does:</strong> Open, inspect and edit common file types directly in your browser — no software install, no upload. Fernwork viewers support spreadsheets (XLSX, XLS, ODS, CSV, TSV, JSON, NDJSON), Markdown, CAD drawings (DXF), point clouds (E57/LAS/LAZ/PLY/PCD/XYZ), GIS shapefiles, BIM models (IFC), 3D meshes (STL/OBJ/PLY/3MF), SVG graphics and SQLite, Parquet and Arrow databases. Files stay on your device thanks to client-side parsing.</p>
+        <ul>
+      <li>DXF viewer — pan, zoom, layer toggle for AutoCAD drawings.</li>
+      <li>Point cloud viewer — open E57/LAS/LAZ/PLY/PCD/XYZ scans, measure distances, inspect stations.</li>
+      <li>Shapefile viewer — open ESRI .shp / zipped shapefile bundles, inspect attributes.</li>
+      <li>IFC viewer — explore BIM building models with three.js.</li>
+      <li>STL / OBJ viewer — 3D mesh inspection with wireframe + shading.</li>
+      <li>Table and sheets viewer/editor — CSV, TSV, JSON, NDJSON, XLSX, XLS and ODS with editing and export.</li>
+      <li>Markdown viewer — GitHub-flavoured rendering with syntax highlighting.</li>
+      <li>SVG viewer — pan, zoom, view source.</li>
+      <li>Database viewer — open SQLite (.db, .sqlite) files in the browser.</li>
+        </ul>
+        <p><a href="../">← Back to Fernwork home</a></p>
+      </div>
+    </noscript>
+    <div class="page-header">
+      <div class="breadcrumb" id="breadcrumb"></div>
+    </div>
+    <div class="tab-bar" id="viewer-tabs"></div>
+    <div class="tab-content" id="tab-markdown"></div>
+    <div class="tab-content" id="tab-svg"></div>
+    <div class="tab-content" id="tab-table"></div>
+    <div class="tab-content" id="tab-dxf"></div>
+    <div class="tab-content" id="tab-shape"></div>
+    <div class="tab-content" id="tab-ifc"></div>
+    <div class="tab-content" id="tab-stl"></div>
+    <div class="tab-content" id="tab-pointcloud"></div>
+    <div class="tab-content" id="tab-database"></div>
+  </main>
+  <script type="module">
+    import { initNav, setupTabs } from '../assets/nav.js?v=20261023t';
+    import { setupFileOpenRouter } from '../assets/file-open.js';
+    import { legacyViewerHash } from './js/viewers/legacy-hashes.js';
+    // Removed viewers (Documents, PowerPoint; 2026-11-13) and the old Office editor hashes: rewrite before the tabs read
+    // the hash, so an old link opens the viewers instead of a blank tab.
+    const legacy = legacyViewerHash(window.location.hash);
+    if (legacy) history.replaceState(history.state, '', `${window.location.pathname}${window.location.search}${legacy.hash}`);
+    initNav();
+    setupTabs({
+      containerId: 'viewer-tabs',
+      pageTitle: 'File Viewers',
+      tabs: [
+        { id: 'markdown', label: 'Markdown' },
+        { id: 'svg', label: 'SVG' },
+        { id: 'table', label: 'Tables / Sheets' },
+        { id: 'dxf', label: 'DXF Drawing' },
+        { id: 'pointcloud', label: 'Point Cloud' },
+        { id: 'shape', label: 'Shapefile' },
+        { id: 'ifc', label: 'IFC Model' },
+        { id: 'stl', label: 'STL / OBJ' },
+        { id: 'database', label: 'Database' }
+      ]
+    });
+    const showLegacyNote = async (note) => {
+      const { showToast } = await import('../assets/toast.js');
+      showToast(note, 'info', 9000, { action: { label: 'Convert documents', onClick: () => { window.location.href = './converters#documents'; } } });
+    };
+    // An old hash reached without a reload (a link on this page, typed into the address bar) goes the same way.
+    window.addEventListener('hashchange', () => {
+      const late = legacyViewerHash(window.location.hash);
+      if (!late) return;
+      window.location.replace(late.hash || '#markdown');
+      if (late.note) showLegacyNote(late.note);
+    });
+    if (legacy?.note) showLegacyNote(legacy.note);
+    try {
+      await window.__ooServiceWorkerReady;
+    } catch (_) {}
+
+    import('./js/viewers.js?v=20261023t').then(m => {
+      m.init();
+      // Once the viewers have mounted their dropzones (and registered their
+      // `oo-open-file-<id>` listeners via createDropzone) we're safe to
+      // drain anything the OS shoved into launchQueue. Extensions are
+      // matched case-insensitively in file-open.js so the table here
+      // doesn't need every casing variant.
+      setupFileOpenRouter({
+        extToViewer: {
+          md: 'markdown', markdown: 'markdown', mdx: 'markdown',
+          svg: 'svg',
+          csv: 'table', tsv: 'table', json: 'table', ndjson: 'table', jsonl: 'table', xlsx: 'table', xls: 'table', ods: 'table',
+          dxf: 'dxf',
+          // Only .shp is bound to the Shape viewer for OS file_handlers
+          // — .zip is too generic to claim globally; the user can still
+          // drop a zipped shapefile into the Shape tab's dropzone where
+          // its accept list explicitly allows it.
+          shp: 'shape',
+          ifc: 'ifc',
+          stl: 'stl', obj: 'stl', '3mf': 'stl',
+          e57: 'pointcloud', ply: 'pointcloud', pcd: 'pointcloud', xyz: 'pointcloud', pts: 'pointcloud', las: 'pointcloud', laz: 'pointcloud',
+          db: 'database', sqlite: 'database', sqlite3: 'database',
+          parquet: 'database', arrow: 'database',
+        }
+      });
+    });
+  </script>
+</body>
+</html>

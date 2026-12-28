@@ -1,0 +1,50 @@
+[
+{
+"name": "test_parse_out_just_top_for_outlook_reply",
+"text": "Outlook with a reply\n\n\n ------------------------------\n\n*From:* Google Apps Sync Team [mailto:mail-noreply@google.com]\n*Sent:* Thursday, February 09, 2012 1:36 PM\n*To:* jow@xxxx.com\n*Subject:* Google Apps Sync was updated!\n\n\n\nDear Google Apps Sync user,\n\nGoogle Apps Sync for Microsoft Outlook® was recently updated. Your computer\nnow has the latest version (version 2.5). This release includes bug fixes\nto improve product reliability. For more information about these and other\nchanges, please see the help article here:\n\nhttp://www.google.com/support/a/bin/answer.py?answer=153463\n\nSincerely,\n\nThe Google Apps Sync Team.\n\n",
+"eigen": "Outlook with a reply",
+"quelle": "github/email_reply_parser email_reply_parser_test.rb"
+},
+{
+"name": "test_parse_out_just_top_for_outlook_with_reply_directly_above_line",
+"text": "Outlook with a reply directly above line\n________________________________________\nFrom: CRM Comments [crm-comment@example.com]\nSent: Friday, 23 March 2012 5:08 p.m.\nTo: John S. Greene\nSubject: [contact:106] John Greene\n\nA new comment has been added to the Contact named 'John Greene':\n\nI am replying to a comment.\n",
+"eigen": "Outlook with a reply directly above line",
+"quelle": "github/email_reply_parser email_reply_parser_test.rb"
+},
+{
+"name": "test_parse_out_just_top_for_outlook_with_no_line",
+"text": "Outlook with a reply directly above line\n\nFrom: CRM Comments [crm-comment@example.com]\nSent: Friday, 23 March 2012 5:08 p.m.\nTo: John S. Greene\nSubject: [contact:106] John Greene\n\n> A new comment has been added to the Contact named 'John Greene':\n>\n> I am replying to a comment.\n",
+"eigen": "Outlook with a reply directly above line",
+"quelle": "github/email_reply_parser email_reply_parser_test.rb"
+},
+{
+"name": "test_parse_out_sent_from_iPhone",
+"text": "Here is another email\n\nSent from my iPhone\n",
+"eigen": "Here is another email",
+"quelle": "github/email_reply_parser email_reply_parser_test.rb"
+},
+{
+"name": "test_parse_out_sent_from_BlackBerry",
+"text": "Here is another email\n\nSent from my BlackBerry\n",
+"eigen": "Here is another email",
+"quelle": "github/email_reply_parser email_reply_parser_test.rb"
+},
+{
+"name": "test_parse_out_send_from_multiword_mobile_device",
+"text": "Here is another email\n\nSent from my Verizon Wireless BlackBerry\n",
+"eigen": "Here is another email",
+"quelle": "github/email_reply_parser email_reply_parser_test.rb"
+},
+{
+"name": "test_do_not_parse_out_send_from_in_regular_sentence",
+"text": "Here is another email\n\nSent from my desk, is much easier then my mobile phone.\n",
+"eigen": "Here is another email\n\nSent from my desk, is much easier then my mobile phone.",
+"quelle": "github/email_reply_parser email_reply_parser_test.rb"
+},
+{
+"name": "test_retains_bullets",
+"text": "test 2 this should list second\n\nand have spaces\n\nand retain this formatting\n\n\n   - how about bullets\n   - and another\n\n\nOn Fri, Feb 24, 2012 at 10:19 AM, <examples@email.goalengine.com> wrote:\n\n> Give us an example of how you applied what they learned to achieve\n> something in your organization\n\n\n\n\n-- \n\n*Joe Smith | Director, Product Management*\n",
+"eigen": "test 2 this should list second\n\nand have spaces\n\nand retain this formatting\n\n\n   - how about bullets\n   - and another",
+"quelle": "github/email_reply_parser email_reply_parser_test.rb"
+}
+]

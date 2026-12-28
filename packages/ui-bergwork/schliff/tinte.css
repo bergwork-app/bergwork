@@ -1,0 +1,474 @@
+/* Tinte – die berg:work-Oberfläche nach Studie 8 (Florian, 18.12.2026; Entscheidungen in
+ * interne Notiz decision-ui-tinte-studie8). Eine Schicht über Schliff: nach den Schliff-Tokens und, in PDF/Image,
+ * nach look.css einbinden. Wer sie lädt, sieht so aus; wer nicht, bleibt beim bisherigen Schliff (jede App schaltet in
+ * ihrer eigenen Umbau-Etappe um).
+ *
+ * Regeln:
+ *  - Ruhig und einfarbig wie Notion. Farbe tragen nur die Emoji (OpenMoji); Rot nur für Fehler und Löschen.
+ *  - Keine Hinterlegungen: ausgewählt/aktiv = Tinte + Strich (unten bei Reitern und Werkzeugen, links bei Listen),
+ *    inaktiv = Grau. Keine grauen Mulden hinter Knöpfen, Zahlen, Segmenten.
+ *  - Hauptknöpfe (Neu, Senden, Speichern, Exportieren) ohne Fläche, nur fette Schrift.
+ *  - Zwei Flächen: Bedienung (Titelleiste, Werkzeug-, Seiten-, Statusleisten, Karten) und Arbeitsbereich.
+ *    Trennung sonst über Haarlinien (0,5 px).
+ *  - Hell: Leisten #fff, Arbeitsbereich warmes Grau #e8e7e4, Schrift braungrau.
+ *    Dunkel (Graphit, 23.12.2026): Leisten und Karten #222222, Arbeitsfläche #121212 (Projects, PDF, Image),
+ *    Schrift #e6e6e6, Kanten #2e2e2e–#383838.
+ *  - Akzent ist Tinte (hell fast schwarz, dunkel fast weiß), kein Blau. Markierungen auf der PDF-Seite bleiben
+ *    Systemblau (--pdf-page-accent, gehört dem Editor, nicht dieser Schicht).
+ *  - Radien: Fenster/Inseln/Dialoge 8, Menüs 6, Knöpfe/Felder/Karten 5, Zeilen/Reiter 4, innen 3.
+ *  - Titelleiste 48 px, eckig, durchgehend; Knöpfe 32 px mit 18-px-Symbolen, 16 px Rand. Fensterknöpfe
+ *    (Windows/Linux) volle Höhe, 46 px breit, bündig am Rand wie in Windows-11-Apps.
+ *  - Personen: neutral grauer Kreis mit Initialen, keine Farbe pro Person.
+ * Schrift 2 und 3 halten AA (≥ 4,5 : 1) auf Leiste und Karte. */
+
+/* WebKitGTK rundet halbe Schatten an gegenüberliegenden Kanten unterschiedlich.
+ * Unter 2× dieselbe Tintenmenge auf einen ganzen CSS-Pixel verteilen. */
+html:root {
+  --tinte-edge: 0 0 0 1px;
+  --tinte-coverage: 50%;
+  --tinte-field-edge: inset var(--tinte-edge) color-mix(in srgb, var(--ui-line-strong) var(--tinte-coverage), transparent);
+  --tinte-island-edge: var(--tinte-edge) color-mix(in srgb, rgba(15, 15, 15, 0.16) var(--tinte-coverage), transparent);
+  --tinte-sheet-edge: var(--tinte-edge) color-mix(in srgb, rgba(15, 15, 15, 0.12) var(--tinte-coverage), transparent);
+  --tinte-dark-edge: var(--tinte-edge) color-mix(in srgb, #2a2a2a var(--tinte-coverage), transparent);
+}
+@media (min-resolution: 2dppx) {
+  html:root {
+    --tinte-edge: 0 0 0 0.5px;
+    --tinte-coverage: 100%;
+  }
+}
+
+/* ---------------------------------------------------------------- Rollen: hell */
+html:root.hc-theme-light {
+  --ui-bg-chrome: #ffffff;
+  --ui-bg-view: #ffffff;
+  --ui-bg-control: #f7f7f5;
+  --ui-bg-popover: #ffffff;
+  --ui-bg-thumb: #ffffff;
+  --ui-bg-on: #efeeec;
+  --ui-bg-pill: #ffffff;
+  --ui-bg-button: #ffffff;
+  --ui-state-hover: rgba(55, 53, 47, 0.06);
+  --ui-state-selected: rgba(55, 53, 47, 0.08);
+  /* Schrift echt schwarz (Rückmeldung 21.12.2026: die Schrift ist grau statt schwarz bzw. weiß und dadurch schlecht
+   * lesbar). Schrift 2 und 3 bleiben dunkel: 11 bzw. 6,4 : 1 auf Weiß, auch auf
+   * Hover und „ausgewählt“ deutlich über AA (vorher Notion-Braunschwarz #37352f / #5f5e5a / #6e6d69). */
+  --ui-fg-primary: #000000;
+  --ui-fg-secondary: #3b3a37;
+  --ui-fg-tertiary: #5f5e5a;
+  --ui-fg-disabled: rgba(55, 53, 47, 0.35);
+  --app-fg-strong: #000000;
+  --ui-line-separator: rgba(55, 53, 47, 0.1);
+  --ui-line-control: rgba(55, 53, 47, 0.16);
+  --ui-line-strong: rgba(55, 53, 47, 0.24);
+  --ui-line-active: rgba(55, 53, 47, 0.5);
+  --ui-color-blue: #2f2e2b;
+  --ui-text-selection: rgba(55, 53, 47, 0.16);
+  --ui-shadow: var(--tinte-island-edge), 0 3px 6px rgba(15, 15, 15, 0.06), 0 9px 24px rgba(15, 15, 15, 0.12);
+  --ui-shadow-chip: none;
+  --app-accent: #2f2e2b;
+  --app-accent-hover: #1f1e1c;
+  --app-accent-soft: rgba(55, 53, 47, 0.06);
+  --app-accent-fg: #ffffff;
+  --app-running: #2f2e2b;
+  --app-running-soft: rgba(55, 53, 47, 0.06);
+  --app-ink: #2f2e2b;
+  --app-ink-hover: #1f1e1c;
+  --app-ink-fg: #ffffff;
+  --app-sheet-edge: var(--tinte-sheet-edge);
+  /* „In Ordnung“ einfarbig: Rot bleibt nur für Fehler (Studie 8); Haken und Punkte unterscheidet die Form */
+  --app-ok: #5f5e5a;
+  --look-ink: var(--app-ink);
+  --look-ink-fg: var(--app-ink-fg);
+  --look-ink-hover: var(--app-ink-hover);
+  --look-sheet-edge: var(--app-sheet-edge);
+  --look-card: #ffffff;
+  --look-focus: 0 0 0 1px var(--ui-bg-view), 0 0 0 3px rgba(55, 53, 47, 0.35);
+  --look-focus-inset: inset 0 0 0 2px rgba(55, 53, 47, 0.45);
+  /* eigene Rollen dieser Schicht */
+  --tinte-work: #e8e7e4;
+  --tinte-hair: rgba(15, 15, 15, 0.12);
+  --tinte-avatar: #e9e8e5;
+  --tinte-avatar-fg: #5f5e5a;
+  --tinte-emoji-count: #e6d49a;
+  --tinte-emoji-grey: #cbcac6;
+  --tinte-initialen: #b9accd; /* alle Initialen im Grau von Ralf Baumann (Rückmeldung 21.12.2026) */
+  /* Zähler als Emoji-Ziffern: nur minimal größer als die Schrift (Rückmeldung 21.12.2026) */
+  --tinte-count-size: 14.5px;
+}
+
+/* ---------------------------------------------------------------- Rollen: dunkel
+ * Stufe „Graphit“ (Rückmeldung 23.12.2026, Variante B der Dunkel-Studie): Tinte war im Dunkeln nur der Hellmodus mit
+ * getauschten Werten – Leisten, Fläche und Karten lagen bei #0d/#0f/#0d (Karten dunkler als der Grund), reines Weiß
+ * als Schrift. Jetzt zwei klar getrennte Flächen mit demselben Helligkeitsabstand wie im Hellen (ΔL* ≈ 8, hell #fff
+ * auf #e8e7e4): Bedienung und Karten #222222, Arbeitsfläche #121212 in allen Apps (Rückmeldung 23.12.2026: der
+ * Hintergrund soll sich sichtbar von den Bedienelementen abheben, Stufe 3). Kanten sichtbar, Schrift leicht gedämpft; Schrift 3
+ * hält AA auch auf „ausgewählt“ (#9c9c9c auf #303033: 4,8 : 1). */
+html:root.hc-theme-dark,
+html:root:not(.hc-theme-light) {
+  --ui-bg-chrome: #222222;
+  --ui-bg-view: #121212;
+  --ui-bg-control: #2a2a2a;
+  --ui-bg-popover: #262626;
+  --ui-bg-thumb: #2e2e2e;
+  --ui-bg-on: #303033;
+  --ui-bg-pill: #262626;
+  --ui-bg-button: #262626;
+  --ui-state-hover: #2a2a2b;
+  --ui-state-selected: #303033;
+  --ui-fg-primary: #e6e6e6;
+  --ui-fg-secondary: #b4b4b4;
+  --ui-fg-tertiary: #9c9c9c;
+  --ui-fg-disabled: rgba(230, 230, 230, 0.35);
+  --app-fg-strong: #e6e6e6;
+  --ui-line-separator: #2e2e2e;
+  --ui-line-control: #383838;
+  --ui-line-strong: #464646;
+  --ui-line-active: rgba(255, 255, 255, 0.4);
+  --ui-color-blue: #e6e6e6;
+  --ui-text-selection: rgba(230, 230, 230, 0.22);
+  --ui-shadow: 0 0 0 1px #383838, 0 12px 32px rgba(0, 0, 0, 0.55);
+  --ui-shadow-chip: none;
+  --app-accent: #e6e6e6;
+  --app-accent-hover: #ffffff;
+  --app-accent-soft: rgba(255, 255, 255, 0.06);
+  --app-accent-fg: #141414;
+  --app-running: #e6e6e6;
+  --app-running-soft: rgba(255, 255, 255, 0.06);
+  --app-ink: #e6e6e6;
+  --app-ink-hover: #ffffff;
+  --app-ink-fg: #141414;
+  --app-sheet-edge: 0 0 0 1px #333333;
+  --app-ok: #9d9d9d;
+  --look-ink: var(--app-ink);
+  --look-ink-fg: var(--app-ink-fg);
+  --look-ink-hover: var(--app-ink-hover);
+  --look-sheet-edge: var(--app-sheet-edge);
+  --look-card: #222222;
+  --look-focus: 0 0 0 1px var(--ui-bg-view), 0 0 0 3px rgba(230, 230, 230, 0.4);
+  --look-focus-inset: inset 0 0 0 2px rgba(230, 230, 230, 0.5);
+  --tinte-work: #121212;
+  --tinte-hair: #2e2e2e;
+  --tinte-avatar: #333333;
+  --tinte-avatar-fg: #b5b4b0;
+  /* Zahlen und Initialen: Farben wie bestellt, im Dunkeln ohne schwarzen Umriss (verschwand im Grund) und ohne Schein */
+  --tinte-emoji-count: #e6d49a;
+  --tinte-emoji-grey: #cbcac6;
+  --tinte-initialen: #b9accd; /* alle Initialen im Grau von Ralf Baumann (Rückmeldung 21.12.2026) */
+  --tinte-count-size: 14.5px;
+  /* Umriss der OpenMoji im Dunkeln: dunkelgrau statt Schwarz, ohne hellen Schein (Projects ui/emoji.tsx) */
+  --tinte-emoji-outline: #3a3a3a;
+}
+
+/* ---------------------------------------------------------------- Maße (Radien, Titelleiste) */
+html:root {
+  --ui-radius-field: 5px;
+  --ui-radius-control: 5px;
+  --ui-radius-small: 6px;
+  --ui-radius-inner: 3px;
+  --ui-radius-title: 8px;
+  --ui-radius-large: 8px;
+  --app-radius-dialog: 8px;
+  --app-sheet-radius: 8px;
+  --look-sheet-radius: 8px;
+  --app-titlebar-h: 48px;
+  --bw-titlebar: 48px;
+  --bw-radius-window: 8px;
+  --bw-radius-island: 8px;
+  --bw-radius-menu: 6px;
+  --bw-radius-control: 5px;
+  --bw-radius-row: 4px;
+}
+/* Eckig bleibt eckig (Darstellung „Ecken: eckig“ in der Titelleiste) */
+html:root[data-corners='sharp'] {
+  --bw-radius-window: 0px;
+  --bw-radius-island: 0px;
+  --bw-radius-menu: 0px;
+  --bw-radius-control: 0px;
+  --bw-radius-row: 0px;
+}
+
+/* ---------------------------------------------------------------- Designbasis (--bw-*) für PDF und Image
+ * bw.css belegt die --bw-Tokens mit den Schliff-Rollen; hier nur, was Tinte anders macht. Elemente mit eigenem
+ * data-theme (der Bildeditor) tragen dieselbe Zuordnung, sonst bekämen sie die alten Werte zurück. */
+html:root[data-look='schliff'],
+html:root[data-look='schliff'] [data-theme] {
+  --bw-void: var(--tinte-work);
+  --bw-surface: var(--ui-bg-chrome);
+  --bw-surface-sunken: var(--ui-bg-chrome);
+  --bw-surface-raised: var(--ui-bg-popover);
+  /* Felder: Haarlinie statt grauer Mulde */
+  --bw-field: transparent;
+  --bw-field-hover: transparent;
+  --bw-control: transparent;
+  --bw-control-active: transparent;
+  --bw-border-subtle: var(--tinte-hair);
+  --bw-border: var(--ui-line-control);
+  --bw-frame: var(--ui-line-active);
+  --bw-hover: var(--ui-state-hover);
+  --bw-press: var(--ui-state-selected);
+  --bw-focus: var(--ui-fg-secondary);
+  --bw-accent: var(--app-ink);
+  --bw-accent-hover: var(--app-ink-hover);
+  --bw-accent-on: var(--app-ink-fg);
+  --bw-accent-track: var(--ui-fg-secondary);
+  --bw-hair: var(--tinte-hair);
+}
+/* bw.css setzt Grund und Schatten je Thema (eine Stufe genauer); darum hier ebenso je Thema */
+html:root.hc-theme-light[data-look='schliff'],
+html:root.hc-theme-light[data-look='schliff'] [data-theme] {
+  --bw-void: var(--tinte-work);
+  --bw-shadow-island: var(--tinte-island-edge);
+  --bw-shadow-popover: var(--tinte-sheet-edge), 0 3px 6px rgba(15, 15, 15, 0.08), 0 9px 24px rgba(15, 15, 15, 0.16);
+}
+html:root.hc-theme-dark[data-look='schliff'],
+html:root.hc-theme-dark[data-look='schliff'] [data-theme],
+html:root:not(.hc-theme-light)[data-look='schliff'],
+html:root:not(.hc-theme-light)[data-look='schliff'] [data-theme] {
+  --bw-void: var(--tinte-work);
+  --bw-shadow-island: var(--tinte-dark-edge);
+  --bw-shadow-popover: var(--tinte-dark-edge), 0 12px 32px rgba(0, 0, 0, 0.6);
+}
+
+/* ---------------------------------------------------------------- Titelleiste (TitleBar) */
+html:root .bw-titlebar {
+  padding: 0 16px 0 18px;
+  border-radius: 0;
+  background: var(--ui-bg-chrome);
+  box-shadow: inset 0 -0.5px 0 var(--tinte-hair);
+}
+html:root .bw-titlebar-document {
+  color: var(--ui-fg-primary);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+}
+html:root .bw-titlebar-actions {
+  align-items: center;
+  gap: 4px;
+}
+html:root .bw-titlebar-button,
+html:root .bw-titlebar-button:last-child {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--bw-radius-control);
+  color: var(--ui-fg-secondary);
+}
+html:root .bw-titlebar-button > svg {
+  width: 18px;
+  height: 18px;
+}
+/* Fensterknöpfe: volle Höhe, 46 px breit, bündig am rechten Rand (Windows 11); Schließen wird rot */
+html:root .bw-titlebar-window {
+  display: flex;
+  align-self: stretch;
+  margin: 0 -16px 0 8px;
+}
+html:root .bw-titlebar-window > .bw-titlebar-button,
+html:root .bw-titlebar-window > .bw-titlebar-button:last-child {
+  width: 46px;
+  height: 100%;
+  border-radius: 0;
+}
+html:root .bw-titlebar-window > .bw-titlebar-button.is-close:hover {
+  background: #c42b1c;
+  color: #ffffff;
+}
+html:root .bw-titlebar-window > .bw-titlebar-button > svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ---------------------------------------------------------------- Inseln, Leisten, Trenner */
+html:root .bw-island {
+  background: var(--ui-bg-chrome);
+  box-shadow: var(--bw-shadow-island);
+  backdrop-filter: none;
+}
+html:root .bw-divider {
+  background: var(--tinte-hair);
+}
+html:root .bw-panel-rail {
+  border-color: var(--tinte-hair);
+}
+
+/* ---------------------------------------------------------------- Zustände: Tinte + Strich statt Hinterlegung */
+/* Werkzeug- und Symbolknöpfe: aktiv = Tinte und Strich unten; in der senkrechten Reiterleiste links */
+html:root .bw-icon-button {
+  position: relative;
+}
+html:root .bw-icon-button[aria-pressed='true'] {
+  background: transparent;
+  color: var(--app-fg-strong);
+}
+html:root .bw-icon-button[aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  left: 25%;
+  right: 25%;
+  bottom: 1px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: currentColor;
+}
+html:root .bw-panel-rail .bw-icon-button[aria-pressed='true']::before {
+  left: -5px;
+  right: auto;
+  top: 25%;
+  bottom: 25%;
+  width: 1.5px;
+  height: auto;
+}
+html:root .bw-icon-button:hover:not(:disabled) {
+  background: var(--ui-state-hover);
+}
+
+/* Chips: an = Tinte und fett, keine Fläche */
+html:root .bw-chip,
+html:root .bw-chip.is-panel {
+  background: transparent;
+}
+html:root .bw-chip[aria-pressed='true'] {
+  border-color: transparent;
+  background: transparent;
+  color: var(--app-fg-strong);
+  font-weight: 600;
+}
+
+/* Segmente: ohne Mulde, gewählt = Tinte und fett */
+html:root .bw-segmented {
+  background: transparent;
+}
+html:root .bw-segmented > button[aria-checked='true'] {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--app-fg-strong);
+  font-weight: 600;
+}
+
+/* Listen: ausgewählt = Strich links in Tinte, gerade Kante */
+html:root .bw-list-row[aria-selected='true'] {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: inset 1.5px 0 0 var(--app-fg-strong);
+  color: var(--app-fg-strong);
+}
+
+/* Felder und Auswahllisten: Haarlinie statt Mulde; Rahmen bei Zeigen und Fokus bleibt */
+html:root :is(.bw-field, .bw-select) {
+  background: transparent;
+  box-shadow: var(--tinte-field-edge);
+}
+
+/* ---------------------------------------------------------------- Knöpfe */
+/* Dieselbe Rangfolge in den Dialogen beider Editoren und in den gemeinsamen Fenstern. */
+html[data-look='schliff'] :is(dialog, [role='dialog'], [role='alertdialog']) {
+  --tinte-dialog-primary: 700;
+  --tinte-dialog-secondary: 400;
+  :is(.bw-button, .bw-modal-btn):not(.is-primary, .is-quiet) {
+    font-weight: var(--tinte-dialog-secondary);
+    border-color: var(--ui-line-control);
+  }
+}
+/* Hauptknopf (Speichern, Exportieren, Senden, Neu): keine Fläche, fette Tinte */
+html:root .bw-button.is-primary,
+html:root .bw-button.is-primary:hover:not(:disabled),
+html[data-look='schliff'] .bw-modal-btn.is-primary,
+html[data-look='schliff'] .bw-modal-btn.is-primary:hover:not(:disabled) {
+  border-color: transparent;
+  background: transparent;
+  color: var(--app-fg-strong);
+  font-weight: var(--tinte-dialog-primary, 600);
+}
+html:root .bw-button.is-primary:hover:not(:disabled),
+html[data-look='schliff'] .bw-modal-btn.is-primary:hover:not(:disabled) {
+  background: var(--ui-state-hover);
+}
+html:root .bw-button.is-primary > svg {
+  color: var(--app-fg-strong);
+}
+
+/* Schliff-Bausteine (.app-*): dieselben Regeln */
+html:root :is(.app-btn, .app-btn.is-primary, .app-btn.is-ghost) {
+  background: transparent;
+  box-shadow: none;
+}
+html:root .app-btn.is-primary,
+html:root .app-btn.is-primary:hover {
+  border-color: transparent;
+  color: var(--app-fg-strong);
+  font-weight: 600;
+}
+html:root .app-btn.is-primary svg {
+  color: var(--app-fg-strong);
+}
+html:root .app-btn:hover:not(:disabled),
+html:root .app-btn.is-primary:hover:not(:disabled) {
+  background: var(--ui-state-hover);
+}
+/* Löschen bleibt rot, aber ohne Fläche */
+html:root .app-btn.is-danger {
+  border-color: transparent;
+  background: transparent;
+  color: var(--app-danger);
+  font-weight: 600;
+}
+html:root .app-icon-btn.is-on {
+  background: transparent;
+  box-shadow: none;
+  color: var(--app-fg-strong);
+}
+html:root .app-segments {
+  background: transparent;
+  box-shadow: none;
+}
+html:root .app-segments button.is-on {
+  background: transparent;
+  box-shadow: none;
+  color: var(--app-fg-strong);
+  font-weight: 600;
+}
+/* Zähler als Emoji-Ziffern (Rückmeldung 21.12.2026): gedecktes OpenMoji-Gelb mit schwarzem Umriss, ohne Kreis, nur minimal
+ * größer als die Schrift; im Dunkeln ohne Umriss (Graphit, 23.12.2026) */
+html:root .app-count {
+  background: transparent;
+  box-shadow: none;
+  color: var(--tinte-emoji-count);
+  -webkit-text-stroke: 2px #000;
+  paint-order: stroke fill;
+  font-size: var(--tinte-count-size);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+html:root.hc-theme-dark .app-count,
+html:root:not(.hc-theme-light) .app-count { -webkit-text-stroke: 0; font-weight: 700; }
+html:root .app-check.is-on {
+  border-color: var(--app-ink);
+  background: var(--app-ink);
+  color: var(--app-ink-fg);
+}
+
+/* ---------------------------------------------------------------- Personen: Initialen als Emoji-Buchstaben
+ * Rückmeldung 21.12.2026: Initialen sollen wie Zeichen des Emoji-Satzes aussehen, ohne Kreis, Farben gedeckt.
+ * Alle Personen im selben gedeckten Grau (Rückmeldung 21.12.2026: alle Initialen im selben neutralen Grau), schwarzer
+ * Umriss wie OpenMoji; im Dunkeln ohne Umriss, nur die gedämpfte Farbe (Graphit, 23.12.2026). */
+html:root .app-avatar,
+html:root .app-avatar:is(.is-red, .is-orange, .is-yellow, .is-green, .is-blue, .is-purple, .is-pink, .is-brown, .is-grey) {
+  --av-bg: transparent;
+  --av-fg: var(--tinte-initialen);
+  background: transparent;
+  box-shadow: none;
+  color: var(--av-fg);
+  font-weight: 800;
+  letter-spacing: 0;
+  overflow: visible;
+  -webkit-text-stroke: 0.19em #000;
+  paint-order: stroke fill;
+  filter: none;
+}
+html:root.hc-theme-dark .app-avatar,
+html:root:not(.hc-theme-light) .app-avatar { -webkit-text-stroke: 0; font-weight: 700; }
+/* Mehrere Personen nebeneinander: ohne Kreis klebten die Kürzel aneinander („LBAW“), darum Abstand statt Überlappung */
+html:root .app-avatar-stack > * + * { margin-left: 2px; box-shadow: none; }

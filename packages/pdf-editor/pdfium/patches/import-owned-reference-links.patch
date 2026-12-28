@@ -1,0 +1,28 @@
+diff --git a/core/fpdfapi/edit/cpdf_pageorganizer.cpp b/core/fpdfapi/edit/cpdf_pageorganizer.cpp
+--- a/core/fpdfapi/edit/cpdf_pageorganizer.cpp
++++ b/core/fpdfapi/edit/cpdf_pageorganizer.cpp
+@@ -89,7 +89,13 @@
+         CPDF_DictionaryLocker locker(dict);
+         for (const auto& it : locker) {
+           const ByteString& key = it.first;
+-          if (key == "Parent" || key == "Prev" || key == "First") {
++          // Only the page-tree Parent was already assigned by CreateNewPage.
++          // Parent/Prev/First in annotations (Popup, widgets) or other object
++          // dictionaries are ordinary references. Leaving their cloned
++          // CPDF_Reference bound to src() outlives the donor and corrupts the
++          // next traversal/save after that document is closed.
++          const ByteString type = dict->GetNameFor("Type");
++          if (key == "Parent" && (type == "Page" || type == "Pages")) {
+             continue;
+           }
+           RetainPtr<CPDF_Object> next_obj = it.second;
+@@ -145,7 +151,8 @@
+   if (dict_clone && dict_clone->KeyExist("Type")) {
+     ByteString type = dict_clone->GetByteStringFor("Type");
+     if (type.EqualNoCase("Pages")) {
+-      return 4;
++      auto pages = dest()->GetMutableRoot()->GetMutableDictFor("Pages");
++      return pages ? pages->GetObjNum() : 0;
+     }
+     if (type.EqualNoCase("Page")) {
+       return 0;

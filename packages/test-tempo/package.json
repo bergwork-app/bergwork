@@ -1,0 +1,11 @@
+{
+  "name": "@bergwork/test-tempo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": { "types": "./tempo.d.mts", "default": "./tempo.mjs" } },
+  "scripts": {
+    "eichen": "node tempo.mjs --eichen",
+    "test": "node --test test/*.test.mjs"
+  }
+}

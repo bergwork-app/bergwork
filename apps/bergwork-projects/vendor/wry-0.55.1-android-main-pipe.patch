@@ -1,0 +1,34 @@
+--- a/src/android/main_pipe.rs
++++ b/src/android/main_pipe.rs
+@@ -24,10 +24,19 @@
+ static CHANNEL: Lazy<(
+   Sender<(ActivityId, WebViewMessage)>,
+   Receiver<(ActivityId, WebViewMessage)>,
+-)> = Lazy::new(|| bounded(8));
++)> = Lazy::new(|| {
++  // berg:work (#399): unbounded statt bounded(8). Nur der Looper-Callback des Haupt-Threads leert den Kanal; sendet der
++  // Haupt-Thread selbst (onWebviewDestroy, Plugin-Kanäle, WebView-Callbacks) in einen vollen Kanal, wartet er auf sich.
++  unbounded()
++});
+ pub static MAIN_PIPE: Lazy<[OwnedFd; 2]> = Lazy::new(|| {
+   let mut pipe: [RawFd; 2] = Default::default();
+   unsafe { libc::pipe(pipe.as_mut_ptr()) };
++  // berg:work (#399): Schreibende nicht blockierend; eine volle Pipe heißt, es stehen genug Weckbytes an (recv leert alles)
++  unsafe {
++    let flags = libc::fcntl(pipe[1], libc::F_GETFL);
++    libc::fcntl(pipe[1], libc::F_SETFL, flags | libc::O_NONBLOCK);
++  }
+   unsafe { pipe.map(|fd| OwnedFd::from_raw_fd(fd)) }
+ });
+ 
+@@ -143,7 +152,9 @@
+   }
+ 
+   pub fn recv(&mut self) -> JniResult<()> {
+-    if let Ok((activity_id, message)) = CHANNEL.1.recv() {
++    // berg:work (#399): alles Anstehende abarbeiten, ohne auf dem Haupt-Thread zu warten (vorher eine Nachricht je Weckbyte,
++    // blockierendes recv)
++    while let Ok((activity_id, message)) = CHANNEL.1.try_recv() {
+       match message {
+         WebViewMessage::CreateWebView(attrs) => {
+           let Some((activity, web_chrome_client)) =

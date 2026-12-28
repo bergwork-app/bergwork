@@ -1,0 +1,90 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "bergwork Projects",
+  "mainBinaryName": "bergwork-projects",
+  "version": "0.1.103",
+  "identifier": "app.bergwork.projects",
+  "build": {
+    "devUrl": "http://127.0.0.1:1420/",
+    "beforeDevCommand": "npm run dev:desktop",
+    "beforeBuildCommand": "npm run build:desktop",
+    "frontendDist": "../dist-desktop"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "berg:work Projects",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 900,
+        "minHeight": 600,
+        "center": true,
+        "resizable": true,
+        "decorations": false,
+        "shadow": true,
+        "dragDropEnabled": false,
+        "visible": false
+      }
+    ],
+    "security": {
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self' 'wasm-unsafe-eval'",
+        "style-src": "'self' 'unsafe-inline'",
+        "img-src": "'self' data: blob: https:",
+        "font-src": "'self' data:",
+        "media-src": "'self' blob:",
+        "frame-src": "'self' blob: https://*.sharepoint.com",
+        "object-src": "'none'",
+        "connect-src": "'self' ipc: http://ipc.localhost data: blob: https://graph.microsoft.com https://*.sharepoint.com https://*.1drv.com https://*.files.1drv.com https://login.microsoftonline.com https://outlook.office.com https://outlook.office365.com http://127.0.0.1:*"
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "publisher": "berg:work",
+    "copyright": "© 2026 berg:work",
+    "license": "BUSL-1.1",
+    "resources": { "../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md" },
+    "category": "Productivity",
+    "shortDescription": "Projekte als Hauptebene über Microsoft 365",
+    "longDescription": "berg:work Projects zeigt Dateien, Mail, Aufgaben, Chat, Kalender, Kontakte und Notizen je Projekt. Die Daten bleiben in Microsoft 365; der Desktop arbeitet im lokal synchronisierten OneDrive-Ordner.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "headerImage": "installer/header.bmp",
+        "sidebarImage": "installer/sidebar.bmp",
+        "installerHooks": "installer/hooks.nsh",
+        "languages": ["German", "English"]
+      },
+      "wix": {
+        "language": "de-DE"
+      }
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "mobile": [{ "scheme": ["msauth.app.bergwork.projects"], "host": "auth", "appLink": false }],
+      "desktop": { "schemes": ["bergwork-projects", "bergwork"] }
+    },
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEFEQzU4RkM2NEFFRDUwQjQKUldTMFVPMUt4by9GclhoNFpIYVJLT2dNYTZqRTRwWkxLbkdaUU04d2FnUldNS244ZHB4Z3RtU3kK",
+      "endpoints": ["https://updates.bergwork.app/projects/{{channel}}/latest.json"],
+      "requireSignedVersion": true,
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

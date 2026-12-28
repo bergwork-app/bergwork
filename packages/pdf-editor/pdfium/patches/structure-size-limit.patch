@@ -1,0 +1,12 @@
+diff --git a/fpdfsdk/fernwork_page_ops.cpp b/fpdfsdk/fernwork_page_ops.cpp
+--- a/fpdfsdk/fernwork_page_ops.cpp
++++ b/fpdfsdk/fernwork_page_ops.cpp
+@@ -35,7 +35,7 @@
+ namespace {
+ 
+ constexpr size_t kMaxDepth = 256;
+-constexpr size_t kMaxNodes = 100000;
++constexpr size_t kMaxNodes = 1000000;
+ constexpr uint32_t kDefaultMaxDiagnostics = 256;
+ 
+ using Diagnostics = std::vector<std::string>;

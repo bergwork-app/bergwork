@@ -1,0 +1,29 @@
+import("//build/toolchain/gcc_toolchain.gni")
+
+# Fernwork's copy of the package toolchain: the same compiler setup plus flags
+# from args.gn, appended last so that -O3 overrides the build's default -O2.
+declare_args() {
+  fernwork_wasm_extra_cflags = ""
+}
+
+gcc_toolchain("emscripten") {
+  cc = "emcc"
+  cxx = "em++"
+
+  readelf = "llvm-readobj"
+  ar = "emar"
+  ld = cxx
+  nm = "emnm"
+
+  extra_cflags = "-fno-stack-protector -Wno-unknown-warning-option -D_POSIX_C_SOURCE=200112"
+  extra_cxxflags = "-fno-stack-protector -Wno-unknown-warning-option -D_POSIX_C_SOURCE=200112"
+  if (fernwork_wasm_extra_cflags != "") {
+    extra_cflags += " " + fernwork_wasm_extra_cflags
+    extra_cxxflags += " " + fernwork_wasm_extra_cflags
+  }
+
+  toolchain_args = {
+    current_cpu = "wasm"
+    current_os = "wasm"
+  }
+}

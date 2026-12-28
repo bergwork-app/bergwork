@@ -1,0 +1,88 @@
+diff --git a/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp b/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
+index 95620ca77..9604a20ee 100644
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
+@@ -927,19 +927,21 @@ ByteString CPDF_PageContentGenerator::RealizeResource(
+   const CPDF_PageObjectHolder::RemovedResourceMap* removed_resource_map =
+       it != all_removed_resources_map.end() ? &it->second : nullptr;
+   ByteString name;
+-  int idnum = 1;
++  uint32_t& next_id = next_resource_ids_[resource_dict.Get()];
++  if (!next_id) {
++    next_id = 1;
++  }
+   while (true) {
+-    name = ByteString::Format("FX%c%d", type[0], idnum);
++    const uint32_t idnum = next_id++;
++    name = ByteString::Format("FX%c%u", type[0], idnum);
+     // Avoid name collisions with existing `resource_dict` entries.
+     if (resource_dict->KeyExist(name.AsStringView())) {
+-      idnum++;
+       continue;
+     }
+ 
+     // Also avoid collisions with entries in `removed_resource_map`, since those
+     // entries may move back into `resource_dict`.
+     if (removed_resource_map && pdfium::Contains(*removed_resource_map, name)) {
+-      idnum++;
+       continue;
+     }
+ 
+diff --git a/core/fpdfapi/edit/cpdf_pagecontentgenerator.h b/core/fpdfapi/edit/cpdf_pagecontentgenerator.h
+index 20935690d..9c6ffcf10 100644
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator.h
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator.h
+@@ -111,6 +111,9 @@ class CPDF_PageContentGenerator {
+   std::vector<UnownedPtr<CPDF_PageObject>> page_objects_;
+   ByteString default_graphics_name_;
+   bool stream_has_explicit_default_graphics_ = false;
++  // One cursor per concrete typed resource dictionary for this generation.
++  // Collision checks still include removed resources that may be restored.
++  mutable std::map<const CPDF_Dictionary*, uint32_t> next_resource_ids_;
+ };
+ 
+ #endif  // CORE_FPDFAPI_EDIT_CPDF_PAGECONTENTGENERATOR_H_
+diff --git a/core/fpdfapi/edit/cpdf_pagecontentgenerator_unittest.cpp b/core/fpdfapi/edit/cpdf_pagecontentgenerator_unittest.cpp
+index f32064ebe..ff184e1ca 100644
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator_unittest.cpp
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator_unittest.cpp
+@@ -32,6 +32,12 @@
+ 
+ class CPDFPageContentGeneratorTest : public TestWithPageModule {
+  protected:
++  ByteString TestRealizeResource(CPDF_PageContentGenerator* generator,
++                                 const CPDF_Object* object,
++                                 ByteStringView type) {
++    return generator->RealizeResource(object, type);
++  }
++
+   void TestProcessPath(CPDF_PageContentGenerator* pGen,
+                        fxcrt::ostringstream* buf,
+                        CPDF_PathObject* pPathObj) {
+@@ -589,3 +595,26 @@ TEST_F(CPDFPageContentGeneratorTest, ProcessFormWithPath) {
+       "99999 4.6500001 2.98 3.4560001 .23999999 c 3.102 4.6700001 l h f Q\n",
+       ByteString(process_buf));
+ }
++
++TEST_F(CPDFPageContentGeneratorTest, DenseResourcesSkipCollisions) {
++  auto doc = std::make_unique<CPDF_TestDocument>();
++  doc->CreateNewDoc();
++  auto page = pdfium::MakeRetain<CPDF_Page>(
++      doc.get(), doc->CreateNewPage(0));
++  auto retained = doc->NewIndirect<CPDF_Dictionary>();
++  auto resources = page->GetMutableDict()->GetOrCreateDictFor("Resources");
++  auto xobjects = resources->GetOrCreateDictFor("XObject");
++  for (uint32_t i = 1; i <= 4500; ++i) {
++    xobjects->SetNewFor<CPDF_Reference>(ByteString::Format("FXX%u", i),
++                                       doc.get(), retained->GetObjNum());
++  }
++  page->SetResources(resources);
++  CPDF_PageContentGenerator generator(page.Get());
++  for (uint32_t i = 4501; i <= 9000; ++i) {
++    const ByteString name = TestRealizeResource(&generator, retained.Get(), "XObject");
++    EXPECT_EQ(ByteString::Format("FXX%u", i), name);
++    EXPECT_EQ(retained.Get(), xobjects->GetDictFor(name.AsStringView()).Get());
++  }
++  EXPECT_EQ(9000u, xobjects->size());
++  EXPECT_EQ(ByteString("FXF1"), TestRealizeResource(&generator, retained.Get(), "Font"));
++}

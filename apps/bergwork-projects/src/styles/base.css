@@ -1,0 +1,4 @@
+/* Bergwork Projects – Grundlage. Tokens, Schriften und Bausteine kommen aus der berg:work-UI-Core
+ * (packages/ui-bergwork/schliff, in main.tsx eingebunden); hier bleibt nur die Textschrift der App. */
+
+@import "@fontsource-variable/inter/wght.css";

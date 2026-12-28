@@ -1,0 +1,214 @@
+diff --git a/BUILD.gn b/BUILD.gn
+index feb3c36..6e43772 100644
+--- a/BUILD.gn
++++ b/BUILD.gn
+@@ -314,6 +314,7 @@ test("fernwork_text_envelope_tests") {
+     "fpdfsdk/fernwork_text_envelope_api_unittest.cpp",
+     "fpdfsdk/fernwork_text_isolation_api_unittest.cpp",
+     "fpdfsdk/fernwork_object_state_unittest.cpp",
++    "fpdfsdk/fernwork_standard_font_cache_unittest.cpp",
+   ]
+   deps = [
+     ":pdfium",
+diff --git a/core/fpdfapi/page/cpdf_docpagedata.cpp b/core/fpdfapi/page/cpdf_docpagedata.cpp
+index 2c3f841..9448170 100644
+--- a/core/fpdfapi/page/cpdf_docpagedata.cpp
++++ b/core/fpdfapi/page/cpdf_docpagedata.cpp
+@@ -250,6 +250,12 @@ RetainPtr<CPDF_Font> CPDF_DocPageData::GetStandardFont(
+     if (!font->IsType1Font()) {
+       continue;
+     }
++    // AcroForm font resources must be indirect. A direct font can enter this
++    // cache through an imported Form XObject; reusing it here would make
++    // CPDF_InteractiveForm serialize an invalid `0 0 R` resource reference.
++    if (font->GetFontDictObjNum() == 0) {
++      continue;
++    }
+     if (font->GetFontDict()->KeyExist("Widths")) {
+       continue;
+     }
+diff --git a/core/fpdfdoc/cpdf_interactiveform.cpp b/core/fpdfdoc/cpdf_interactiveform.cpp
+index 24bf93a..0fa08e0 100644
+--- a/core/fpdfdoc/cpdf_interactiveform.cpp
++++ b/core/fpdfdoc/cpdf_interactiveform.cpp
+@@ -271,7 +271,7 @@ bool FindFontFromDoc(const CPDF_Dictionary* form_dict,
+   return false;
+ }
+ 
+-void AddFont(CPDF_Dictionary* form_dict,
++bool AddFont(CPDF_Dictionary* form_dict,
+              CPDF_Document* document,
+              const RetainPtr<CPDF_Font>& font,
+              ByteString* name_tag) {
+@@ -281,7 +281,12 @@ void AddFont(CPDF_Dictionary* form_dict,
+   ByteString tag;
+   if (FindFont(form_dict, font.Get(), &tag)) {
+     *name_tag = std::move(tag);
+-    return;
++    return true;
++  }
++
++  const uint32_t font_dict_obj_num = font->GetFontDictObjNum();
++  if (font_dict_obj_num == 0) {
++    return false;
+   }
+ 
+   RetainPtr<CPDF_Dictionary> pDR = form_dict->GetOrCreateDictFor("DR");
+@@ -294,7 +299,8 @@ void AddFont(CPDF_Dictionary* form_dict,
+   name_tag->Remove(' ');
+   *name_tag = GenerateNewFontResourceName(pDR.Get(), *name_tag);
+   font_dict->SetNewFor<CPDF_Reference>(*name_tag, document,
+-                                       font->GetFontDictObjNum());
++                                       font_dict_obj_num);
++  return true;
+ }
+ 
+ FX_Charset GetNativeCharSet() {
+@@ -309,17 +315,20 @@ RetainPtr<CPDF_Dictionary> InitDict(CPDF_Document* document) {
+   ByteString base_name;
+   FX_Charset charset = GetNativeCharSet();
+   RetainPtr<CPDF_Font> font = AddStandardFont(document);
+-  if (font) {
+-    AddFont(form_dict.Get(), document, font, &base_name);
++  if (font && !AddFont(form_dict.Get(), document, font, &base_name)) {
++    font.Reset();
+   }
+   if (charset != FX_Charset::kANSI) {
+     ByteString font_name = GetNativeFontName(charset, nullptr);
+     if (!font || font_name != CFX_Font::kDefaultAnsiFontName) {
+       RetainPtr<CPDF_Font> native_font = AddNativeFont(charset, document);
+       if (native_font) {
+-        base_name.clear();
+-        AddFont(form_dict.Get(), document, native_font, &base_name);
+-        font = std::move(native_font);
++        ByteString native_base_name;
++        if (AddFont(form_dict.Get(), document, native_font,
++                    &native_base_name)) {
++          base_name = std::move(native_base_name);
++          font = std::move(native_font);
++        }
+       }
+     }
+   }
+@@ -653,7 +662,9 @@ RetainPtr<CPDF_Font> CPDF_InteractiveForm::AddNativeInteractiveFormFont(
+     return nullptr;
+   }
+ 
+-  AddFont(form_dict.Get(), document, font, name_tag);
++  if (!AddFont(form_dict.Get(), document, font, name_tag)) {
++    return nullptr;
++  }
+   return font;
+ }
+ 
+diff --git a/updated/fpdfsdk/fernwork_standard_font_cache_unittest.cpp b/fpdfsdk/fernwork_standard_font_cache_unittest.cpp
+new file mode 100644
+index 0000000..9b719a5
+--- /dev/null
++++ b/fpdfsdk/fernwork_standard_font_cache_unittest.cpp
+@@ -0,0 +1,105 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++
++#include "core/fpdfapi/font/cpdf_font.h"
++#include "core/fpdfapi/page/cpdf_docpagedata.h"
++#include "core/fpdfapi/page/test_with_page_module.h"
++#include "core/fpdfapi/parser/cpdf_dictionary.h"
++#include "core/fpdfapi/parser/cpdf_name.h"
++#include "core/fpdfapi/parser/cpdf_object.h"
++#include "core/fpdfapi/parser/cpdf_reference.h"
++#include "core/fpdfapi/parser/cpdf_stream.h"
++#include "core/fpdfapi/parser/cpdf_string.h"
++#include "core/fpdfapi/parser/cpdf_test_document.h"
++#include "core/fpdfdoc/cpdf_annot.h"
++#include "core/fpdfdoc/cpdf_generateap.h"
++#include "core/fpdfdoc/cpdf_interactiveform.h"
++#include "core/fxcrt/fx_coordinates.h"
++#include "core/fxcrt/retain_ptr.h"
++#include "testing/gtest/include/gtest/gtest.h"
++
++namespace {
++
++class FernworkStandardFontCacheTest : public TestWithPageModule {};
++
++RetainPtr<CPDF_Dictionary> MakeDirectHelvetica() {
++  auto font_dict = pdfium::MakeRetain<CPDF_Dictionary>();
++  font_dict->SetNewFor<CPDF_Name>("Type", "Font");
++  font_dict->SetNewFor<CPDF_Name>("Subtype", "Type1");
++  font_dict->SetNewFor<CPDF_Name>("BaseFont", "Helvetica");
++  return font_dict;
++}
++
++void ExpectAllFontResourcesIndirect(const CPDF_Dictionary* acroform) {
++  ASSERT_TRUE(acroform);
++  RetainPtr<const CPDF_Dictionary> dr = acroform->GetDictFor("DR");
++  ASSERT_TRUE(dr);
++  RetainPtr<const CPDF_Dictionary> fonts = dr->GetDictFor("Font");
++  ASSERT_TRUE(fonts);
++  ASSERT_GT(fonts->size(), 0u);
++  CPDF_DictionaryLocker locker(fonts);
++  for (const auto& entry : locker) {
++    ASSERT_TRUE(entry.second);
++    const CPDF_Reference* reference = entry.second->AsReference();
++    ASSERT_TRUE(reference) << entry.first.c_str();
++    EXPECT_GT(reference->GetRefObjNum(), 0u) << entry.first.c_str();
++  }
++}
++
++TEST_F(FernworkStandardFontCacheTest,
++       DirectCachedFontCannotBecomeAcroFormResource) {
++  CPDF_TestDocument document;
++  document.SetRoot(pdfium::MakeRetain<CPDF_Dictionary>());
++  CPDF_DocPageData* page_data = CPDF_DocPageData::FromDocument(&document);
++  ASSERT_TRUE(page_data);
++
++  RetainPtr<CPDF_Dictionary> direct_dict = MakeDirectHelvetica();
++  RetainPtr<CPDF_Font> direct_font = page_data->GetFont(direct_dict);
++  ASSERT_TRUE(direct_font);
++  EXPECT_EQ(0u, direct_font->GetFontDictObjNum());
++  EXPECT_TRUE(direct_font->FontDictIs(direct_dict.Get()));
++  EXPECT_EQ("Helvetica", direct_font->GetBaseFontName());
++  EXPECT_TRUE(direct_font->IsType1Font());
++  EXPECT_FALSE(direct_font->IsEmbedded());
++
++  RetainPtr<CPDF_Font> standard =
++      page_data->GetStandardFont("Helvetica", nullptr);
++  ASSERT_TRUE(standard);
++  EXPECT_GT(standard->GetFontDictObjNum(), 0u);
++  EXPECT_FALSE(standard->FontDictIs(direct_dict.Get()));
++  EXPECT_EQ("Helvetica", standard->GetBaseFontName());
++  EXPECT_TRUE(standard->IsType1Font());
++  EXPECT_FALSE(standard->IsEmbedded());
++  EXPECT_EQ(standard.Get(),
++            page_data->GetStandardFont("Helvetica", nullptr).Get());
++
++  // Looking up a usable standard font must not replace or mutate the imported
++  // direct cache entry.
++  EXPECT_EQ(direct_font.Get(), page_data->GetFont(direct_dict).Get());
++  EXPECT_EQ(0u, direct_dict->GetObjNum());
++  EXPECT_EQ("Type1", direct_dict->GetNameFor("Subtype"));
++  EXPECT_EQ("Helvetica", direct_dict->GetNameFor("BaseFont"));
++
++  RetainPtr<CPDF_Dictionary> acroform =
++      CPDF_InteractiveForm::InitAcroFormDict(&document);
++  ExpectAllFontResourcesIndirect(acroform.Get());
++
++  auto annotation = document.NewIndirect<CPDF_Dictionary>();
++  annotation->SetNewFor<CPDF_Name>("Type", "Annot");
++  annotation->SetNewFor<CPDF_Name>("Subtype", "FreeText");
++  annotation->SetRectFor("Rect", CFX_FloatRect(20, 20, 220, 80));
++  annotation->SetNewFor<CPDF_String>("Contents", "VISIBLE FREETEXT");
++  annotation->SetNewFor<CPDF_String>("DA", "/Helv 18 Tf 0 g");
++
++  ASSERT_TRUE(CPDF_GenerateAP::GenerateAnnotAP(
++      &document, annotation.Get(), CPDF_Annot::Subtype::FREETEXT));
++  RetainPtr<const CPDF_Dictionary> ap = annotation->GetDictFor("AP");
++  ASSERT_TRUE(ap);
++  RetainPtr<const CPDF_Stream> normal = ap->GetStreamFor("N");
++  ASSERT_TRUE(normal);
++  EXPECT_GT(normal->GetRawSize(), 0u);
++  ExpectAllFontResourcesIndirect(
++      document.GetMutableRoot()->GetDictFor("AcroForm").Get());
++}
++
++}  // namespace

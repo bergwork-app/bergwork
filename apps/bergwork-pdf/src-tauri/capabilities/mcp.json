@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "mcp-capability",
+  "description": "`bergwork-pdf --mcp-stdio` (crates/agent-mcp): the hidden engine window listens for tool calls and reads the app version; file access goes through the crate's own commands.",
+  "windows": ["mcp"],
+  "permissions": [
+    "core:default",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten"
+  ]
+}

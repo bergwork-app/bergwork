@@ -1,0 +1,1358 @@
+/* Shell im Stein-Look. Der Rahmen (Titelleiste, Projektleiste, Zeitleiste) ist eine Fläche ohne Striche; die Seite
+ * (Reiter, Ansicht) ist angedockt – kein Abstand, nichts schwebt – und hat zum Rahmen eine weiche Ecke.
+ * Mobil: Projektleiste als Schublade von links, Eigenschaften als Blatt von unten, Seite ohne Ecke. */
+
+.app {
+  display: grid;
+  grid-template-rows: var(--app-titlebar-h) minmax(0, 1fr) var(--app-timebar-h);
+  height: 100%;
+  background: var(--ui-bg-chrome);
+}
+
+/* ---------------------------------------------------------------- Titelleiste */
+.titlebar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px 0 0;
+  /* durchgehende Leiste – übernimmt nicht die Spaltenteilung darunter */
+  background: var(--ui-bg-chrome);
+  min-width: 0;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding-left: 16px;
+  min-width: 0;
+  color: var(--ui-fg-primary);
+  text-decoration: none;
+  flex: none;
+}
+/* Marke: Zeichen 22 px, „berg:work“ 18 px, „Projects“ Inter 12/500 (Aussehen in @bergwork/schliff/brand) */
+.mdrawer-brand strong,
+.brand strong {
+  font-size: var(--app-wordmark-s);
+}
+.titlebar-spacer {
+  flex: 1;
+  min-width: 0;
+}
+/* Projektfenster (platform/fenster.ts): links das Projekt statt der Wortmarke – es gibt keine Seitenleiste, die es
+ * nennt. Gleiche Höhe und Einzug wie die Wortmarke, Name wie ein Fenstertitel (Outlook: Betreff im Mailfenster). */
+.titlebar-project {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding-left: 16px;
+  min-width: 0;
+  color: var(--ui-fg-primary);
+  font: 600 var(--app-text-sub)/1 var(--ui-font);
+}
+.titlebar-project-name {
+  min-width: 0;
+}
+.titlebar-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 260px;
+  height: 30px;
+  padding: 0 6px 0 10px;
+  margin-right: 8px;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-tertiary);
+  min-width: 0;
+  transition: background var(--ui-motion-fast);
+}
+.titlebar-search span {
+  flex: 1;
+  text-align: left;
+}
+.titlebar-search:hover {
+  background: var(--ui-state-selected);
+  color: var(--ui-fg-secondary);
+}
+.titlebar-search .app-kbd {
+  border-color: transparent;
+}
+.titlebar-account {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-left: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+}
+.titlebar-account:hover {
+  background: var(--ui-state-hover);
+}
+/* Update geladen (platform/update.ts): dezent, ein Klick öffnet Hinweise + „Jetzt neu starten“ */
+.titlebar-update {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  margin-left: 4px;
+  padding: 0 10px 0 8px;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+  color: var(--ui-fg-secondary);
+  font: inherit;
+  font-size: var(--ui-text-caption);
+  white-space: nowrap;
+}
+.titlebar-update:hover {
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-primary);
+}
+.ms-dot {
+  position: absolute;
+  right: 4px;
+  bottom: 5px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--ui-bg-view);
+  border-radius: 50%;
+  background: var(--app-ok);
+}
+/* Teil-Freigabe: ein Schritt fehlt noch (Kontomenü) – ruhig, ohne Ampelfarbe */
+.ms-dot.is-step {
+  background: var(--ui-fg-tertiary);
+}
+.titlebar-context {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+  color: var(--ui-fg-primary);
+  font-weight: 600;
+}
+.titlebar-context:active {
+  background: var(--ui-state-hover);
+}
+
+/* ---------------------------------------------------------------- Arbeitsfläche */
+.workspace {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  background: var(--ui-bg-chrome);
+}
+/* Trennlinie Projektleiste/Seite: unsichtbar (die Seitenkante trennt), ziehbar bleibt sie */
+.workspace > .app-divider {
+  background: transparent;
+}
+/* Zieh-Markierung nur entlang der geraden Seitenkante, nicht über die Rundung oben/unten */
+.workspace > .app-divider::after {
+  top: var(--look-sheet-radius, var(--app-sheet-radius));
+  bottom: var(--look-sheet-radius, var(--app-sheet-radius));
+}
+.app.no-timebar .workspace > .app-divider::after {
+  bottom: 0;
+}
+.sidebar-slot {
+  display: flex;
+  flex: none;
+  min-height: 0;
+}
+.main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--app-sheet-radius) 0 0 var(--app-sheet-radius);
+  background: var(--ui-bg-view);
+  box-shadow: var(--app-sheet-edge);
+}
+.app.no-timebar .main {
+  border-bottom-left-radius: 0;
+}
+.main-body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.view {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  /* Arbeitsfläche behält ihre Breite, das Eigenschaften-Feld gibt nach (wie Lesebereich in Outlook, Detailbereich im
+     Explorer); bis #296 schrumpfte sie auf 170 px und Werkzeugleiste und Zeilen liefen unter das Feld */
+  min-width: min(360px, 100%);
+}
+.view-loading {
+  flex: 1;
+}
+.peek-slot {
+  display: flex;
+  flex: 0 1 auto;
+  /* so schmal wie der Trenner erlaubt (Divider min 300), darunter weicht keine der beiden Seiten weiter */
+  min-width: 300px;
+  min-height: 0;
+}
+.peek-slot > .app-peek {
+  flex: 1;
+}
+
+/* ---------------------------------------------------------------- Symbolleiste im schmalen Fenster (#320)
+   Desktop unter 1024 px: Projektleiste als Symbole (Outlook-Ordnerbereich eingeklappt, Teams-App-Leiste); der oberste
+   Knopf blendet die volle Leiste über dem Inhalt ein. */
+.workspace {
+  position: relative;
+}
+.app-rail {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 52px;
+  min-height: 0;
+  padding: 6px 0 8px;
+  background: var(--ui-bg-chrome);
+}
+.app-rail-item {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+  color: var(--ui-fg-secondary);
+  transition: background var(--ui-motion-fast), color var(--ui-motion-fast);
+}
+.app-rail-item:hover {
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-primary);
+}
+.app-rail-item.is-selected,
+.app-rail-toggle.is-on {
+  background: var(--ui-state-selected);
+  color: var(--app-fg-strong);
+}
+.app-rail-count {
+  position: absolute;
+  top: 1px;
+  right: 0;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--ui-bg-view);
+  box-shadow: 0 0 0 1px var(--ui-line-separator);
+  color: var(--ui-fg-secondary);
+  font-size: var(--app-text-micro);
+  font-weight: 500;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  pointer-events: none;
+}
+/* laufende Tätigkeit: Punkt wie das ▶ der vollen Leiste */
+.app-rail-item.is-running::after {
+  content: "";
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tc-green);
+  box-shadow: 0 0 0 2px var(--ui-bg-chrome);
+}
+.app-rail-sep {
+  flex: none;
+  width: 24px;
+  height: 1px;
+  margin: 6px 0;
+  background: var(--ui-line-separator);
+}
+.app-rail-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.app-rail-flyout {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  /* neben der Symbolleiste: deren Knopf bleibt erreichbar und schließt wieder */
+  left: 52px;
+  z-index: 40;
+  display: flex;
+  max-width: calc(100% - 48px);
+  border-radius: 0 var(--app-sheet-radius) var(--app-sheet-radius) 0;
+  background: var(--ui-bg-chrome);
+  box-shadow: var(--ui-shadow);
+  overflow: hidden;
+  /* kurzer Weg: beim Einblenden nie über der Symbolleiste (app-slide kam 32 px von links und deckte sie kurz ab) */
+  animation: app-rail-in 140ms cubic-bezier(0.2, 0.6, 0.2, 1);
+}
+@keyframes app-rail-in {
+  from {
+    transform: translateX(-8px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-rail-flyout {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- Projektleiste (Notion-Seitenleiste) */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+  background: var(--ui-bg-chrome);
+  color: var(--ui-fg-secondary);
+}
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 8px 0 16px;
+  color: var(--ui-fg-primary);
+  flex: none;
+}
+.sidebar-areas {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 8px 10px;
+  flex: none;
+}
+.area-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 34px;
+  padding: 0 8px 0 7px;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+  color: var(--ui-fg-secondary);
+  font-weight: 500;
+  text-align: left;
+  transition: background var(--ui-motion-fast), color var(--ui-motion-fast);
+}
+.area-row:hover {
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-primary);
+}
+.area-row.is-selected {
+  background: var(--ui-state-selected);
+  color: var(--app-fg-strong);
+}
+.area-name {
+  flex: 1;
+}
+.area-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--ui-radius-inner);
+  background: var(--tc-orange-bg);
+  color: var(--tc-orange-ink);
+  flex: none;
+}
+.sidebar-section {
+  position: relative;
+  flex: none;
+  padding: 0 8px;
+}
+.sidebar-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 30px;
+  padding: 0 2px 0 8px;
+}
+.sidebar-title {
+  flex: 1;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--ui-text-dense);
+  font-weight: 600;
+}
+.sidebar-head .app-icon-btn {
+  opacity: 0;
+}
+.sidebar:hover .sidebar-head .app-icon-btn,
+.sidebar-head .app-icon-btn:focus-visible {
+  opacity: 1;
+}
+.sidebar-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  height: 28px;
+  padding: 0 2px 0 8px;
+  margin-left: -6px;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-bg-view);
+  color: var(--ui-fg-tertiary);
+}
+.sidebar-filter input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ui-fg-primary);
+  outline: none;
+}
+.sidebar-filter .app-icon-btn {
+  opacity: 1 !important;
+}
+
+/* Listenfilter Meine/Alle: Segmentschalter (filtert nur die Liste, öffnet nichts) */
+/* „Meine/Alle“ und daneben die Personenauswahl: sie bestimmt, ob das zweite Element „Alle“ oder eine Person ist */
+.list-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 2px 0 8px;
+}
+.list-filter-row > .list-filter {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.list-filter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2px;
+  margin: 2px 0 8px;
+  padding: 2px;
+  border-radius: var(--ui-radius-small);
+  background: var(--ui-state-hover);
+}
+.list-filter button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+  color: var(--ui-fg-secondary);
+  font-weight: 500;
+  font-size: var(--ui-text-dense);
+}
+.list-filter button:hover {
+  color: var(--ui-fg-primary);
+}
+/* zweites Element mit Personennamen: Name kürzen, Avatar bleibt */
+.list-filter button,
+.mdrawer-seg button {
+  min-width: 0;
+}
+.list-filter button > :first-child,
+.mdrawer-seg button > :first-child {
+  flex-shrink: 0;
+}
+.list-filter button.is-on {
+  background: var(--ui-bg-thumb);
+  color: var(--ui-fg-primary);
+  box-shadow: var(--ui-shadow-chip);
+}
+.sidebar-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 8px 8px;
+}
+.sidebar-group + .sidebar-group {
+  margin-top: 4px;
+}
+.sidebar-group .app-group-head {
+  padding: 0 2px;
+}
+.sidebar-empty {
+  padding: 10px 8px;
+  color: var(--ui-fg-tertiary);
+}
+.sidebar-loading {
+  padding: 10px 8px;
+}
+
+.project-row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px 7px 7px;
+  margin: 1px 0;
+  border-radius: var(--ui-radius-field);
+  outline: none;
+  user-select: none;
+  transition: background var(--ui-motion-fast);
+}
+.project-row:hover {
+  background: var(--ui-state-hover);
+}
+.project-row.is-selected {
+  background: var(--ui-state-selected);
+}
+.project-row.is-cursor:not(.is-selected) {
+  background: var(--ui-state-hover);
+}
+.project-row:focus-visible,
+.project-row.is-cursor {
+  box-shadow: 0 0 0 1px var(--ui-line-active) inset;
+}
+/* Angeheftete umordnen (Sidebar.tsx `pinDrop`): Linie an der Einfügestelle statt Rahmen um die Zeile */
+.project-row[data-drop-over][data-pin-at] {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+.project-row[data-drop-over][data-pin-at="before"] {
+  box-shadow: inset 0 2px 0 var(--app-accent) !important;
+}
+.project-row[data-drop-over][data-pin-at="after"] {
+  box-shadow: inset 0 -2px 0 var(--app-accent) !important;
+}
+.project-row.is-drop {
+  background: var(--app-running-soft);
+  box-shadow: 0 0 0 1px var(--app-running) inset;
+}
+.project-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 22px;
+}
+.project-icon {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  flex: none;
+}
+.project-name {
+  flex: 1;
+  min-width: 0;
+  color: var(--ui-fg-secondary);
+  font-weight: 500;
+}
+.project-row:hover .project-name,
+.project-row.is-selected .project-name {
+  color: var(--app-fg-strong);
+}
+.project-actions {
+  /* Feste Plätze von rechts: Anzahl ganz rechts, davor Play/Pause, davor „…“. Beim Überfahren blenden Play und „…“
+   * links ein (der Name kürzt sich) – Anzahl und Pause bleiben stehen, im Ruhezustand gibt es keine Lücke. */
+  display: contents;
+}
+.project-actions > .app-icon-btn:last-child {
+  order: 1;
+  display: none;
+}
+.project-actions > .app-icon-btn:first-child {
+  order: 2;
+  display: none;
+}
+/* Zahl bzw. nächster Termin am Ende der Zeile, in fester Breite: das ! davor springt nicht, wenn die Zahl wächst (#285) */
+.project-line > .project-tail {
+  order: 3;
+  min-width: 26px;
+}
+.row-tail {
+  display: inline-flex;
+  flex: none;
+  justify-content: flex-end;
+  min-width: 24px;
+}
+.row-tail:empty {
+  min-width: 0;
+}
+
+/* ---------------------------------------------------------------- ! (#174/#262/#285)
+   Ein Element überall (shell/NoticeFlag.tsx): 16 × 16, Akzentfarbe, rechts in der Zeile direkt vor Zahl bzw. Zeit,
+   mittig zur ersten Textzeile. Beim Überfahren an derselben Stelle der Haken in derselben Größe, Klick nimmt zur
+   Kenntnis (nicht erledigt). Wie Outlook/Teams/Linear: die Markierung steht in der Spalte der Metadaten, nie im Namen. */
+.notice-flag {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  color: var(--app-accent);
+  font-size: var(--ui-text-caption);
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+.notice-flag .notice-flag-tick,
+.notice-flag:hover .notice-flag-bang,
+.notice-flag:focus-visible .notice-flag-bang {
+  display: none;
+}
+.notice-flag:hover .notice-flag-tick,
+.notice-flag:focus-visible .notice-flag-tick {
+  display: block;
+}
+.notice-flag:hover {
+  background: color-mix(in oklab, var(--app-accent) 16%, transparent);
+}
+.notice-flag:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 1px;
+}
+.notice-flag.is-row {
+  align-self: center;
+}
+.project-line > .project-flag {
+  order: 3;
+  margin-right: -6px;
+}
+.area-row > .notice-flag {
+  margin-right: -6px;
+}
+.app-group-head > .app-group-flag {
+  margin-left: auto;
+  margin-right: -2px;
+}
+.app-group-head > .app-group-flag + .app-count {
+  margin-left: 0;
+}
+/* Termin: oben rechts in der ersten Zeile; der Titel macht Platz statt darunter zu laufen */
+.cal-block > .cal-block-notice {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+}
+.cal-block:has(> .cal-block-notice) {
+  padding-right: 20px;
+}
+/* Nächster Termin statt Zahl (zählt erst an seinem Tag) */
+.project-next {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--ui-text-caption);
+  white-space: nowrap;
+}
+.project-row:hover .project-actions > .app-icon-btn,
+.project-row:focus-within .project-actions > .app-icon-btn,
+.project-row.is-running .project-actions > .app-icon-btn:first-child {
+  display: inline-grid;
+}
+.project-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 28px;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--app-text-label);
+  line-height: 14px;
+}
+.project-progress > span:last-child {
+  width: 32px;
+  text-align: right;
+}
+
+.sidebar-foot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  flex: none;
+}
+.new-project {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  height: 32px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+  color: var(--ui-fg-secondary);
+  font-weight: 500;
+}
+.new-project:hover {
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-primary);
+}
+
+/* ---------------------------------------------------------------- Reiterleiste (Hauptnavigation des Inhalts)
+ * Reiter neutral, der aktive als ruhige Pille; Farbe nur im Symbol (beim Überfahren und aktiv). */
+.tabbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--app-tabs-h);
+  padding: 0 12px 0 calc(var(--app-page-pad) - 12px);
+  flex: none;
+  min-width: 0;
+}
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+.tab {
+  --tab-c: var(--tc-grey);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px 0 12px;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+  color: var(--ui-fg-secondary);
+  font-size: var(--ui-text-body);
+  font-weight: 500;
+  white-space: nowrap;
+  flex: none;
+  transition: background var(--ui-motion-fast), color var(--ui-motion-fast);
+}
+.tab.is-brown { --tab-c: var(--tc-brown); }
+.tab.is-orange { --tab-c: var(--tc-orange); }
+.tab.is-yellow { --tab-c: var(--tc-yellow); }
+.tab.is-green { --tab-c: var(--tc-green); }
+.tab.is-blue { --tab-c: var(--tc-blue); }
+.tab.is-purple { --tab-c: var(--tc-purple); }
+.tab.is-pink { --tab-c: var(--tc-pink); }
+.tab.is-red { --tab-c: var(--tc-red); }
+.tab-icon {
+  display: grid;
+  place-items: center;
+  color: var(--ui-fg-tertiary);
+  transition: color var(--ui-motion-fast);
+}
+.tab:hover {
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-primary);
+}
+.tab:hover .tab-icon {
+  color: var(--tab-c);
+}
+.tab.is-on {
+  background: var(--ui-state-selected);
+  color: var(--app-fg-strong);
+  font-weight: 600;
+}
+.tab.is-on .tab-icon {
+  color: var(--tab-c);
+}
+.tab-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: color-mix(in oklab, var(--tc-red) 85%, var(--ui-fg-primary));
+  color: #fff;
+  font-size: var(--app-text-label);
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+}
+/* Wenig Platz: inaktive Reiter nur mit Symbol (Tooltip zeigt den Namen), der aktive behält den Text */
+.main {
+  container: main / inline-size;
+}
+@container main (max-width: 1260px) {
+  .tabbar.is-many .tab:not(.is-on) .tab-label {
+    display: none;
+  }
+  .tabbar.is-many .tab:not(.is-on) {
+    padding: 0 10px;
+  }
+}
+@container main (max-width: 760px) {
+  .tab:not(.is-on) .tab-label {
+    display: none;
+  }
+  .tab:not(.is-on) {
+    padding: 0 10px;
+  }
+}
+.tabbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+.tabbar-actions .app-icon-btn {
+  width: 34px;
+  height: 34px;
+}
+
+/* ---------------------------------------------------------------- Projekteigenschaften (Side-Peek) */
+.project-peek {
+  border-left: 0;
+}
+.project-props .app-props {
+  grid-template-columns: minmax(124px, 148px) minmax(0, 1fr);
+}
+.prop-label-copy {
+  cursor: copy;
+}
+.prop-label-copy:hover {
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-primary);
+}
+.prop-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 26px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ui-fg-primary);
+  text-align: left;
+  min-width: 0;
+}
+.app-prop-value.prop-button {
+  flex-wrap: nowrap;
+  padding: 4px 8px;
+  border-radius: var(--ui-radius-field);
+}
+.prop-button > .app-muted.app-ellipsis {
+  flex: 1 1 0;
+}
+.prop-input {
+  height: 26px;
+}
+.prop-glyph {
+  width: 16px;
+  text-align: center;
+  font-size: var(--app-text-sub);
+  color: var(--ui-fg-tertiary);
+}
+.project-props-add {
+  display: flex;
+  gap: 2px;
+  padding: 6px 0 0;
+}
+.peek-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1600;
+  display: flex;
+  align-items: flex-end;
+  background: var(--app-backdrop);
+  animation: app-fade 120ms ease-out;
+}
+.peek-sheet-backdrop > .app-peek {
+  width: 100%;
+  height: calc(100dvh - 40px);
+  border-radius: var(--app-radius-dialog) var(--app-radius-dialog) 0 0;
+  box-shadow: var(--ui-shadow);
+  animation: app-sheet 180ms ease-out;
+}
+
+/* ---------------------------------------------------------------- Zeitleiste */
+.timebar {
+  display: flex;
+  min-width: 0;
+  background: var(--ui-bg-chrome);
+}
+.timebar-work,
+.timebar-activity {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 8px 0 16px;
+}
+.timebar-work {
+  flex: none;
+  padding-right: 12px;
+}
+.timebar-work::after {
+  content: "";
+  width: 1px;
+  height: 22px;
+  margin-left: 8px;
+  background: var(--ui-line-separator);
+}
+.timebar-activity {
+  flex: 1;
+}
+.time-dot {
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--ui-fg-tertiary);
+  flex: none;
+}
+.timebar-work.is-working .time-dot {
+  background: var(--app-ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-ok) 22%, transparent);
+  animation: app-pulse 2.4s ease-in-out infinite;
+}
+.timebar-work.is-paused .time-dot {
+  background: var(--app-warn);
+}
+@keyframes app-pulse {
+  50% {
+    box-shadow: 0 0 0 5px transparent;
+  }
+}
+.time-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.15;
+  min-width: 0;
+}
+.time-label {
+  color: var(--ui-fg-tertiary);
+  font-size: var(--app-text-label);
+  white-space: nowrap;
+}
+.time-value {
+  color: var(--ui-fg-primary);
+  font-size: var(--app-text-sub);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.timebar-activity .time-value {
+  margin-left: 12px;
+}
+.timebar-activity.is-running .time-value {
+  color: var(--app-running);
+}
+.activity-target > svg {
+  flex: none;
+}
+.work-mobile {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 40px;
+  padding: 0 8px 0 4px;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+  color: var(--ui-fg-primary);
+}
+.work-mobile:active {
+  background: var(--ui-state-hover);
+}
+.activity-target {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  margin-left: -8px;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+  color: var(--ui-fg-primary);
+  text-align: left;
+}
+.activity-target:hover {
+  background: var(--ui-state-hover);
+}
+.activity-project {
+  font-weight: 600;
+}
+.activity-task {
+  color: var(--ui-fg-secondary);
+}
+.activity-none {
+  color: var(--ui-fg-tertiary);
+}
+.activity-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--app-running);
+  flex: none;
+}
+
+/* Befehlspalette (Strg K): shell/palette.css, nachgeladen mit der Suche */
+
+/* ---------------------------------------------------------------- Anmeldung (Notion-Login) */
+.signin {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  background: var(--ui-bg-view);
+}
+.signin-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  width: min(340px, calc(100vw - 48px));
+}
+.signin-card h1 {
+  margin: 0 0 12px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-weight: 400;
+}
+.signin-card h1 span {
+  color: var(--ui-fg-tertiary);
+  font-size: var(--app-h2);
+}
+.signin-ms {
+  width: 100%;
+  height: 42px;
+  gap: 10px;
+  font-size: var(--ui-text-body);
+  box-shadow: var(--ui-shadow-chip);
+}
+.signin-note {
+  margin: 0;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--ui-text-dense);
+}
+
+/* ---------------------------------------------------------------- Mobil */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  background: var(--app-backdrop);
+  animation: app-fade 120ms ease-out;
+}
+.drawer-backdrop .sidebar {
+  width: min(330px, 88vw);
+  height: 100%;
+  box-shadow: var(--ui-shadow);
+  animation: app-slide 180ms cubic-bezier(0.2, 0.6, 0.2, 1);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@keyframes app-slide {
+  from {
+    transform: translateX(-32px);
+    opacity: 0;
+  }
+}
+
+@media (--phone) {
+  :root {
+    --app-page-pad: 14px;
+    --app-timebar-h: 56px;
+    --app-tabs-h: 52px;
+    --app-h1: 22px;
+  }
+  .titlebar {
+    padding: 0 6px 0 4px;
+    gap: 2px;
+    background: var(--ui-bg-view);
+    border-bottom: 1px solid var(--ui-line-separator);
+  }
+  .main {
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .titlebar .app-icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .titlebar-search {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+    margin-right: 0;
+    background: transparent;
+  }
+  .tabbar {
+    padding: 0 6px 0 8px;
+    gap: 4px;
+  }
+  .tabs {
+    gap: 0;
+  }
+  .tab {
+    height: 40px;
+    padding: 0 9px;
+    gap: 6px;
+  }
+  .tab.is-on {
+    padding: 0 12px 0 10px;
+  }
+  .tab:not(.is-on) .tab-label {
+    display: none;
+  }
+  .tab:not(.is-on) .tab-count {
+    position: absolute;
+    top: 2px;
+    right: 0;
+    min-width: 16px;
+    line-height: 16px;
+    padding: 0 4px;
+    font-size: var(--app-text-micro);
+  }
+  .tabbar-actions .app-icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .area-row {
+    height: 42px;
+  }
+  .list-filter button {
+    height: 36px;
+  }
+  .sidebar-head .app-icon-btn {
+    opacity: 1;
+    width: 36px;
+    height: 36px;
+  }
+  .timebar-work {
+    padding-left: 12px;
+  }
+  .timebar-activity {
+    padding-left: 10px;
+  }
+  .timebar .app-icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .project-row {
+    padding: 9px 8px 10px 8px;
+  }
+  /* Touch: kein Überfahren – Play und „…“ immer sichtbar (gleiche Spezifität wie die Ruhe-Regeln) */
+  .project-actions > .app-icon-btn:is(:first-child, :last-child) {
+    display: inline-grid;
+  }
+  .project-actions .app-icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+  .new-project {
+    height: 42px;
+  }
+  .sidebar-foot .app-icon-btn {
+    width: 42px;
+    height: 42px;
+  }
+  .activity-task {
+    display: none;
+  }
+  .timebar-work .time-label {
+    display: none;
+  }
+  .timebar-activity .time-value {
+    margin-left: 4px;
+    font-size: var(--app-text-note);
+  }
+  .timebar-work .titlebar-spacer {
+    flex: none;
+    width: 4px;
+  }
+  .project-props .app-props,
+  .project-peek .app-props {
+    grid-template-columns: minmax(104px, 118px) minmax(0, 1fr);
+  }
+}
+
+.app.no-timebar {
+  grid-template-rows: var(--app-titlebar-h) minmax(0, 1fr);
+}
+
+/* ---------------------------------------------------------------- Tastaturhilfe (Strg /) */
+.shortcut-help .app-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.shortcut-group h3 {
+  margin: 0 0 6px;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--ui-text-dense);
+  font-weight: 500;
+}
+.shortcut-group dl {
+  margin: 0;
+}
+.shortcut-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 38%) 1fr;
+  gap: 12px;
+  align-items: baseline;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--ui-line-separator);
+}
+.shortcut-row:last-child {
+  border-bottom: 0;
+}
+.shortcut-row dt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.shortcut-row dd {
+  margin: 0;
+  color: var(--ui-fg-secondary);
+}
+.shortcut-row kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-primary);
+  font: 500 var(--ui-text-caption)/18px var(--ui-font, inherit);
+  white-space: nowrap;
+}
+@media (--phone) {
+  .shortcut-row {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+
+/* Ort → Kontext: eben gezeigtes Projekt kurz hervorheben (store/reveal.ts) */
+.sidebar [data-project].is-revealed {
+  animation: sidebar-reveal 1.2s ease-out;
+}
+@keyframes sidebar-reveal {
+  0%,
+  40% {
+    background: var(--ui-state-selected);
+    box-shadow: inset 0 0 0 1px var(--ui-line-separator);
+  }
+  100% {
+    box-shadow: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar [data-project].is-revealed {
+    animation: none;
+    background: var(--ui-state-selected);
+  }
+}
+
+/* Projektleiste als Baum: Überordner › Zwischenebenen › Projekte (shell/Sidebar.tsx FolderTree) */
+.sidebar-folder-head {
+  padding-left: calc(var(--sb-depth, 0) * 12px);
+}
+.sidebar-folder.is-base > .sidebar-folder-head {
+  font-weight: 600;
+}
+.sidebar-folder-projects {
+  padding-left: calc((var(--sb-depth, 1) - 1) * 12px);
+}
+/* Ausstempeln vergessen: Nachfrage statt still weiterzählen */
+.time-forgot {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--app-warn);
+  font: inherit;
+  font-size: var(--app-text-label);
+  text-align: left;
+  cursor: pointer;
+}
+.time-forgot:hover {
+  text-decoration: underline;
+}
+/* Tooltip für abgeschnittene Texte (shell/Overlays.tsx clippedText): lange Namen/Pfade ohne Leerzeichen umbrechen */
+.app-tooltip.is-clipped {
+  max-width: min(420px, calc(100vw - 32px));
+  overflow-wrap: anywhere;
+}
+/* Überordner in der Projektleiste: Firma bzw. persönlich am Symbol erkennbar (Name = Ordnername) */
+.sidebar-folder-kind {
+  flex: none;
+  color: var(--ui-fg-tertiary);
+}
+
+/* Handy-Etappe 3: „‹ Projekte“ in der Kopfleiste (Projekt aus der Unternehmensliste) statt ☰. Der Winkel ist CSS –
+ * ein Symbol im Startpfad kostete Bytes (scripts/bundle-budget.mjs) */
+.titlebar-back.bw-navbar-back {
+  flex: none;
+  gap: 6px;
+  padding: 0 2px 0 10px;
+}
+.titlebar-back::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-left: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  border-radius: 1px;
+  transform: rotate(45deg);
+}
+
+/* #275: Hauptbereich als Fokus-Ersatz nach der Zahl-Karte (focusMain) – kein Rahmen um die ganze Ansicht */
+.main[tabindex="-1"]:focus {
+  outline: none;
+}
+/* Eigenschaft mit Adresse (#297): einzeilig wie Notion, Link mit Auslassung; rechts bleibt immer Platz – Klick dort
+   bearbeitet (der Link allein füllte sonst den ganzen Wert) */
+.app-prop-value > .app-inline-text.is-display {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: auto;
+  min-height: 26px;
+  padding: 3px 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.app-prop-value > .app-inline-text.is-display .loc-link {
+  display: inline-block;
+  max-width: calc(100% - 28px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  word-break: normal;
+  vertical-align: bottom;
+}

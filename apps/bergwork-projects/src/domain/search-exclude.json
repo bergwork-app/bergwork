@@ -1,0 +1,29 @@
+{
+  "comment": "Ordner, die Index, Inhaltssuche und Texterkennung nicht von selbst lesen (gezeigt werden sie trotzdem, gelesen beim Öffnen). Eine Liste für die Seite (domain/search-scope.ts) und den Index (src-tauri/src/scope.rs). Begründung: interne Notiz search-exclusions",
+  "dotFolders": true,
+  "hiddenFolders": true,
+  "folders": [
+    "$recycle.bin",
+    "$windows.~bt",
+    "$windows.~ws",
+    "$winreagent",
+    "system volume information",
+    "recovery",
+    "config.msi",
+    "msocache",
+    "windows",
+    "program files",
+    "program files (x86)",
+    "programdata",
+    "programme",
+    "programs",
+    "appdata",
+    "node_modules",
+    "__pycache__",
+    "cache",
+    "caches",
+    "temp",
+    "tmp"
+  ],
+  "executables": ["exe", "dll", "msi", "msp", "sys", "drv", "ocx", "cpl", "scr", "com", "bat", "cmd", "ps1", "vbs", "jar", "so", "dylib", "app", "pdb", "lib", "obj"]
+}

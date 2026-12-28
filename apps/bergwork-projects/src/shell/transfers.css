@@ -1,0 +1,272 @@
+/* Übertragungsliste (shell/Transfers.tsx): Symbol oben mit Fortschrittsring, Liste wie Browser-Downloads */
+.titlebar-transfers {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-left: 2px;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+  color: var(--ui-fg-secondary);
+  cursor: pointer;
+}
+.titlebar-transfers:hover,
+.titlebar-transfers[aria-expanded="true"] {
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-primary);
+}
+.titlebar-transfers.is-running {
+  color: var(--app-accent);
+}
+.titlebar-transfers > svg:not(.tr-ring) {
+  grid-area: 1 / 1;
+}
+.tr-ring {
+  grid-area: 1 / 1;
+  width: 28px;
+  height: 28px;
+  transform: rotate(-90deg);
+}
+.tr-ring circle {
+  fill: none;
+  stroke-width: 2;
+}
+.tr-ring-track {
+  stroke: var(--ui-line-control);
+}
+.tr-ring-fill {
+  stroke: var(--app-accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 200ms linear;
+}
+.tr-ring-fill.is-indeterminate {
+  transform-origin: 50% 50%;
+  animation: tr-spin 1.1s linear infinite;
+}
+/* Zähler laufender Übertragungen (ab zwei; #298: der Vorgang zeigt sich am Knopf statt mit offener Liste) */
+.tr-count {
+  position: absolute;
+  right: -2px;
+  bottom: -1px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 7px;
+  background: var(--app-accent);
+  color: var(--ui-bg-view);
+  font-size: var(--ui-text-caption);
+  font-weight: 600;
+  line-height: 14px;
+  text-align: center;
+}
+/* neu fertig, noch nicht angesehen (bis die Liste einmal offen war, #298); nachrangig zu Fehler und Ring (#304) */
+.tr-new {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--app-accent);
+}
+.tr-dot {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--app-danger);
+}
+
+.tr-popover {
+  /* unter Dialogen (2000) und Center Peek (1900): eine nachgeladene Datei legte die Liste sonst über den Vorschau-
+     Dialog (Abnahme 0.1.15); Menüs in Dialogen behalten die normale Popover-Ebene */
+  z-index: 1800;
+  width: 360px;
+  max-width: calc(100vw - 16px);
+}
+.tr-panel {
+  display: grid;
+  gap: 4px;
+  padding: 6px;
+}
+.tr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+  padding: 0 4px 0 8px;
+  font-size: var(--ui-text-dense);
+}
+.tr-list {
+  display: grid;
+  gap: 2px;
+  max-height: min(60vh, 420px);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.tr-row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+  padding: 7px 6px 7px 8px;
+  border-radius: var(--ui-radius-field);
+}
+.tr-row:hover {
+  background: var(--ui-state-hover);
+}
+.tr-icon {
+  margin-top: 1px;
+  color: var(--ui-fg-secondary);
+}
+.tr-row.is-running .tr-icon {
+  color: var(--app-accent);
+}
+.tr-row.is-done .tr-icon {
+  color: var(--app-ok);
+}
+.tr-row.is-error .tr-icon,
+.tr-row.is-error .tr-status {
+  color: var(--app-danger);
+}
+.tr-main {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.tr-name {
+  font-size: var(--ui-text-dense);
+  font-weight: 500;
+}
+.tr-status {
+  color: var(--ui-fg-secondary);
+  font-size: var(--app-text-meta);
+  overflow-wrap: anywhere;
+}
+.tr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: -8px;
+}
+.tr-actions .app-btn {
+  height: 26px;
+  font-size: var(--ui-text-caption);
+}
+.tr-remove {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+  color: var(--ui-fg-tertiary, var(--ui-fg-secondary));
+  cursor: pointer;
+  opacity: 0;
+}
+.tr-row:hover .tr-remove,
+.tr-remove:focus-visible {
+  opacity: 1;
+}
+.tr-remove:hover {
+  background: var(--ui-state-selected);
+  color: var(--ui-fg-primary);
+}
+.tr-empty {
+  margin: 0;
+  padding: 8px;
+  font-size: var(--ui-text-dense);
+}
+
+/* Balken (auch an der Datei in der Liste) */
+.tr-bar {
+  position: relative;
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--ui-line-control);
+}
+.tr-bar > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--app-accent);
+  transition: width 200ms linear;
+}
+.tr-bar.is-indeterminate > span {
+  width: 35%;
+  animation: tr-slide 1.2s ease-in-out infinite;
+}
+@keyframes tr-slide {
+  from { left: -35%; }
+  to { left: 100%; }
+}
+@keyframes tr-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tr-ring-fill.is-indeterminate,
+  .tr-bar.is-indeterminate > span {
+    animation: none;
+  }
+}
+
+/* Finger (Handy-Etappe 3): „Entfernen“ erschien nur bei Hover – ohne Zeiger immer sichtbar */
+@media (hover: none) {
+  .tr-remove {
+    opacity: 1;
+  }
+}
+
+/* Aufklappen (shell/ActivityDetails.tsx): der Name ist der Knopf; zugeklappt sieht er aus wie bisher, der Pfeil erscheint
+   erst beim Überfahren, mit Tastaturfokus oder aufgeklappt */
+.tr-main {
+  cursor: pointer;
+}
+.tr-disclose {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--ui-text-dense);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.tr-disclose:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 2px;
+  border-radius: var(--ui-radius-inner);
+}
+.tr-chev {
+  flex: none;
+  color: var(--ui-fg-tertiary, var(--ui-fg-secondary));
+  opacity: 0;
+  transition: transform 120ms ease;
+}
+.tr-row:hover .tr-chev,
+.tr-disclose:focus-visible .tr-chev,
+.tr-disclose[aria-expanded="true"] .tr-chev {
+  opacity: 1;
+}
+.tr-disclose[aria-expanded="true"] .tr-chev {
+  transform: rotate(90deg);
+}
+@media (hover: none) {
+  .tr-chev {
+    opacity: 1;
+  }
+}

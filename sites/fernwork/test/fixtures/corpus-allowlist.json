@@ -1,0 +1,7 @@
+{
+  "$schema": "./corpus-allowlist.schema.json",
+  "_comment": "Known-hard corpus files. Map filename -> list of ops expected to fail (or ['*'] for all). These are intentionally malformed/truncated fixtures in the Mozilla pdf.js corpus (reproducers for upstream bugs) — they are not regressions of Fernwork. New failures on files NOT in this list will surface as test failures via expect.soft().",
+  "bug1020226.pdf": ["*"],
+  "bug1250079.pdf": ["*"],
+  "bug1782186.pdf": ["*"]
+}

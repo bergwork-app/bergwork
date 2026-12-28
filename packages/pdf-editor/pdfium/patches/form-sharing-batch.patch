@@ -1,0 +1,176 @@
+diff --git a/fpdfsdk/fernwork_form_content_writer.cpp b/fpdfsdk/fernwork_form_content_writer.cpp
+--- a/fpdfsdk/fernwork_form_content_writer.cpp
++++ b/fpdfsdk/fernwork_form_content_writer.cpp
+@@ -27,6 +27,8 @@
+ #include "core/fpdfapi/parser/object_tree_traversal_util.h"
+ #include "core/fxcrt/bytestring.h"
+ #include "core/fxcrt/retain_ptr.h"
++#include "core/fxcrt/span.h"
++#include "core/fxcrt/compiler_specific.h"
+ #include "fpdfsdk/cpdfsdk_helpers.h"
+ 
+ namespace {
+@@ -59,34 +61,25 @@
+   return value == std::numeric_limits<uint32_t>::max() ? value : value + 1;
+ }
+ 
+-uint32_t CountLoadedInvocations(
++void CountLoadedInvocations(
+     const CPDF_PageObjectHolder* holder,
+-    uint32_t stream_object_number,
++    std::map<uint32_t, uint32_t>& counts,
+     std::set<const CPDF_PageObjectHolder*>& visited) {
+-  if (!holder || !visited.insert(holder).second) {
+-    return 0;
+-  }
+-
+-  uint32_t count = 0;
++  if (!holder || !visited.insert(holder).second) return;
+   for (const auto& object : *holder) {
+-    const CPDF_FormObject* form_object = object->AsForm();
+-    if (!form_object) {
+-      continue;
+-    }
+-    const CPDF_Form* form = form_object->form();
+-    if (form->GetStream()->GetObjNum() == stream_object_number) {
+-      count = SaturatingIncrement(count);
+-    }
+-    const uint32_t nested =
+-        CountLoadedInvocations(form, stream_object_number, visited);
+-    if (std::numeric_limits<uint32_t>::max() - count < nested) {
+-      count = std::numeric_limits<uint32_t>::max();
+-    } else {
+-      count += nested;
+-    }
+-  }
+-  return count;
+-}
++    const CPDF_FormObject* invocation = object->AsForm();
++    if (!invocation) continue;
++    const CPDF_Form* form = invocation->form();
++    auto& count = counts[form->GetStream()->GetObjNum()];
++    count = SaturatingIncrement(count);
++    CountLoadedInvocations(form, counts, visited);
++  }
++}
++
++struct SharingContext {
++  std::map<CPDF_Document*, std::map<uint32_t, uint32_t>> references;
++  std::map<const CPDF_PageObjectHolder*, std::map<uint32_t, uint32_t>> loaded;
++};
+ 
+ CPDF_PageObjectHolder* FindTopLoadedHolder(CPDF_FormObject* form_object) {
+   CPDF_PageObjectHolder* holder =
+@@ -108,7 +101,7 @@
+   return it == reference_counts.end() ? 0 : it->second;
+ }
+ 
+-SharingInfo GetSharingInfo(CPDF_FormObject* form_object) {
++SharingInfo GetSharingInfo(CPDF_FormObject* form_object, SharingContext& context) {
+   SharingInfo result;
+   if (!form_object || !CPDFPageObjectOwner(form_object)) {
+     return result;
+@@ -118,17 +111,22 @@
+   if (!document) {
+     return result;
+   }
+-  const std::map<uint32_t, uint32_t> reference_counts =
+-      GetObjectReferenceCounts(document);
++  auto [refs, new_document] = context.references.try_emplace(document);
++  if (new_document) refs->second = GetObjectReferenceCounts(document);
++  const auto& reference_counts = refs->second;
+   const uint32_t stream_number = form_object->form()->GetStream()->GetObjNum();
+   result.stream_object_number = stream_number;
+   result.reference_count = ReferenceCountFor(reference_counts, stream_number);
+ 
+   CPDF_PageObjectHolder* top = FindTopLoadedHolder(form_object);
+-  std::set<const CPDF_PageObjectHolder*> visited;
+-  result.reference_count =
+-      std::max(result.reference_count,
+-               CountLoadedInvocations(top, stream_number, visited));
++  auto [loaded, new_top] = context.loaded.try_emplace(top);
++  if (new_top) {
++    std::set<const CPDF_PageObjectHolder*> visited;
++    CountLoadedInvocations(top, loaded->second, visited);
++  }
++  const auto& loaded_counts = loaded->second;
++  result.reference_count = std::max(result.reference_count,
++      ReferenceCountFor(loaded_counts, stream_number));
+ 
+   // A shared containing Form implies that every nested invocation in that
+   // Form is shared too, even when the nested stream has only one resource
+@@ -153,9 +151,8 @@
+         owner->form()->GetStream()->GetObjNum();
+     uint32_t owner_count =
+         ReferenceCountFor(reference_counts, owner_stream_number);
+-    visited.clear();
+-    owner_count = std::max(
+-        owner_count, CountLoadedInvocations(top, owner_stream_number, visited));
++    owner_count = std::max(owner_count,
++        ReferenceCountFor(loaded_counts, owner_stream_number));
+     result.reference_count = std::max(result.reference_count, owner_count);
+     holder = CPDFPageObjectOwner(owner);
+   }
+@@ -163,6 +160,11 @@
+   // A reachable invocation always counts at least once.
+   result.reference_count = std::max(result.reference_count, 1u);
+   return result;
++}
++
++SharingInfo GetSharingInfo(CPDF_FormObject* object) {
++  SharingContext context;
++  return GetSharingInfo(object, context);
+ }
+ 
+ RetainPtr<CPDF_Dictionary> CloneDictionary(
+@@ -305,6 +307,36 @@
+   return true;
+ }
+ 
++// All pointers and output sizes are validated before writing any result.
++// The context exists only for this synchronous read, so mutations cannot make
++// it stale and no document/page pointer escapes into a global cache.
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++EPDFFormObj_GetSharingInfoBatch(const FPDF_PAGEOBJECT* objects,
++                                size_t count,
++                                EPDF_FORM_SHARING_INFO* infos) {
++  if (!count) return true;
++  if (!objects || !infos) return false;
++  auto input = UNSAFE_BUFFERS(pdfium::span(objects, count));
++  auto output = UNSAFE_BUFFERS(pdfium::span(infos, count));
++  std::vector<CPDF_FormObject*> forms;
++  for (size_t i = 0; i < count; ++i) {
++    CPDF_PageObject* object = CPDFPageObjectFromFPDFPageObject(input[i]);
++    CPDF_FormObject* form = object ? object->AsForm() : nullptr;
++    if (!form || !CPDFPageObjectOwner(form) ||
++        output[i].struct_size < sizeof(EPDF_FORM_SHARING_INFO)) return false;
++    forms.push_back(form);
++  }
++  SharingContext context;
++  for (size_t i = 0; i < count; ++i) {
++    const SharingInfo sharing = GetSharingInfo(forms[i], context);
++    output[i].reference_count = sharing.reference_count;
++    output[i].is_shared = sharing.reference_count > 1;
++    output[i].stream_object_number = sharing.stream_object_number;
++    for (uint32_t& value : output[i].reserved) value = 0;
++  }
++  return true;
++}
++
+ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
+ EPDFFormObj_InsertObjectAtIndex(FPDF_PAGEOBJECT form_object,
+                                 FPDF_PAGEOBJECT page_object,
+diff --git a/public/fpdf_fernwork.h b/public/fpdf_fernwork.h
+--- a/public/fpdf_fernwork.h
++++ b/public/fpdf_fernwork.h
+@@ -78,6 +78,10 @@
+ FPDF_EXPORT unsigned long FPDF_CALLCONV EPDFPageOps_GetDiagnostic(FPDF_DOCUMENT destination,uint32_t diagnostic_index,char* utf8_buffer,unsigned long buffer_length);
+ FPDF_EXPORT EPDF_PAGE_OP_STATUS FPDF_CALLCONV EPDFPageOps_Apply(FPDF_DOCUMENT destination,const EPDF_PAGE_OP* operations,uint32_t operation_count,const EPDF_PAGE_OP_OPTIONS* options,EPDF_PAGE_OP_REPORT* report);
+ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV EPDFFormObj_GetSharingInfo(FPDF_PAGEOBJECT form_object,EPDF_FORM_SHARING_INFO* info);
++// Synchronous read-only batch. objects/count and infos/count belong to caller.
++// Every infos[i].struct_size must be initialized. No cache survives this call.
++// Invalid input leaves every output unchanged; zero count succeeds.
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV EPDFFormObj_GetSharingInfoBatch(const FPDF_PAGEOBJECT* objects,size_t count,EPDF_FORM_SHARING_INFO* infos);
+ // Transfers an unowned page object into the Form. `index` is clamped to the
+ // current child count. The object matrix is in the target Form's local space.
+ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV EPDFFormObj_InsertObjectAtIndex(FPDF_PAGEOBJECT form_object,FPDF_PAGEOBJECT page_object,size_t index);

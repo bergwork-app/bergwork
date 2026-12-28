@@ -1,0 +1,168 @@
+/* Zuständige und Bucket als Chips in der Projektwahl (features/tasks/TaskPickFields.tsx): eine Zeile unter der Suche */
+.tp-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--ui-line-separator);
+}
+.pp-dialog .tp-row {
+  padding-inline: 12px;
+}
+.tp-field {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+}
+.tp-chip,
+.tp-lead {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  max-width: 200px;
+  min-width: 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-state-selected);
+  color: var(--ui-fg-primary);
+  font-size: var(--ui-text-dense);
+}
+.tp-lead {
+  max-width: 180px;
+  background: transparent;
+  color: var(--ui-fg-secondary);
+}
+.tp-chip:hover,
+.tp-chip.is-open {
+  background: var(--ui-state-hover);
+}
+.tp-chip:disabled {
+  color: var(--ui-fg-tertiary);
+  background: transparent;
+}
+.tp-caret {
+  flex: none;
+  color: var(--ui-fg-tertiary);
+}
+.tp-avatars {
+  display: inline-flex;
+  flex: none;
+}
+.tp-avatars > * + * {
+  margin-left: -5px;
+  box-shadow: 0 0 0 1.5px var(--ui-bg-popover);
+}
+.tp-warn {
+  display: inline-flex;
+  flex: none;
+  color: var(--app-warn);
+}
+.tp-create {
+  margin-left: auto;
+  flex: none;
+}
+.tp-pop {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: 260px;
+  max-width: calc(100vw - 32px);
+  border-radius: var(--ui-radius-small);
+  background: var(--ui-bg-popover);
+  box-shadow: var(--ui-shadow);
+  animation: app-pop 120ms ease-out;
+}
+:root:not(.hc-theme-light) .tp-pop {
+  box-shadow: var(--app-sheet-edge), var(--ui-shadow);
+}
+.tp-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--ui-line-separator);
+  color: var(--ui-fg-tertiary);
+}
+.tp-search input {
+  flex: 1;
+  min-width: 0;
+  color: var(--ui-fg-primary);
+}
+.tp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 4px;
+}
+.tp-list > * {
+  flex: none;
+}
+.tp-opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 30px;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+  color: var(--ui-fg-primary);
+  text-align: left;
+}
+.tp-opt.is-cursor {
+  background: var(--ui-state-hover);
+}
+.tp-opt-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  flex: none;
+  color: var(--ui-fg-tertiary);
+}
+.tp-opt-text {
+  flex: 1;
+  min-width: 0;
+}
+.tp-opt-check {
+  flex: none;
+  color: var(--ui-fg-secondary);
+}
+.tp-none {
+  padding: 8px;
+  color: var(--ui-fg-tertiary);
+}
+/* Handy: im Zielwähler unter der Suche, Finger-Größe */
+.bw-pick .tp-row {
+  flex-wrap: wrap;
+  padding: 8px 16px;
+  border-bottom: 0;
+}
+.bw-pick .tp-chip {
+  height: 36px;
+  max-width: none;
+}
+.bw-pick .tp-opt {
+  min-height: 44px;
+}
+.bw-pick .tp-create {
+  display: none;
+}
+/* Fenster beim Anlegen: breiter (Projekt, Zuständige, Bucket ungekürzt); die Liste hält die Höhe der Auswahl, damit
+   diese auch bei nur einem Treffer ganz im Fenster liegt */
+.pp-dialog:has(.tp-row) {
+  width: min(640px, calc(100vw - 24px));
+}
+.pp-dialog:has(.tp-row) .pp-list {
+  min-height: 290px;
+}

@@ -1,0 +1,70 @@
+diff --git a/core/fpdfapi/font/cpdf_simplefont.cpp b/core/fpdfapi/font/cpdf_simplefont.cpp
+index 7a5d2e0ec..ecba0f654 100644
+--- a/core/fpdfapi/font/cpdf_simplefont.cpp
++++ b/core/fpdfapi/font/cpdf_simplefont.cpp
+@@ -17,6 +17,7 @@
+ #include "core/fpdfapi/parser/cpdf_name.h"
+ #include "core/fxcrt/fx_codepage.h"
+ #include "core/fxge/cfx_face.h"
++#include "core/fxge/cfx_substfont.h"
+ #include "core/fxge/fx_font.h"
+ 
+ namespace {
+@@ -86,6 +87,14 @@ void CPDF_SimpleFont::LoadCharMetrics(int charcode) {
+     return;
+   }
+ 
++  // Fernwork: the built-in substitutes for fonts a file does not embed are one
++  // shared face with adjustable weight and width, and drawing leaves it at the
++  // glyph drawn last. Measured that way, the same text got another box after
++  // each drawing, and an edit no longer found the line an Undo had restored.
++  const CFX_SubstFont* subst_font = font_.GetSubstFont();
++  if (subst_font && subst_font->IsBuiltInGenericFont()) {
++    face->ResetVariationParams();
++  }
+   int err = face->LoadGlyph(glyph_index, /*scale=*/false);
+   if (err) {
+     return;
+diff --git a/core/fxge/cfx_face.cpp b/core/fxge/cfx_face.cpp
+index d25693ef6..8b2867214 100644
+--- a/core/fxge/cfx_face.cpp
++++ b/core/fxge/cfx_face.cpp
+@@ -953,6 +953,10 @@ CFX_Face::CFX_Face(FXFT_FaceRec* rec, RetainPtr<Retainable> pDesc)
+ 
+ CFX_Face::~CFX_Face() = default;
+ 
++void CFX_Face::ResetVariationParams() {
++  AdjustVariationParams(/*glyph_index=*/0, /*dest_width=*/0, /*weight=*/0);
++}
++
+ void CFX_Face::AdjustVariationParams(int glyph_index,
+                                      int dest_width,
+                                      int weight) {
+diff --git a/core/fxge/cfx_face.h b/core/fxge/cfx_face.h
+index 049dae327..4e3cd8b7d 100644
+--- a/core/fxge/cfx_face.h
++++ b/core/fxge/cfx_face.h
+@@ -118,6 +118,8 @@ class CFX_Face final : public Retainable, public Observable {
+   int GetCharMapEncodingIdByIndex(size_t index) const;
+   fxge::FontEncoding GetCharMapEncodingByIndex(size_t index) const;
+   size_t GetCharMapCount() const;
++  // Fernwork: back to the default weight and width of an adjustable face.
++  void ResetVariationParams();
+   int LoadGlyph(uint32_t glyph_index, bool scale);
+   ByteString GetPostscriptName();
+   CFX_Size GetPixelSize() const;
+diff --git a/core/fxge/cfx_font.cpp b/core/fxge/cfx_font.cpp
+index 5304aaf30..583df4a3d 100644
+--- a/core/fxge/cfx_font.cpp
++++ b/core/fxge/cfx_font.cpp
+@@ -264,6 +264,10 @@ std::optional<FX_RECT> CFX_Font::GetGlyphBBox(uint32_t glyph_index) {
+   if (!face_) {
+     return std::nullopt;
+   }
++  // Fernwork: as in CPDF_SimpleFont::LoadCharMetrics().
++  if (subst_font_ && subst_font_->IsBuiltInGenericFont()) {
++    face_->ResetVariationParams();
++  }
+   return face_->GetFontGlyphBBox(glyph_index);
+ }
+ 

@@ -1,0 +1,152 @@
+[
+ {
+  "de": "E-Mail",
+  "en": "Mail",
+  "scopes": [
+   {
+    "name": "User.Read",
+    "de": "Anmeldung: Name, Adresse und Firma des angemeldeten Kontos.",
+    "en": "Sign-in: name, address and company of the signed-in account."
+   },
+   {
+    "name": "Mail.ReadWrite",
+    "de": "Eigenes Postfach anzeigen, Mails in Projektordner verschieben, markieren, Entwürfe speichern.",
+    "en": "Show your own mailbox, move mail to project folders, flag it, save drafts."
+   },
+   {
+    "name": "Mail.Send",
+    "de": "Knopf „Senden“: Mails aus berg:work verschicken.",
+    "en": "“Send” button: send mail from berg:work."
+   },
+   {
+    "name": "MailboxSettings.Read",
+    "de": "Nur lesen: Outlook-Kategorien und eigene Arbeitszeiten.",
+    "en": "Read only: Outlook categories and your own working hours."
+   }
+  ]
+ },
+ {
+  "de": "Kalender, Kontakte, Aufgaben, Notizbücher",
+  "en": "Calendar, contacts, tasks, notebooks",
+  "scopes": [
+   {
+    "name": "Calendars.ReadWrite",
+    "de": "Eigener Kalender: Termine anzeigen, anlegen, zusagen; Kalender „Bergwork Zeiten“ für die Stempeluhr.",
+    "en": "Your own calendar: show, create and answer meetings; “Bergwork Zeiten” calendar for the time clock."
+   },
+   {
+    "name": "Contacts.ReadWrite",
+    "de": "Eigene Kontakte anzeigen und pflegen.",
+    "en": "Show and edit your own contacts."
+   },
+   {
+    "name": "Tasks.ReadWrite",
+    "de": "Aufgaben der Projekte in Planner anzeigen und bearbeiten.",
+    "en": "Show and edit project tasks in Planner."
+   },
+   {
+    "name": "Notes.ReadWrite.All",
+    "de": "Projekt-Notizbücher in OneNote, auch im Notizbuch des Teams.",
+    "en": "Project notebooks in OneNote, including the team notebook."
+   }
+  ]
+ },
+ {
+  "de": "Dateien und Projektablage",
+  "en": "Files and project storage",
+  "scopes": [
+   {
+    "name": "Files.ReadWrite.All",
+    "de": "Projektordner in OneDrive und SharePoint, die die Person ohnehin öffnen darf: anlegen, Anhänge ablegen, gemeinsame Einstellungen lesen und schreiben.",
+    "en": "Project folders in OneDrive and SharePoint the person can open anyway: create them, file attachments, read and write shared settings."
+   },
+   {
+    "name": "Sites.Read.All",
+    "de": "Nur lesen: die SharePoint-Seite und Bibliothek der Projektablage finden.",
+    "en": "Read only: find the SharePoint site and library of the project storage."
+   },
+   {
+    "name": "Sites.Manage.All",
+    "de": "Einmal die versteckte Bibliothek „berg:work-Daten“ auf der Seite der Projektablage anlegen, damit berg:work-Einstellungen nicht per OneDrive auf jedem PC landen. Geht nur, wenn die Person dort selbst Bibliotheken anlegen darf.",
+    "en": "Create the hidden library “berg:work-Daten” on the project storage site once, so berg:work settings don’t reach every PC through OneDrive. Only works if the person may create libraries there."
+   }
+  ]
+ },
+ {
+  "de": "Teams: Projektkanäle und Chats",
+  "en": "Teams: project channels and chats",
+  "scopes": [
+   {
+    "name": "Team.ReadBasic.All",
+    "de": "Nur lesen: das gemeinsame Team finden (Name).",
+    "en": "Read only: find the shared team (name)."
+   },
+   {
+    "name": "Channel.ReadBasic.All",
+    "de": "Nur lesen: die Projektkanäle im Team finden.",
+    "en": "Read only: find the project channels in the team."
+   },
+   {
+    "name": "Channel.Create",
+    "de": "Knopf „Kanal anlegen“ bei einem neuen Projekt.",
+    "en": "“Create channel” button for a new project."
+   },
+   {
+    "name": "Channel.Delete.All",
+    "de": "„Projekt löschen…“ mit Haken „Teams-Kanal löschen“ (zweite Rückfrage, Teambesitzer können ihn 30 Tage lang wiederherstellen). Nur, wenn die Person Kanäle in dem Team selbst löschen darf.",
+    "en": "“Delete project…” with “Delete Teams channel” ticked (asked twice, team owners can restore it for 30 days). Only if the person may delete channels in that team."
+   },
+   {
+    "name": "ChannelMessage.Read.All",
+    "de": "Nachrichten der Projektkanäle im Reiter Chat lesen.",
+    "en": "Read project channel messages in the Chat tab."
+   },
+   {
+    "name": "ChannelMessage.Send",
+    "de": "Im Projektkanal schreiben, antworten, reagieren.",
+    "en": "Post, reply and react in the project channel."
+   },
+   {
+    "name": "ChannelMessage.ReadWrite",
+    "de": "Nur die eigenen Kanalnachrichten bearbeiten oder löschen.",
+    "en": "Edit or delete only your own channel messages."
+   },
+   {
+    "name": "Chat.ReadWrite",
+    "de": "Teams-Chats lesen und schreiben; Bitte „Aufnahme anfragen“ als Chat an die Teambesitzer.",
+    "en": "Read and write Teams chats; send “Ask to be added” as a chat to the team owners."
+   }
+  ]
+ },
+ {
+  "de": "Firmenpostfach, Kollegen, Team",
+  "en": "Company mailbox, colleagues, team",
+  "scopes": [
+   {
+    "name": "Mail.ReadWrite.Shared",
+    "de": "Firmenpostfach (z. B. info@) lesen und ordnen – nur, wenn Exchange der Person Vollzugriff gibt.",
+    "en": "Read and file the company mailbox (e.g. info@) – only if Exchange gives the person full access."
+   },
+   {
+    "name": "Mail.Send.Shared",
+    "de": "Als Firmenpostfach antworten – nur mit „Senden als“ in Exchange.",
+    "en": "Reply as the company mailbox – only with “Send as” in Exchange."
+   },
+   {
+    "name": "Calendars.ReadWrite.Shared",
+    "de": "Kalender, die Kollegen in Outlook freigegeben haben, anzeigen und dort, wo erlaubt, Termine eintragen.",
+    "en": "Show calendars colleagues shared in Outlook and add meetings where allowed."
+   },
+   {
+    "name": "Contacts.ReadWrite.Shared",
+    "de": "Kontakte im Firmenpostfach.",
+    "en": "Contacts in the company mailbox."
+   },
+   {
+    "name": "TeamMember.ReadWrite.All",
+    "de": "Wer im Firmenteam ist (Besitzer, Mitglied); Knöpfe „Aufnehmen“ und „Zum Besitzer machen“ – nur für Teambesitzer, wie in Teams selbst.",
+    "en": "Who is in the company team (owner, member); “Add” and “Make owner” buttons – only for team owners, as in Teams itself."
+   }
+  ]
+ }
+]

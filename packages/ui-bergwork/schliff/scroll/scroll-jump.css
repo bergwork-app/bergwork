@@ -1,0 +1,95 @@
+/* Sprungknopf in langen Listen (scrollJump.tsx). Die Hülle ist letztes Kind der scrollenden Fläche, klebt unten (und
+ * links, falls die Fläche auch quer scrollt) und hat keine Höhe: sie verschiebt nichts und fängt keine Klicks ab. Der
+ * Knopf steht eine Lücke (12) über der Unterkante – rund unten rechts, als Pille (Chat) mittig. */
+
+.bw-jump-wrap {
+  position: sticky;
+  bottom: 0;
+  left: 0;
+  z-index: 6;
+  display: flex;
+  justify-content: flex-end;
+  align-self: stretch;
+  height: 0;
+  margin: 0;
+  padding: 0 12px;
+  pointer-events: none;
+}
+.bw-jump-wrap.is-center {
+  justify-content: center;
+}
+
+.bw-jump {
+  --bw-jump-h: 32px;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: var(--bw-jump-h);
+  height: var(--bw-jump-h);
+  padding: 0;
+  transform: translateY(calc(-100% - 12px));
+  border: 1px solid var(--ui-line-control);
+  border-radius: 999px;
+  background: var(--ui-bg-popover);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  color: var(--ui-fg-secondary);
+  font: inherit;
+  font-size: var(--ui-text-dense, 12px);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  animation: bw-jump-in 160ms ease-out;
+  transition:
+    opacity 160ms ease,
+    background-color 120ms ease,
+    color 120ms ease;
+}
+.bw-jump.is-pill {
+  width: auto;
+  padding: 0 12px 0 10px;
+}
+.bw-jump:hover {
+  background: color-mix(in oklab, var(--ui-bg-popover), var(--ui-fg-primary) 6%);
+  color: var(--ui-fg-primary);
+}
+.bw-jump:active {
+  background: color-mix(in oklab, var(--ui-bg-popover), var(--ui-fg-primary) 10%);
+}
+.bw-jump.is-strong {
+  border-color: transparent;
+  background: var(--app-ink);
+  color: var(--app-ink-fg);
+}
+.bw-jump.is-strong:hover {
+  background: var(--app-ink-hover, var(--app-ink));
+}
+.bw-jump.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes bw-jump-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-100% - 6px));
+  }
+}
+
+/* Finger: Trefferfläche 40 (die Kopfleiste und Zeilen haben 44) */
+@media (pointer: coarse) {
+  .bw-jump {
+    --bw-jump-h: 40px;
+  }
+  .bw-jump-wrap {
+    padding: 0 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bw-jump {
+    animation: none;
+    transition: none;
+  }
+}

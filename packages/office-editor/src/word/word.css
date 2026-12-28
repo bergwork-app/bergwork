@@ -1,0 +1,336 @@
+/* The Word view: pages, caret, selection, the invisible text field. */
+
+.oo-office-word {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.oo-office-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--pdf-bg);
+  /* No overscroll containment: if this box ever cannot scroll (a layout that is not height-bound), the wheel must still
+     reach the next scrollable box instead of doing nothing (Florian, Brave, 2026-11-06). */
+}
+
+.oo-office-sheet {
+  position: relative;
+  min-width: 100%;
+  cursor: text;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-x pan-y;
+}
+
+.oo-office-page {
+  position: absolute;
+  left: 50%;
+  background: var(--pdf-page);
+  box-shadow: 0 1px 3px var(--pdf-page-shadow);
+}
+
+.oo-office-page-image {
+  position: absolute;
+  inset: 0;
+}
+
+.oo-office-page-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.oo-office-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+.oo-office-preedit {
+  position: absolute;
+  height: 0;
+  border-bottom: 2px solid var(--pdf-accent-strong);
+  pointer-events: none;
+}
+
+/* The frame of a selected picture or shape. */
+.oo-office-object {
+  position: absolute;
+  z-index: 2;
+  border: 1.5px solid var(--pdf-accent-strong);
+  cursor: move;
+  touch-action: none;
+}
+
+.oo-office-object[data-moving="true"] {
+  background: color-mix(in srgb, var(--pdf-accent-strong) 10%, transparent);
+}
+
+.oo-office-handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border: 1.5px solid var(--pdf-accent-strong);
+  border-radius: 2px;
+  background: var(--pdf-panel);
+  touch-action: none;
+}
+
+@media (pointer: coarse) {
+  .oo-office-handle {
+    width: 18px;
+    height: 18px;
+    margin: -9px 0 0 -9px;
+  }
+}
+
+/* Side pane: navigation, find, comments. */
+.oo-office-pane {
+  display: flex;
+  flex: 0 0 300px;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--pdf-border);
+  background: var(--pdf-panel);
+}
+
+.oo-office-pane-head {
+  display: flex;
+  align-items: center;
+  gap: var(--pdf-ui-space-2);
+  padding: var(--pdf-ui-space-2) var(--pdf-ui-space-3);
+  border-bottom: 1px solid var(--pdf-border);
+}
+
+.oo-office-pane-body {
+  flex: 1;
+  min-height: 0;
+  padding: var(--pdf-ui-space-3);
+  overflow: auto;
+}
+
+.oo-office-nav {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.oo-office-nav-item {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.oo-office-nav-item[data-level="0"] {
+  font-weight: 700;
+}
+
+.oo-office-find,
+.oo-office-comments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pdf-ui-space-3);
+}
+
+.oo-office-find-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pdf-ui-space-2);
+}
+
+.oo-office-find-count {
+  color: var(--pdf-muted);
+}
+
+.oo-office-comment,
+.oo-office-change {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pdf-ui-space-1);
+  padding: var(--pdf-ui-space-2);
+  border: 1px solid var(--pdf-border);
+  border-radius: var(--pdf-ui-radius);
+}
+
+.oo-office-comment.is-resolved {
+  opacity: 0.6;
+}
+
+.oo-office-comment-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--pdf-ui-space-2);
+}
+
+.oo-office-comment-date {
+  color: var(--pdf-muted);
+  font-size: 11px;
+}
+
+.oo-office-comment,
+.oo-office-change {
+  min-width: 0;
+}
+
+.oo-office-comment-text.oo-ui-button {
+  align-self: stretch;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  justify-content: flex-start;
+  padding: var(--pdf-ui-space-1);
+  text-align: left;
+  white-space: normal;
+}
+
+.oo-office-comment-text .oo-ui-button-label {
+  min-width: 0;
+  overflow: visible;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.oo-office-reply {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.oo-office-reply {
+  padding-left: var(--pdf-ui-space-2);
+  border-left: 2px solid var(--pdf-border);
+}
+
+.oo-office-status-note {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--pdf-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oo-office-zoom-slider {
+  width: 120px;
+}
+
+@media (max-width: 640px) {
+  .oo-office-pane {
+    position: absolute;
+    right: 0;
+    bottom: 32px;
+    left: 0;
+    z-index: 5;
+    max-height: 72%;
+    border-top: 1px solid var(--pdf-border);
+    border-left: 0;
+  }
+
+  .oo-office-body {
+    position: relative;
+  }
+}
+
+.oo-office-selection {
+  position: absolute;
+  background: color-mix(in srgb, var(--pdf-accent-strong) 32%, transparent);
+  pointer-events: none;
+}
+
+.oo-office-caret {
+  position: absolute;
+  width: 2px;
+  margin-left: -1px;
+  background: #1e6fdc;
+  pointer-events: none;
+  animation: oo-office-blink 1.1s steps(1) infinite;
+}
+
+@keyframes oo-office-blink {
+  50% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oo-office-caret { animation: none; }
+}
+
+/* Takes the keyboard and the IME; never seen. 16 px keeps iOS from zooming when it is focused. */
+.oo-office-textfield {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.oo-office-textfield input {
+  font-size: 16px;
+}
+
+/* Print: only the pages, each at the size of its paper (the pictures scale to it). */
+@media print {
+  @page { margin: 0; }
+
+  .oo-office-bar,
+  .oo-office-statusbar,
+  .oo-office-ribbon,
+  .oo-office-toolbar,
+  .oo-office-pane,
+  .oo-office-notice,
+  .oo-office-caret,
+  .oo-office-selection,
+  .oo-office-object,
+  .fw-appbar,
+  .fw-rail {
+    display: none !important;
+  }
+
+  .app-container.fw-body:has(.office-layout),
+  .app-container:has(.office-layout) {
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .oo-office-shell,
+  .oo-office-stage,
+  .oo-office-word,
+  .oo-office-body,
+  .oo-office-scroll,
+  .main-content.office-layout,
+  #office-root {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .oo-office-sheet {
+    width: auto !important;
+    height: auto !important;
+  }
+
+  .oo-office-page {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    width: var(--oo-page-w) !important;
+    height: var(--oo-page-h) !important;
+    margin: 0 !important;
+    overflow: hidden;
+    box-shadow: none !important;
+    break-after: page;
+    break-inside: avoid;
+  }
+}

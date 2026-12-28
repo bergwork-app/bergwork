@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Image Tools | Fernwork</title>
+  <meta name="description" content="Edit images on one local canvas: paint, crop, resize, compress, remove backgrounds, extract colors, read EXIF, generate favicons and run OCR.">
+  <script src="../assets/theme.js?v=20260419p"></script>
+  <link rel="stylesheet" href="../assets/kit/tokens.css?v=20261023t">
+  <link rel="stylesheet" href="../assets/style.css?v=20261023t">
+  <link rel="stylesheet" href="../assets/kit/components.css?v=20261106a">
+  <!-- oo:seo-block -->
+  <!-- SEO + PWA: see assets/seo.js for runtime canonical/JSON-LD extras. -->
+  <link rel="canonical" href="https://fernwork.net/tools/image-tools">
+
+  <meta property="og:site_name" content="Fernwork">
+  <meta property="og:title" content="Image Tools | Fernwork">
+  <meta property="og:description" content="Edit images on one local canvas: paint, crop, resize, compress, remove backgrounds, extract colors, read EXIF, generate favicons and run OCR.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://fernwork.net/tools/image-tools">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://fernwork.net/assets/icons/og-image.png">
+  <meta property="og:image:secure_url" content="https://fernwork.net/assets/icons/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Fernwork - Private browser tools for remote work.">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Image Tools | Fernwork">
+  <meta name="twitter:description" content="Edit images on one local canvas: paint, crop, resize, compress, remove backgrounds, extract colors, read EXIF, generate favicons and run OCR.">
+  <meta name="twitter:image" content="https://fernwork.net/assets/icons/og-image.png">
+  <meta name="twitter:image:alt" content="Fernwork - Private browser tools for remote work.">
+
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/icon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../assets/icons/icon-192.png">
+  <link rel="shortcut icon" href="../assets/icons/favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/icons/apple-touch-icon.png">
+  <link rel="mask-icon" href="../assets/icons/favicon.svg" color="#15803d">
+
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="color-scheme" content="dark light">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Fernwork">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="msapplication-TileColor" content="#0a0a0a">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="author" content="Fernwork">
+  <meta name="application-name" content="Fernwork">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+
+  <script type="module">
+    import { injectSeo, registerServiceWorker } from '../assets/seo.js?v=20260628c';
+    injectSeo();
+    registerServiceWorker();
+  </script>
+</head>
+<body>
+  <main class="main-content img-tools-layout">
+    <!-- oo:seo-content -->
+    <h1 class="sr-only">Image Tools - Canvas Image Editor</h1>
+    <p class="sr-only">Edit images directly in your browser without uploading them anywhere. Open multiple image tabs, paint, crop, resize, compress, remove backgrounds, inspect EXIF metadata, extract colors, generate favicons and run OCR on one canvas.</p>
+    <noscript>
+      <div style="max-width:800px;margin:24px auto;padding:16px;border:1px solid #444;border-radius:8px;font-family:system-ui,sans-serif;line-height:1.5;">
+        <h2 style="margin-top:0;">JavaScript required</h2>
+        <p>Fernwork runs entirely in your browser, which means it needs JavaScript enabled to work. Please enable JavaScript and reload the page.</p>
+        <p><strong>What this page does:</strong> Edit images locally on one canvas with paint, crop, resize, compress, background removal, EXIF, colors, favicon export and OCR.</p>
+        <p><a href="../">Back to Fernwork home</a></p>
+      </div>
+    </noscript>
+    <div id="img-workbench-root" class="oo-image-app-root"></div>
+  </main>
+
+  <script type="module">
+    import { initNav } from '../assets/nav.js?v=20261023t';
+    import { setupFileOpenRouter } from '../assets/file-open.js?v=20260605l';
+    initNav();
+    setupFileOpenRouter({ defaultViewer: 'image-tools' });
+    try {
+      await window.__ooServiceWorkerReady;
+    } catch (_) {}
+
+    import('./js/image-tools.js?v=20261023t').then((m) => m.init());
+  </script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+diff --git a/fpdfsdk/cpdfsdk_baannot.cpp b/fpdfsdk/cpdfsdk_baannot.cpp
+--- a/fpdfsdk/cpdfsdk_baannot.cpp
++++ b/fpdfsdk/cpdfsdk_baannot.cpp
+@@ -128,16 +128,27 @@
+   pAnnotDict->GetOrCreateDictFor("BS")->SetNewFor<CPDF_Number>("W", nWidth);
+ }
+ 
++namespace {
++
++// The form filler counts in whole points. A border thinner than one point is
++// still a border: it must not become 0 and vanish when the field is filled in.
++int WholeBorderWidth(float width) {
++  return width > 0 && width < 1 ? 1 : static_cast<int>(width);
++}
++
++}  // namespace
++
+ int CPDFSDK_BAAnnot::GetBorderWidth() const {
+   RetainPtr<const CPDF_Array> pBorder =
+       GetAnnotDict()->GetArrayFor(pdfium::annotation::kBorder);
+   if (pBorder) {
+-    return pBorder->GetIntegerAt(2);
++    return WholeBorderWidth(pBorder->GetFloatAt(2));
+   }
+ 
+   RetainPtr<const CPDF_Dictionary> pBSDict = GetAnnotDict()->GetDictFor("BS");
+   if (pBSDict) {
+-    return pBSDict->GetIntegerFor("W", 1);
++    return pBSDict->KeyExist("W") ? WholeBorderWidth(pBSDict->GetFloatFor("W"))
++                                  : 1;
+   }
+ 
+   return 1;

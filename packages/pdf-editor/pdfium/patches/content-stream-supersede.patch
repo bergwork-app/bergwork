@@ -1,0 +1,257 @@
+diff --git a/core/fpdfapi/edit/cpdf_pagecontentmanager.cpp b/core/fpdfapi/edit/cpdf_pagecontentmanager.cpp
+--- a/core/fpdfapi/edit/cpdf_pagecontentmanager.cpp
++++ b/core/fpdfapi/edit/cpdf_pagecontentmanager.cpp
+@@ -216,11 +216,75 @@ void CPDF_PageContentManager::ReplaceWithSingleStream(
+     return;
+   }
+ 
+-  auto new_stream = document_->NewIndirect<CPDF_Stream>(buf);
+-  RetainPtr<CPDF_Dictionary> page_dict = page_obj_holder_->GetMutableDict();
+-  page_dict->SetNewFor<CPDF_Reference>("Contents", document_,
+-                                       new_stream->GetObjNum());
+-  contents_ = std::move(new_stream);
++  // Prefer updating a stream that only this page references. Replacing
++  // /Contents with a newly allocated stream on every generation leaves the
++  // superseded indirect streams in the document's object holder, and a full
++  // save serializes all of those unreachable objects.
++  RetainPtr<CPDF_Stream> contents_stream = GetContentsStream();
++  if (contents_stream) {
++    if (!pdfium::Contains(objects_with_multi_refs_,
++                          contents_stream->GetObjNum())) {
++      contents_stream->SetDataFromStringstreamAndRemoveFilter(buf);
++    } else {
++      auto new_stream = document_->NewIndirect<CPDF_Stream>(buf);
++      RetainPtr<CPDF_Dictionary> page_dict =
++          page_obj_holder_->GetMutableDict();
++      page_dict->SetNewFor<CPDF_Reference>("Contents", document_,
++                                           new_stream->GetObjNum());
++      contents_ = std::move(new_stream);
++    }
++  } else {
++    RetainPtr<CPDF_Array> contents_array = GetContentsArray();
++    if (contents_array) {
++      std::set<uint32_t> old_stream_objnums;
++      RetainPtr<CPDF_Stream> replacement_stream;
++      for (size_t i = 0; i < contents_array->size(); ++i) {
++        RetainPtr<CPDF_Stream> stream = GetStreamByIndex(i);
++        if (!stream || !stream->GetObjNum()) {
++          continue;
++        }
++        old_stream_objnums.insert(stream->GetObjNum());
++        if (!replacement_stream &&
++            !pdfium::Contains(objects_with_multi_refs_,
++                              stream->GetObjNum())) {
++          replacement_stream = std::move(stream);
++        }
++      }
++      if (replacement_stream) {
++        replacement_stream->SetDataFromStringstreamAndRemoveFilter(buf);
++      } else {
++        replacement_stream = document_->NewIndirect<CPDF_Stream>(buf);
++      }
++
++      if (contents_array->IsEmpty()) {
++        contents_array->AppendNew<CPDF_Reference>(
++            document_, replacement_stream->GetObjNum());
++      } else {
++        contents_array->SetNewAt<CPDF_Reference>(
++            0, document_, replacement_stream->GetObjNum());
++        while (contents_array->size() > 1) {
++          contents_array->RemoveAt(contents_array->size() - 1);
++        }
++      }
++
++      // References have been detached above. Delete only streams that had a
++      // single reference before the rewrite; shared streams remain owned by
++      // their other page or form.
++      for (uint32_t objnum : old_stream_objnums) {
++        if (objnum != replacement_stream->GetObjNum() &&
++            !pdfium::Contains(objects_with_multi_refs_, objnum)) {
++          document_->DeleteIndirectObject(objnum);
++        }
++      }
++    } else {
++      auto new_stream = document_->NewIndirect<CPDF_Stream>(buf);
++      RetainPtr<CPDF_Dictionary> page_dict =
++          page_obj_holder_->GetMutableDict();
++      page_dict->SetNewFor<CPDF_Reference>("Contents", document_,
++                                           new_stream->GetObjNum());
++      contents_ = std::move(new_stream);
++    }
++  }
+   streams_to_remove_.clear();
+ 
+   for (const auto& obj : *page_obj_holder_) {
+diff --git a/fpdfsdk/BUILD.gn b/fpdfsdk/BUILD.gn
+--- a/fpdfsdk/BUILD.gn
++++ b/fpdfsdk/BUILD.gn
+@@ -120,6 +120,7 @@ pdfium_unittest_source_set("unittests") {
+     "fpdf_catalog_unittest.cpp",
+     "fpdf_doc_unittest.cpp",
+     "fpdf_edit_unittest.cpp",
++    "fernwork_content_stream_unittest.cpp",
+     "fernwork_object_state_unittest.cpp",
+     "fernwork_text_envelope_plan_unittest.cpp",
+     "fernwork_text_envelope_apply_unittest.cpp",
+diff --git a/BUILD.gn b/BUILD.gn
+--- a/BUILD.gn
++++ b/BUILD.gn
+@@ -309,6 +309,7 @@ test("fernwork_text_envelope_tests") {
+   sources = [
+     "fpdfsdk/fernwork_text_envelope_test_main.cpp",
+     "core/fpdfapi/page/test_with_page_module.cpp",
++    "fpdfsdk/fernwork_content_stream_unittest.cpp",
+     "fpdfsdk/fernwork_text_envelope_plan_unittest.cpp",
+     "fpdfsdk/fernwork_text_envelope_apply_unittest.cpp",
+     "fpdfsdk/fernwork_text_envelope_api_unittest.cpp",
+diff --git a/fpdfsdk/fernwork_content_stream_unittest.cpp b/fpdfsdk/fernwork_content_stream_unittest.cpp
+new file mode 100644
+--- /dev/null
++++ b/fpdfsdk/fernwork_content_stream_unittest.cpp
+@@ -0,0 +1,146 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++
++#include <iterator>
++#include <memory>
++
++#include "core/fpdfapi/edit/cpdf_pagecontentmanager.h"
++#include "core/fpdfapi/page/cpdf_page.h"
++#include "core/fpdfapi/page/test_with_page_module.h"
++#include "core/fpdfapi/parser/cpdf_array.h"
++#include "core/fpdfapi/parser/cpdf_dictionary.h"
++#include "core/fpdfapi/parser/cpdf_document.h"
++#include "core/fpdfapi/parser/cpdf_reference.h"
++#include "core/fpdfapi/parser/cpdf_stream.h"
++#include "core/fpdfapi/parser/cpdf_stream_acc.h"
++#include "core/fpdfapi/parser/cpdf_test_document.h"
++#include "core/fxcrt/bytestring.h"
++#include "testing/gtest/include/gtest/gtest.h"
++
++namespace {
++
++class FernworkContentStreamTest : public TestWithPageModule {
++ protected:
++  RetainPtr<CPDF_Stream> NewStream(CPDF_Document* document,
++                                   ByteStringView data) {
++    fxcrt::ostringstream buffer;
++    buffer << data;
++    return document->NewIndirect<CPDF_Stream>(&buffer);
++  }
++
++  ByteString ReadStream(RetainPtr<const CPDF_Stream> stream) {
++    auto access = pdfium::MakeRetain<CPDF_StreamAcc>(std::move(stream));
++    access->LoadAllDataFiltered();
++    return ByteString(ByteStringView(access->GetSpan()));
++  }
++
++  size_t IndirectObjectCount(const CPDF_Document& document) {
++    return static_cast<size_t>(std::distance(document.begin(), document.end()));
++  }
++};
++
++TEST_F(FernworkContentStreamTest, ReusesSingleUnsharedStream) {
++  CPDF_TestDocument document;
++  document.CreateNewDoc();
++  RetainPtr<CPDF_Dictionary> page_dict(document.CreateNewPage(0));
++  RetainPtr<CPDF_Stream> original = NewStream(&document, "old");
++  const uint32_t original_objnum = original->GetObjNum();
++  page_dict->SetNewFor<CPDF_Reference>("Contents", &document,
++                                       original_objnum);
++  auto page = pdfium::MakeRetain<CPDF_Page>(&document, page_dict);
++  const size_t before_count = IndirectObjectCount(document);
++
++  fxcrt::ostringstream replacement;
++  replacement << "replacement";
++  {
++    CPDF_PageContentManager manager(page.Get(), &document);
++    manager.ReplaceWithSingleStream(&replacement);
++  }
++
++  RetainPtr<const CPDF_Stream> result = page_dict->GetStreamFor("Contents");
++  ASSERT_TRUE(result);
++  EXPECT_EQ(original_objnum, result->GetObjNum());
++  EXPECT_EQ("replacement", ReadStream(result));
++  EXPECT_EQ(before_count, IndirectObjectCount(document));
++}
++
++TEST_F(FernworkContentStreamTest, DetachesButKeepsSharedStream) {
++  CPDF_TestDocument document;
++  document.CreateNewDoc();
++  RetainPtr<CPDF_Dictionary> first_dict(document.CreateNewPage(0));
++  RetainPtr<CPDF_Dictionary> second_dict(document.CreateNewPage(1));
++  RetainPtr<CPDF_Stream> shared = NewStream(&document, "shared");
++  const uint32_t shared_objnum = shared->GetObjNum();
++  first_dict->SetNewFor<CPDF_Reference>("Contents", &document, shared_objnum);
++  second_dict->SetNewFor<CPDF_Reference>("Contents", &document, shared_objnum);
++  auto first_page = pdfium::MakeRetain<CPDF_Page>(&document, first_dict);
++
++  fxcrt::ostringstream first_replacement;
++  first_replacement << "first replacement";
++  {
++    CPDF_PageContentManager manager(first_page.Get(), &document);
++    manager.ReplaceWithSingleStream(&first_replacement);
++  }
++
++  RetainPtr<const CPDF_Stream> first_result =
++      first_dict->GetStreamFor("Contents");
++  RetainPtr<const CPDF_Stream> second_result =
++      second_dict->GetStreamFor("Contents");
++  ASSERT_TRUE(first_result);
++  ASSERT_TRUE(second_result);
++  EXPECT_NE(shared_objnum, first_result->GetObjNum());
++  EXPECT_EQ(shared_objnum, second_result->GetObjNum());
++  EXPECT_EQ("first replacement", ReadStream(first_result));
++  EXPECT_EQ("shared", ReadStream(second_result));
++  const uint32_t detached_objnum = first_result->GetObjNum();
++  const size_t after_detach_count = IndirectObjectCount(document);
++
++  fxcrt::ostringstream second_replacement;
++  second_replacement << "second replacement";
++  {
++    CPDF_PageContentManager manager(first_page.Get(), &document);
++    manager.ReplaceWithSingleStream(&second_replacement);
++  }
++  first_result = first_dict->GetStreamFor("Contents");
++  ASSERT_TRUE(first_result);
++  EXPECT_EQ(detached_objnum, first_result->GetObjNum());
++  EXPECT_EQ("second replacement", ReadStream(first_result));
++  EXPECT_EQ("shared", ReadStream(second_dict->GetStreamFor("Contents")));
++  EXPECT_EQ(after_detach_count, IndirectObjectCount(document));
++}
++
++TEST_F(FernworkContentStreamTest, ReusesArrayStreamAndDeletesSuperseded) {
++  CPDF_TestDocument document;
++  document.CreateNewDoc();
++  RetainPtr<CPDF_Dictionary> page_dict(document.CreateNewPage(0));
++  RetainPtr<CPDF_Stream> first = NewStream(&document, "first");
++  RetainPtr<CPDF_Stream> second = NewStream(&document, "second");
++  const uint32_t first_objnum = first->GetObjNum();
++  const uint32_t second_objnum = second->GetObjNum();
++  RetainPtr<CPDF_Array> contents = document.NewIndirect<CPDF_Array>();
++  contents->AppendNew<CPDF_Reference>(&document, first_objnum);
++  contents->AppendNew<CPDF_Reference>(&document, second_objnum);
++  page_dict->SetNewFor<CPDF_Reference>("Contents", &document,
++                                       contents->GetObjNum());
++  auto page = pdfium::MakeRetain<CPDF_Page>(&document, page_dict);
++  const size_t before_count = IndirectObjectCount(document);
++
++  fxcrt::ostringstream replacement;
++  replacement << "combined";
++  {
++    CPDF_PageContentManager manager(page.Get(), &document);
++    manager.ReplaceWithSingleStream(&replacement);
++  }
++
++  RetainPtr<const CPDF_Array> result = page_dict->GetArrayFor("Contents");
++  ASSERT_TRUE(result);
++  ASSERT_EQ(1u, result->size());
++  RetainPtr<const CPDF_Stream> result_stream = result->GetStreamAt(0);
++  ASSERT_TRUE(result_stream);
++  EXPECT_EQ(first_objnum, result_stream->GetObjNum());
++  EXPECT_EQ("combined", ReadStream(result_stream));
++  EXPECT_FALSE(document.GetIndirectObject(second_objnum));
++  EXPECT_EQ(before_count - 1, IndirectObjectCount(document));
++}
++
++}  // namespace

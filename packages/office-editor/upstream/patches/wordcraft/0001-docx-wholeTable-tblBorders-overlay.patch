@@ -1,0 +1,69 @@
+From 0342561f5649d5b61485e6b152e141f50f91fe43 Mon Sep 17 00:00:00 2001
+From: Fernwork Office <noreply@fernwork.net>
+Date: Fri, 6 Nov 2026 13:24:01 +0100
+Subject: [PATCH] docx: wholeTable tblBorders overlay the table style's borders
+ side by side
+
+An empty or partial <w:tblBorders> in a table style's wholeTable part replaced the style's own
+table borders, so tables using such a style (written by some generators) lost their grid.
+Overlay side by side, as the table's own tblBorders already do in layout.
+---
+ crates/docx/src/read/styles.rs   |  8 +++++++-
+ crates/docx/tests/it/fixtures.rs | 24 ++++++++++++++++++++++++
+ 2 files changed, 31 insertions(+), 1 deletion(-)
+
+diff --git a/crates/docx/src/read/styles.rs b/crates/docx/src/read/styles.rs
+index 878edddf..0a760fe7 100644
+--- a/crates/docx/src/read/styles.rs
++++ b/crates/docx/src/read/styles.rs
+@@ -229,8 +229,14 @@ impl Reader<'_> {
+                 if f.fill.is_some() {
+                     t.fill = f.fill;
+                 }
++                // Side by side over the style's own `w:tblBorders`: an empty or partial wholeTable
++                // `w:tblBorders` (written by some generators) keeps the sides it does not name.
+                 if let Some(b) = c.child("w:tblPr").and_then(|p| p.child("w:tblBorders")) {
+-                    t.borders = Some(self.pc.borders(b));
++                    let whole = self.pc.borders(b);
++                    match t.borders.as_mut() {
++                        Some(own) => own.overlay(&whole),
++                        None => t.borders = Some(whole),
++                    }
+                 }
+                 if f.v_align.is_some() {
+                     t.regions.insert(part, PartFormat { v_align: f.v_align, ..PartFormat::default() });
+diff --git a/crates/docx/tests/it/fixtures.rs b/crates/docx/tests/it/fixtures.rs
+index fa119db4..ef9c978e 100644
+--- a/crates/docx/tests/it/fixtures.rs
++++ b/crates/docx/tests/it/fixtures.rs
+@@ -4586,3 +4586,27 @@ fn vml_horizontal_rules_are_read_and_kept() {
+     let d = read_body(&body);
+     assert_eq!(rules(&d).iter().map(|r| r.0).collect::<Vec<_>>(), [None, None]);
+ }
++
++/// An empty `w:tblBorders` in a table style's wholeTable part (as some generators write it) keeps the
++/// style's own table borders; a wholeTable side overrides only that side.
++#[test]
++fn whole_table_borders_overlay_the_style_borders() {
++    let styles = format!(
++        r#"<w:styles {W_NS}>
++        <w:style w:type="table" w:styleId="Grid"><w:name w:val="Table Grid"/>
++          <w:tblPr><w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:left w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="000000"/></w:tblBorders></w:tblPr>
++          <w:tblStylePr w:type="wholeTable"><w:tblPr><w:tblBorders></w:tblBorders></w:tblPr></w:tblStylePr>
++        </w:style>
++        <w:style w:type="table" w:styleId="Partial"><w:name w:val="Partial"/>
++          <w:tblPr><w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:left w:val="single" w:sz="4" w:space="0" w:color="000000"/></w:tblBorders></w:tblPr>
++          <w:tblStylePr w:type="wholeTable"><w:tblPr><w:tblBorders><w:top w:val="double" w:sz="12" w:space="0" w:color="FF0000"/></w:tblBorders></w:tblPr></w:tblStylePr>
++        </w:style></w:styles>"#
++    );
++    let bytes = docx(r#"<w:p><w:r><w:t>x</w:t></w:r></w:p>"#, &[("styles", "styles", "styles.xml")], &[("word/styles.xml", &styles)]);
++    let document = wordcraft_docx::read(&bytes).unwrap();
++    let grid = document.styles.table_style("Grid").unwrap().parts.borders.unwrap();
++    assert!(grid.top.is_some() && grid.left.is_some() && grid.between.is_some(), "{grid:?}");
++    let partial = document.styles.table_style("Partial").unwrap().parts.borders.unwrap();
++    assert!(partial.left.is_some(), "{partial:?}");
++    assert_ne!(partial.top, document.styles.table_style("Grid").unwrap().parts.borders.unwrap().top, "wholeTable top wins");
++}
+-- 
+2.56.0
+

@@ -1,0 +1,453 @@
+diff --git a/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp b/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
+index accb895..a5d7b18 100644
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
+@@ -61,6 +61,50 @@ constexpr const char* kResourceKeys[] = {"ExtGState", "Font", "XObject", "ColorS
+ // Value: The resource names of a given type.
+ using ResourcesMap = std::map<ByteString, std::set<ByteString>>;
+ 
++// Public object setters mark the edited child, not its containing Form object.
++// Propagate only actual pending changes so page generation visits those Forms.
++bool MarkDirtyFormAncestors(
++    CPDF_PageObjectHolder* holder,
++    std::set<CPDF_PageObjectHolder*>& visited) {
++  if (!visited.insert(holder).second) {
++    return false;
++  }
++  bool dirty = holder->HasDirtyStreams();
++  for (const auto& object : *holder) {
++    if (object->IsForm() &&
++        MarkDirtyFormAncestors(object->AsForm()->form(), visited)) {
++      object->SetDirty(true);
++    }
++    dirty = dirty || object->IsDirty();
++  }
++  return dirty;
++}
++
++bool IsPureGraphicsOverride(const CPDF_Dictionary* dict) {
++  if (!dict) {
++    return false;
++  }
++  const std::vector<ByteString> keys = dict->GetKeys();
++  return keys.size() == 3 && dict->GetNumberFor("ca") &&
++         dict->GetNumberFor("CA") && !dict->GetNameFor("BM").IsEmpty();
++}
++
++bool IsPureDefaultGraphics(const CPDF_Dictionary* dict) {
++  return IsPureGraphicsOverride(dict) &&
++         dict->GetNumberFor("ca")->GetNumber() == 1.0f &&
++         dict->GetNumberFor("CA")->GetNumber() == 1.0f &&
++         dict->GetNameFor("BM") == "Normal";
++}
++
++bool PureGraphicsOverrideMatches(const CPDF_Dictionary* dict,
++                                 const GraphicsData& data,
++                                 ByteStringView blend_mode) {
++  return IsPureGraphicsOverride(dict) &&
++         dict->GetNumberFor("ca")->GetNumber() == data.fillAlpha &&
++         dict->GetNumberFor("CA")->GetNumber() == data.strokeAlpha &&
++         dict->GetNameFor("BM") == blend_mode;
++}
++
+ bool TextObjectNeedsTJ(const CPDF_TextObject* obj) {
+   // We don’t have a public accessor for char_codes_, but we can reuse CountItems()
+   // and GetItemInfo(i). GetItemInfo() gives us char_code_ and (for vert writing)
+@@ -372,6 +416,8 @@ CPDF_PageContentGenerator::CPDF_PageContentGenerator(
+ CPDF_PageContentGenerator::~CPDF_PageContentGenerator() = default;
+ 
+ void CPDF_PageContentGenerator::GenerateContent() {
++  std::set<CPDF_PageObjectHolder*> visited;
++  MarkDirtyFormAncestors(obj_holder_, visited);
+   std::optional<fxcrt::ostringstream> canonical_stream =
+       GenerateCanonicalPageStream();
+   if (canonical_stream.has_value()) {
+@@ -416,6 +462,7 @@ CPDF_PageContentGenerator::GenerateCanonicalPageStream() {
+   fxcrt::ostringstream buf;
+   buf << "q\n";
+   ProcessDefaultGraphics(&buf);
++  stream_has_explicit_default_graphics_ = true;
+ 
+   std::unique_ptr<const CPDF_ContentMarks> empty_content_marks =
+       std::make_unique<CPDF_ContentMarks>();
+@@ -432,6 +479,7 @@ CPDF_PageContentGenerator::GenerateCanonicalPageStream() {
+   }
+ 
+   FinishMarks(&buf, content_marks);
++  stream_has_explicit_default_graphics_ = false;
+   buf << "Q\n";
+   return buf;
+ }
+@@ -500,6 +548,7 @@ CPDF_PageContentGenerator::GenerateModifiedStreams() {
+   }
+ 
+   // Process the page objects, write into each dirty stream.
++  stream_has_explicit_default_graphics_ = true;
+   for (auto& pPageObj : page_objects_) {
+     if (!pPageObj->IsActive()) {
+       continue;
+@@ -517,6 +566,7 @@ CPDF_PageContentGenerator::GenerateModifiedStreams() {
+         ProcessContentMarks(buf, pPageObj, current_content_marks[stream_index]);
+     ProcessPageObject(buf, pPageObj);
+   }
++  stream_has_explicit_default_graphics_ = false;
+ 
+   // Finish dirty streams.
+   for (int32_t dirty_stream : all_dirty_streams) {
+@@ -961,12 +1011,10 @@ void CPDF_PageContentGenerator::ProcessImage(fxcrt::ostringstream* buf,
+ void CPDF_PageContentGenerator::ProcessForm(fxcrt::ostringstream* buf,
+                                             CPDF_FormObject* pFormObj) {
+   CPDF_Form* form_xobject = pFormObj->form();
+-  if (form_xobject->HasDirtyStreams()) {
+-    // The Form XObject itself has modified content (e.g., an object was
+-    // removed). We need to regenerate its content stream before using it.
+-    CPDF_PageContentGenerator form_content_generator(form_xobject);
+-    form_content_generator.GenerateContent();
+-  }
++  // A child may be dirty without a stream-level insertion/removal marker.
++  // GenerateContent itself is a no-op when neither objects nor streams changed.
++  CPDF_PageContentGenerator form_content_generator(form_xobject);
++  form_content_generator.GenerateContent();
+ 
+   const CFX_Matrix& matrix = pFormObj->form_matrix();
+   if ((matrix.a == 0 && matrix.b == 0) || (matrix.c == 0 && matrix.d == 0)) {
+@@ -1102,6 +1150,85 @@ void CPDF_PageContentGenerator::ProcessPath(fxcrt::ostringstream* buf,
+ void CPDF_PageContentGenerator::ProcessGraphics(fxcrt::ostringstream* buf,
+                                                 CPDF_PageObject* pPageObj) {
+   *buf << "q ";
++
++  std::vector<ByteString> retained_names(
++      pPageObj->GetGraphicsResourceNames().begin(),
++      pPageObj->GetGraphicsResourceNames().end());
++  RetainPtr<const CPDF_Dictionary> ext_gstates =
++      obj_holder_->GetResources()
++          ? obj_holder_->GetResources()->GetDictFor("ExtGState")
++          : nullptr;
++
++  // A cold parse copies the stream-level default ExtGState into each object's
++  // cumulative state. It is redundant only when this generator has emitted an
++  // equivalent stream default. Preserve defaults inherited by callers of
++  // ProcessPageObjects(), and preserve every mid-chain default reset.
++  if (stream_has_explicit_default_graphics_ && ext_gstates) {
++    while (!retained_names.empty() &&
++           IsPureDefaultGraphics(
++               ext_gstates->GetDictFor(retained_names.front().AsStringView()).Get())) {
++      retained_names.erase(retained_names.begin());
++    }
++  }
++
++  RetainPtr<const CPDF_Dictionary> prior_override;
++  ByteString prior_override_name;
++  if (!retained_names.empty() && ext_gstates) {
++    prior_override_name = retained_names.back();
++    prior_override = ext_gstates->GetDictFor(prior_override_name.AsStringView());
++    if (IsPureGraphicsOverride(prior_override.Get())) {
++      retained_names.pop_back();
++    } else {
++      prior_override.Reset();
++    }
++  }
++
++  for (const ByteString& gs_name : retained_names) {
++    *buf << "/" << PDF_NameEncode(gs_name) << " gs ";
++  }
++
++  GraphicsData graphics_data;
++  graphics_data.fillAlpha = pPageObj->general_state().GetFillAlpha();
++  graphics_data.strokeAlpha = pPageObj->general_state().GetStrokeAlpha();
++  graphics_data.blendType = pPageObj->general_state().GetBlendType();
++  const ByteString blend_mode = pPageObj->general_state().GetBlendMode();
++  const bool needs_override =
++      !retained_names.empty() || prior_override ||
++      graphics_data.fillAlpha != 1.0f ||
++      graphics_data.strokeAlpha != 1.0f ||
++      graphics_data.blendType != BlendMode::kNormal;
++
++  if (needs_override) {
++    ByteString override_name;
++    if (PureGraphicsOverrideMatches(prior_override.Get(), graphics_data,
++                                    blend_mode.AsStringView())) {
++      override_name = prior_override_name;
++    } else if (std::optional<ByteString> cached_name =
++                   obj_holder_->GraphicsMapSearch(graphics_data)) {
++      RetainPtr<const CPDF_Dictionary> cached_dict =
++          ext_gstates ? ext_gstates->GetDictFor(cached_name->AsStringView()) : nullptr;
++      if (PureGraphicsOverrideMatches(cached_dict.Get(), graphics_data,
++                                      blend_mode.AsStringView())) {
++        override_name = *cached_name;
++      }
++    }
++
++    if (override_name.IsEmpty()) {
++      auto override_dict = pdfium::MakeRetain<CPDF_Dictionary>();
++      override_dict->SetNewFor<CPDF_Number>("ca", graphics_data.fillAlpha);
++      override_dict->SetNewFor<CPDF_Number>("CA", graphics_data.strokeAlpha);
++      override_dict->SetNewFor<CPDF_Name>("BM", blend_mode);
++      document_->AddIndirectObject(override_dict);
++      override_name = RealizeResource(std::move(override_dict), "ExtGState");
++      obj_holder_->GraphicsMapInsert(graphics_data, override_name);
++    }
++
++    *buf << "/" << PDF_NameEncode(override_name) << " gs ";
++    retained_names.push_back(override_name);
++  }
++  pPageObj->mutable_general_state().SetGraphicsResourceNames(
++      std::move(retained_names));
++
+   if (const CPDF_Color* fill = pPageObj->color_state().GetFillColor()) {
+     EmitColor(*buf, fill, /*is_stroke=*/false, pPageObj);
+   }
+@@ -1109,19 +1236,23 @@ void CPDF_PageContentGenerator::ProcessGraphics(fxcrt::ostringstream* buf,
+     EmitColor(*buf, stroke, /*is_stroke=*/true, pPageObj);
+   }
+   float line_width = pPageObj->graph_state().GetLineWidth();
+-  if (line_width != 1.0f) {
++  if (line_width != 1.0f || needs_override) {
+     WriteFloat(*buf, line_width) << " w ";
+   }
+   CFX_GraphStateData::LineCap lineCap = pPageObj->graph_state().GetLineCap();
+-  if (lineCap != CFX_GraphStateData::LineCap::kButt) {
++  if (lineCap != CFX_GraphStateData::LineCap::kButt || needs_override) {
+     *buf << static_cast<int>(lineCap) << " J ";
+   }
+   CFX_GraphStateData::LineJoin lineJoin = pPageObj->graph_state().GetLineJoin();
+-  if (lineJoin != CFX_GraphStateData::LineJoin::kMiter) {
++  if (lineJoin != CFX_GraphStateData::LineJoin::kMiter || needs_override) {
+     *buf << static_cast<int>(lineJoin) << " j ";
+   }
++  const float miter_limit = pPageObj->graph_state().GetMiterLimit();
++  if (miter_limit != 10.0f || needs_override) {
++    WriteFloat(*buf, miter_limit) << " M ";
++  }
+   std::vector<float> dash_array = pPageObj->graph_state().GetLineDashArray();
+-  if (dash_array.size()) {
++  if (dash_array.size() || needs_override) {
+     *buf << "[";
+     for (size_t i = 0; i < dash_array.size(); ++i) {
+       if (i > 0) {
+@@ -1130,7 +1261,10 @@ void CPDF_PageContentGenerator::ProcessGraphics(fxcrt::ostringstream* buf,
+       WriteFloat(*buf, dash_array[i]);
+     }
+     *buf << "] ";
+-    WriteFloat(*buf, pPageObj->graph_state().GetLineDashPhase()) << " d ";
++    WriteFloat(*buf, dash_array.empty()
++                         ? 0.0f
++                         : pPageObj->graph_state().GetLineDashPhase())
++        << " d ";
+   }
+ 
+   const CPDF_ClipPath& clip_path = pPageObj->clip_path();
+@@ -1155,59 +1289,14 @@ void CPDF_PageContentGenerator::ProcessGraphics(fxcrt::ostringstream* buf,
+     }
+   }
+ 
+-  // Emit any existing graphics state resources first (these may contain
+-  // properties beyond alpha/blend like soft masks, overprint modes, etc.)
+-  pdfium::span<const ByteString> existing_gs_names =
+-      pPageObj->GetGraphicsResourceNames();
+-  if (!existing_gs_names.empty()) {
+-    // Emit all existing ExtGState resources with their original names
+-    for (const ByteString& gs_name : existing_gs_names) {
+-      *buf << "/" << PDF_NameEncode(gs_name) << " gs ";
+-    }
+-    return;
+-  }
+-
+-  // No existing graphics state - check if we need to create one for alpha/blend
+-  GraphicsData graphD;
+-  graphD.fillAlpha = pPageObj->general_state().GetFillAlpha();
+-  graphD.strokeAlpha = pPageObj->general_state().GetStrokeAlpha();
+-  graphD.blendType = pPageObj->general_state().GetBlendType();
+-  if (graphD.fillAlpha == 1.0f && graphD.strokeAlpha == 1.0f &&
+-      graphD.blendType == BlendMode::kNormal) {
+-    return;
+-  }
+-
+-  ByteString name;
+-  std::optional<ByteString> maybe_name = obj_holder_->GraphicsMapSearch(graphD);
+-  if (maybe_name.has_value()) {
+-    name = std::move(maybe_name.value());
+-  } else {
+-    auto gsDict = pdfium::MakeRetain<CPDF_Dictionary>();
+-    if (graphD.fillAlpha != 1.0f) {
+-      gsDict->SetNewFor<CPDF_Number>("ca", graphD.fillAlpha);
+-    }
+-
+-    if (graphD.strokeAlpha != 1.0f) {
+-      gsDict->SetNewFor<CPDF_Number>("CA", graphD.strokeAlpha);
+-    }
+-
+-    if (graphD.blendType != BlendMode::kNormal) {
+-      gsDict->SetNewFor<CPDF_Name>("BM",
+-                                   pPageObj->general_state().GetBlendMode());
+-    }
+-    document_->AddIndirectObject(gsDict);
+-    name = RealizeResource(std::move(gsDict), "ExtGState");
+-    pPageObj->mutable_general_state().SetGraphicsResourceNames({name});
+-    obj_holder_->GraphicsMapInsert(graphD, name);
+-  }
+-  *buf << "/" << PDF_NameEncode(name) << " gs ";
+ }
+ 
+ void CPDF_PageContentGenerator::ProcessDefaultGraphics(
+     fxcrt::ostringstream* buf) {
+   *buf << "1 w "
+        << static_cast<int>(CFX_GraphStateData::LineCap::kButt) << " J "
+-       << static_cast<int>(CFX_GraphStateData::LineJoin::kMiter) << " j\n";
++       << static_cast<int>(CFX_GraphStateData::LineJoin::kMiter) << " j "
++       << "10 M\n";
+   default_graphics_name_ = GetOrCreateDefaultGraphics();
+   *buf << "/" << PDF_NameEncode(default_graphics_name_) << " gs ";
+ }
+@@ -1221,7 +1310,15 @@ ByteString CPDF_PageContentGenerator::GetOrCreateDefaultGraphics() const {
+   std::optional<ByteString> maybe_name =
+       obj_holder_->GraphicsMapSearch(defaultGraphics);
+   if (maybe_name.has_value()) {
+-    return maybe_name.value();
++    RetainPtr<const CPDF_Dictionary> resources = obj_holder_->GetResources();
++    RetainPtr<const CPDF_Dictionary> ext_gstates =
++        resources ? resources->GetDictFor("ExtGState") : nullptr;
++    RetainPtr<const CPDF_Dictionary> cached_dict =
++        ext_gstates ? ext_gstates->GetDictFor(maybe_name->AsStringView()) : nullptr;
++    if (PureGraphicsOverrideMatches(cached_dict.Get(), defaultGraphics,
++                                    "Normal")) {
++      return *maybe_name;
++    }
+   }
+ 
+   auto gsDict = pdfium::MakeRetain<CPDF_Dictionary>();
+diff --git a/core/fpdfapi/edit/cpdf_pagecontentgenerator.h b/core/fpdfapi/edit/cpdf_pagecontentgenerator.h
+index ab7474e..1b1ffaf 100644
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator.h
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator.h
+@@ -97,6 +97,7 @@ class CPDF_PageContentGenerator {
+   UnownedPtr<CPDF_Document> const document_;
+   std::vector<UnownedPtr<CPDF_PageObject>> page_objects_;
+   ByteString default_graphics_name_;
++  bool stream_has_explicit_default_graphics_ = false;
+ };
+ 
+ #endif  // CORE_FPDFAPI_EDIT_CPDF_PAGECONTENTGENERATOR_H_
+diff --git a/core/fpdfapi/edit/cpdf_pagecontentgenerator_unittest.cpp b/core/fpdfapi/edit/cpdf_pagecontentgenerator_unittest.cpp
+index 276d560..5b14873 100644
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator_unittest.cpp
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator_unittest.cpp
+@@ -240,50 +240,34 @@ TEST_F(CPDFPageContentGeneratorTest, ProcessGraphics) {
+   fxcrt::ostringstream buf;
+   TestProcessPath(&generator, &buf, pPathObj.get());
+   ByteString path_string(buf);
++  ByteString gs_name = GetResourceNameBeforeOperator(path_string, " gs ");
+ 
+-  // Color RGB values used are integers divided by 255.
+-  const ByteStringView kExpectedStringStart =
+-      "q .5 .69999999 .34999999 rg 1 .89999998 0 RG /";
+-  const ByteStringView kExpectedStringEnd = " gs 1 2 m 3 4 l 5 6 l h B Q\n";
+-  const size_t kExpectedStringMinLength =
+-      kExpectedStringStart.GetLength() + kExpectedStringEnd.GetLength();
+-  EXPECT_EQ(kExpectedStringStart,
+-            path_string.First(kExpectedStringStart.GetLength()));
+-  EXPECT_EQ(kExpectedStringEnd,
+-            path_string.Last(kExpectedStringEnd.GetLength()));
+-  ASSERT_GT(path_string.GetLength(), kExpectedStringMinLength);
++  // The retained/general state is emitted before mutable color and line state,
++  // so inherited ExtGState entries cannot override edits.
++  std::string expected = "q /";
++  expected += gs_name.c_str();
++  expected +=
++      " gs .5 .69999999 .34999999 rg 1 .89999998 0 RG "
++      "1 w 0 J 0 j 10 M [] 0 d 1 2 m 3 4 l 5 6 l h B Q\n";
++  EXPECT_EQ(ByteString(expected.c_str()), path_string);
+   RetainPtr<const CPDF_Dictionary> external_gs =
+-      TestGetResource(&generator, "ExtGState",
+-                      path_string.AsStringView().Substr(
+-                          kExpectedStringStart.GetLength(),
+-                          path_string.GetLength() - kExpectedStringMinLength));
++      TestGetResource(&generator, "ExtGState", gs_name.AsStringView());
+   ASSERT_TRUE(external_gs);
+   EXPECT_EQ(0.5f, external_gs->GetFloatFor("ca"));
+   EXPECT_EQ(0.8f, external_gs->GetFloatFor("CA"));
+ 
+   // Same path, now with a stroke.
+   pPathObj->mutable_graph_state().SetLineWidth(10.5f);
++  pPathObj->mutable_graph_state().SetMiterLimit(6.0f);
+   buf.str("");
+   TestProcessPath(&generator, &buf, pPathObj.get());
+-  const ByteStringView kExpectedStringStart2 =
+-      "q .5 .69999999 .34999999 rg 1 .89999998 0 RG 10.5 w /";
+   ByteString path_string2(buf);
+-  EXPECT_EQ(kExpectedStringStart2,
+-            path_string2.First(kExpectedStringStart2.GetLength()));
+-  EXPECT_EQ(kExpectedStringEnd,
+-            path_string2.Last(kExpectedStringEnd.GetLength()));
+-
+-  // Compare with the previous (should use same dictionary for gs)
+-  const size_t kExpectedStringsLengthDifference =
+-      kExpectedStringStart2.GetLength() - kExpectedStringStart.GetLength();
+-  EXPECT_EQ(path_string.GetLength() + kExpectedStringsLengthDifference,
+-            path_string2.GetLength());
+-  EXPECT_EQ(
+-      path_string.Substr(kExpectedStringStart.GetLength(),
+-                         path_string.GetLength() - kExpectedStringMinLength),
+-      path_string2.Substr(kExpectedStringStart2.GetLength(),
+-                          path_string2.GetLength() - kExpectedStringMinLength -
+-                              kExpectedStringsLengthDifference));
++  std::string expected2 = "q /";
++  expected2 += gs_name.c_str();
++  expected2 +=
++      " gs .5 .69999999 .34999999 rg 1 .89999998 0 RG "
++      "10.5 w 0 J 0 j 6 M [] 0 d 1 2 m 3 4 l 5 6 l h B Q\n";
++  EXPECT_EQ(ByteString(expected2.c_str()), path_string2);
+ }
+ 
+ TEST_F(CPDFPageContentGeneratorTest, ProcessStandardText) {
+@@ -431,6 +415,19 @@ TEST_F(CPDFPageContentGeneratorTest, ProcessEmptyForm) {
+   EXPECT_EQ("", ByteString(buf));
+ }
+ 
++TEST_F(CPDFPageContentGeneratorTest, GeneralStateCopyOnWriteKeepsResourceNames) {
++  CPDF_GeneralState original;
++  original.SetGraphicsResourceNames({"Original", "Alpha"});
++  CPDF_GeneralState copy = original;
++  copy.SetFillAlpha(0.7f);
++  ASSERT_EQ(2u, copy.GetGraphicsResourceNames().size());
++  EXPECT_EQ(ByteString("Original"), copy.GetGraphicsResourceNames()[0]);
++  EXPECT_EQ(ByteString("Alpha"), copy.GetGraphicsResourceNames()[1]);
++  EXPECT_FLOAT_EQ(1.0f, original.GetFillAlpha());
++  EXPECT_FLOAT_EQ(0.7f, copy.GetFillAlpha());
++  ASSERT_EQ(2u, original.GetGraphicsResourceNames().size());
++}
++
+ TEST_F(CPDFPageContentGeneratorTest, ProcessFormWithPath) {
+   auto doc = std::make_unique<CPDF_TestDocument>();
+   doc->CreateNewDoc();
+diff --git a/core/fpdfapi/page/cpdf_generalstate.cpp b/core/fpdfapi/page/cpdf_generalstate.cpp
+index 7cbd89b..5529a16 100644
+--- a/core/fpdfapi/page/cpdf_generalstate.cpp
++++ b/core/fpdfapi/page/cpdf_generalstate.cpp
+@@ -305,7 +305,8 @@ CPDF_GeneralState::StateData::StateData(const StateData& that)
+       ucr_(that.ucr_),
+       ht_(that.ht_),
+       flatness_(that.flatness_),
+-      smoothness_(that.smoothness_) {}
++      smoothness_(that.smoothness_),
++      graphics_resource_names_(that.graphics_resource_names_) {}
+ 
+ CPDF_GeneralState::StateData::~StateData() = default;
+ 
+diff --git a/core/fpdfapi/page/cpdf_streamcontentparser.cpp b/core/fpdfapi/page/cpdf_streamcontentparser.cpp
+index e503fbf..d1090bc 100644
+--- a/core/fpdfapi/page/cpdf_streamcontentparser.cpp
++++ b/core/fpdfapi/page/cpdf_streamcontentparser.cpp
+@@ -410,6 +410,12 @@ CPDF_StreamContentParser::CPDF_StreamContentParser(
+   }
+   if (pStates) {
+     *cur_states_ = *pStates;
++    if (!object_holder_->IsPage()) {
++      // Inherited state values remain in force, but their resource names were
++      // resolved in the caller's scope. Only gs operators encountered inside
++      // this Form may be replayed against its resource dictionary.
++      cur_states_->mutable_general_state().SetGraphicsResourceNames({});
++    }
+   } else {
+     cur_states_->mutable_general_state().Emplace();
+     cur_states_->mutable_graph_state().Emplace();

@@ -1,0 +1,81 @@
+/* Formatleiste (verlauf/Formatleiste.tsx): im Antwortfeld des Verlaufs unten, im Composer beider Darstellungen über dem
+ * Text (Rückmeldung 27.11.2026: Formatierung in beiden Darstellungen ausbauen) */
+.vl-fmt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.vl-fmt-scroll {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.vl-fmt-scroll::-webkit-scrollbar {
+  display: none;
+}
+.vl-fmt-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+  color: var(--ui-fg-secondary);
+}
+.vl-fmt-btn:hover {
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-primary);
+}
+.vl-fmt-btn:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: -2px;
+}
+.vl-fmt-aa {
+  font-size: var(--ui-text-dense);
+  font-weight: 600;
+}
+.vl-fmt-sep {
+  flex: none;
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: var(--ui-line-control);
+}
+.vl-link-pop {
+  position: absolute;
+  bottom: 36px;
+  left: 0;
+  z-index: 5;
+  display: flex;
+  gap: 6px;
+  width: min(420px, 100%);
+  padding: 8px;
+}
+.vl-link-pop .app-input {
+  flex: 1;
+  min-width: 0;
+}
+.vl-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--ui-line-strong);
+  border-radius: 50%;
+  background: var(--ui-fg-primary);
+}
+/* über dem Text (Composer): Link-Eingabe darunter statt darüber */
+.vl-fmt.is-top .vl-link-pop {
+  top: 34px;
+  bottom: auto;
+}

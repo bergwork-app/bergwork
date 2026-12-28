@@ -1,0 +1,25 @@
+diff --git a/core/fpdfapi/page/cpdf_page.cpp b/core/fpdfapi/page/cpdf_page.cpp
+index f0f7c2599..6fac9a1ab 100644
+--- a/core/fpdfapi/page/cpdf_page.cpp
++++ b/core/fpdfapi/page/cpdf_page.cpp
+@@ -222,7 +222,19 @@ void CPDF_Page::SetRotationOverride(int rotation) {
+ }
+ 
+ RetainPtr<CPDF_Array> CPDF_Page::GetOrCreateAnnotsArray() {
+-  return GetMutableDict()->GetOrCreateArrayFor("Annots");
++  RetainPtr<CPDF_Array> annots = GetMutableAnnotsArray();
++  if (!annots) {
++    return GetMutableDict()->GetOrCreateArrayFor("Annots");
++  }
++  // Copy the container before insertion. An indirect /Annots array may be
++  // shared by several pages; retain existing annotation dictionaries so open
++  // annotation handles and popup/reply identities remain valid.
++  auto local = pdfium::MakeRetain<CPDF_Array>();
++  for (size_t i = 0; i < annots->size(); ++i) {
++    local->Append(annots->GetMutableObjectAt(i));
++  }
++  GetMutableDict()->SetFor("Annots", local);
++  return local;
+ }
+ 
+ RetainPtr<CPDF_Array> CPDF_Page::GetMutableAnnotsArray() {

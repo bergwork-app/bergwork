@@ -1,0 +1,158 @@
+/* Gemeinsames Drag & Drop (src/ui/dnd.ts): ruhige Vorschaukarte, Ziel unter dem Zeiger, Hinweis am Ziel. */
+
+/* Drag-Bild (wird nur für den Schnappschuss kurz ins Dokument gehängt) */
+.app-drag-card {
+  position: fixed;
+  top: -200px;
+  left: -400px;
+  z-index: -1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 280px;
+  height: 32px;
+  padding: 0 10px 0 9px;
+  border-radius: 8px;
+  background: var(--ui-bg-popover);
+  color: var(--ui-fg-primary);
+  box-shadow: var(--ui-shadow);
+  font: 500 var(--app-text-note)/1 var(--ui-font);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.app-drag-card.is-stack {
+  /* angedeuteter Stapel bei Mehrfachauswahl */
+  box-shadow: 3px 3px 0 -1px var(--ui-bg-popover), 3px 3px 0 0 var(--ui-line-control), var(--ui-shadow);
+}
+.app-drag-card-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  color: var(--ui-fg-secondary);
+}
+.app-drag-card-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app-drag-card-count {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--app-accent);
+  color: var(--app-accent-fg);
+  font-size: var(--app-text-label);
+  font-weight: 600;
+}
+
+.app-drag-card.is-live {
+  top: 0;
+  left: 0;
+  z-index: 10000;
+  will-change: transform;
+  animation: app-drag-card-in 120ms ease-out;
+}
+.app-drag-card.is-snapshot {
+  top: -200px;
+  left: -400px;
+  z-index: -1;
+}
+@keyframes app-drag-card-in {
+  from {
+    opacity: 0;
+  }
+}
+
+body.app-dnd-active,
+body.app-dnd-active * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+/* Ziel unter dem Zeiger: weich, ohne Layoutsprung */
+[data-drop-over] {
+  background-color: var(--app-accent-soft) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app-accent) 55%, transparent) !important;
+  border-radius: var(--ui-radius-field);
+  transition: background-color var(--app-motion), box-shadow var(--app-motion);
+}
+/* Reiter/Projekt öffnet sich gleich (Federn) */
+[data-drop-over="spring"] {
+  background-color: var(--ui-state-selected) !important;
+  box-shadow: inset 0 0 0 1px var(--ui-line-strong) !important;
+}
+/* Wartezeit fürs Federn: der Rahmen füllt sich in SPRING_MS (ui/dnd.ts), erst bei ruhigem Zeiger öffnet sich das Ziel */
+[data-drop-arming] {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  animation: app-drop-arming 1000ms linear forwards;
+}
+@keyframes app-drop-arming {
+  to {
+    outline-color: var(--app-accent);
+  }
+}
+[data-drop-sprung] {
+  animation: app-drop-sprung 380ms ease-out;
+}
+@keyframes app-drop-sprung {
+  0% {
+    box-shadow: inset 0 0 0 2px var(--app-accent);
+  }
+}
+
+/* Hinweis am Ziel („Als Anhang hinzufügen“) */
+.app-drop-pill {
+  position: fixed;
+  z-index: 10001;
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--ui-radius-field);
+  background: var(--app-accent);
+  color: var(--app-accent-fg);
+  font: 500 var(--ui-text-caption)/1 var(--ui-font);
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: var(--ui-shadow-chip);
+  animation: app-drop-pill-in 120ms ease-out;
+}
+.app-drop-pill[data-at="inside"] {
+  transform: translateX(-100%);
+}
+.app-drop-pill[data-at="below"] {
+  transform: translateX(-50%);
+}
+/* Am Zeiger (Explorer: „Nach … kopieren“), kein Einblenden – folgt dem Zeiger */
+.app-drop-pill[data-at="cursor"] {
+  animation: none;
+}
+@keyframes app-drop-pill-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Während des Ziehens: Hover-Aktionen ausblenden, damit nichts springt */
+body[data-dragging] .tk-card-actions,
+body[data-dragging] .ct-row-actions,
+body[data-dragging] .fx-item-actions {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-drag-card.is-live,
+  .app-drop-pill,
+  [data-drop-sprung],
+  [data-drop-arming] {
+    animation: none;
+  }
+  [data-drop-arming] {
+    outline-color: color-mix(in srgb, var(--app-accent) 60%, transparent);
+  }
+}

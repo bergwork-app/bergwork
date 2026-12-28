@@ -1,0 +1,22 @@
+# Short links (Cloudflare static assets redirects)
+/games /tools/games 301
+
+# Removed 2026-11-13: the Office editors (Word, Sheets, Slides) and the Documents and PowerPoint viewers. Old links
+# land on the nearest working tool; a #hash of the old URL is kept by the browser (/tools/office#sheets →
+# /tools/viewers#sheets, which the Viewers page turns into #table). serve.py applies these rules in local tests.
+/tools/word /tools/converters#documents 301
+/tools/word.html /tools/converters#documents 301
+/tools/sheets /tools/viewers#table 301
+/tools/sheets.html /tools/viewers#table 301
+/tools/slides /tools/viewers#pptx 301
+/tools/slides.html /tools/viewers#pptx 301
+/tools/office /tools/viewers 301
+/tools/office.html /tools/viewers 301
+/tools/docx-viewer /tools/docx-to-pdf 301
+/tools/docx-viewer.html /tools/docx-to-pdf 301
+/tools/odt-viewer /tools/odt-to-pdf 301
+/tools/odt-viewer.html /tools/odt-to-pdf 301
+/tools/rtf-viewer /tools/rtf-to-pdf 301
+/tools/rtf-viewer.html /tools/rtf-to-pdf 301
+/tools/pptx-viewer /tools/viewers#pptx 301
+/tools/pptx-viewer.html /tools/viewers#pptx 301

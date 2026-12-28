@@ -1,0 +1,63 @@
+/** The three Office apps: what each opens and saves. `available` is false until its editor exists (M3, M4). */
+export const APPS = {
+  word: {
+    id: 'word',
+    label: 'Word',
+    title: 'Word',
+    icon: 'file-text',
+    // The readers of the WordCraft engine (wordcraft_engine::io::open_bytes_with).
+    accept: '.docx,.docm,.dotx,.odt,.rtf,.html,.htm,.md,.markdown,.txt',
+    openHint: 'DOCX, ODT, RTF, HTML, Markdown or text',
+    newLabel: 'New document',
+    newName: 'Untitled.docx',
+    ext: 'docx',
+    saveFormats: [
+      { ext: 'docx', label: 'Word document (.docx)' },
+      { ext: 'odt', label: 'OpenDocument text (.odt)' },
+      { ext: 'rtf', label: 'Rich text (.rtf)' },
+      { ext: 'pdf', label: 'PDF (.pdf)' },
+      { ext: 'html', label: 'Web page (.html)' },
+      { ext: 'md', label: 'Markdown (.md)' },
+      { ext: 'txt', label: 'Plain text (.txt)' },
+    ],
+    available: true,
+  },
+  sheets: {
+    id: 'sheets',
+    label: 'Sheets',
+    title: 'Sheets',
+    icon: 'sheet',
+    accept: '.xlsx,.xlsm,.xls,.ods,.csv,.tsv',
+    openHint: 'XLSX, ODS or CSV',
+    newLabel: 'New workbook',
+    newName: 'Untitled.xlsx',
+    ext: 'xlsx',
+    saveFormats: [{ ext: 'xlsx', label: 'Excel workbook (.xlsx)' }],
+    available: false,
+  },
+  slides: {
+    id: 'slides',
+    label: 'Slides',
+    title: 'Slides',
+    icon: 'presentation',
+    accept: '.pptx,.odp',
+    openHint: 'PPTX or ODP',
+    newLabel: 'New presentation',
+    newName: 'Untitled.pptx',
+    ext: 'pptx',
+    saveFormats: [{ ext: 'pptx', label: 'PowerPoint presentation (.pptx)' }],
+    available: false,
+  },
+};
+
+export const MIME = {
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  odt: 'application/vnd.oasis.opendocument.text',
+  rtf: 'application/rtf',
+  pdf: 'application/pdf',
+  html: 'text/html',
+  md: 'text/markdown',
+  txt: 'text/plain',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+};

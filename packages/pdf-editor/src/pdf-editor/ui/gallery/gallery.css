@@ -1,0 +1,124 @@
+/* Layout of the gallery page (ui/gallery/gallery.jsx); never shipped with the editor. */
+.oo-pdf-shell.oo-ui-gallery-shell {
+  display: block;
+  min-height: 100vh;
+  padding: var(--pdf-ui-space-4);
+  background: var(--pdf-bg);
+  color: var(--pdf-text);
+  font-size: 13px;
+}
+
+.oo-ui-gallery-entries {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pdf-ui-space-4);
+}
+
+.oo-ui-gallery-entry {
+  min-width: 0;
+  padding: var(--pdf-ui-space-3) var(--pdf-ui-space-4) var(--pdf-ui-space-4);
+  border: 1px solid var(--pdf-border);
+  border-radius: var(--pdf-ui-radius-lg);
+  background: var(--pdf-panel-3);
+}
+
+.oo-ui-gallery-title {
+  margin: 0 0 var(--pdf-ui-space-3);
+  color: var(--pdf-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.oo-ui-gallery-cells {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--pdf-ui-space-4) var(--pdf-ui-space-5);
+}
+
+.oo-ui-gallery-entry.is-wide .oo-ui-gallery-cells {
+  flex-direction: column;
+}
+
+.oo-ui-gallery-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pdf-ui-space-1);
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+
+.oo-ui-gallery-sample {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.oo-ui-gallery-caption {
+  color: var(--pdf-muted);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.oo-ui-gallery-drawer {
+  width: 300px;
+  max-width: 100%;
+  padding: var(--pdf-ui-space-3);
+  border: 1px solid var(--pdf-border);
+  border-radius: var(--pdf-ui-radius-lg);
+  background: var(--pdf-panel);
+}
+
+.oo-ui-gallery-playground {
+  display: grid;
+  gap: var(--pdf-ui-space-4);
+  padding-top: 80px;
+}
+
+.oo-ui-gallery-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pdf-ui-space-2);
+}
+
+.oo-pdf-shell .oo-pdf-island.oo-ui-gallery-island {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  z-index: 10;
+  height: 56px;
+  justify-content: center;
+  color: var(--pdf-muted);
+}
+
+/* Samples never widen the page: a too-wide sample shrinks (bars scroll inside). */
+.oo-ui-gallery-sample > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* The Properties panel sample: the panel's width and frame; the content is the live panel's. The live panel is fixed to the
+   window's edge; here it sits in the flow. */
+.oo-pdf-shell .oo-pdf-inspector.oo-ui-gallery-properties {
+  position: static;
+  z-index: auto;
+  box-sizing: border-box;
+  width: 360px;
+  max-width: 100%;
+  height: auto;
+  padding: var(--pdf-ui-space-3) 14px 14px;
+  border: 1px solid var(--pdf-border);
+  border-radius: var(--pdf-ui-radius-lg);
+  background: var(--pdf-panel);
+  box-shadow: none;
+}
+
+/* The tool options bar of the live editor is absolutely placed under the islands; in the gallery it is a cell. */
+.oo-ui-gallery-inline-bar { display: block; height: auto; --pdf-chrome-control: 36px; }
+.oo-pdf-shell.has-floating-toolbar.oo-ui-gallery-inline-bar .oo-pdf-contextbar { position: static; inset: auto; transform: none; width: max-content; max-width: 100%; }
+@media (pointer: coarse) { .oo-ui-gallery-inline-bar { --pdf-chrome-control: 44px; } }

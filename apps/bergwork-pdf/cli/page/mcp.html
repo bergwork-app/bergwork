@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>berg:work PDF MCP engine</title>
+</head>
+<body>
+<p id="status">loading</p>
+<script type="module">
+  // As cli.html: the editor shell reads PDFLib/pdfjsLib from window when its module is evaluated, so they load first.
+  Promise.all([import('/tools/vendor/pdf-runtime/pdf-lib.esm.min.js'), import('/tools/vendor/pdf-runtime/pdf.min.mjs')])
+    .then(([pdfLib, pdfjs]) => {
+      Object.assign(globalThis, { PDFLib: pdfLib, pdfjsLib: pdfjs });
+      pdfjs.GlobalWorkerOptions.workerSrc = '/tools/vendor/pdf-runtime/pdf.worker.min.mjs';
+      return import('./mcp.js');
+    })
+    .catch((error) => { document.getElementById('status').textContent = `error: ${String(error?.stack || error)}`; });
+</script>
+</body>
+</html>

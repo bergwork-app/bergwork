@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Put on PATH by tauri-build.sh for linuxdeploy's GTK plugin only. The logic (no rootless prefix for the plugin's
+# lookups, an empty stand-in for a missing gdk-pixbuf loader folder) is shared with berg:work Image:
+# packages/desktop-release/appimage/pkgconf.
+exec "$(cd "$(dirname "$0")" && pwd)/../../../../packages/desktop-release/appimage/pkgconf" "$@"

@@ -1,0 +1,113 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "bergwork Image",
+  "mainBinaryName": "bergwork-image",
+  "version": "0.1.6",
+  "identifier": "app.bergwork.image",
+  "build": {
+    "beforeDevCommand": "npx vite --config src-tauri/frontend/vite.config.ts",
+    "devUrl": "http://127.0.0.1:1420",
+    "beforeBuildCommand": "npx vite build --config src-tauri/frontend/vite.config.ts",
+    "frontendDist": "../dist-tauri"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "headers": {
+        "Cross-Origin-Opener-Policy": "same-origin",
+        "Cross-Origin-Embedder-Policy": "require-corp"
+      },
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self' 'wasm-unsafe-eval'",
+        "worker-src": "'self' blob:",
+        "style-src": "'self' 'unsafe-inline'",
+        "img-src": "'self' data: blob:",
+        "font-src": "'self' data:",
+        "media-src": "'self' blob:",
+        "connect-src": "'self' ipc: http://ipc.localhost data: blob: https://updates.bergwork.app https://huggingface.co https://*.huggingface.co https://*.hf.co"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDVCRTNEM0VDQzZGRTREREMKUldUY1RmN0c3TlBqV3hHWE0vN24vd1FQSU0vZFZ4ZlkxZDh2SVZ2V2FCV3UrbHoranVqRzZUajAK",
+      "endpoints": [
+        "https://updates.bergwork.app/image/{{channel}}/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "publisher": "berg:work",
+    "copyright": "© 2026 berg:work",
+    "license": "BUSL-1.1",
+    "category": "GraphicsAndDesign",
+    "shortDescription": "Image editor that works offline",
+    "longDescription": "berg:work Image edits photos and layered images on the device: layers, masks, selections, retouching, background removal and RAW. Files never leave the computer.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "fileAssociations": [
+      {
+        "ext": [
+          "fwimg"
+        ],
+        "name": "Fernwork image project",
+        "description": "berg:work Image project",
+        "role": "Editor",
+        "mimeType": "application/vnd.fernwork.image"
+      },
+      {
+        "ext": [
+          "psd",
+          "psb"
+        ],
+        "name": "Photoshop document",
+        "description": "Layered image document",
+        "role": "Editor",
+        "mimeType": "image/vnd.adobe.photoshop"
+      },
+      {
+        "ext": [
+          "png",
+          "jpg",
+          "jpeg",
+          "webp",
+          "avif",
+          "gif",
+          "tif",
+          "tiff",
+          "heic",
+          "heif",
+          "dng", "3fr", "arw", "cr2", "cr3", "erf", "kdc", "mos", "mrw", "nef", "nrw",
+          "orf", "pef", "raf", "raw", "rw2", "rwl", "srw"
+        ],
+        "name": "Image",
+        "description": "Image file",
+        "role": "Editor",
+        "mimeType": "image/*"
+      }
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "installerHooks": "../../../packages/desktop-release/nsis/image.nsh",
+        "languages": [
+          "German",
+          "English"
+        ]
+      }
+    }
+  }
+}

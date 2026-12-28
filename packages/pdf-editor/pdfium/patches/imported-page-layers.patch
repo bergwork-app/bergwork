@@ -1,0 +1,259 @@
+diff --git a/core/fpdfapi/edit/cpdf_npagetooneexporter.cpp b/core/fpdfapi/edit/cpdf_npagetooneexporter.cpp
+index 947c3a834..e2fae1736 100644
+--- a/core/fpdfapi/edit/cpdf_npagetooneexporter.cpp
++++ b/core/fpdfapi/edit/cpdf_npagetooneexporter.cpp
+@@ -207,6 +207,7 @@ bool CPDF_NPageToOneExporter::ExportNPagesToOne(
+     ++curpage;
+   }
+ 
++  RegisterImportedLayers();
+   return true;
+ }
+ 
+diff --git a/core/fpdfapi/edit/cpdf_pageexporter.cpp b/core/fpdfapi/edit/cpdf_pageexporter.cpp
+index 692efd003..c33bf53d1 100644
+--- a/core/fpdfapi/edit/cpdf_pageexporter.cpp
++++ b/core/fpdfapi/edit/cpdf_pageexporter.cpp
+@@ -88,5 +88,6 @@ bool CPDF_PageExporter::ExportPages(pdfium::span<const uint32_t> page_indices,
+     ++curpage;
+   }
+ 
++  RegisterImportedLayers();
+   return true;
+ }
+diff --git a/core/fpdfapi/edit/cpdf_pageorganizer.cpp b/core/fpdfapi/edit/cpdf_pageorganizer.cpp
+index 49dfc38c7..f4bf7be58 100644
+--- a/core/fpdfapi/edit/cpdf_pageorganizer.cpp
++++ b/core/fpdfapi/edit/cpdf_pageorganizer.cpp
+@@ -6,6 +6,7 @@
+ 
+ #include "core/fpdfapi/edit/cpdf_pageorganizer.h"
+ 
++#include <map>
+ #include <utility>
+ #include <vector>
+ 
+@@ -157,6 +158,19 @@ uint32_t CPDF_PageOrganizer::GetNewObjId(CPDF_Reference* ref) {
+     if (type.EqualNoCase("Page")) {
+       return 0;
+     }
++    // Fernwork (layers of copied pages). A layer is one object that the page
++    // content and /OCProperties both point to; a copy of it is in no list there,
++    // and an unlisted layer counts as visible. Within a document the copied page
++    // uses the layers it has. From another one they are listed afterwards.
++    if (dest() == src() && (type == "OCG" || type == "OCMD")) {
++      return obj_num;
++    }
++    if (type == "OCG") {
++      new_obj_num = dest()->AddIndirectObject(clone);
++      AddObjectMapping(obj_num, new_obj_num);
++      imported_layers_[obj_num] = new_obj_num;
++      return UpdateReference(std::move(clone)) ? new_obj_num : 0;
++    }
+   }
+ 
+   new_obj_num = dest()->AddIndirectObject(clone);
+@@ -168,6 +182,178 @@ uint32_t CPDF_PageOrganizer::GetNewObjId(CPDF_Reference* ref) {
+   return new_obj_num;
+ }
+ 
++namespace {
++
++using LayerMap = std::map<uint32_t, uint32_t>;
++
++uint32_t LayerNumber(const CPDF_Array* array, size_t index) {
++  RetainPtr<const CPDF_Reference> reference =
++      ToReference(array->GetObjectAt(index));
++  return reference ? reference->GetRefObjNum() : 0;
++}
++
++bool ListsLayer(const CPDF_Array* array, uint32_t number) {
++  for (size_t i = 0; array && i < array->size(); ++i) {
++    if (LayerNumber(array, i) == number) {
++      return true;
++    }
++  }
++  return false;
++}
++
++// Appends the imported ones among the layers `from` lists to `key` of `target`.
++void AppendImported(CPDF_Document* dest,
++                    const CPDF_Array* from,
++                    const LayerMap& layers,
++                    CPDF_Dictionary* target,
++                    ByteStringView key) {
++  for (size_t i = 0; from && i < from->size(); ++i) {
++    const auto it = layers.find(LayerNumber(from, i));
++    if (it != layers.end()) {
++      target->GetOrCreateArrayFor(key)->AppendNew<CPDF_Reference>(dest,
++                                                                  it->second);
++    }
++  }
++}
++
++// The layer panel's tree with the imported layers only. The children of a layer
++// that did not come along move up in its place.
++void AppendOrder(CPDF_Document* dest,
++                 const CPDF_Array* from,
++                 const LayerMap& layers,
++                 CPDF_Array* target,
++                 int depth) {
++  constexpr int kMaxDepth = 32;
++  bool parent_missing = false;
++  for (size_t i = 0; depth < kMaxDepth && i < from->size(); ++i) {
++    RetainPtr<const CPDF_Object> item = from->GetDirectObjectAt(i);
++    if (!item) {
++      continue;
++    }
++    if (const CPDF_Array* children = item->AsArray()) {
++      if (parent_missing) {
++        AppendOrder(dest, children, layers, target, depth + 1);
++      } else {
++        auto group = pdfium::MakeRetain<CPDF_Array>();
++        AppendOrder(dest, children, layers, group.Get(), depth + 1);
++        const bool only_label = group->size() == 1 &&
++                                group->GetDirectObjectAt(0)->IsString();
++        if (!group->IsEmpty() && !only_label) {
++          target->Append(std::move(group));
++        }
++      }
++      parent_missing = false;
++    } else if (item->IsString()) {
++      target->Append(item->Clone());
++    } else {
++      const auto it = layers.find(LayerNumber(from, i));
++      parent_missing = it == layers.end();
++      if (!parent_missing) {
++        target->AppendNew<CPDF_Reference>(dest, it->second);
++      }
++    }
++  }
++}
++
++}  // namespace
++
++void CPDF_PageOrganizer::RegisterImportedLayers() {
++  if (dest() == src() || imported_layers_.empty()) {
++    return;
++  }
++  RetainPtr<const CPDF_Dictionary> from =
++      src()->GetRoot() ? src()->GetRoot()->GetDictFor("OCProperties") : nullptr;
++  RetainPtr<const CPDF_Array> from_layers =
++      from ? from->GetArrayFor("OCGs") : nullptr;
++  // A layer its own document does not list is visible there and stays so.
++  LayerMap layers;
++  for (const auto& layer : imported_layers_) {
++    if (ListsLayer(from_layers.Get(), layer.first)) {
++      layers.insert(layer);
++    }
++  }
++  imported_layers_.clear();
++  if (layers.empty()) {
++    return;
++  }
++
++  RetainPtr<CPDF_Dictionary> to =
++      dest()->GetMutableRoot()->GetOrCreateDictFor("OCProperties");
++  AppendImported(dest(), from_layers.Get(), layers, to.Get(), "OCGs");
++  RetainPtr<CPDF_Dictionary> to_default = to->GetOrCreateDictFor("D");
++  RetainPtr<const CPDF_Dictionary> from_default = from->GetDictFor("D");
++  if (!from_default) {
++    return;
++  }
++
++  const bool from_base_off = from_default->GetByteStringFor("BaseState") == "OFF";
++  RetainPtr<const CPDF_Array> from_on = from_default->GetArrayFor("ON");
++  RetainPtr<const CPDF_Array> from_off = from_default->GetArrayFor("OFF");
++  // Every configuration of the destination gets the state: hidden content does
++  // not appear because a viewer picks another one.
++  std::vector<RetainPtr<CPDF_Dictionary>> configs = {to_default};
++  if (RetainPtr<CPDF_Array> others = to->GetMutableArrayFor("Configs")) {
++    for (size_t i = 0; i < others->size(); ++i) {
++      if (RetainPtr<CPDF_Dictionary> config = others->GetMutableDictAt(i)) {
++        configs.push_back(std::move(config));
++      }
++    }
++  }
++  for (const auto& [number, new_number] : layers) {
++    const bool hidden =
++        ListsLayer(from_off.Get(), number) ||
++        (from_base_off && !ListsLayer(from_on.Get(), number));
++    for (const RetainPtr<CPDF_Dictionary>& config : configs) {
++      const bool base_off = config->GetByteStringFor("BaseState") == "OFF";
++      if (hidden || base_off) {
++        config->GetOrCreateArrayFor(hidden ? "OFF" : "ON")
++            ->AppendNew<CPDF_Reference>(dest(), new_number);
++      }
++    }
++  }
++
++  AppendImported(dest(), from_default->GetArrayFor("Locked").Get(), layers,
++                 to_default.Get(), "Locked");
++  if (RetainPtr<const CPDF_Array> order = from_default->GetArrayFor("Order")) {
++    AppendOrder(dest(), order.Get(), layers,
++                to_default->GetOrCreateArrayFor("Order").Get(), 0);
++  }
++  if (RetainPtr<const CPDF_Array> groups =
++          from_default->GetArrayFor("RBGroups")) {
++    for (size_t i = 0; i < groups->size(); ++i) {
++      auto holder = pdfium::MakeRetain<CPDF_Dictionary>();
++      AppendImported(dest(), groups->GetArrayAt(i).Get(), layers, holder.Get(),
++                     "G");
++      RetainPtr<CPDF_Array> group = holder->GetMutableArrayFor("G");
++      if (group && group->size() > 1) {
++        to_default->GetOrCreateArrayFor("RBGroups")->Append(group->Clone());
++      }
++    }
++  }
++  // /AS decides from a layer's /Usage, for example "do not print".
++  if (RetainPtr<const CPDF_Array> usages = from_default->GetArrayFor("AS")) {
++    for (size_t i = 0; i < usages->size(); ++i) {
++      RetainPtr<const CPDF_Dictionary> usage = usages->GetDictAt(i);
++      if (!usage) {
++        continue;
++      }
++      auto copy = pdfium::MakeRetain<CPDF_Dictionary>();
++      AppendImported(dest(), usage->GetArrayFor("OCGs").Get(), layers,
++                     copy.Get(), "OCGs");
++      if (!copy->KeyExist("OCGs")) {
++        continue;
++      }
++      for (const char* key : {"Event", "Category"}) {
++        if (RetainPtr<const CPDF_Object> value =
++                usage->GetDirectObjectFor(key)) {
++          copy->SetFor(key, value->Clone());
++        }
++      }
++      to_default->GetOrCreateArrayFor("AS")->Append(std::move(copy));
++    }
++  }
++}
++
+ // static
+ bool CPDF_PageOrganizer::CopyInheritable(
+     RetainPtr<CPDF_Dictionary> dest_page_dict,
+diff --git a/core/fpdfapi/edit/cpdf_pageorganizer.h b/core/fpdfapi/edit/cpdf_pageorganizer.h
+index e9623a4d9..b13aed647 100644
+--- a/core/fpdfapi/edit/cpdf_pageorganizer.h
++++ b/core/fpdfapi/edit/cpdf_pageorganizer.h
+@@ -42,6 +42,10 @@ class CPDF_PageOrganizer {
+ 
+   void ClearObjectNumberMap() { object_number_map_.clear(); }
+ 
++  // Fernwork: enters the layers (optional content groups) copied from another
++  // document into the destination's /OCProperties, with their visibility.
++  void RegisterImportedLayers();
++
+   static bool CopyInheritable(RetainPtr<CPDF_Dictionary> dest_page_dict,
+                               RetainPtr<const CPDF_Dictionary> src_page_dict,
+                               ByteStringView key);
+@@ -60,6 +64,9 @@ class CPDF_PageOrganizer {
+ 
+   // Mapping of source object number to destination object number.
+   std::map<uint32_t, uint32_t> object_number_map_;
++
++  // Layers copied from another document: source to destination object number.
++  std::map<uint32_t, uint32_t> imported_layers_;
+ };
+ 
+ #endif  // CORE_FPDFAPI_EDIT_CPDF_PAGEORGANIZER_H_

@@ -1,0 +1,14 @@
+{
+  // The content-addressed store of the Office WASM runtime (docs/office/PLAN.md § „Wohin mit der WASM-Runtime“).
+  // Deployed by hand with scripts/publish-runtime.mjs, not by Workers Builds. Every file is served as
+  // /<sha256>; fernwork.net's build downloads the files its runtime/manifest.json names and checks their hashes.
+  "name": "fernwork-office-runtime",
+  "compatibility_date": "2026-10-01",
+  // Stays on: builds of older commits still download from the workers.dev address.
+  "workers_dev": true,
+  "routes": [{ "pattern": "office-runtime.fernwork.net", "custom_domain": true }],
+  "assets": {
+    "directory": "./.store",
+    "not_found_handling": "none"
+  }
+}

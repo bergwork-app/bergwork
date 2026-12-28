@@ -1,0 +1,34 @@
+// Cloudflare Workers — static-assets deployment of fernwork.net.
+//
+// Workers Builds (Git-connected) runs in this folder (root directory sites/fernwork):
+//   build command:  npm ci --prefix ../.. && npm run build
+//   deploy command: npx wrangler deploy
+// build.mjs writes dist/: the site's files minus .assetsignore, plus the PDF editor, OCR engine and shared helpers
+// from ../../packages. Only dist/ is uploaded.
+//
+// Bumping `compatibility_date` is safe; do it whenever you want
+// to opt into newer Workers runtime defaults.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "fernwork",
+  "compatibility_date": "2026-04-19",
+  "compatibility_flags": ["nodejs_compat"],
+  // Only fernwork.net serves this site. Without these two lines every version ever uploaded stays reachable under an address
+  // of its own on workers.dev, also after its content was taken off the site (2026-12-22). To look at a branch, build and
+  // serve it locally. Not to be copied to packages/office-editor/runtime-store: the office build reads from that address.
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": "./dist",
+    // Unknown paths get the branded /404.html (with a 404 status) instead of an empty response.
+    "not_found_handling": "404-page"
+    // Leave Cloudflare's default `html_handling` ("auto-trailing-slash")
+    // alone. Setting it to "none" also disables the implicit
+    // `/` → `/index.html` mapping, which 404'd the entire root.
+    // The 307 redirect from `/tools/foo.html` → `/tools/foo` is fine —
+    // `nav.js#getCurrentTool` matches against both URL forms.
+  }
+}

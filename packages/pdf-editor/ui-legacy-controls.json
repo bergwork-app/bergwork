@@ -1,0 +1,81 @@
+{
+  "about": "Old UI in packages/pdf-editor/src that predates the building blocks (src/pdf-editor/ui/), checked by scripts/check-ui-controls.mjs (npm run check:ui). This list may only shrink: migrate a file to the blocks, then run `node scripts/check-ui-controls.mjs --shrink` and commit the smaller list. Never add an entry. rawControls: raw <button>/<input>/<select>/<textarea> per file; missingClasses: oo-pdf-* classes no CSS selector defines; gridWithoutDisplay: selectors with grid-template/grid-auto properties that no rule makes display: grid. TODO: PDF-T9 (wave 4 migrates them).",
+  "rawControls": {
+    "src/pdf-editor/interaction/comment-list.jsx": {
+      "button": 1,
+      "input": 2,
+      "select": 4,
+      "textarea": 1
+    },
+    "src/pdf-editor/interaction/comment-tools.jsx": {
+      "input": 1
+    },
+    "src/pdf-editor/interaction/form-designer.jsx": {
+      "button": 4,
+      "input": 3,
+      "select": 2,
+      "textarea": 1
+    },
+    "src/pdf-editor/interaction/inspector-controls.jsx": {
+      "button": 3,
+      "input": 2
+    },
+    "src/pdf-editor/interaction/measure-layer.jsx": {
+      "textarea": 1
+    },
+    "src/pdf-editor/interaction/placement-guides.jsx": {
+      "button": 1
+    },
+    "src/pdf-editor/interaction/rich-text-inspector-editor.jsx": {
+      "button": 4,
+      "input": 1
+    },
+    "src/pdf-editor/interaction/workbench-chrome.jsx": {
+      "button": 15,
+      "input": 1
+    },
+    "src/pdf-tools-shell.jsx": {
+      "button": 155,
+      "input": 48,
+      "select": 17,
+      "textarea": 6
+    }
+  },
+  "missingClasses": {
+    "src/pdf-editor/interaction/inspector-controls.jsx": [
+      "oo-pdf-select-group"
+    ],
+    "src/pdf-editor/interaction/measure-layer.jsx": [
+      "oo-pdf-measure-readout"
+    ],
+    "src/pdf-editor/interaction/shared-fields.jsx": [
+      "oo-pdf-prop-group-geometry",
+      "oo-pdf-shared-fields"
+    ],
+    "src/pdf-editor/interaction/workbench-chrome.jsx": [
+      "oo-pdf-doc-detach",
+      "oo-pdf-zoom-host"
+    ],
+    "src/pdf-tools-shell.jsx": [
+      "oo-pdf-color-well-label",
+      "oo-pdf-fullscreen-control",
+      "oo-pdf-info-note",
+      "oo-pdf-multi-group",
+      "oo-pdf-operation-notice-pages",
+      "oo-pdf-panel-row-spacer",
+      "oo-pdf-password-modal",
+      "oo-pdf-prop-group-geometry",
+      "oo-pdf-rotate-control",
+      "oo-pdf-tool-group-guides",
+      "oo-pdf-tool-group-select",
+      "oo-pdf-topbar-pages-control",
+      "oo-pdf-topbar-save",
+      "oo-pdf-topbar-tools"
+    ]
+  },
+  "gridWithoutDisplay": {
+    "src/pdf-tools-theme.css": [
+      ".oo-pdf-check"
+    ]
+  }
+}

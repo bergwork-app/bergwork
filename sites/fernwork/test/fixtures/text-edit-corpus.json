@@ -1,0 +1,819 @@
+{
+ "files": [
+  {
+   "id": "govdocs1/435465.pdf",
+   "group": "Bibliothek",
+   "producer": "iText 1.3 by lowagie.com (based on itext-paulo-153)",
+   "page": 1,
+   "bytes": 1189,
+   "sha256": "230a54a9081afc5474ef5b1d63a05c0e6ec545903278996dad2e9e1f108c4673"
+  },
+  {
+   "id": "govdocs1/567674.pdf",
+   "group": "Bibliothek",
+   "producer": "Corel PDF Engine Version 11.4.0.100",
+   "page": 1,
+   "bytes": 101677,
+   "sha256": "0dcf3ab57eacb4b7047ba2c1a19519c1fa144cc11d2e01d9d2fd0f57f9f70399",
+   "small": true
+  },
+  {
+   "id": "govdocs1/598856.pdf",
+   "group": "Bibliothek",
+   "producer": "5D PDFLib",
+   "page": 1,
+   "bytes": 186129,
+   "sha256": "09a34c5806874680db06287c9af933a8b5bdbbaa8d26064dc35e48b8354648e5"
+  },
+  {
+   "id": "govdocs1/946750.pdf",
+   "group": "Bibliothek",
+   "producer": "Corel PDF Engine Version 11.4.0.100",
+   "page": 1,
+   "bytes": 103039,
+   "sha256": "29a2fb8066f67562a581d8df29722f65a7c0f519689c9486bca49eb826dd0b20"
+  },
+  {
+   "id": "govdocs1/974548.pdf",
+   "group": "Bibliothek",
+   "producer": "Corel PDF Engine Version 11.2.0.499",
+   "page": 1,
+   "bytes": 48921,
+   "sha256": "27e2dcca5f956f0c4640d4dbd0a0bbd11232ad5c81436f0fa8fbb35e0424f2b7"
+  },
+  {
+   "id": "irs/i1040sc--2023.pdf",
+   "group": "Bibliothek",
+   "producer": "Antenna House PDF Output Library 6.6.1437 (Linux64); modified using iText 2.1.7 ",
+   "page": 1,
+   "bytes": 466899,
+   "sha256": "1b7a9aaa105fb1e85b01c9fb2f3a212d1f3395065e664944633db588211ca525"
+  },
+  {
+   "id": "irs/p17--2023.pdf",
+   "group": "Bibliothek",
+   "producer": "Antenna House PDF Output Library 6.6.1437 (Linux64); modified using iText 2.1.7 ",
+   "page": 1,
+   "bytes": 3038846,
+   "sha256": "01b4e7a90a5c7031bb8ef66036a13af75117658f4c94b0157fc360fb33cf425e"
+  },
+  {
+   "id": "pdfjs/issue10640.pdf",
+   "group": "Bibliothek",
+   "producer": "itext-paulo-155 (itextpdf.sf.net-lowagie.com)",
+   "page": 1,
+   "bytes": 50264,
+   "sha256": "2f07579b9f8044cb887e6da59a92df65047e0ed42d79b67085d0f89045b1d53b"
+  },
+  {
+   "id": "pdfjs/issue6132.pdf",
+   "group": "Bibliothek",
+   "producer": "itext-paulo-155 (itextpdf.sf.net-lowagie.com)",
+   "page": 1,
+   "bytes": 119101,
+   "sha256": "255889d533fe7b7d8db56b2ae0137f0cb676d2bab9245b417175cfbe8f899185",
+   "small": true
+  },
+  {
+   "id": "pypdf-sample-files/GeoTopo-komprimiert.pdf",
+   "group": "CAD/Karte",
+   "producer": "3-Heights™ PDF Optimization Shell 6.3.1.5 (http://www.pdf-tools.com)",
+   "page": 2,
+   "bytes": 1793479,
+   "sha256": "20430e92d42bc06c606f5889d9832c8e5c4dde17f8333f99fbcba96b3a0cba14"
+  },
+  {
+   "id": "pypdf-sample-files/GeoTopo.pdf",
+   "group": "CAD/Karte",
+   "producer": "pdfTeX-1.40.16",
+   "page": 2,
+   "bytes": 5321132,
+   "sha256": "a0b9242aef9b5a2c4850160cc9aaf64f5c7b8be705d6872ae28aebf5ab512540"
+  },
+  {
+   "id": "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf",
+   "group": "CAD/Karte",
+   "producer": "Adobe PDF library 9.00",
+   "page": 1,
+   "bytes": 3851923,
+   "sha256": "ccc3bce86bfaa23b5463efe30f31af171955958ba54af7110825310c04d0c160"
+  },
+  {
+   "id": "wikimedia-commons/National_Guard_State_Partnership_Program_Map_21_FEB_2023.pdf",
+   "group": "CAD/Karte",
+   "producer": "Microsoft® Publisher for Microsoft 365",
+   "page": 1,
+   "bytes": 817206,
+   "sha256": "5241b988615a1db2f7c830b2b839bb8a7cd94d875c78cf41a7197e5d444d864e"
+  },
+  {
+   "id": "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf",
+   "group": "CAD/Karte",
+   "producer": "Adobe PDF library 15.00",
+   "page": 1,
+   "bytes": 749713,
+   "sha256": "35963091e0a84ab2ebcb3901ba007c7e7531abe0eb0092b4afc6bbea055b5d11"
+  },
+  {
+   "id": "pdfjs/pdfjs_wikipedia.pdf",
+   "group": "Chrome/Skia",
+   "producer": "Skia/PDF m125",
+   "page": 1,
+   "bytes": 207960,
+   "sha256": "4a10e1aee6565b5f329f073470cf95410272412510985948dc86399b57d7b4db",
+   "small": true
+  },
+  {
+   "id": "pypdf-sample-files/google-doc-document.pdf",
+   "group": "Chrome/Skia",
+   "producer": "Skia/PDF m103 Google Docs Renderer",
+   "page": 1,
+   "bytes": 80100,
+   "sha256": "69f6b7f493b1bc55d518942976cbeadc4ec0a36f6d8a6dc24feffc516d35b2c9",
+   "small": true
+  },
+  {
+   "id": "govdocs1/166206.pdf",
+   "group": "Distiller",
+   "producer": "Acrobat PDFWriter 2.01 for Windows",
+   "page": 1,
+   "bytes": 1637615,
+   "sha256": "74f2b6e61a62c5080c31c423ca140c62a6aa0a78e34833d28ed92b3ed4b364b2"
+  },
+  {
+   "id": "govdocs1/308432.pdf",
+   "group": "Distiller",
+   "producer": "Acrobat PDFWriter 2.01 for Windows",
+   "page": 1,
+   "bytes": 45002,
+   "sha256": "524d7ad509b2c466597a329eea5e8b8eb814829328a42765f87408c41047456f"
+  },
+  {
+   "id": "govdocs1/331933.pdf",
+   "group": "Distiller",
+   "producer": "Acrobat Distiller 1.0.2 for Macintosh",
+   "page": 2,
+   "bytes": 397243,
+   "sha256": "081c67cd958c6a452519576df805879748b8711a3b28274964c45a8721efda34"
+  },
+  {
+   "id": "govdocs1/415435.pdf",
+   "group": "Distiller",
+   "producer": "Acrobat PDFWriter 3.02 for Windows",
+   "page": 1,
+   "bytes": 4377,
+   "sha256": "7e47f55b21927dcc8fee3e85799d50248ef35a6f3617467438ced9a6acd20885"
+  },
+  {
+   "id": "govdocs1/435335.pdf",
+   "group": "Distiller",
+   "producer": "Acrobat PDFWriter 2.01 for Windows",
+   "page": 1,
+   "bytes": 96903,
+   "sha256": "630ee791b6a2c203187aa047edc495c54a0cdc1a3dafb2bed521b08dedd82196",
+   "small": true
+  },
+  {
+   "id": "govdocs1/464166.pdf",
+   "group": "Distiller",
+   "producer": "Acrobat Distiller Command 1.0 for Solaris 1.1/2.3 (SPARC)",
+   "page": 1,
+   "bytes": 4940,
+   "sha256": "5621ac3962ca2a4e0c8b0970f1b69c1a0aa8e62936a9a75be92b56746e939c20",
+   "small": true
+  },
+  {
+   "id": "govdocs1/962866.pdf",
+   "group": "Distiller",
+   "producer": "Acrobat Distiller 4.05 for Windows",
+   "page": 1,
+   "bytes": 4264,
+   "sha256": "66ad35ad1cf711273083fec3da4f23b2d22f4e2cbd06f2653931fb51d662192a"
+  },
+  {
+   "id": "irs/f1040--1913.pdf",
+   "group": "Distiller",
+   "producer": "Acrobat Distiller 4.05 for Windows",
+   "page": 1,
+   "bytes": 129985,
+   "sha256": "7bb00943803f5cecc34782145cd75dfd8feaa07a1c4daadeab2689f0980f810b"
+  },
+  {
+   "id": "wikimedia-commons/IPA_Kiel_2021_full_ell.pdf",
+   "group": "Distiller",
+   "producer": "Acrobat Distiller 9.5.5 (Windows)",
+   "page": 1,
+   "bytes": 2311395,
+   "sha256": "6c9bb02b7ef761a53ae9a954df37ce88a115bdd2ff160b150bf09dabf3aa1192"
+  },
+  {
+   "id": "arxiv/1301.3781v1.pdf",
+   "group": "Ghostscript",
+   "producer": "GPL Ghostscript 10.01.2",
+   "page": 1,
+   "bytes": 109440,
+   "sha256": "4ca4bc94797e57e8dd4843ec2b26811e56d60e2297c187c3591e21be6b08e509"
+  },
+  {
+   "id": "arxiv/astro-ph_0603449v1.pdf",
+   "group": "Ghostscript",
+   "producer": "GPL Ghostscript GIT PRERELEASE 9.22",
+   "page": 1,
+   "bytes": 1389007,
+   "sha256": "450d14ff2d80acfd06c0d009ab721e9618e3506b500225bf68309f54c229fa6b"
+  },
+  {
+   "id": "arxiv/cond-mat_9301001v1.pdf",
+   "group": "Ghostscript",
+   "producer": "GPL Ghostscript GIT PRERELEASE 9.22",
+   "page": 1,
+   "bytes": 91391,
+   "sha256": "7d09e2993efd8c51345234b9d1bb20203d5a347e3dafe95ac60c963c630c730e",
+   "small": true
+  },
+  {
+   "id": "arxiv/hep-th_9201001v1.pdf",
+   "group": "Ghostscript",
+   "producer": "GPL Ghostscript GIT PRERELEASE 9.08",
+   "page": 1,
+   "bytes": 368621,
+   "sha256": "9e291bdcdfd91ce632554dfe52ca1e86c4d4b2804e73c7d4a1f7e021cc91ba6e",
+   "small": true
+  },
+  {
+   "id": "arxiv/math_0211159v1.pdf",
+   "group": "Ghostscript",
+   "producer": "GPL Ghostscript 10.01.2",
+   "page": 1,
+   "bytes": 325949,
+   "sha256": "945e278613c45ea1ab617b28c3095783d0e68958dc0546dfcfa9b42b9674fbe1"
+  },
+  {
+   "id": "arxiv/math_9201201v1.pdf",
+   "group": "Ghostscript",
+   "producer": "GPL Ghostscript GIT PRERELEASE 9.22",
+   "page": 1,
+   "bytes": 73552,
+   "sha256": "4611e91698f55e79f988257769bca15963931459bbeec944bf5282faba63ed1e"
+  },
+  {
+   "id": "govdocs1/501032.pdf",
+   "group": "Ghostscript",
+   "producer": "AFPL Ghostscript 8.51",
+   "page": 1,
+   "bytes": 888027,
+   "sha256": "22cb981dfab512845d30ac4a7081acbcbd088ad6151d20738347a254eba18bbd"
+  },
+  {
+   "id": "pdfium/bug_1029.pdf",
+   "group": "Ghostscript",
+   "producer": "GNU Ghostscript 7.05",
+   "page": 1,
+   "bytes": 54666,
+   "sha256": "9c227f598edba2311fb7ec91d3573ab2c73f8c1d256cd73877adce63214a7fa5"
+  },
+  {
+   "id": "pdfjs/file_pdfjs_test.pdf",
+   "group": "Ghostscript",
+   "producer": "GPL Ghostscript 9.06",
+   "page": 1,
+   "bytes": 150611,
+   "sha256": "851fb6bfa4143203a284833c38138df1914a7ccca5e911dfaef8eb4e17e66b49"
+  },
+  {
+   "id": "ohchr-udhr/udhr-ukr.pdf",
+   "group": "InDesign/Adobe",
+   "producer": "Adobe PDF Library 8.0",
+   "page": 1,
+   "bytes": 162916,
+   "sha256": "3cecd4eeeb38b40fed9fb10a74d1539453774a0fa234ba57470df50cb6d3728d"
+  },
+  {
+   "id": "pdf-lib/sample_form.pdf",
+   "group": "InDesign/Adobe",
+   "producer": "Adobe PDF Library 8.0",
+   "page": 1,
+   "bytes": 119253,
+   "sha256": "98a889d7640f8dbbd6b4a849436f1c64e80d5a8ef0a47d1388c2782f93d84a8a"
+  },
+  {
+   "id": "wikimedia-commons/The_Names_of_Tomatoes_in_Chinese_Dialects.pdf",
+   "group": "InDesign/Adobe",
+   "producer": "Adobe PDF Library 11.0",
+   "page": 1,
+   "bytes": 1734688,
+   "sha256": "0f5908c9799539eeb7b92a2538a3502e6822e887db416670177509a5a521b281",
+   "small": true
+  },
+  {
+   "id": "govdocs1/341709.pdf",
+   "group": "LibreOffice",
+   "producer": "OpenOffice.org 2.3",
+   "page": 1,
+   "bytes": 93156,
+   "sha256": "0a0366a7cdf396547c48f2b99d39cf43da0fe7f3b48a11dd92e556dbb6eae7c9"
+  },
+  {
+   "id": "govdocs1/363200.pdf",
+   "group": "LibreOffice",
+   "producer": "OpenOffice.org 1.1.2",
+   "page": 1,
+   "bytes": 407945,
+   "sha256": "5d8d988639cc826e16e6763802a4e8a3392d2907d27fd63449fa880e30e5b812"
+  },
+  {
+   "id": "ohchr-udhr/udhr-frn.pdf",
+   "group": "LibreOffice",
+   "producer": "OpenOffice 4.1.1",
+   "page": 1,
+   "bytes": 58219,
+   "sha256": "59b77cdb4a074b95009e409ffc80d22237cc96c6779283e0850bf9e1ce2af9b2",
+   "small": true
+  },
+  {
+   "id": "pdfbox/pdf_GlyphLayoutDIN91379Form.pdf",
+   "group": "LibreOffice",
+   "producer": "LibreOffice 25.2.3.2 (X86_64) / LibreOffice Community",
+   "page": 1,
+   "bytes": 222994,
+   "sha256": "2b234fbb3f03307459c2cbd87c07551c908d8426fdd9f95721a8fee8e94c5dff"
+  },
+  {
+   "id": "pdfjs/annotation-squiggly-without-appearance.pdf",
+   "group": "LibreOffice",
+   "producer": "LibreOffice 6.2",
+   "page": 1,
+   "bytes": 15589,
+   "sha256": "771698679397da9423bcb26e641c8cba173f00dc54f60656898143403e2bfbdd"
+  },
+  {
+   "id": "pdfjs/annotation-strikeout-without-appearance.pdf",
+   "group": "LibreOffice",
+   "producer": "LibreOffice 6.2",
+   "page": 1,
+   "bytes": 15753,
+   "sha256": "9a99e1469ad4e285381016df440fada4d94b9384d051760b145fd63b794943a8"
+  },
+  {
+   "id": "pdfjs/annotation-underline-without-appearance.pdf",
+   "group": "LibreOffice",
+   "producer": "LibreOffice 6.2",
+   "page": 1,
+   "bytes": 15304,
+   "sha256": "3a88f23b262ff72e613aecbdd75c2aa76bde7a5e84eef1acac04d355397876b6"
+  },
+  {
+   "id": "pdfjs/issue17492.pdf",
+   "group": "LibreOffice",
+   "producer": "OpenOffice 4.1.7",
+   "page": 1,
+   "bytes": 70166,
+   "sha256": "80a2ab5bcf4c6df52880d7e73a996d5fdf89511e0cdfaddcb74067470aaad745"
+  },
+  {
+   "id": "pdfjs/quadpoints.pdf",
+   "group": "LibreOffice",
+   "producer": "LibreOffice 6.1",
+   "page": 1,
+   "bytes": 33054,
+   "sha256": "6bf7592ed72a73d26d1d2d613fecdcc5baabcc4024c0b01477972f19854e79a6"
+  },
+  {
+   "id": "pdfjs/bug1937438_af_from_latex.pdf",
+   "group": "LuaTeX",
+   "producer": "luahbtex-1.17.0",
+   "page": 1,
+   "bytes": 39945,
+   "sha256": "d0ed52c5298140bbe5bf9fb25a510667bf66befdcbc547c22c8a2652a26dfb36"
+  },
+  {
+   "id": "pdfjs/bug1997343.pdf",
+   "group": "LuaTeX",
+   "producer": "luahbtex-1.22.0",
+   "page": 1,
+   "bytes": 189463,
+   "sha256": "759755768fbebf2b4ea36dcaa45520fbf66249d6a5844a5ebeecb62d5dfbb37c",
+   "small": true
+  },
+  {
+   "id": "nasa-ntrs/20150023115.pdf",
+   "group": "Office",
+   "producer": "Microsoft® PowerPoint® 2013",
+   "page": 1,
+   "bytes": 850149,
+   "sha256": "f59b64b13f2c611b8c5347f7bdef613db85233b5d51bd07b1b0fb72f88edc7ba"
+  },
+  {
+   "id": "wikimedia-commons/Wikipedias_in_the_languages_of_Russia_CEE2018_version.pdf",
+   "group": "Office",
+   "producer": "Microsoft® Office PowerPoint® 2007",
+   "page": 1,
+   "bytes": 1657052,
+   "sha256": "d1afbf5fb0f6dedbca7cc6b201514da25a83458810300900a1aa27dbcefb4dd8"
+  },
+  {
+   "id": "govdocs1/047672.pdf",
+   "group": "Quartz",
+   "producer": "Mac OS X 10.4.8 Quartz PDFContext",
+   "page": 1,
+   "bytes": 608323,
+   "sha256": "686fac41ef255dc9758dd07042f292fd00afc5c68960cd14d7eb79be74bd60e2"
+  },
+  {
+   "id": "govdocs1/266784.pdf",
+   "group": "Quartz",
+   "producer": "Mac OS X 10.4.7 Quartz PDFContext",
+   "page": 1,
+   "bytes": 199364,
+   "sha256": "8621854414a37969345f23024e6eb2c30f13d2b420db28b4d6b192cdb140942f"
+  },
+  {
+   "id": "govdocs1/675458.pdf",
+   "group": "Quartz",
+   "producer": "Mac OS X 10.5.2 Quartz PDFContext",
+   "page": 1,
+   "bytes": 3115364,
+   "sha256": "1050ced8407f52a725d19bfb684183683bd6f26ecc45274a94345a899442b72e"
+  },
+  {
+   "id": "pdfbox/BidiSample.pdf",
+   "group": "Quartz",
+   "producer": "Mac OS X 10.10.5 Quartz PDFContext",
+   "page": 1,
+   "bytes": 21130,
+   "sha256": "dd4947a7b825c2827729065cfff07115f0742d2c7bdcb048628097c62d1acbb3"
+  },
+  {
+   "id": "pdfcpu/text_annotations.pdf",
+   "group": "Quartz",
+   "producer": "macOS Version 13.5 (Build 22G74) Quartz PDFContext, AppendMode 1.1; modified usi",
+   "page": 1,
+   "bytes": 393659,
+   "sha256": "c90de8e76d00064bd3c63f327f3d6b3e533a15349ada45a6f01836bef9c1f172"
+  },
+  {
+   "id": "pdfjs/comments.pdf",
+   "group": "Quartz",
+   "producer": "macOS Version 14.4.1 (Build 23E224) Quartz PDFContext, AppendMode 1.1",
+   "page": 1,
+   "bytes": 1065760,
+   "sha256": "283b215db9937fcdf148b22e7310892d148e43047bccffa6bf56eb4156592e5d"
+  },
+  {
+   "id": "pdfjs/highlights.pdf",
+   "group": "Quartz",
+   "producer": "macOS Version 14.4.1 (Build 23E224) Quartz PDFContext, AppendMode 1.1",
+   "page": 1,
+   "bytes": 969276,
+   "sha256": "025a8235824da8fdc2a73503d78ec0a658eb9f6620380108807e27013ae3a07d"
+  },
+  {
+   "id": "pdfjs/issue7014.pdf",
+   "group": "Quartz",
+   "producer": "Mac OS X 10.11.2 Quartz PDFContext",
+   "page": 1,
+   "bytes": 114757,
+   "sha256": "c56341a940c28792a5d56eec886daab0d4c8eef24c141900610fcdf5930ceed2"
+  },
+  {
+   "id": "govdocs1/660434.pdf",
+   "group": "Scan/OCR",
+   "producer": "Etymon PJ 1.10, Copyright (C) 1998-2000 Etymon Systems, Inc. <http://www.etymon.",
+   "page": 1,
+   "bytes": 106276,
+   "sha256": "3fed5ad4ae8ec3d515f557966ff839e2d208984e9278a79c474e8bd0f848580b"
+  },
+  {
+   "id": "govdocs1/678396.pdf",
+   "group": "Scan/OCR",
+   "producer": "5,0,0,296",
+   "page": 1,
+   "bytes": 465022,
+   "sha256": "42c90c824753261934dd2a4aac2a2f56e6e6906754a6dd3294bd73e340554485"
+  },
+  {
+   "id": "internet-archive/Enterprise_Test_Flight_pamphlet.pdf",
+   "group": "Scan/OCR",
+   "producer": "Recoded by LuraDocument PDF v2.65",
+   "page": 2,
+   "bytes": 816104,
+   "sha256": "40f0d764552dc9387da7ae3e65635b1a61b9ab47a51e30cb6a2883c0c1145ffd"
+  },
+  {
+   "id": "nasa-ntrs/19650025799.pdf",
+   "group": "Scan/OCR",
+   "producer": "Adobe PDF Library 4.0",
+   "page": 1,
+   "bytes": 1890426,
+   "sha256": "5e272c8954a264e5aaf1f496d385707284263cba9a18dc946e902da9c9c45cb9"
+  },
+  {
+   "id": "nasa-ntrs/19670007177.pdf",
+   "group": "Scan/OCR",
+   "producer": "Adobe PDF Library 4.0",
+   "page": 1,
+   "bytes": 1295350,
+   "sha256": "03fe981b5f89a61a2ab08f597d2438903257ff18a7dece11f79d87bce35ceb92"
+  },
+  {
+   "id": "nasa-ntrs/19850020632.pdf",
+   "group": "Scan/OCR",
+   "producer": "Pdf.Capture version 5.2",
+   "page": 3,
+   "bytes": 2772982,
+   "sha256": "4c6321d9d444c435c54af7d0e086c9fdd053f24301e57c8b4496ce212060f254"
+  },
+  {
+   "id": "pikepdf/francais_ocr_fpdf2.pdf",
+   "group": "Scan/OCR",
+   "producer": "pikepdf 10.13.0.post1",
+   "page": 1,
+   "bytes": 474221,
+   "sha256": "1a3a1f6b791bf57ef86998afb838d60f8d2dba2dbc28e80d41649614ec4f3324"
+  },
+  {
+   "id": "pypdf/Seige_of_Vicksburg_Sample_OCR-crazyones-merged.pdf",
+   "group": "Scan/OCR",
+   "producer": "pypdf",
+   "page": 1,
+   "bytes": 217857,
+   "sha256": "1823f437eeabc8d2e654a9d2b9f4a530afb697309441da9c78b45bd6dc6ca840"
+  },
+  {
+   "id": "ohchr-udhr/udhr-ger.pdf",
+   "group": "Word",
+   "producer": "Microsoft® Office Word 2007",
+   "page": 1,
+   "bytes": 21055,
+   "sha256": "467d4ecc246256f44b9668f51973448a51e9d238cfbe9a05e671ec866f56c92c"
+  },
+  {
+   "id": "pdfjs/bug2013793.pdf",
+   "group": "Word",
+   "producer": "Microsoft® Word for Microsoft 365",
+   "page": 1,
+   "bytes": 72444,
+   "sha256": "ffb3c15c52194d3921e0ebd11202f07aa30c73994f40e5d825dea09e00b94b99"
+  },
+  {
+   "id": "safedocs/CompactedPDFSyntaxMatrix.pdf",
+   "group": "Word",
+   "producer": "Microsoft® Word for Microsoft 365",
+   "page": 1,
+   "bytes": 324169,
+   "sha256": "e6d3ce17ce4ea3ca93e3c6ab3a852f356209d32e3a00920cb490461be0120aec"
+  },
+  {
+   "id": "pypdf/attachment.pdf",
+   "group": "XeTeX",
+   "producer": "xdvipdfmx (20140317)",
+   "page": 1,
+   "bytes": 112246,
+   "sha256": "c621f5136783216a2011c128a3d23ce1e4390c2a2f246ceb67f8901c1c1b0f96"
+  },
+  {
+   "id": "pypdf/commented-xmp.pdf",
+   "group": "XeTeX",
+   "producer": "xdvipdfmx (20140317)",
+   "page": 1,
+   "bytes": 17871,
+   "sha256": "b8c47a71996c1fb10c65367cb5a7e1fbfe257e016fac348c18813e51531a4431"
+  },
+  {
+   "id": "pypdf/commented.pdf",
+   "group": "XeTeX",
+   "producer": "xdvipdfmx (20140317)",
+   "page": 1,
+   "bytes": 13389,
+   "sha256": "73925c3472ff65c041c1c12ba106fd3e366c58110658aa9ac18cc20e2d823f27"
+  },
+  {
+   "id": "govdocs1/494033.pdf",
+   "group": "andere",
+   "producer": "www.adlibsoftware.com:EXS3185-Windows 2003:TNG",
+   "page": 1,
+   "bytes": 13536,
+   "sha256": "135d91e74f3d6fcd4cb90869ab290c70ebaacaca3d44484fa1e08f93ceaa1811"
+  },
+  {
+   "id": "govdocs1/552416.pdf",
+   "group": "andere",
+   "producer": "www.adlibsys.com:EXS3145-W2KA",
+   "page": 1,
+   "bytes": 11618,
+   "sha256": "07de361580f2f37409624340f833f7821f78905a4d12ee410e1481d6f3d4cbc2"
+  },
+  {
+   "id": "irs/f1040--2000.pdf",
+   "group": "andere",
+   "producer": "APJavaScript 2.2.1 Windows SPDF_1112 Oct  3 2005",
+   "page": 1,
+   "bytes": 167646,
+   "sha256": "0f273f803117fe17fe2be9fba94f873180b10f0569b5cfa66c77adb9f2f237f9"
+  },
+  {
+   "id": "pdfcpu/CenterOfWhy.pdf",
+   "group": "andere",
+   "producer": "pdfcpu v0.1.25",
+   "page": 1,
+   "bytes": 2371418,
+   "sha256": "0adb1a5d2ae3c3cae2cdb1c2082c2b2bdc3bf8b48e724362056a17bbd56ed406"
+  },
+  {
+   "id": "pdfjs/issue19971.pdf",
+   "group": "andere",
+   "producer": "KamiHQ.com - document viewer and editor for the cloud 1.0.1 ; modified using Kam",
+   "page": 1,
+   "bytes": 1729186,
+   "sha256": "178c6207203151cf4036cd377d233e92a3cfb07e7787dd68bc2b2203d5ef3ce1"
+  },
+  {
+   "id": "pypdf-sample-files/with-attachment.pdf",
+   "group": "andere",
+   "producer": "pypdf",
+   "page": 1,
+   "bytes": 24296,
+   "sha256": "1c7e5f3bb3bbf9a2424cac84f46b17e5b62af0719d63b445c280c76634b316ba"
+  },
+  {
+   "id": "zugferd/MustangGnuaccountingBeispielRE-20140519_499.pdf",
+   "group": "andere",
+   "producer": "GnuAccounting (beta) 0.8.5(via mustangproject.org 1.0)",
+   "page": 1,
+   "bytes": 171246,
+   "sha256": "0975c742745fd9aca3811df9b9201d921039436ae2c3fac2039b2496e34fc6b1",
+   "small": true
+  },
+  {
+   "id": "zugferd/zugferd_2p0_EN16931_Innergemeinschaftliche_Lieferungen.pdf",
+   "group": "andere",
+   "producer": "intarsys PDF/A Live!",
+   "page": 1,
+   "bytes": 151476,
+   "sha256": "0e568ce4ef080d725677434c018fc1fce6a08a0088ca5f7416b64287cc0cad12"
+  },
+  {
+   "id": "arxiv/1207.7214v1.pdf",
+   "group": "dvips",
+   "producer": "dvips + GPL Ghostscript GIT PRERELEASE 9.05",
+   "page": 1,
+   "bytes": 650541,
+   "sha256": "7721161751476f028d2f221631b902cc96059144a3382bf90eb1cfb30b9042d3"
+  },
+  {
+   "id": "arxiv/math_0303109v1.pdf",
+   "group": "dvips",
+   "producer": "dvips + GPL Ghostscript SVN PRE-RELEASE 8.62",
+   "page": 1,
+   "bytes": 274776,
+   "sha256": "6290421ec45e459a16a5ecad86d1162eecfed9f2c2646c7b2728f0503de8f706",
+   "small": true
+  },
+  {
+   "id": "arxiv/q-bio_0401001v1.pdf",
+   "group": "dvips",
+   "producer": "dvips + GPL Ghostscript GIT PRERELEASE 9.22",
+   "page": 1,
+   "bytes": 1106079,
+   "sha256": "08c049b065a29a2971ebe54e653bbc4a6453cf66c33b0c195cb7ea2ecb0f8b9a"
+  },
+  {
+   "id": "govdocs1/384606.pdf",
+   "group": "dvips",
+   "producer": "dvips + Distiller",
+   "page": 1,
+   "bytes": 184105,
+   "sha256": "e059936ceaff491306f5380a3c826a47670bbd8c0a5ebcf31dd324ee12a793dd"
+  },
+  {
+   "id": "nasa-ntrs/20220006809.pdf",
+   "group": "ohne Angabe",
+   "producer": "",
+   "page": 1,
+   "bytes": 55388,
+   "sha256": "ad85f9a0a71c852fe410f7a5f592422cbcb6619763cc31b573577c6f553bca65"
+  },
+  {
+   "id": "nasa-ntrs/20230013371.pdf",
+   "group": "ohne Angabe",
+   "producer": "",
+   "page": 1,
+   "bytes": 382523,
+   "sha256": "7964e0a06b8619c09093675132d0cc12d057f73bf55aac654d6c7fb990240003"
+  },
+  {
+   "id": "nasa-ntrs/20240003570.pdf",
+   "group": "ohne Angabe",
+   "producer": "",
+   "page": 1,
+   "bytes": 1871003,
+   "sha256": "ce65d2a14aca565a8a86b5a34cca133e12fd1b0e788e0ff18e193b5da40a8658"
+  },
+  {
+   "id": "pdfbox/Annotations.pdf",
+   "group": "ohne Angabe",
+   "producer": "",
+   "page": 1,
+   "bytes": 222690,
+   "sha256": "44750527e51022ca06c7e9fac0af4cf90f1cb341b6511544409b0a2f5eb2fa12"
+  },
+  {
+   "id": "pdfjs/signed_verified.pdf",
+   "group": "ohne Angabe",
+   "producer": "",
+   "page": 1,
+   "bytes": 10252,
+   "sha256": "1fe9051d9ac1f39828988040db471916251dc2953c1a32efd6596e4975da848c",
+   "small": true
+  },
+  {
+   "id": "qpdf/annotations-rotated-180.pdf",
+   "group": "ohne Angabe",
+   "producer": "",
+   "page": 1,
+   "bytes": 10537,
+   "sha256": "82986d9c7c0d33c41d41d70ecc997d3a6db69197451f5d9204572fabd2592e7d"
+  },
+  {
+   "id": "qpdf/fields-pages-out.pdf",
+   "group": "ohne Angabe",
+   "producer": "",
+   "page": 1,
+   "bytes": 43173,
+   "sha256": "7fe97c31f592642903c857c7ca738cde84afbb982dc615b159f18b02738e177b"
+  },
+  {
+   "id": "qpdf/fields-two-pages.pdf",
+   "group": "ohne Angabe",
+   "producer": "",
+   "page": 1,
+   "bytes": 42592,
+   "sha256": "359810e6da7852e9bee7532b47293a44ae4f6a8a8f1a83140b334c77452c11c2"
+  },
+  {
+   "id": "arxiv/1312.6114v1.pdf",
+   "group": "pdfTeX",
+   "producer": "pdfTeX-1.40.12",
+   "page": 1,
+   "bytes": 3692115,
+   "sha256": "1a320bb73327d1ccb5d8df2d290ade85f80a22e2131635b2d87b5df9b6994153"
+  },
+  {
+   "id": "arxiv/1512.03385v1.pdf",
+   "group": "pdfTeX",
+   "producer": "pdfTeX-1.40.12",
+   "page": 1,
+   "bytes": 819383,
+   "sha256": "1e0651b6810ecba34a3dbc5b5b0209226f889004607c1f203540a48d64e5a93a"
+  },
+  {
+   "id": "arxiv/1706.03762v1.pdf",
+   "group": "pdfTeX",
+   "producer": "pdfTeX-1.40.17",
+   "page": 1,
+   "bytes": 2128686,
+   "sha256": "0a9bff1be3575cf9fe26a4a3d3a9175bc791ecec90de8b9deba4cff75d2b9476"
+  },
+  {
+   "id": "arxiv/2303.08774v1.pdf",
+   "group": "pdfTeX",
+   "producer": "pdfTeX-1.40.21",
+   "page": 1,
+   "bytes": 5229731,
+   "sha256": "053056a10114d22e4c47b6b5be25e54c320b5f1beeae7466e8638dac0f5f5f66"
+  },
+  {
+   "id": "pdfium/bug_707673.pdf",
+   "group": "pdfTeX",
+   "producer": "pdfTeX-1.40.17",
+   "page": 1,
+   "bytes": 33762,
+   "sha256": "03d73e3897d24286ebca915d1c5136d6414ad744050f4a627cb4b6a63d624d79"
+  },
+  {
+   "id": "pdfjs/issue15012.pdf",
+   "group": "pdfTeX",
+   "producer": "pdfeTeX-1.21a",
+   "page": 1,
+   "bytes": 108381,
+   "sha256": "1840707b9023db71cc9ae865f01733ea3c84eabd935a07dc8a6d63ae73e39ce8"
+  },
+  {
+   "id": "pdfjs/tracemonkey_with_editable_annotations.pdf",
+   "group": "pdfTeX",
+   "producer": "pdfeTeX-1.21a",
+   "page": 1,
+   "bytes": 1212647,
+   "sha256": "1c673d35678a8fde066ed70ada527a07f8674e4f6d8ef817ab97f742b1405d38"
+  },
+  {
+   "id": "pypdf-sample-files/pdflatex-outline.pdf",
+   "group": "pdfTeX",
+   "producer": "pdfTeX-1.40.23",
+   "page": 2,
+   "bytes": 48722,
+   "sha256": "17b5a4dac75613b82749c7538fc93991a385a5d419cc9832fdba24c1726a031a",
+   "small": true
+  }
+ ]
+}

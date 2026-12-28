@@ -1,0 +1,308 @@
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
+@@ -593,6 +593,55 @@
+   buf->write(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+ }
+ 
++// Fernwork (clip-run grouping). A page whose objects all lie under one clip
++// (a CAD export: one page-wide clip, then tens of thousands of paths) used to
++// be written with that clip repeated inside every object's own q..Q. A parse
++// then gives every object a clip of its own, and the renderer, which reuses a
++// clip only while it is the same one, computes the clip region again for each
++// object: for a non-rectangular clip a page-sized mask per object (Musterdorf
++// 4681's map: 163 s instead of 0.8 s). Consecutive objects with the same clip
++// now share one "q <clip> W n .. Q" around their own q..Q, as the source had
++// it. An object's clip is written this way when it has path clips only; text
++// clips are not written by this generator at all.
++bool ClipIsGroupable(const CPDF_ClipPath& clip) {
++  return clip.HasRef() && clip.GetPathCount() > 0 && clip.GetTextCount() == 0;
++}
++
++bool SameClipPaths(const CPDF_ClipPath& left, const CPDF_ClipPath& right) {
++  if (left == right) {
++    return true;
++  }
++  if (left.GetPathCount() != right.GetPathCount() ||
++      left.GetTextCount() != right.GetTextCount()) {
++    return false;
++  }
++  for (size_t i = 0; i < left.GetPathCount(); ++i) {
++    if (left.GetClipType(i) != right.GetClipType(i)) {
++      return false;
++    }
++    const CPDF_Path left_path = left.GetPath(i);
++    const CPDF_Path right_path = right.GetPath(i);
++    const std::vector<CFX_Path::Point>& a = left_path.GetPoints();
++    const std::vector<CFX_Path::Point>& b = right_path.GetPoints();
++    if (a.size() != b.size()) {
++      return false;
++    }
++    for (size_t k = 0; k < a.size(); ++k) {
++      if (a[k].point_ != b[k].point_ || a[k].type_ != b[k].type_ ||
++          a[k].close_figure_ != b[k].close_figure_) {
++        return false;
++      }
++    }
++  }
++  return true;
++}
++
++bool MarksChange(const CPDF_ContentMarks* prev, const CPDF_ContentMarks* next) {
++  const size_t first_different = prev->FindFirstDifference(next);
++  return first_different < prev->CountItems() ||
++         first_different < next->CountItems();
++}
++
+ }  // namespace
+ 
+ void CPDF_PageContentGenerator::WriteCanonicalPage(
+@@ -613,12 +662,24 @@
+   // copied too. Before the first object, the previous one is "none" (order 0).
+   std::optional<uint32_t> copied_order;
+   bool first = true;
++  // The clip group open around the objects written last (see ClipIsGroupable).
++  bool group_open = false;
++  CPDF_ClipPath group_clip;
+ 
+   for (auto& pPageObj : page_objects_) {
+     if (!pPageObj->IsActive()) {
+       pPageObj->SetDirty(false);
+       continue;
+     }
++    const CPDF_ClipPath& object_clip = pPageObj->clip_path();
++    const bool groupable = ClipIsGroupable(object_clip);
++    // A group closes before a marked-content change and before an object with
++    // another clip; it opens after the marks. Copied bytes from `mark_begin`
++    // hold exactly these transitions, as the copied predecessor is the same.
++    const bool marks_change =
++        MarksChange(content_marks, pPageObj->GetContentMarks());
++    const bool keeps_group = group_open && groupable && !marks_change &&
++                             SameClipPaths(group_clip, object_clip);
+ 
+     const CPDF_PageObject::CanonicalSpan& span = pPageObj->canonical_span();
+     const bool copyable = previous_serial != 0 && !pPageObj->IsDirty() &&
+@@ -639,20 +700,37 @@
+       begin = mark_begin + (span.begin - span.mark_begin);
+       content_marks = pPageObj->GetContentMarks();
+     } else {
++      if (group_open && !keeps_group) {
++        *buf << "Q\n";
++      }
+       content_marks = ProcessContentMarks(buf, pPageObj, content_marks);
++      if (groupable && !keeps_group) {
++        *buf << "q\n";
++        WriteClipPath(buf, object_clip);
++        *buf << "\n";
++      }
+       begin = StreamOffset(buf);
+       if (copyable) {
+         WriteBytes(buf, previous.subspan(span.begin, span.end - span.begin));
+       } else {
++        clip_from_group_ = groupable;
+         ProcessPageObject(buf, pPageObj);
++        clip_from_group_ = false;
+       }
+     }
++    group_open = groupable;
++    if (groupable) {
++      group_clip = object_clip;
++    }
+     copied_order = copyable ? std::optional<uint32_t>(span.order) : std::nullopt;
+     first = false;
+     canonical_placements_.push_back(
+         {pPageObj.get(), mark_begin, begin, StreamOffset(buf), rewritten});
+   }
+ 
++  if (group_open) {
++    *buf << "Q\n";
++  }
+   FinishMarks(buf, content_marks);
+   stream_has_explicit_default_graphics_ = false;
+   *buf << "Q\n";
+@@ -761,7 +839,17 @@
+         std::make_unique<CPDF_ContentMarks>();
+     const CPDF_ContentMarks* content_marks =
+         ProcessContentMarks(&buf, target, empty_content_marks.get());
++    // Its clip group, as the whole stream has it (see ClipIsGroupable).
++    const bool grouped = ClipIsGroupable(target->clip_path());
++    if (grouped) {
++      buf << "q\n";
++      WriteClipPath(&buf, target->clip_path());
++      buf << "\n";
++    }
+     WriteBytes(&buf, data.subspan(span.begin, span.end - span.begin));
++    if (grouped) {
++      buf << "Q\n";
++    }
+     FinishMarks(&buf, content_marks);
+     buf << "Q\n";
+     const auto program = buf.str();
+@@ -2168,7 +2256,14 @@
+         << " d ";
+   }
+ 
+-  const CPDF_ClipPath& clip_path = pPageObj->clip_path();
++  if (!clip_from_group_) {
++    WriteClipPath(buf, pPageObj->clip_path());
++  }
++
++}
++
++void CPDF_PageContentGenerator::WriteClipPath(fxcrt::ostringstream* buf,
++                                              const CPDF_ClipPath& clip_path) {
+   if (clip_path.HasRef()) {
+     for (size_t i = 0; i < clip_path.GetPathCount(); ++i) {
+       CPDF_Path path = clip_path.GetPath(i);
+@@ -2189,7 +2284,6 @@
+       *buf << "n ";
+     }
+   }
+-
+ }
+ 
+ void CPDF_PageContentGenerator::ProcessDefaultGraphics(
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator.h
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator.h
+@@ -21,6 +21,7 @@
+ #include "core/fxcrt/span.h"
+ #include "core/fxcrt/unowned_ptr.h"
+ 
++class CPDF_ClipPath;
+ class CPDF_ContentMarks;
+ class CPDF_Dictionary;
+ class CPDF_Document;
+@@ -87,6 +88,8 @@
+   void ProcessImage(fxcrt::ostringstream* buf, CPDF_ImageObject* pImageObj);
+   void ProcessShading(fxcrt::ostringstream* buf, CPDF_ShadingObject* pShadingObj);
+   void ProcessGraphics(fxcrt::ostringstream* buf, CPDF_PageObject* pPageObj);
++  // Fernwork (clip-run grouping): the clip paths as "path W n" operators.
++  void WriteClipPath(fxcrt::ostringstream* buf, const CPDF_ClipPath& clip_path);
+   void ProcessDefaultGraphics(fxcrt::ostringstream* buf);
+   void ProcessText(fxcrt::ostringstream* buf, CPDF_TextObject* pTextObj);
+   bool EmitColor(fxcrt::ostringstream& buf,
+@@ -170,6 +173,9 @@
+   std::vector<UnownedPtr<CPDF_PageObject>> page_objects_;
+   ByteString default_graphics_name_;
+   bool stream_has_explicit_default_graphics_ = false;
++  // Fernwork (clip-run grouping): set while WriteCanonicalPage() writes an
++  // object whose clip the enclosing "q <clip> W n .. Q" group already sets.
++  bool clip_from_group_ = false;
+   std::vector<CanonicalPlacement> canonical_placements_;
+   // One cursor per concrete typed resource dictionary for this generation.
+   // Collision checks still include removed resources that may be restored.
+--- a/fpdfsdk/fernwork_partial_content_unittest.cpp
++++ b/fpdfsdk/fernwork_partial_content_unittest.cpp
+@@ -1,11 +1,13 @@
+ // Copyright 2026 The Fernwork Authors
+ // Use of this source code is governed by a BSD-style license.
+ 
++#include <optional>
+ #include <string>
+ #include <utility>
+ #include <vector>
+ 
+ #include "core/fpdfapi/edit/cpdf_pagecontentgenerator.h"
++#include "core/fpdfapi/page/cpdf_clippath.h"
+ #include "core/fpdfapi/page/cpdf_form.h"
+ #include "core/fpdfapi/page/cpdf_page.h"
+ #include "core/fpdfapi/page/cpdf_pageobject.h"
+@@ -272,4 +274,99 @@
+   EXPECT_EQ(6, Move(page.Get(), {1}, 1, 1));
+ }
+ 
++// Clip-run grouping (erstedit): a CAD page puts one non-rectangular clip in
++// front of all its objects. The whole-page writer used to repeat that clip in
++// every object's own q..Q, so a parse gave each object a clip of its own and
++// the renderer built the clip mask once per object.
++constexpr char kSharedClip[] =
++    "q 0 0 m 150 0 l 75 150 l h W n\n"
++    "1 0 0 RG 20 20 m 30 30 l S 40 40 m 50 50 l S 60 20 m 70 30 l S Q\n";
++
++size_t CountClips(const ByteString& content) {
++  size_t count = 0;
++  for (size_t at = 0;;) {
++    std::optional<size_t> found = content.Find("W n", at);
++    if (!found.has_value()) {
++      return count;
++    }
++    ++count;
++    at = found.value() + 1;
++  }
++}
++
++TEST_F(FernworkPartialContentTest, SharedClipIsWrittenOncePerRun) {
++  RetainPtr<CPDF_Page> page = LoadPage(kSharedClip);
++  ASSERT_EQ(3u, page->GetPageObjectCount());
++  ASSERT_EQ(1u, page->GetPageObjectByIndex(0)->clip_path().GetPathCount());
++  page->GetPageObjectByIndex(0)->SetDirty(true);
++  CPDF_PageContentGenerator generator(page.Get());
++  generator.GenerateContent();
++  const ByteString content = Content(page.Get());
++  EXPECT_EQ(1u, CountClips(content)) << content;
++  // A parse of the written stream gives every object the same clip (one clip
++  // object, which the renderer reuses).
++  RetainPtr<CPDF_Page> reparsed = LoadPage(content.AsStringView());
++  ASSERT_EQ(3u, reparsed->GetPageObjectCount());
++  const CPDF_ClipPath& first = reparsed->GetPageObjectByIndex(0)->clip_path();
++  ASSERT_TRUE(first.HasRef());
++  EXPECT_EQ(1u, first.GetPathCount());
++  for (size_t index = 0; index < 3; ++index) {
++    EXPECT_TRUE(reparsed->GetPageObjectByIndex(index)->clip_path() == first);
++    EXPECT_EQ(page->GetPageObjectByIndex(index)->GetRect(),
++              reparsed->GetPageObjectByIndex(index)->GetRect());
++  }
++}
++
++TEST_F(FernworkPartialContentTest, MovedClipStartsItsOwnRun) {
++  RetainPtr<CPDF_Page> page = LoadPage(kSharedClip);
++  CPDF_PageObject* moved = page->GetPageObjectByIndex(1);
++  moved->Transform(CFX_Matrix(1, 0, 0, 1, 5, 6));
++  moved->TransformClipPath(CFX_Matrix(1, 0, 0, 1, 5, 6));
++  moved->SetDirty(true);
++  CPDF_PageContentGenerator generator(page.Get());
++  generator.GenerateContent();
++  const ByteString content = Content(page.Get());
++  // Three runs: before, the moved object, after.
++  EXPECT_EQ(3u, CountClips(content)) << content;
++  RetainPtr<CPDF_Page> reparsed = LoadPage(content.AsStringView());
++  ASSERT_EQ(3u, reparsed->GetPageObjectCount());
++  EXPECT_EQ(moved->clip_path().GetClipBox(),
++            reparsed->GetPageObjectByIndex(1)->clip_path().GetClipBox());
++  EXPECT_EQ(page->GetPageObjectByIndex(0)->clip_path().GetClipBox(),
++            reparsed->GetPageObjectByIndex(2)->clip_path().GetClipBox());
++}
++
++TEST_F(FernworkPartialContentTest, SplicedWriteOfAClipRunEqualsTheWholePage) {
++  RetainPtr<CPDF_Page> page = LoadPage(kSharedClip);
++  page->GetPageObjectByIndex(0)->SetDirty(true);
++  {
++    CPDF_PageContentGenerator generator(page.Get());
++    generator.GenerateContent();
++  }
++  CPDF_PageObject* moved = page->GetPageObjectByIndex(2);
++  moved->Transform(CFX_Matrix(1, 0, 0, 1, 3, 0));
++  moved->SetDirty(true);
++  CPDF_PageContentGenerator generator(page.Get());
++  // 0: written and the same as the whole-page writer's program (6: differed).
++  EXPECT_EQ(0, generator.GenerateSplicedContent(/*verify=*/true));
++  EXPECT_EQ(1u, CountClips(Content(page.Get())));
++}
++
++TEST_F(FernworkPartialContentTest, ObjectsWithoutClipAroundARunStayUnclipped) {
++  RetainPtr<CPDF_Page> page = LoadPage(
++      "5 5 m 6 6 l S q 0 0 m 150 0 l 75 150 l h W n 20 20 m 30 30 l S Q "
++      "7 7 m 8 8 l S\n");
++  ASSERT_EQ(3u, page->GetPageObjectCount());
++  page->GetPageObjectByIndex(0)->SetDirty(true);
++  CPDF_PageContentGenerator generator(page.Get());
++  generator.GenerateContent();
++  const ByteString content = Content(page.Get());
++  EXPECT_EQ(1u, CountClips(content)) << content;
++  RetainPtr<CPDF_Page> reparsed = LoadPage(content.AsStringView());
++  ASSERT_EQ(3u, reparsed->GetPageObjectCount());
++  EXPECT_FALSE(reparsed->GetPageObjectByIndex(0)->clip_path().HasRef());
++  EXPECT_TRUE(reparsed->GetPageObjectByIndex(1)->clip_path().HasRef());
++  EXPECT_FALSE(reparsed->GetPageObjectByIndex(2)->clip_path().HasRef());
++}
++
+ }  // namespace

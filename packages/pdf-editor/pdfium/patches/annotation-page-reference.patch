@@ -1,0 +1,62 @@
+--- a/fpdfsdk/fernwork_annot_appearance_import_unittest.cpp
++++ b/fpdfsdk/fernwork_annot_appearance_import_unittest.cpp
+@@ -20,4 +20,5 @@
+ #include "public/fpdf_annot.h"
+ #include "public/fpdf_edit.h"
++#include "public/fpdf_fernwork.h"
+ #include "public/fpdfview.h"
+ #include "testing/gtest/include/gtest/gtest.h"
+@@ -112,3 +113,39 @@
+ }
+
++TEST_F(FernworkAnnotAppearanceImportTest,
++       ReattachingAnAnnotationUpdatesOnlyAnExistingPageReference) {
++  ScopedFPDFDocument document(FPDF_CreateNewDocument());
++  ASSERT_TRUE(document);
++  ScopedFPDFPage first(FPDFPage_New(document.get(), 0, 300, 200));
++  ScopedFPDFPage second(FPDFPage_New(document.get(), 1, 300, 200));
++  ASSERT_TRUE(first);
++  ASSERT_TRUE(second);
++  CPDF_Document* pdf = CPDFDocumentFromFPDFDocument(document.get());
++  auto from = CPDFPageFromFPDFPage(first.get())->GetDict();
++  auto to = CPDFPageFromFPDFPage(second.get())->GetDict();
++  for (bool has_page : {true, false}) {
++    auto note = pdf->NewIndirect<CPDF_Dictionary>();
++    note->SetNewFor<CPDF_Name>("Subtype", "Text");
++    if (has_page) {
++      note->SetNewFor<CPDF_Reference>("P", pdf, from->GetObjNum());
++    }
++    ASSERT_TRUE(EPDFPage_InsertAnnotObject(first.get(), note->GetObjNum(), 0));
++    ASSERT_TRUE(FPDFPage_RemoveAnnot(first.get(), 0));
++    ASSERT_TRUE(EPDFPage_InsertAnnotObject(second.get(), note->GetObjNum(), 0));
++    if (has_page) {
++      EXPECT_EQ(to.Get(), note->GetDictFor("P").Get());
++    } else {
++      EXPECT_FALSE(note->KeyExist("P"));
++    }
++    ASSERT_TRUE(FPDFPage_RemoveAnnot(second.get(), 0));
++    ASSERT_TRUE(EPDFPage_InsertAnnotObject(first.get(), note->GetObjNum(), 0));
++    if (has_page) {
++      EXPECT_EQ(from.Get(), note->GetDictFor("P").Get());
++    } else {
++      EXPECT_FALSE(note->KeyExist("P"));
++    }
++    ASSERT_TRUE(FPDFPage_RemoveAnnot(first.get(), 0));
++  }
++}
++
+ }  // namespace
+--- a/fpdfsdk/fernwork_dictionary_entries.cpp
++++ b/fpdfsdk/fernwork_dictionary_entries.cpp
+@@ -237,4 +237,11 @@
+                         ? annots->size()
+                         : static_cast<size_t>(index);
++  // /P is optional. When an annotation changes pages, its explicit page
++  // reference must agree with the new /Annots array, including on Undo.
++  if (dict->KeyExist("P") &&
++      dict->GetDictFor("P").Get() != pdf_page->GetDict().Get()) {
++    dict->SetNewFor<CPDF_Reference>("P", document,
++                                    pdf_page->GetDict()->GetObjNum());
++  }
+   annots->InsertNewAt<CPDF_Reference>(at, document, object_number);
+   return true;

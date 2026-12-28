@@ -1,0 +1,278 @@
+/* ==========================================================================
+   Fernwork One · design tokens (DESIGN.md §6). Light is the default; dark via
+   [data-theme="dark"] (assets/theme.js always sets it on <html>) or any subtree.
+   Load order on every page: theme.js (sync) → kit/tokens.css → style.css (legacy, mapped
+   onto these tokens) → kit/components.css.
+   ========================================================================== */
+
+/* ---------- Fonts (local, same-origin) ----------
+   Geist (UI) is declared once in assets/style.css (shared with legacy tool bodies); Geist Mono for values/code. */
+@font-face { font-family: "Geist Mono"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("../fonts/geist-mono/geist-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Geist Mono"; font-style: normal; font-weight: 500; font-display: swap;
+  src: url("../fonts/geist-mono/geist-mono-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Geist Mono"; font-style: normal; font-weight: 600; font-display: swap;
+  src: url("../fonts/geist-mono/geist-mono-latin-600-normal.woff2") format("woff2"); }
+
+/* ---------- Theme-independent tokens ---------- */
+:root {
+  /* Type */
+  --font-ui: "Geist", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --text-2xs: 11px;  --lh-2xs: 14px;   /* uppercase labels, badges, counters only; nothing smaller */
+  --text-xs: 12px;   --lh-xs: 16px;
+  --text-sm: 13px;   --lh-sm: 18px;
+  --text-base: 14px; --lh-base: 20px;
+  --text-md: 16px;   --lh-md: 24px;
+  --text-lg: 20px;   --lh-lg: 28px;
+  --text-xl: 24px;   --lh-xl: 32px;
+  --text-2xl: 32px;  --lh-2xl: 40px;
+  --text-display: 48px; --lh-display: 52px;
+  --weight-regular: 400; --weight-medium: 500; --weight-semibold: 600;
+  --tracking-tight: -0.011em;  /* lg and up */
+  --tracking-tighter: -0.022em; /* 2xl, display */
+
+  /* Every font-size in our CSS uses these tokens (or em/% inside content); `npm run check:type` enforces it. */
+
+  /* Spacing (4-based) */
+  --space-0: 0; --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px;
+  --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px; --space-16: 64px;
+  --gutter: 24px;
+
+  /* Shape */
+  --radius-xs: 4px; --radius-sm: 8px; --radius-md: 12px; --radius-pill: 999px;
+
+  /* Z-index scale (nothing above 1000) */
+  --z-base: 0; --z-sticky: 100; --z-appbar: 200; --z-dropdown: 300; --z-sheet: 400;
+  --z-modal: 500; --z-toast: 600; --z-dropveil: 700;
+
+  /* Motion */
+  --dur-1: 120ms; --dur-2: 180ms; --dur-3: 240ms;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+
+  /* Sizes */
+  --control-h: 36px; --control-h-sm: 32px; --primary-h: 40px; --query-h: 56px;
+  --hit-min: 44px;
+  --appbar-h: 56px; /* kit mockups: 48; real build keeps 56 (see README) */ --rail-w: 56px; --rail-w-open: 232px;
+  --framebar-h: 44px; --statusbar-h: 28px; --bottombar-h: 56px; --actionbar-h: 56px;
+  --inspector-w: 320px; --list-w: 240px;
+  --page-max: 1040px; --page-max-wide: 1200px;
+  --icon-sm: 16px; --icon-md: 20px; --icon-lg: 24px;
+
+  /* Series palette (CVD-safe; identical in both themes, lighten in dark via --series-*) */
+  --series-1: #2563eb; --series-2: #ea580c; --series-3: #7c3aed; --series-4: #dc2626;
+  --series-5: #0d9488; --series-6: #ca8a04; --series-7: #db2777; --series-8: #4b5563;
+
+  color-scheme: light;
+}
+
+/* Touch screens: one step larger text and 44 px controls (Apple HIG minimum target; Material asks 48 dp), so phones
+   and tablets read at roughly 15–17 px instead of a desktop's 13–14 px. Headings stay put; they already read well. */
+@media (pointer: coarse) {
+  :root {
+    --text-2xs: 12px;  --lh-2xs: 16px;
+    --text-xs: 13px;   --lh-xs: 18px;
+    --text-sm: 14px;   --lh-sm: 20px;
+    --text-base: 15px; --lh-base: 22px;
+    --text-md: 17px;   --lh-md: 24px;
+    /* Primary buttons match other controls (44): colour marks them, not a taller 48 px slab. */
+    --control-h: 44px; --control-h-sm: 44px; --primary-h: 44px;
+  }
+}
+@media (max-width: 767px) {
+  :root { --gutter: 16px; --query-h: 48px; --text-2xl: 28px; --lh-2xl: 36px; }
+}
+
+/* ---------- Light (default; [data-theme="light"] also scopes it to any subtree) ---------- */
+:root, [data-theme="light"] {
+  --bg: var(--paper);
+  --surface-1: #ffffff;
+  --surface-2: #fafafa;
+  --surface-sunken: #f4f4f5;
+  --surface-overlay: #ffffff;    /* popovers, dialogs, sheets, toasts, command bar */
+  --surface-overlay-2: #fafafa;  /* footers inside overlays */
+  --surface-selected: #ffffff;   /* active segment */
+  --overlay-hover: #f4f4f5;      /* hovered/selected row inside an overlay */
+  --surface-hover: #f4f4f5;      /* row/item hover */
+  --surface-active: #ececee;     /* pressed */
+  --surface-inverse: #18181b;    /* tooltips, kbd on dark chips */
+  --text-inverse: #fafafa;
+
+  --border-subtle: #ececec;
+  --border-strong: #d4d4d8;
+  --border-focus: var(--accent-ring);
+
+  --text-1: #111111;
+  --text-2: #52525b;
+  --text-3: #6b6b73;
+  --text-disabled: #a1a1aa;      /* decorative / disabled only, never readable copy */
+
+  /* Tool accent "Graphit" (Rückmeldung 2026-12-18; before: pure ink/paper, wirkte nicht hochwertig genug): neutral, so no company colour
+     clashes with it. --accent-base fills (primary buttons, active tools, switches), the same grey in both themes with
+     white on it; --accent-ink draws (accent text, focus ring, borders), dark grey in light and light grey in dark. Every
+     --accent-* token derives from these two (block "Tool accent, derived" below). Fernwork's or a company's colour is
+     --brand-*, never this. --select marks what is hovered or selected on a page and marked text: the usual selection
+     blue, separate from the accent, because a neutral mark vanished on black lines and white pages. */
+  --ink: #0b0b0c; --paper: #ffffff;
+  --accent-base: #3f3f46; --accent-ink: var(--accent-base);
+  --select: #2563eb;
+
+  --info: #2563eb;    --info-bg: #eff6ff;    --info-border: #bfdbfe;
+  /* Success is green in every company design; --success-fill for bars, badges and toasts. */
+  --success: #15803d; --success-bg: #ecfdf3; --success-border: #bbf7d0; --success-fill: #22c55e;
+  --warning: #b45309; --warning-bg: #fffbeb; --warning-border: #fde68a;
+  --danger: #dc2626;  --danger-bg: #fef2f2;  --danger-border: #fecaca;
+  --danger-fill: #dc2626; --danger-fill-hover: #b91c1c;
+
+  --scrim: rgba(9, 9, 11, .32);
+  --veil: rgba(255, 255, 255, .78);
+  --checker-a: #ffffff; --checker-b: #ececee;
+  --stage: #f4f4f5;
+  --skeleton: #ececee;
+
+  --chart-axis: #a1a1aa; --chart-grid: #ececec; --chart-label: #52525b; --chart-label-halo: #ffffff;
+
+  --shadow-1: 0 1px 2px rgba(16, 16, 20, .05), 0 1px 1px rgba(16, 16, 20, .03);
+  --shadow-2: 0 8px 24px -6px rgba(16, 16, 20, .12), 0 2px 6px -2px rgba(16, 16, 20, .06);
+  --shadow-3: 0 24px 64px -16px rgba(16, 16, 20, .24), 0 8px 20px -8px rgba(16, 16, 20, .10);
+  --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, .7);
+
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent-ring);
+  --focus-ring-inset: inset 0 0 0 2px var(--accent-ring);
+  color-scheme: light;
+}
+
+/* ---------- Dark ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: var(--ink); --surface-1: #121214; --surface-2: #18181b; --surface-sunken: #070708;
+    --surface-overlay: #18181b; --surface-overlay-2: #121214; --surface-selected: #2a2a30; --overlay-hover: #26262b;
+    --surface-hover: #1d1d21; --surface-active: #26262b; --surface-inverse: #ededed; --text-inverse: #111111;
+    --border-subtle: #232326; --border-strong: #3a3a3f; --border-focus: var(--accent-ring);
+    --text-1: #ededed; --text-2: #b4b4bb; --text-3: #8e8e96; --text-disabled: #55555c;
+    --accent-ink: #d4d4d8;
+    --info: #60a5fa; --info-bg: rgba(96, 165, 250, .10); --info-border: rgba(96, 165, 250, .32);
+    --success: #4ade80; --success-bg: rgba(34, 197, 94, .10); --success-border: rgba(74, 222, 128, .30);
+    --warning: #fbbf24; --warning-bg: rgba(251, 191, 36, .10); --warning-border: rgba(251, 191, 36, .30);
+    --danger: #f87171; --danger-bg: rgba(248, 113, 113, .10); --danger-border: rgba(248, 113, 113, .32);
+    --danger-fill: #ef4444; --danger-fill-hover: #f87171;
+    --scrim: rgba(0, 0, 0, .6); --veil: rgba(11, 11, 12, .82);
+    --checker-a: #18181b; --checker-b: #232326; --stage: #070708; --skeleton: #1d1d21;
+    --chart-axis: #55555c; --chart-grid: #232326; --chart-label: #b4b4bb; --chart-label-halo: #0b0b0c;
+    --series-1: #60a5fa; --series-2: #fb923c; --series-3: #a78bfa; --series-4: #f87171;
+    --series-5: #2dd4bf; --series-6: #facc15; --series-7: #f472b6; --series-8: #9ca3af;
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, .5);
+    --shadow-2: 0 12px 32px -8px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .04);
+    --shadow-3: 0 32px 80px -16px rgba(0, 0, 0, .85), 0 0 0 1px rgba(255, 255, 255, .05);
+    --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, .04);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"], [data-theme="dark"] {
+  --bg: var(--ink); --surface-1: #121214; --surface-2: #18181b; --surface-sunken: #070708;
+  --surface-overlay: #18181b; --surface-overlay-2: #121214; --surface-selected: #2a2a30; --overlay-hover: #26262b;
+  --surface-hover: #1d1d21; --surface-active: #26262b; --surface-inverse: #ededed; --text-inverse: #111111;
+  --border-subtle: #232326; --border-strong: #3a3a3f; --border-focus: var(--accent-ring);
+  --text-1: #ededed; --text-2: #b4b4bb; --text-3: #8e8e96; --text-disabled: #55555c;
+  --accent-ink: #d4d4d8;
+  --info: #60a5fa; --info-bg: rgba(96, 165, 250, .10); --info-border: rgba(96, 165, 250, .32);
+  --success: #4ade80; --success-bg: rgba(34, 197, 94, .10); --success-border: rgba(74, 222, 128, .30);
+  --warning: #fbbf24; --warning-bg: rgba(251, 191, 36, .10); --warning-border: rgba(251, 191, 36, .30);
+  --danger: #f87171; --danger-bg: rgba(248, 113, 113, .10); --danger-border: rgba(248, 113, 113, .32);
+  --danger-fill: #ef4444; --danger-fill-hover: #f87171;
+  --scrim: rgba(0, 0, 0, .6); --veil: rgba(11, 11, 12, .82);
+  --checker-a: #18181b; --checker-b: #232326; --stage: #070708; --skeleton: #1d1d21;
+  --chart-axis: #55555c; --chart-grid: #232326; --chart-label: #b4b4bb; --chart-label-halo: #0b0b0c;
+  --series-1: #60a5fa; --series-2: #fb923c; --series-3: #a78bfa; --series-4: #f87171;
+  --series-5: #2dd4bf; --series-6: #facc15; --series-7: #f472b6; --series-8: #9ca3af;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, .5);
+  --shadow-2: 0 12px 32px -8px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .04);
+  --shadow-3: 0 32px 80px -16px rgba(0, 0, 0, .85), 0 0 0 1px rgba(255, 255, 255, .05);
+  --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, .04);
+  color-scheme: dark;
+}
+
+/* ---------- Tool accent, derived from --accent-base / --accent-ink (set them above, nothing else) ----------
+   Declared again on every [data-theme] subtree so a light or dark island derives from its own page colours. Hover and
+   press move the fill towards the text colour: darker in light, lighter in dark. */
+:root, [data-theme] {
+  --accent-fill: var(--accent-base);
+  --accent-fill-hover: color-mix(in oklab, var(--accent-base) 86%, var(--text-1));
+  --accent-fill-press: color-mix(in oklab, var(--accent-base) 74%, var(--text-1));
+  --accent-on: var(--paper);
+  --accent-text: var(--accent-ink);
+  --accent-subtle-bg: color-mix(in oklab, var(--accent-ink) 6%, var(--bg));
+  --accent-subtle-hover: color-mix(in oklab, var(--accent-ink) 11%, var(--bg));
+  --accent-border: color-mix(in oklab, var(--accent-ink) 58%, var(--bg));
+  --accent-ring: var(--accent-ink);         /* focus rings, outlines; the 2px page-coloured gap sets it off a button */
+  --accent-selection-bg: color-mix(in oklab, var(--select) 24%, var(--bg)); --accent-selection-text: var(--text-1);
+  --accent-2-fill: color-mix(in oklab, var(--accent-ink) 80%, var(--bg)); --accent-2-on: var(--bg);
+  --accent-2-text: color-mix(in oklab, var(--accent-ink) 80%, var(--bg));
+  --accent-2-subtle-bg: color-mix(in oklab, var(--accent-ink) 6%, var(--bg));
+}
+
+/* ---------- Brand (Fernwork's default, or a company's: assets/kit/tenant-color.js) ----------
+   The brand colours the shell only: app bar, rail, start page, the shell's dialogs, menus and search. The tools take
+   the neutral tool accent (--accent-*), which a company never changes. Fernwork keeps its app bar and rail on the
+   neutral page surface; a company design (html[data-tenant]: a tenant host or the "For enterprise" dialog's preview)
+   puts the primary colour on the app bar and the secondary one on the rail through the switch below.
+   Fernwork's own default is the Graphit accent of the tools (Rückmeldung 2026-12-21: "warum ist auf fernwork immernoch das
+   akzent grün?"), derived from --accent-base / --accent-ink like the block above, so shell and tools look the same.
+   Green stays for the fern logo (assets/icons) and for success (--success*). Only --accent-base, --accent-ink, --bg,
+   --paper and --text-1 are read here, never an --accent-* token the shell scope (components.css) points at --brand-*.
+   A company design overrides every token below (kit/tenant.js, higher specificity).
+   --brand-fill … --brand-ring       accents on the page (links, primary buttons, focus, active marks), as --accent-*
+   --brand-2-*                      the secondary colour's accents
+   --brand-solid*, --brand-2-solid*  the coloured app bar and rail: surface, text/icons on it (≥ 4.5:1), muted text,
+                                    hover, pressed, separator line; -mark: the active rail entry (≥ 3:1) */
+:root, [data-theme] {
+  --brand-fill: var(--accent-base);
+  --brand-fill-hover: color-mix(in oklab, var(--accent-base) 86%, var(--text-1));
+  --brand-fill-press: color-mix(in oklab, var(--accent-base) 74%, var(--text-1));
+  --brand-on: var(--paper);
+  --brand-text: var(--accent-ink);
+  --brand-subtle-bg: color-mix(in oklab, var(--accent-ink) 6%, var(--bg));
+  --brand-subtle-hover: color-mix(in oklab, var(--accent-ink) 11%, var(--bg));
+  --brand-border: color-mix(in oklab, var(--accent-ink) 58%, var(--bg));
+  --brand-ring: var(--accent-ink);
+  --brand-2-fill: var(--accent-ink); --brand-2-on: var(--bg); --brand-2-text: var(--accent-ink);
+  --brand-2-subtle-bg: color-mix(in oklab, var(--accent-ink) 6%, var(--bg));
+}
+/* The coloured bars without a company's values (tenant.js always sets them): Graphit too. */
+:root {
+  --brand-solid: #3f3f46; --brand-solid-on: #ffffff; --brand-solid-muted: #ffffff; --brand-solid-hover: #52525b;
+  --brand-solid-press: #27272a; --brand-solid-line: rgba(255, 255, 255, .18);
+  --brand-2-solid: #e4e4e7; --brand-2-solid-on: #111111; --brand-2-solid-muted: #3f3f46; --brand-2-solid-hover: #d4d4d8;
+  --brand-2-solid-press: #c4c4cc; --brand-2-solid-line: rgba(17, 17, 17, .18); --brand-2-solid-mark: #111111;
+}
+/* What the app bar and the rail are drawn with (components.css § shell layout). Fernwork: the neutral page surface. */
+:root {
+  --brand-bar-bg: var(--bg); --brand-bar-on: var(--text-1); --brand-bar-muted: var(--text-2); --brand-bar-faint: var(--text-3);
+  --brand-bar-hover: var(--surface-hover); --brand-bar-press: var(--surface-active); --brand-bar-line: var(--border-subtle);
+  --brand-bar-sep: var(--border-strong); --brand-bar-ring: var(--brand-ring);
+  --brand-rail-bg: var(--bg); --brand-rail-on: var(--text-1); --brand-rail-muted: var(--text-2);
+  --brand-rail-hover: var(--surface-hover); --brand-rail-line: var(--border-subtle); --brand-rail-ring: var(--brand-ring);
+  --brand-rail-active-bg: var(--brand-subtle-bg); --brand-rail-active-on: var(--brand-text);
+  --brand-rail-mark: var(--brand-ring);   /* the ink, not the fill: the Graphit fill is 1.9:1 on the dark page */
+}
+/* The switch: a company design colours the app bar (primary) and the rail (secondary). */
+:root[data-tenant] {
+  --brand-bar-bg: var(--brand-solid); --brand-bar-on: var(--brand-solid-on); --brand-bar-muted: var(--brand-solid-muted);
+  --brand-bar-faint: var(--brand-solid-muted); --brand-bar-hover: var(--brand-solid-hover);
+  --brand-bar-press: var(--brand-solid-press); --brand-bar-line: var(--brand-solid-line); --brand-bar-sep: var(--brand-solid-line);
+  --brand-bar-ring: var(--brand-solid-on);
+  --brand-rail-bg: var(--brand-2-solid); --brand-rail-on: var(--brand-2-solid-on); --brand-rail-muted: var(--brand-2-solid-muted);
+  --brand-rail-hover: var(--brand-2-solid-hover); --brand-rail-line: var(--brand-2-solid-line);
+  --brand-rail-ring: var(--brand-2-solid-on); --brand-rail-active-bg: var(--brand-2-solid-press);
+  --brand-rail-active-on: var(--brand-2-solid-on); --brand-rail-mark: var(--brand-2-solid-mark);
+}
+
+/* ---------- Reduced motion: every duration collapses ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-1: 0ms; --dur-2: 0ms; --dur-3: 0ms; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+/* Theme switch without flashing transitions (set by shell.js for one frame) */
+:root.fw-no-transition *, :root.fw-no-transition *::before, :root.fw-no-transition *::after { transition: none !important; }

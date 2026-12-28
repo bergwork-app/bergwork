@@ -1,0 +1,154 @@
+{
+  "schemaVersion": 2,
+  "apps": {
+    "sheets": {
+      "upstream": {
+        "name": "gridcraft",
+        "url": "https://github.com/storytold/gridcraft.git",
+        "tag": "v0.16.1",
+        "commit": "e581bc95b2a17d2a744a115478a20a1c2ad1ef72",
+        "license": "MIT OR Apache-2.0"
+      },
+      "patches": [
+        {
+          "file": "0001-engine-public-chart-svg.patch",
+          "sha256": "b636e90a974fc3ec1ef045d5272796d015f9f1a18cd543a29b407a50fc212db2"
+        }
+      ],
+      "tools": {
+        "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+        "rustflags": "-C target-feature=+simd128",
+        "wasmBindgen": "0.2.129",
+        "wasmOpt": "wasm-opt version 123 (version_123)",
+        "wasmOptFlags": [
+          "-Oz",
+          "--enable-simd",
+          "--enable-bulk-memory",
+          "--enable-sign-ext",
+          "--enable-nontrapping-float-to-int",
+          "--enable-mutable-globals",
+          "--enable-reference-types",
+          "--enable-multivalue"
+        ]
+      },
+      "wasm": {
+        "file": "sheets/office-sheets_bg.wasm",
+        "bytes": 7942302,
+        "brotliBytes": 2169887,
+        "sha256": "362d033dfdbcc1450b68903145f1ddf02538cbf8a8793aa272fc9a6b48fdf45e"
+      },
+      "files": [
+        {
+          "name": "office-sheets.js",
+          "bytes": 15987,
+          "sha256": "f81bc9a4036e7fc410b608fd4a84cc6c6e0d3bd176eb4e6adfdc387c10ded9d1"
+        },
+        {
+          "name": "office-sheets_bg.wasm",
+          "bytes": 7942302,
+          "sha256": "362d033dfdbcc1450b68903145f1ddf02538cbf8a8793aa272fc9a6b48fdf45e"
+        }
+      ],
+      "builtAt": "2026-11-06T13:02:56.839Z",
+      "buildSeconds": 26
+    },
+    "word": {
+      "upstream": {
+        "name": "wordcraft",
+        "url": "https://github.com/storytold/wordcraft.git",
+        "tag": "v0.15.2",
+        "commit": "edfea68101220c9bdc4b2b0ccf4acd9612bedb6e",
+        "license": "MIT OR Apache-2.0"
+      },
+      "patches": [
+        {
+          "file": "0001-docx-wholeTable-tblBorders-overlay.patch",
+          "sha256": "191f1035a200a4e3b90586632ef90a68db0c66f8a04722dba50e05a7c91263f7"
+        }
+      ],
+      "tools": {
+        "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+        "rustflags": "-C target-feature=+simd128",
+        "wasmBindgen": "0.2.129",
+        "wasmOpt": "wasm-opt version 123 (version_123)",
+        "wasmOptFlags": [
+          "-Oz",
+          "--enable-simd",
+          "--enable-bulk-memory",
+          "--enable-sign-ext",
+          "--enable-nontrapping-float-to-int",
+          "--enable-mutable-globals",
+          "--enable-reference-types",
+          "--enable-multivalue"
+        ]
+      },
+      "wasm": {
+        "file": "word/office-word_bg.wasm",
+        "bytes": 19622719,
+        "brotliBytes": 5651299,
+        "sha256": "addaf760aea56d2fcccb3fa8d6d45a1cdf9c7f382b5df9a8b79789833d0b0b31"
+      },
+      "files": [
+        {
+          "name": "office-word.js",
+          "bytes": 23101,
+          "sha256": "f48177d0cd1f99778ff32b5d281235fa29b01133f599a325cd316aa1ee506628"
+        },
+        {
+          "name": "office-word_bg.wasm",
+          "bytes": 19622719,
+          "sha256": "addaf760aea56d2fcccb3fa8d6d45a1cdf9c7f382b5df9a8b79789833d0b0b31"
+        }
+      ],
+      "builtAt": "2026-11-06T18:24:49.364Z",
+      "buildSeconds": 106
+    },
+    "slides": {
+      "upstream": {
+        "name": "deckcraft",
+        "url": "https://github.com/storytold/deckcraft.git",
+        "tag": "v0.15.1",
+        "commit": "9bac60ff53029039c82083ee574c22d74c1541f1",
+        "license": "MIT OR Apache-2.0"
+      },
+      "patches": [],
+      "tools": {
+        "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+        "rustflags": "-C target-feature=+simd128",
+        "wasmBindgen": "0.2.129",
+        "wasmOpt": "wasm-opt version 123 (version_123)",
+        "wasmOptFlags": [
+          "-Oz",
+          "--enable-simd",
+          "--enable-bulk-memory",
+          "--enable-sign-ext",
+          "--enable-nontrapping-float-to-int",
+          "--enable-mutable-globals",
+          "--enable-reference-types",
+          "--enable-multivalue"
+        ]
+      },
+      "wasm": {
+        "file": "slides/office-slides_bg.wasm",
+        "bytes": 12360246,
+        "brotliBytes": 3438619,
+        "sha256": "d37a291f0a51966e1c5f911b8e6345e4f21fe1331d438a939ed1ae77d56f9f0b"
+      },
+      "files": [
+        {
+          "name": "office-slides.js",
+          "bytes": 16309,
+          "sha256": "cbfdb615a5001fe79ff77a3750f6518f5966264faa38f092034985fcfc85f4aa"
+        },
+        {
+          "name": "office-slides_bg.wasm",
+          "bytes": 12360246,
+          "sha256": "d37a291f0a51966e1c5f911b8e6345e4f21fe1331d438a939ed1ae77d56f9f0b"
+        }
+      ],
+      "builtAt": "2026-11-06T13:15:44.304Z",
+      "buildSeconds": 153
+    }
+  },
+  "storeUrl": "https://office-runtime.fernwork.net"
+}

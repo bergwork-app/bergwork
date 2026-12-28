@@ -1,0 +1,33 @@
+% Everyday documents as XeTeX writes them: subset OpenType fonts, Identity-H, no space glyph; the gaps between words are
+% only moves (TJ). Everything invented. Build: see build-office.py --tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm]{geometry}
+\usepackage{fontspec}
+\setmainfont{NotoSerif}[Path=/usr/share/fonts/noto/,Extension=.ttf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic]
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}\pagestyle{empty}
+\begin{document}
+{\LARGE\bfseries Konzept für Vermessung und Planung\\in der Region Musterland\par}
+\vspace{4mm}
+Stand: März 2026 · Verfasser: Jürgen Muster
+
+\section*{1. Ausgangslage}
+Viele Gemeinden suchen Büros, die Aufmaß, Lageplan und Abrechnung aus einer Hand anbieten. Heute dauert ein Auftrag im
+Mittel \textbf{sechs Wochen}; davon entfällt die Hälfte auf Warten und Übertragen.
+
+\section*{2. Ziele}
+\begin{itemize}
+\item Aufträge bis 5.000 € in höchstens zehn Tagen abschließen
+\item Größere Flächen mit der Drohne befliegen
+\item Pläne ohne Medienbruch übergeben
+\end{itemize}
+
+\section*{3. Zahlen}
+\begin{tabular}{lrr}
+\textbf{Jahr} & \textbf{Aufträge} & \textbf{Umsatz} \\
+2026 & 120 & 310.000 € \\
+2027 & 165 & 428.500 € \\
+2028 & 210 & 552.000 € \\
+\end{tabular}
+
+\textit{Alle Angaben sind Schätzungen und dienen nur als Beispiel.}
+\end{document}

@@ -1,0 +1,623 @@
+/* Datei-Vorschau (features/preview): ein Baustein für Seitenleiste, Vollansicht und Anhang-Dialog. Schliff-Tokens. */
+
+.pv {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.pv.is-full {
+  width: 100%;
+  height: 100%;
+}
+.pv-body {
+  min-width: 0;
+  min-height: 0;
+}
+.pv.is-full .pv-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* hoher Inhalt (Zeichnung + Angaben) scrollt hier, statt unter die Herkunftsleiste zu laufen */
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.pv.is-full .pv-body > * {
+  /* Rand/Innenabstand zählen mit: sonst läuft ein Kind mit 100 % über und die Fläche scrollt neben dem Inhalt (#230) */
+  box-sizing: border-box;
+  max-width: 100%;
+  max-height: 100%;
+}
+.pv-loading {
+  min-height: 180px;
+  border-radius: var(--ui-radius-small);
+  background: var(--ui-bg-control);
+}
+.pv.is-full .pv-loading {
+  width: min(640px, 100%);
+}
+.pv-origin {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 28px;
+  font-size: var(--ui-text-dense);
+}
+/* Schmales Fenster (800 px): die Stufen-Wahl schrumpft und scrollt in sich (wie im Projekt-Dialog), statt die Ansicht
+ * breiter zu machen; „Microsoft-Ansicht“ und die Beschriftung bleiben im Fenster */
+.pv-origin .app-segments {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pv-origin > :not(.app-segments, .app-spacer) {
+  flex: none;
+}
+.pv-origin-one {
+  font-size: var(--ui-text-dense);
+}
+/* geratenes Format (#182) vor der Herkunft */
+.pv-origin-gap {
+  width: 4px;
+}
+.pv-note {
+  font-size: var(--ui-text-dense);
+}
+.pv-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.pv.is-full .pv-stack {
+  width: 100%;
+  height: 100%;
+}
+.pv-img {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  margin: 0 auto;
+  border-radius: var(--ui-radius-small);
+  object-fit: contain;
+}
+.pv-img.is-full {
+  max-height: 100%;
+}
+.pv-canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  margin: 0 auto;
+  border-radius: var(--ui-radius-small);
+  background: #fff;
+  object-fit: contain;
+}
+.pv-canvas.is-full {
+  max-height: calc(100% - 40px);
+}
+.pv-audio {
+  width: 100%;
+}
+.pv-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: var(--ui-text-dense);
+}
+
+/* Steckbrief */
+.pv-info {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: var(--ui-text-dense);
+}
+.pv-info-row {
+  display: contents;
+}
+.pv-info dt {
+  color: var(--ui-fg-tertiary);
+}
+.pv-info dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ui-fg-secondary);
+}
+
+/* Text, Code, Markdown */
+.pv-text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.pv-text.is-full {
+  width: min(1100px, 100%);
+  height: 100%;
+}
+.pv-code {
+  max-height: 60vh;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-bg-control);
+  color: var(--ui-fg-primary);
+  font: var(--ui-text-caption) / 1.55 var(--ui-font-mono);
+  white-space: pre;
+  tab-size: 4;
+}
+.pv-text.is-full .pv-code,
+.pv-text.is-full .pv-md,
+.pv-text.is-full .pv-table-wrap {
+  flex: 1;
+  max-height: none;
+}
+.pv-md {
+  max-height: 60vh;
+  padding: 4px 16px;
+  overflow: auto;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-bg-view);
+  color: var(--ui-fg-primary);
+  font-size: var(--ui-text-body);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.pv-md img {
+  max-width: 100%;
+}
+.pv-md pre,
+.pv-md code {
+  font-family: var(--ui-font-mono);
+  font-size: var(--ui-text-caption);
+  background: var(--ui-bg-control);
+  border-radius: var(--ui-radius-inner);
+}
+.pv-md pre {
+  padding: 8px 10px;
+  overflow: auto;
+}
+.pv-md table {
+  border-collapse: collapse;
+}
+.pv-md th,
+.pv-md td {
+  padding: 4px 8px;
+  border: 1px solid var(--ui-line-control);
+}
+.pv-md a {
+  color: var(--ui-color-blue);
+}
+/* highlight.js – ruhige Farben aus den Schliff-Tokens */
+.pv-code .hljs-keyword,
+.pv-code .hljs-selector-tag,
+.pv-code .hljs-built_in,
+.pv-code .hljs-name,
+.pv-code .hljs-tag {
+  color: var(--ui-color-blue);
+}
+.pv-code .hljs-string,
+.pv-code .hljs-attr,
+.pv-code .hljs-attribute,
+.pv-code .hljs-symbol {
+  color: #3d8a5a;
+}
+.pv-code .hljs-number,
+.pv-code .hljs-literal,
+.pv-code .hljs-variable,
+.pv-code .hljs-template-variable {
+  color: var(--ui-color-yellow);
+}
+.pv-code .hljs-comment,
+.pv-code .hljs-quote,
+.pv-code .hljs-meta {
+  color: var(--ui-fg-tertiary);
+  font-style: italic;
+}
+.pv-code .hljs-title,
+.pv-code .hljs-section,
+.pv-code .hljs-type {
+  color: var(--ui-color-red);
+}
+
+/* Tabellen (CSV, Attribute, Blätter) */
+.pv-table-wrap {
+  max-height: 60vh;
+  overflow: auto;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-field);
+}
+.pv-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+.pv-sheet.is-full {
+  width: 100%;
+  height: 100%;
+}
+.pv-sheet.is-full .pv-sheet-grid {
+  flex: 1;
+  max-height: none;
+}
+.pv-sheet-grid {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  background: var(--ui-bg-view);
+}
+.pv-grid {
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--ui-text-dense);
+}
+.pv-grid th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 2px 6px;
+  background: var(--ui-bg-control);
+  color: var(--ui-fg-tertiary);
+  font-weight: 500;
+  border: 1px solid var(--ui-line-separator);
+}
+.pv-grid tbody th {
+  position: sticky;
+  left: 0;
+  text-align: right;
+}
+.pv-grid td {
+  height: 22px;
+  padding: 1px 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border: 1px solid var(--ui-line-separator);
+}
+.pv-grid td.is-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.pv-sheet-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  overflow-x: auto;
+  border: 1px solid var(--ui-line-control);
+  border-top: 0;
+  border-radius: 0 0 var(--ui-radius-field) var(--ui-radius-field);
+  background: var(--ui-bg-control);
+}
+.pv-sheet-tab {
+  flex: none;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: var(--ui-radius-inner);
+  background: transparent;
+  color: var(--ui-fg-secondary);
+  font: inherit;
+  font-size: var(--ui-text-dense);
+  cursor: pointer;
+}
+.pv-sheet-tab:hover {
+  background: var(--ui-state-hover);
+}
+.pv-sheet-tab.is-on {
+  background: var(--ui-bg-view);
+  color: var(--ui-fg-primary);
+  box-shadow: var(--ui-shadow-chip);
+}
+.pv-sheet-size {
+  flex: none;
+  padding: 0 6px;
+  font-size: var(--ui-text-caption);
+}
+.pv-more {
+  display: flex;
+  justify-content: center;
+  padding: 8px;
+}
+
+/* Dokumente im abgeschotteten Rahmen (DOCX, gespeicherte Mails) */
+.pv-doc {
+  display: block;
+  width: 100%;
+  height: 60vh;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-small);
+  background: #e9e8e4;
+}
+.pv-doc.is-full {
+  width: min(1100px, 100%);
+  height: 100%;
+}
+.pv-mail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.pv-mail.is-full {
+  width: min(960px, 100%);
+  height: 100%;
+}
+.pv-mail-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--ui-text-dense);
+}
+.pv-mail-subject {
+  font-size: var(--ui-text-title);
+  font-weight: 600;
+  color: var(--ui-fg-primary);
+}
+.pv-mail-atts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.pv-att {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 260px;
+  padding: 4px 8px;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-bg-button);
+  color: var(--ui-fg-primary);
+  font: inherit;
+  font-size: var(--ui-text-dense);
+  cursor: pointer;
+}
+.pv-att:hover {
+  background: var(--ui-state-hover);
+}
+.pv-mail-frame {
+  width: 100%;
+  height: 50vh;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-small);
+  background: #fff;
+}
+.pv-mail.is-full .pv-mail-frame,
+.pv-mail.is-full .pv-mail-text {
+  flex: 1;
+  /* schrumpft unter die 50vh, statt die Vollansicht zum Scrollen zu bringen (#230) */
+  min-height: 0;
+  height: auto;
+  max-height: none;
+}
+.pv-mail-text {
+  white-space: pre-wrap;
+}
+.pv-nested-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--ui-text-dense);
+}
+
+/* Archive */
+.pv-archive {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.pv-archive.is-full {
+  width: min(900px, 100%);
+  height: 100%;
+}
+.pv-archive-list {
+  max-height: 60vh;
+  overflow: auto;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-field);
+}
+.pv-archive.is-full .pv-archive-list {
+  flex: 1;
+  max-height: none;
+}
+.pv-archive-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--ui-fg-primary);
+  font: inherit;
+  font-size: var(--ui-text-dense);
+  text-align: left;
+  cursor: pointer;
+}
+.pv-archive-row > .app-ellipsis {
+  flex: 1;
+}
+
+/* Schriften */
+.pv-font {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ui-fg-primary);
+}
+.pv-font-input {
+  width: 100%;
+}
+.pv-font-abc {
+  white-space: pre-line;
+  font-size: var(--app-title3);
+  line-height: 1.4;
+}
+.pv-font-line {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  line-height: 1.25;
+}
+.pv-font-size {
+  display: inline-block;
+  width: 28px;
+  margin-right: 8px;
+  color: var(--ui-fg-tertiary);
+  font: var(--app-text-label) var(--ui-font);
+  vertical-align: middle;
+}
+
+/* Pläne und Geodaten */
+.pv-vector {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.pv-vector.is-full {
+  width: 100%;
+  height: 100%;
+}
+.pv-vector-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+}
+.pv-vector-stage {
+  position: relative;
+  height: 56vh;
+  min-height: 240px;
+  overflow: hidden;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-small);
+  background: var(--ui-bg-view);
+}
+.pv-vector.is-full .pv-vector-stage {
+  flex: 1;
+  height: auto;
+}
+.pv-vector-canvas {
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+.pv-vector-canvas:active {
+  cursor: grabbing;
+}
+.pv-layers {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: min(260px, calc(100% - 16px));
+  max-height: calc(100% - 16px);
+  padding: 6px;
+  overflow: auto;
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-bg-popover);
+  box-shadow: var(--ui-shadow);
+  font-size: var(--ui-text-dense);
+}
+.pv-layer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  border-radius: var(--ui-radius-inner);
+  cursor: pointer;
+}
+.pv-layer:hover {
+  background: var(--ui-state-hover);
+}
+.pv-layer > .app-ellipsis {
+  flex: 1;
+}
+.pv-swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px var(--ui-line-strong);
+}
+.pv-points .pv-topview {
+  background: var(--ui-bg-control);
+}
+.pv-card {
+  width: 100%;
+}
+
+/* Microsoft-Ansicht */
+.pv-live {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  height: 60vh;
+}
+.pv.is-full .pv-live {
+  height: 100%;
+}
+.pv-live-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--ui-text-dense);
+}
+.pv-live-frame {
+  flex: 1;
+  width: 100%;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-small);
+  background: #fff;
+}
+
+/* Anhang-Dialog (Mail, Teams): Vorschau füllt den Bereich */
+.ml-preview > .pv {
+  align-self: stretch;
+  justify-self: stretch;
+  padding: 12px;
+  overflow: auto;
+}
+
+/* Punktwolke nur online (#366): Fortschritt beim Laden der Draufsicht */
+.pv-fetch-bar {
+  width: min(240px, 80%);
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ui-line-control);
+  overflow: hidden;
+}
+.pv-fetch-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--app-accent);
+  transition: width 200ms linear;
+}
+.pv-fetch-count {
+  font-variant-numeric: tabular-nums;
+}
+.pv-fetch-size {
+  margin-left: 4px;
+}

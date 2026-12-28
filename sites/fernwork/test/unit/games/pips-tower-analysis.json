@@ -1,0 +1,894 @@
+{
+ "note": "written by pips-tower-analyze.mjs; do not edit",
+ "levels": [
+  {
+   "i": 0,
+   "name": "First Pull",
+   "hash": "686025526130",
+   "controls": 2,
+   "pRandom": 0.5,
+   "minPulls": 1,
+   "decisions": 1,
+   "bestLine": [
+    0
+   ],
+   "firstWins": [
+    0
+   ],
+   "stars": 3,
+   "difficulty": 1.25,
+   "nodes": 4,
+   "truncated": false,
+   "ms": 1592
+  },
+  {
+   "i": 1,
+   "name": "Choose Wisely",
+   "hash": "be04df4ebb22",
+   "controls": 2,
+   "pRandom": 0.5,
+   "minPulls": 1,
+   "decisions": 1,
+   "bestLine": [
+    0
+   ],
+   "firstWins": [
+    0
+   ],
+   "stars": 3,
+   "difficulty": 1.25,
+   "nodes": 3,
+   "truncated": false,
+   "ms": 1334
+  },
+  {
+   "i": 2,
+   "name": "Cool Down",
+   "hash": "7d0eb2f6aedb",
+   "controls": 3,
+   "pRandom": 0.3333,
+   "minPulls": 3,
+   "decisions": 1,
+   "bestLine": [
+    0,
+    1,
+    2
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 2.33,
+   "nodes": 8,
+   "truncated": false,
+   "ms": 8017
+  },
+  {
+   "i": 3,
+   "name": "Zorb Next Door",
+   "hash": "2239c8eb2249",
+   "controls": 3,
+   "pRandom": 0.3333,
+   "minPulls": 2,
+   "decisions": 2,
+   "bestLine": [
+    0,
+    2
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 2.08,
+   "nodes": 8,
+   "truncated": false,
+   "ms": 3439
+  },
+  {
+   "i": 4,
+   "name": "Double Dip",
+   "hash": "80dcdff39d7f",
+   "controls": 4,
+   "pRandom": 0.1667,
+   "minPulls": 4,
+   "decisions": 2,
+   "bestLine": [
+    0,
+    2,
+    1,
+    3
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 3.58,
+   "nodes": 19,
+   "truncated": false,
+   "ms": 24259
+  },
+  {
+   "i": 5,
+   "name": "Switch Track",
+   "hash": "4c866b56946d",
+   "controls": 2,
+   "pRandom": 0.25,
+   "minPulls": 2,
+   "decisions": 2,
+   "bestLine": [
+    1,
+    0
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 2.5,
+   "nodes": 6,
+   "truncated": false,
+   "ms": 1827
+  },
+  {
+   "i": 6,
+   "name": "Lure",
+   "hash": "ec88ba1cf474",
+   "controls": 3,
+   "pRandom": 0.1667,
+   "minPulls": 3,
+   "decisions": 2,
+   "bestLine": [
+    0,
+    1,
+    2
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 3.33,
+   "nodes": 12,
+   "truncated": false,
+   "ms": 17478
+  },
+  {
+   "i": 7,
+   "name": "Burn, Then Cool",
+   "hash": "105959416c65",
+   "controls": 4,
+   "pRandom": 0.25,
+   "minPulls": 4,
+   "decisions": 3,
+   "bestLine": [
+    0,
+    2,
+    1,
+    3
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 3,
+   "nodes": 28,
+   "truncated": false,
+   "ms": 26627
+  },
+  {
+   "i": 8,
+   "name": "The Vault",
+   "hash": "c71b0b97a634",
+   "controls": 4,
+   "pRandom": 0.1667,
+   "minPulls": 4,
+   "decisions": 2,
+   "bestLine": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 3.58,
+   "nodes": 27,
+   "truncated": false,
+   "ms": 9000
+  },
+  {
+   "i": 9,
+   "name": "Sorting",
+   "hash": "158ccece81f7",
+   "controls": 3,
+   "pRandom": 0.0833,
+   "minPulls": 3,
+   "decisions": 3,
+   "bestLine": [
+    0,
+    2,
+    1
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 4.33,
+   "nodes": 9,
+   "truncated": false,
+   "ms": 1096
+  },
+  {
+   "i": 10,
+   "name": "The Big Blorb",
+   "hash": "599ffe38d792",
+   "controls": 4,
+   "pRandom": 0.0556,
+   "minPulls": 4,
+   "decisions": 4,
+   "bestLine": [
+    2,
+    3,
+    1,
+    0
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 5.17,
+   "nodes": 99,
+   "truncated": false,
+   "ms": 24343
+  },
+  {
+   "i": 11,
+   "name": "Sandfall",
+   "hash": "4a2d029bbe7a",
+   "controls": 3,
+   "pRandom": 0.3333,
+   "minPulls": 3,
+   "decisions": 1,
+   "bestLine": [
+    0,
+    1,
+    2
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 2.33,
+   "nodes": 8,
+   "truncated": false,
+   "ms": 17948
+  },
+  {
+   "i": 12,
+   "name": "Rock Bottom",
+   "hash": "ea307b171ce1",
+   "controls": 3,
+   "pRandom": 0.6667,
+   "minPulls": 2,
+   "decisions": 1,
+   "bestLine": [
+    1,
+    0
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 1.08,
+   "nodes": 11,
+   "truncated": false,
+   "ms": 3456
+  },
+  {
+   "i": 13,
+   "name": "Short Circuit",
+   "hash": "f039520e7812",
+   "controls": 4,
+   "pRandom": 0.375,
+   "minPulls": 3,
+   "decisions": 3,
+   "bestLine": [
+    1,
+    2,
+    3
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 2.17,
+   "nodes": 36,
+   "truncated": false,
+   "ms": 69393
+  },
+  {
+   "i": 14,
+   "name": "Kaboom",
+   "hash": "e32a2d7b3ffd",
+   "controls": 2,
+   "pRandom": 0.5,
+   "minPulls": 1,
+   "decisions": 1,
+   "bestLine": [
+    0
+   ],
+   "firstWins": [
+    0
+   ],
+   "stars": 3,
+   "difficulty": 1.25,
+   "nodes": 3,
+   "truncated": false,
+   "ms": 866
+  },
+  {
+   "i": 15,
+   "name": "Heavy Step",
+   "hash": "a6f7a199ad90",
+   "controls": 2,
+   "pRandom": 0.5,
+   "minPulls": 1,
+   "decisions": 1,
+   "bestLine": [
+    0
+   ],
+   "firstWins": [
+    0
+   ],
+   "stars": 3,
+   "difficulty": 1.25,
+   "nodes": 3,
+   "truncated": false,
+   "ms": 1879
+  },
+  {
+   "i": 16,
+   "name": "Counterweight",
+   "hash": "c10a91924c69",
+   "controls": 3,
+   "pRandom": 0.3333,
+   "minPulls": 3,
+   "decisions": 2,
+   "bestLine": [
+    0,
+    2,
+    1
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 2.33,
+   "nodes": 10,
+   "truncated": false,
+   "ms": 5450
+  },
+  {
+   "i": 17,
+   "name": "Sentry",
+   "hash": "dcd7a5da6fa2",
+   "controls": 3,
+   "pRandom": 0.1667,
+   "minPulls": 2,
+   "decisions": 2,
+   "bestLine": [
+    0,
+    2
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 3.08,
+   "nodes": 10,
+   "truncated": false,
+   "ms": 4035
+  },
+  {
+   "i": 18,
+   "name": "Dry Run",
+   "hash": "68d22b6a9d19",
+   "controls": 4,
+   "pRandom": 0.1667,
+   "minPulls": 4,
+   "decisions": 2,
+   "bestLine": [
+    0,
+    2,
+    1,
+    3
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 3.58,
+   "nodes": 19,
+   "truncated": false,
+   "ms": 45388
+  },
+  {
+   "i": 19,
+   "name": "Twin Zorbs",
+   "hash": "3d669d6b9252",
+   "controls": 5,
+   "pRandom": 0.1167,
+   "minPulls": 4,
+   "decisions": 4,
+   "bestLine": [
+    0,
+    2,
+    4,
+    1
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 4.1,
+   "nodes": 203,
+   "truncated": false,
+   "ms": 325317
+  },
+  {
+   "i": 20,
+   "name": "Sandstorm",
+   "hash": "037cd4961942",
+   "controls": 5,
+   "pRandom": 0.125,
+   "minPulls": 5,
+   "decisions": 4,
+   "bestLine": [
+    0,
+    2,
+    1,
+    3,
+    4
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 4.25,
+   "nodes": 99,
+   "truncated": false,
+   "ms": 126216
+  },
+  {
+   "i": 21,
+   "name": "Klonk Tank",
+   "hash": "6d335615701e",
+   "controls": 3,
+   "pRandom": 0.1667,
+   "minPulls": 2,
+   "decisions": 2,
+   "bestLine": [
+    0,
+    2
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 3.08,
+   "nodes": 14,
+   "truncated": false,
+   "ms": 5878
+  },
+  {
+   "i": 22,
+   "name": "Thaw",
+   "hash": "c01bf74f7a8a",
+   "controls": 3,
+   "pRandom": 0.3333,
+   "minPulls": 3,
+   "decisions": 1,
+   "bestLine": [
+    0,
+    1,
+    2
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 2.33,
+   "nodes": 8,
+   "truncated": false,
+   "ms": 11798
+  },
+  {
+   "i": 23,
+   "name": "Locked",
+   "hash": "d3b73e60ee55",
+   "controls": 2,
+   "pRandom": 0.5,
+   "minPulls": 1,
+   "decisions": 1,
+   "bestLine": [
+    0
+   ],
+   "firstWins": [
+    0
+   ],
+   "stars": 3,
+   "difficulty": 1.25,
+   "nodes": 4,
+   "truncated": false,
+   "ms": 5387
+  },
+  {
+   "i": 24,
+   "name": "Stroll",
+   "hash": "c72f2af31bac",
+   "controls": 2,
+   "pRandom": 0.5,
+   "minPulls": 1,
+   "decisions": 1,
+   "bestLine": [
+    0
+   ],
+   "firstWins": [
+    0
+   ],
+   "stars": 3,
+   "difficulty": 1.25,
+   "nodes": 3,
+   "truncated": false,
+   "ms": 1933
+  },
+  {
+   "i": 25,
+   "name": "Meltdown",
+   "hash": "0c9b370e5da8",
+   "controls": 3,
+   "pRandom": 0.3333,
+   "minPulls": 2,
+   "decisions": 2,
+   "bestLine": [
+    0,
+    2
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 2.08,
+   "nodes": 8,
+   "truncated": false,
+   "ms": 10924
+  },
+  {
+   "i": 26,
+   "name": "Heavy Feet",
+   "hash": "e8d423f30743",
+   "controls": 3,
+   "pRandom": 0.6667,
+   "minPulls": 3,
+   "decisions": 1,
+   "bestLine": [
+    1,
+    0,
+    2
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 1.33,
+   "nodes": 14,
+   "truncated": false,
+   "ms": 9232
+  },
+  {
+   "i": 27,
+   "name": "Frost Gauntlet",
+   "hash": "9dc2ac793bcb",
+   "controls": 3,
+   "pRandom": 0.6389,
+   "minPulls": 3,
+   "decisions": 1,
+   "bestLine": [
+    0,
+    1,
+    2
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 1.4,
+   "nodes": 49,
+   "truncated": false,
+   "ms": 6109
+  },
+  {
+   "i": 28,
+   "name": "Open Door",
+   "hash": "223d65eed51d",
+   "controls": 3,
+   "pRandom": 0.1667,
+   "minPulls": 2,
+   "decisions": 2,
+   "bestLine": [
+    1,
+    0
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 3.08,
+   "nodes": 6,
+   "truncated": false,
+   "ms": 2116
+  },
+  {
+   "i": 29,
+   "name": "Key Ramp",
+   "hash": "a2e8959a2192",
+   "controls": 4,
+   "pRandom": 0.2083,
+   "minPulls": 4,
+   "decisions": 3,
+   "bestLine": [
+    2,
+    1,
+    0,
+    3
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 3.26,
+   "nodes": 35,
+   "truncated": false,
+   "ms": 15058
+  },
+  {
+   "i": 30,
+   "name": "Lever Pour",
+   "hash": "b21f0a7d7830",
+   "controls": 4,
+   "pRandom": 0.125,
+   "minPulls": 4,
+   "decisions": 2,
+   "bestLine": [
+    2,
+    3,
+    0,
+    1
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 4,
+   "nodes": 157,
+   "truncated": false,
+   "ms": 263425
+  },
+  {
+   "i": 31,
+   "name": "Frozen Key",
+   "hash": "896bd19307f2",
+   "controls": 3,
+   "pRandom": 0.0556,
+   "minPulls": 4,
+   "decisions": 3,
+   "bestLine": [
+    2,
+    0,
+    2,
+    1
+   ],
+   "firstWins": [],
+   "stars": 2,
+   "difficulty": 5.17,
+   "nodes": 31,
+   "truncated": false,
+   "ms": 17348
+  },
+  {
+   "i": 32,
+   "name": "Frost Walker",
+   "hash": "8acf7174b056",
+   "controls": 3,
+   "pRandom": 0.0833,
+   "minPulls": 3,
+   "decisions": 3,
+   "bestLine": [
+    0,
+    2,
+    1
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 4.33,
+   "nodes": 34,
+   "truncated": false,
+   "ms": 55912
+  },
+  {
+   "i": 33,
+   "name": "Goo!",
+   "hash": "d28a19c168f1",
+   "controls": 3,
+   "pRandom": 0.3333,
+   "minPulls": 3,
+   "decisions": 1,
+   "bestLine": [
+    0,
+    1,
+    2
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 2.33,
+   "nodes": 8,
+   "truncated": false,
+   "ms": 8633
+  },
+  {
+   "i": 34,
+   "name": "Warp",
+   "hash": "a67d4b594abc",
+   "controls": 2,
+   "pRandom": 0.5,
+   "minPulls": 1,
+   "decisions": 1,
+   "bestLine": [
+    0
+   ],
+   "firstWins": [
+    0
+   ],
+   "stars": 3,
+   "difficulty": 1.25,
+   "nodes": 3,
+   "truncated": false,
+   "ms": 1001
+  },
+  {
+   "i": 35,
+   "name": "Gas Leak",
+   "hash": "8695cbee7c86",
+   "controls": 2,
+   "pRandom": 0.5,
+   "minPulls": 1,
+   "decisions": 1,
+   "bestLine": [
+    0
+   ],
+   "firstWins": [
+    0
+   ],
+   "stars": 3,
+   "difficulty": 1.25,
+   "nodes": 4,
+   "truncated": false,
+   "ms": 556
+  },
+  {
+   "i": 36,
+   "name": "Buzz Off",
+   "hash": "889ff76bd611",
+   "controls": 2,
+   "pRandom": 0.5,
+   "minPulls": 2,
+   "decisions": 1,
+   "bestLine": [
+    0,
+    1
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 1.5,
+   "nodes": 4,
+   "truncated": false,
+   "ms": 2535
+  },
+  {
+   "i": 37,
+   "name": "Special Delivery",
+   "hash": "00c8651f4939",
+   "controls": 2,
+   "pRandom": 0.5,
+   "minPulls": 1,
+   "decisions": 1,
+   "bestLine": [
+    1
+   ],
+   "firstWins": [
+    1
+   ],
+   "stars": 3,
+   "difficulty": 1.25,
+   "nodes": 3,
+   "truncated": false,
+   "ms": 1258
+  },
+  {
+   "i": 38,
+   "name": "Burner",
+   "hash": "969fd49ea0cc",
+   "controls": 4,
+   "pRandom": 0.2083,
+   "minPulls": 2,
+   "decisions": 2,
+   "bestLine": [
+    0,
+    2
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 2.76,
+   "nodes": 31,
+   "truncated": false,
+   "ms": 10663
+  },
+  {
+   "i": 39,
+   "name": "Slime Time",
+   "hash": "919497201f55",
+   "controls": 4,
+   "pRandom": 0.0833,
+   "minPulls": 4,
+   "decisions": 2,
+   "bestLine": [
+    1,
+    2,
+    0,
+    3
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 4.58,
+   "nodes": 17,
+   "truncated": false,
+   "ms": 11122
+  },
+  {
+   "i": 40,
+   "name": "Goo Factory",
+   "hash": "fb713a39ffb9",
+   "controls": 4,
+   "pRandom": 0.0833,
+   "minPulls": 4,
+   "decisions": 2,
+   "bestLine": [
+    3,
+    0,
+    1,
+    2
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 4.58,
+   "nodes": 19,
+   "truncated": false,
+   "ms": 24787
+  },
+  {
+   "i": 41,
+   "name": "Ember Gauntlet",
+   "hash": "d6a657c27aec",
+   "controls": 4,
+   "pRandom": 0.0833,
+   "minPulls": 4,
+   "decisions": 2,
+   "bestLine": [
+    1,
+    2,
+    0,
+    3
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 4.58,
+   "nodes": 19,
+   "truncated": false,
+   "ms": 19202
+  },
+  {
+   "i": 42,
+   "name": "Half and Half",
+   "hash": "5419555c64ac",
+   "controls": 5,
+   "pRandom": 0.0289,
+   "minPulls": 5,
+   "decisions": 4,
+   "bestLine": [
+    0,
+    2,
+    4,
+    1,
+    3
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 6.36,
+   "nodes": 188,
+   "truncated": false,
+   "ms": 84893
+  },
+  {
+   "i": 43,
+   "name": "Zorb Queen",
+   "hash": "af51241f09eb",
+   "controls": 5,
+   "pRandom": 0.0833,
+   "minPulls": 5,
+   "decisions": 4,
+   "bestLine": [
+    0,
+    1,
+    2,
+    4,
+    3
+   ],
+   "firstWins": [],
+   "stars": 3,
+   "difficulty": 4.83,
+   "nodes": 261,
+   "truncated": false,
+   "ms": 713931
+  }
+ ]
+}

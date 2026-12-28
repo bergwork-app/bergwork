@@ -1,0 +1,36 @@
+--- a/core/fpdftext/cpdf_textpage.cpp
++++ b/core/fpdftext/cpdf_textpage.cpp
+@@ -210,14 +210,19 @@
+   return std::max(rect.Width(), 0);
+ }
+ 
++// Em; the word gap other extractors assume as well (Poppler: 0.1).
++constexpr float kWordGapWithoutSpaceGlyph = 0.1f;
++
+ float CalculateSpaceThreshold(CPDF_Font* font,
+                               float fontsize_h,
+                               uint32_t char_code) {
+   const uint32_t space_charcode = font->CharCodeFromUnicode(' ');
+   float threshold = 0;
+-  if (space_charcode != CPDF_Font::kInvalidCharCode) {
++  // A CID font answers code 0 (.notdef) for a character it does not have.
++  if (space_charcode != CPDF_Font::kInvalidCharCode && space_charcode != 0) {
+     threshold = fontsize_h * font->GetCharWidthF(space_charcode) / 1000;
+   }
++  const bool has_space_glyph = threshold > 0;
+   if (threshold > fontsize_h / 3) {
+     threshold = 0;
+   } else {
+@@ -227,6 +232,12 @@
+     threshold = GetCharWidth(char_code, font);
+     threshold = NormalizeThreshold(threshold, 300, 500, 700);
+     threshold = fontsize_h * threshold / 1000;
++    // A subset without a space glyph (XeTeX, TeX) separates words by an offset
++    // only. Its size does not depend on the letter that follows: before a wide
++    // letter a word gap of 0.11 em was taken for kerning and the space lost.
++    if (!has_space_glyph) {
++      threshold = std::min(threshold, fontsize_h * kWordGapWithoutSpaceGlyph);
++    }
+   }
+   return threshold;
+ }

@@ -1,0 +1,8 @@
+{
+  "name": "@shared/web-kit",
+  "version": "0.0.0",
+  "private": true,
+  "license": "BUSL-1.1",
+  "description": "Browser helpers shared by Fernwork's pages and the PDF editor (toast, icons, debug log, utilities, file paste, HEIC decoding). static/ holds files products serve as they are (the HEIC worker and libheif).",
+  "type": "module"
+}

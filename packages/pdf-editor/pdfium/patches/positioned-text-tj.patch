@@ -1,0 +1,82 @@
+diff --git a/fpdfsdk/fpdf_edittext.cpp b/fpdfsdk/fpdf_edittext.cpp
+--- a/fpdfsdk/fpdf_edittext.cpp
++++ b/fpdfsdk/fpdf_edittext.cpp
+@@ -2,6 +2,7 @@
+ // Use of this source code is governed by a BSD-style license that can be
+ // found in the LICENSE file.
+ 
++#include <cmath>
+ #include <algorithm>
+ #include <limits>
+ #include <map>
+@@ -668,6 +669,46 @@
+   return true;
+ }
+ 
++// Explicit TJ adjustments, in PDF text-space thousandths (positive subtracts).
++// Validate every value before changing the text object.
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++EPDFText_SetPositionedText(FPDF_PAGEOBJECT text_object,
++                           FPDF_WIDESTRING text,
++                           const float* adjustments,
++                           size_t count) {
++  CPDF_TextObject* object = CPDFTextObjectFromFPDFPageObject(text_object);
++  if (!object || !text || !count || (count > 1 && !adjustments)) {
++    return false;
++  }
++  WideString value = UNSAFE_BUFFERS(WideStringFromFPDFWideString(text));
++  if (value.GetLength() != count || !object->GetFont()) {
++    return false;
++  }
++  auto kernings = UNSAFE_BUFFERS(pdfium::span(adjustments, count - 1));
++  for (float adjustment : kernings) {
++    if (!std::isfinite(adjustment)) {
++      return false;
++    }
++  }
++  std::vector<ByteString> strings;
++  for (wchar_t character : value) {
++    uint32_t code = object->GetFont()->CharCodeFromUnicode(character);
++    if (code == CPDF_Font::kInvalidCharCode) {
++      return false;
++    }
++    ByteString encoded;
++    object->GetFont()->AppendChar(&encoded, code);
++    if (encoded.IsEmpty()) {
++      return false;
++    }
++    strings.push_back(std::move(encoded));
++  }
++  object->SetSegments(strings, kernings);
++  object->CalcPositionData(1.0f);
++  object->SetDirty(true);
++  return true;
++}
++
+ FPDF_EXPORT FPDF_FONT FPDF_CALLCONV FPDFText_LoadFont(FPDF_DOCUMENT document,
+                                                       const uint8_t* data,
+                                                       uint32_t size,
+diff --git a/public/fpdf_edit.h b/public/fpdf_edit.h
+--- a/public/fpdf_edit.h
++++ b/public/fpdf_edit.h
+@@ -1361,6 +1361,20 @@
+                       const uint32_t* charcodes,
+                       size_t count);
+ 
++// Fernwork extension: writes one text object as a TJ array. count is the number
++// of Unicode scalars in the zero-terminated UTF-16 text and must be nonzero.
++// adjustments has count-1 finite floats: the TJ adjustment after each scalar,
++// in thousandths of text space (positive subtracts from the next origin).
++// Font size, Tc, Tw, matrix and horizontal/vertical writing mode are retained.
++// No leading adjustment is stored; position the object using its text matrix.
++// Invalid arguments leave the object unchanged. Caller retains buffer ownership.
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++EPDFText_SetPositionedText(FPDF_PAGEOBJECT text_object,
++                           FPDF_WIDESTRING text,
++                           const float* adjustments,
++                           size_t count);
++
++
+ // Returns a font object loaded from a stream of data. The font is loaded
+ // into the document. Various font data structures, such as the ToUnicode data,
+ // are auto-generated based on the inputs.

@@ -1,0 +1,33 @@
+/* Orte im Text (LocLinks.tsx): überall als Link erkennbar, nicht nur im Mailtext (#240) */
+.loc-link {
+  color: var(--app-accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--app-accent) 40%, transparent);
+  cursor: pointer;
+  word-break: break-all;
+}
+.loc-link:hover {
+  text-decoration-color: currentColor;
+}
+/* berg:work-Objektlink: kurzer Verweis mit Symbol und Name, nie mitten im Namen umbrochen */
+.loc-link.is-ref {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  max-width: 100%;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+.loc-link-icon {
+  flex-shrink: 0;
+  align-self: center;
+}
+/* Linktext lässt sich mit der Maus markieren und kopieren: Ziehen markiert, statt den Link wegzuziehen (#297, Florian
+   30.11.2026: markierter Text muss sich überall kopieren lassen); ein Klick, der eine
+   Markierung beendet, öffnet nicht (features/locate/looks.ts `endsSelection`) */
+.loc-link,
+.cht-link {
+  -webkit-user-drag: none;
+  user-select: text;
+  -webkit-user-select: text;
+}

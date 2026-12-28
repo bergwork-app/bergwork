@@ -1,0 +1,362 @@
+/* Tabs rechts neben der Hauptansicht (shell/tabs/TabArea.tsx, interne Notiz fenster-tabs-konzept, Variante A).
+ * Leiste ganz rechts auf der Rahmenfläche wie die Projektleiste, ohne Schatten; sie klappt auf, indem sie Platz nimmt
+ * (nur die Tab-Fläche wird schmaler), ohne Animation der Breite. Hauptansicht und Tab sind zwei Seitenkarten mit 8 px
+ * Rahmenfläche dazwischen; in der Fuge liegt der Teiler. Nachgeladen mit der Tab-Fläche. */
+
+/* ---------------------------------------------------------------- Zwei Seiten */
+.workspace.has-tabs > .main:not(.tabs-pane) {
+  flex: 0 0 var(--tabs-left-w, 50%);
+  border-radius: var(--look-sheet-radius, var(--app-sheet-radius));
+}
+.workspace.has-tabs > .tabs-pane {
+  flex: 1 1 0;
+  min-width: 0;
+  border-radius: var(--look-sheet-radius, var(--app-sheet-radius));
+}
+.app.no-timebar .workspace.has-tabs > .main {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+/* Bezugsbreite (Konzept 2.7c): Der Container `main` der Tab-Fläche ist so breit wie bei zugeklappter Leiste, sein Inhalt
+ * so breit wie wirklich Platz ist – Reiterbeschriftung, Spalten und Lesebereich bleiben, es wird nur enger */
+.tabs-pane-ref {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: calc(100% + var(--tabs-slack, 0px));
+  container: main / inline-size;
+}
+.tabs-pane-ref > * {
+  margin-right: var(--tabs-slack, 0px);
+}
+.tabs-gutter {
+  display: flex;
+  justify-content: center;
+  flex: none;
+  width: 8px;
+}
+.tabs-gutter > .app-divider {
+  background: transparent;
+}
+.tabs-gutter > .app-divider::after {
+  top: var(--look-sheet-radius, var(--app-sheet-radius));
+  bottom: var(--look-sheet-radius, var(--app-sheet-radius));
+}
+
+/* Seite ohne Fokus: Linie unter dem aktiven Reiter grau statt farbig (Konzept 3.7, F6 wechselt) */
+.workspace.has-tabs.tabs-focus-tab > .main:not(.tabs-pane) .tab.is-on::after,
+.workspace.has-tabs:not(.tabs-focus-tab) > .tabs-pane .tab.is-on::after {
+  background: var(--ui-line-strong);
+}
+
+/* Tab-Seite eingeklappt: links volle Breite, die Leiste bleibt; die Tab-Fläche bleibt geladen (Auswahl, Scrollstand) */
+.workspace.tabs-collapsed > .tabs-pane {
+  display: none;
+}
+.workspace.tabs-collapsed > .main:not(.tabs-pane) {
+  border-radius: var(--look-sheet-radius, var(--app-sheet-radius));
+}
+.app.no-timebar .workspace.tabs-collapsed > .main {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+/* Schmales Fenster: eine Seite zur Zeit (Konzept 3.5) */
+.workspace.tabs-narrow > .tabs-gutter,
+.workspace.tabs-narrow.tabs-show-main > .tabs-pane,
+.workspace.tabs-narrow.tabs-show-tab > .main:not(.tabs-pane) {
+  display: none;
+}
+.workspace.tabs-narrow > .main:not(.tabs-pane) {
+  flex: 1 1 0;
+}
+
+/* Ort vor den Reitern der Tab-Fläche (Kachel + Name; schmal nur die Kachel) */
+.tabs-place {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 220px;
+  margin-right: 4px;
+  padding: 0 10px 0 2px;
+  color: var(--app-fg-strong);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tabs-place + .tabs {
+  padding-left: 6px;
+  border-left: 1px solid var(--ui-line-separator);
+}
+@container main (max-width: 520px) {
+  .tabs-place-name {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- Kachel des Orts (Projektfarbe, Bereich, Ordner) */
+.tabs-tile {
+  --pc: var(--tc-grey);
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--ui-radius-small);
+  background: color-mix(in oklab, var(--pc) var(--look-tab), transparent);
+  color: var(--pc);
+}
+
+/* ---------------------------------------------------------------- Leiste */
+.tabs-rail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 48px;
+  min-height: 0;
+  background: var(--ui-bg-chrome);
+  user-select: none;
+}
+.tabs-rail.is-open {
+  width: 232px;
+}
+.tabs-rail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-height: 0;
+  padding: 2px 6px 8px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.tabs-rail-list::-webkit-scrollbar {
+  display: none;
+}
+.tabs-rail-tab {
+  --pc: var(--tc-grey);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  height: 36px;
+  padding: 0 4px 0 0;
+  border-radius: var(--ui-radius-field);
+  color: var(--ui-fg-primary);
+  cursor: default;
+}
+.tabs-rail-tab:hover {
+  background: var(--ui-state-hover);
+}
+.tabs-rail-tab:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: -2px;
+}
+/* Aktiver Tab: getönt in der Farbe des Orts, 2-px-Linie an der Innenkante (zur Tab-Fläche hin) */
+.tabs-rail-tab.is-on {
+  background: color-mix(in oklab, var(--pc) var(--look-tab), transparent);
+}
+.tabs-rail-tab.is-on::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--pc);
+}
+.tabs-rail-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+.tabs-rail-count {
+  position: absolute;
+  right: 1px;
+  bottom: 2px;
+  display: grid;
+  place-items: center;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--pc) 22%, var(--ui-bg-chrome));
+  box-shadow: 0 0 0 2px var(--ui-bg-chrome);
+  color: var(--pc);
+  font-size: var(--app-text-micro);
+  font-weight: 650;
+}
+/* ! der Benachrichtigungen (#262): oben links am Symbol, auch in der zugeklappten Leiste */
+/* ! oben rechts an der Kachel (wie Teams: Markierung oben, Zahl unten), gleiche Größe wie überall (#285) */
+.tabs-rail-flag.notice-flag {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  background: var(--ui-bg-chrome);
+}
+.tabs-rail-flag.notice-flag:hover {
+  background: color-mix(in oklab, var(--app-accent) 16%, var(--ui-bg-chrome));
+}
+.tabs-rail-runs {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--app-ok, var(--tc-green));
+  box-shadow: 0 0 0 2px var(--ui-bg-chrome);
+}
+.tabs-rail-label {
+  display: none;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tabs-rail-sub {
+  margin-left: 5px;
+  color: var(--ui-fg-tertiary);
+  font-weight: 400;
+}
+.tabs-rail-close {
+  display: none;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-inner, 5px);
+  background: transparent;
+  color: var(--ui-fg-tertiary);
+  visibility: hidden;
+}
+.tabs-rail-close:hover {
+  background: var(--ui-state-selected);
+  color: var(--ui-fg-primary);
+}
+/* Aufgeklappt: Symbol vorn, Titel rechts daneben; nur die Titel blenden ein (100 ms Deckkraft, kein Umbau) */
+.tabs-rail.is-open .tabs-rail-label {
+  display: block;
+  animation: tabs-fade-in 100ms ease-out;
+}
+.tabs-rail.is-open .tabs-rail-close {
+  display: grid;
+}
+.tabs-rail.is-open .tabs-rail-tab:hover .tabs-rail-close,
+.tabs-rail.is-open .tabs-rail-tab.is-on .tabs-rail-close {
+  visibility: visible;
+}
+/* Eingeklappt (Rückmeldung 26.11. #212): × beim Überfahren als kleines Abzeichen oben rechts an der Kachel – eigene
+   Trefferfläche neben dem Symbol (Firefox legt es aufs Symbol, dort schließt man leicht aus Versehen); Klick auf die
+   Kachel öffnet, auf das × schließt. Tastatur: Entf, Strg W; Maus auch Mittelklick und Rechtsklick „Tab schließen“ */
+.tabs-rail:not(.is-open) .tabs-rail-tab:hover .tabs-rail-close {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  display: grid;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ui-bg-chrome);
+  box-shadow: 0 0 0 1px var(--ui-line-separator);
+  visibility: visible;
+}
+.tabs-rail:not(.is-open) .tabs-rail-tab:hover .tabs-rail-close:hover {
+  background: var(--ui-state-selected);
+}
+.tabs-rail:not(.is-open) .tabs-rail-tab:hover .tabs-rail-close svg {
+  width: 11px;
+  height: 11px;
+}
+.tabs-rail.is-dragging .tabs-rail-tab .tabs-rail-close {
+  visibility: hidden;
+}
+@keyframes tabs-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tabs-rail.is-open .tabs-rail-label {
+    animation: none;
+  }
+}
+.tabs-rail-sep {
+  flex: none;
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--ui-line-separator);
+}
+
+/* Ziehen in der Leiste: Einfügelinie (Stahlblau), gezogener Tab abgesetzt bzw. blass beim Herausziehen */
+.tabs-rail-tab.is-lifted {
+  background: var(--ui-state-selected);
+}
+.tabs-rail-tab.is-ghosted {
+  opacity: 0.35;
+}
+.tabs-rail-tab.is-insert::after,
+.tabs-rail-list.is-insert-end::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: -2px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--app-accent);
+  pointer-events: none;
+}
+.tabs-rail-list.is-insert-end {
+  position: relative;
+}
+.tabs-rail-list.is-insert-end::after {
+  position: static;
+  flex: none;
+  margin: 0 2px;
+}
+.tabs-rail.is-dragging,
+.tabs-rail.is-dragging * {
+  cursor: grabbing;
+}
+
+/* Projekt wird gezogen: Platz für einen neuen Tab (Konzept 1.6) */
+.tabs-drop-slot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  height: 36px;
+  margin: 6px 0;
+  border: 1.5px dashed var(--ui-line-strong);
+  border-radius: var(--ui-radius-field);
+  color: var(--ui-fg-tertiary);
+}
+.tabs-rail[data-drop-over] .tabs-drop-slot {
+  border-color: var(--app-accent);
+  background: color-mix(in oklab, var(--app-accent) 12%, transparent);
+  color: var(--app-accent);
+}
+
+
+/* Eigenschaften im Tab (Konzept 3.12): bei schmaler Tab-Fläche ragt der Inhalt der Ansicht sonst über das Panel */
+.tabs-pane .main-body > .peek-slot,
+.tabs-pane .main-body > .app-divider {
+  position: relative;
+  z-index: 2;
+}
+.tabs-pane .main-body > .peek-slot {
+  background: var(--ui-bg-view);
+}

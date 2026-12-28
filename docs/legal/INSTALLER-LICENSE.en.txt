@@ -1,0 +1,34 @@
+berg:work – licence and terms of use (summary)
+
+Please read this page before you install.
+
+FREE OF CHARGE for
+  - private individuals, for personal use
+  - offices and companies with up to 3 people, also for paid client work
+  - schools, universities and non-profit research with their students
+    and teachers
+  - any company, to try and test it
+
+ENTERPRISE LICENCE
+  A company in which more than 3 people use berg:work in everyday work
+  needs an enterprise licence (after growing past 3: 90 days).
+  Price on request: info@bergwork.app
+  In the app: the "For enterprise" button.
+
+NO SERVER
+  The app runs on your device. There is no berg:work server for your
+  data, no analytics and no crash reports.
+
+LIABILITY
+  The software is free and comes without warranty. We are liable for
+  intent and gross negligence and for injury to life, body or health.
+  Back up important data yourself and check results that matter.
+
+By installing you accept:
+  - the licence (Business Source License 1.1 with Additional Use Grant):
+    https://bergwork.app/license/
+  - the terms of use: https://bergwork.app/terms/
+Privacy:      https://bergwork.app/privacy/
+Legal notice: https://bergwork.app/legal/
+
+Provider: Florian Fischer, Germany

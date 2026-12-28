@@ -1,0 +1,277 @@
+diff --git a/fpdfsdk/fernwork_text_isolation_api.cpp b/fpdfsdk/fernwork_text_isolation_api.cpp
+index 1b178c8..35f16c9 100644
+--- a/fpdfsdk/fernwork_text_isolation_api.cpp
++++ b/fpdfsdk/fernwork_text_isolation_api.cpp
+@@ -3,6 +3,7 @@
+ 
+ #include "public/fpdf_fernwork.h"
+ 
++#include <unordered_set>
+ #include <utility>
+ #include <vector>
+ 
+@@ -13,9 +14,13 @@
+ #define FERNWORK_KEEPALIVE
+ #endif
+ 
++#include "core/fpdfapi/page/cpdf_form.h"
++#include "core/fpdfapi/page/cpdf_formobject.h"
+ #include "core/fpdfapi/page/cpdf_page.h"
+ #include "core/fpdfapi/page/cpdf_pageobject.h"
+ #include "core/fpdfapi/page/cpdf_textobject.h"
++#include "core/fpdfapi/page/cpdf_transparency.h"
++#include "core/fpdfapi/parser/cpdf_dictionary.h"
+ #include "fpdfsdk/cpdfsdk_helpers.h"
+ #include "public/fpdf_edit.h"
+ #include "public/fpdf_text.h"
+@@ -26,6 +31,56 @@ constexpr unsigned long kMaxIsolationTextBytes = 16 * 1024 * 1024;
+ constexpr int kMaxRenderDimension = 1 << 20;
+ constexpr int kRenderTargetOnly = 1;
+ constexpr int kRenderWithoutTarget = 2;
++constexpr size_t kMaxIsolationTreeObjects = 10'000;
++constexpr size_t kMaxIsolationTreeDepth = 64;
++
++bool HasBackdropDependentGroup(const CPDF_PageObjectHolder* holder) {
++  if (!holder)
++    return true;
++  const CPDF_Transparency& transparency = holder->GetTransparency();
++  if (transparency.IsGroup() && !transparency.IsIsolated())
++    return true;
++  RetainPtr<const CPDF_Dictionary> group = holder->GetDict()->GetDictFor("Group");
++  return group && group->GetBooleanFor("K", false);
++}
++
++bool IsSourceOverIsolationSafe(const CPDF_Page* page,
++                               const CPDF_PageObject* root) {
++  // A page has no external PDF backdrop and CPDF_Page initializes itself as
++  // isolated, but an explicit knockout page group is still not representable
++  // by ordinary caller-side source-over composition.
++  if (HasBackdropDependentGroup(page))
++    return false;
++  struct Pending { const CPDF_PageObject* object; size_t depth; };
++  std::vector<Pending> pending = {{root, 0}};
++  std::unordered_set<const CPDF_PageObject*> visited;
++  while (!pending.empty()) {
++    const Pending item = pending.back();
++    pending.pop_back();
++    if (!item.object || item.depth > kMaxIsolationTreeDepth)
++      return false;
++    if (!visited.insert(item.object).second)
++      continue;
++    if (visited.size() > kMaxIsolationTreeObjects)
++      return false;
++    const CPDF_GeneralState& state = item.object->general_state();
++    if (state.GetBlendType() != BlendMode::kNormal || state.GetSoftMask())
++      return false;
++    const CPDF_FormObject* form_object = item.object->AsForm();
++    if (!form_object)
++      continue;
++    const CPDF_Form* form = form_object->form();
++    if (!form)
++      return false;
++    if (HasBackdropDependentGroup(form))
++      return false;
++    if (form->GetPageObjectCount() > kMaxIsolationTreeObjects - visited.size())
++      return false;
++    for (const auto& child : *form)
++      pending.push_back({child.get(), item.depth + 1});
++  }
++  return true;
++}
+ 
+ struct ObjectState { CPDF_PageObject* object; bool active; bool dirty; };
+ class ScopedObjectStateRestore final {
+@@ -100,6 +155,9 @@ PDFiumExt_RenderPageObjectIsolation(FPDF_BITMAP bitmap, FPDF_PAGE page,
+       !target->IsActive()) return false;
+   const size_t count = native_page->GetPageObjectCount();
+   if (count == 0 || count > kMaxIsolationPageObjects) return false;
++  if (mode == kRenderTargetOnly &&
++      !IsSourceOverIsolationSafe(native_page, target))
++    return false;
+   std::vector<ObjectState> states;
+   states.reserve(count);
+   bool found = false;
+diff --git a/fpdfsdk/fernwork_text_isolation_api_unittest.cpp b/fpdfsdk/fernwork_text_isolation_api_unittest.cpp
+index 5ca5d1b..8b11414 100644
+--- a/fpdfsdk/fernwork_text_isolation_api_unittest.cpp
++++ b/fpdfsdk/fernwork_text_isolation_api_unittest.cpp
+@@ -5,13 +5,18 @@
+ 
+ #include <array>
+ #include <cstdint>
++#include <cstring>
+ #include <utility>
+ #include <vector>
+ 
++#include "core/fpdfapi/page/cpdf_form.h"
++#include "core/fpdfapi/page/cpdf_formobject.h"
+ #include "core/fpdfapi/page/cpdf_page.h"
+ #include "core/fpdfapi/page/cpdf_pageobject.h"
+ #include "core/fpdfapi/page/cpdf_textobject.h"
+ #include "core/fpdfapi/page/test_with_page_module.h"
++#include "core/fpdfapi/parser/cpdf_document.h"
++#include "core/fpdfapi/parser/cpdf_boolean.h"
+ #include "core/fpdfapi/parser/cpdf_dictionary.h"
+ #include "core/fpdfapi/parser/cpdf_name.h"
+ #include "core/fpdfapi/parser/cpdf_reference.h"
+@@ -260,4 +265,146 @@ TEST_F(FernworkRenderIsolationApiTest, PreservingSetterAndBadArgumentsAreFailClo
+   FPDFPageObj_Destroy(foreign);
+   FPDFBitmap_Destroy(bitmap);
+ }
++
++TEST_F(FernworkRenderIsolationApiTest, TargetOnlyAcceptsNormalFortyPercentAlpha) {
++  Fixture fixture;
++  CPDF_PageObject* target = CPDFPageObjectFromFPDFPageObject(fixture.target);
++  target->mutable_general_state().SetFillAlpha(0.4f);
++  target->SetDirty(false);
++  const auto before = States(fixture);
++  FPDF_BITMAP bitmap = FPDFBitmap_Create(64, 64, 1);
++  ASSERT_TRUE(bitmap);
++  FPDFBitmap_FillRect(bitmap, 0, 0, 64, 64, 0x12345678);
++  EXPECT_TRUE(PDFiumExt_RenderPageObjectIsolation(
++      bitmap, fixture.page, fixture.target, 0, 0, 64, 64, 0, 0, 1));
++  EXPECT_EQ(before, States(fixture));
++  FPDFBitmap_Destroy(bitmap);
++}
++
++TEST_F(FernworkRenderIsolationApiTest, TargetOnlyRejectsBackdropBlendBeforeMutation) {
++  for (BlendMode blend : {BlendMode::kMultiply, BlendMode::kScreen}) {
++    Fixture fixture;
++    CPDF_PageObject* target = CPDFPageObjectFromFPDFPageObject(fixture.target);
++    target->mutable_general_state().SetBlendType(blend);
++    target->SetDirty(false);
++    const auto before = States(fixture);
++    FPDF_BITMAP bitmap = FPDFBitmap_Create(64, 64, 1);
++    ASSERT_TRUE(bitmap);
++    FPDFBitmap_FillRect(bitmap, 0, 0, 64, 64, 0x12345678);
++    std::vector<uint8_t> bytes(FPDFBitmap_GetStride(bitmap) * 64);
++    memcpy(bytes.data(), FPDFBitmap_GetBuffer(bitmap), bytes.size());
++    EXPECT_FALSE(PDFiumExt_RenderPageObjectIsolation(
++        bitmap, fixture.page, fixture.target, 0, 0, 64, 64, 0, 0, 1));
++    EXPECT_EQ(0, memcmp(bytes.data(), FPDFBitmap_GetBuffer(bitmap), bytes.size()));
++    EXPECT_EQ(before, States(fixture));
++    EXPECT_TRUE(PDFiumExt_RenderPageObjectIsolation(
++        bitmap, fixture.page, fixture.target, 0, 0, 64, 64, 0, 0, 2));
++    EXPECT_EQ(before, States(fixture));
++    FPDFBitmap_Destroy(bitmap);
++  }
++}
++
++TEST_F(FernworkRenderIsolationApiTest, TargetOnlyRejectsSoftMaskAndPageKnockoutBeforeMutation) {
++  Fixture fixture;
++  CPDF_PageObject* target = CPDFPageObjectFromFPDFPageObject(fixture.target);
++  target->mutable_general_state().SetSoftMask(
++      pdfium::MakeRetain<CPDF_Dictionary>());
++  target->SetDirty(false);
++  const auto before = States(fixture);
++  FPDF_BITMAP bitmap = FPDFBitmap_Create(64, 64, 1);
++  ASSERT_TRUE(bitmap);
++  FPDFBitmap_FillRect(bitmap, 0, 0, 64, 64, 0x12345678);
++  std::vector<uint8_t> bytes(FPDFBitmap_GetStride(bitmap) * 64);
++  memcpy(bytes.data(), FPDFBitmap_GetBuffer(bitmap), bytes.size());
++  EXPECT_FALSE(PDFiumExt_RenderPageObjectIsolation(
++      bitmap, fixture.page, fixture.target, 0, 0, 64, 64, 0, 0, 1));
++  EXPECT_EQ(0, memcmp(bytes.data(), FPDFBitmap_GetBuffer(bitmap), bytes.size()));
++  EXPECT_EQ(before, States(fixture));
++
++  target->mutable_general_state().SetSoftMask(nullptr);
++  target->SetDirty(false);
++  auto group = CPDFPageFromFPDFPage(fixture.page)
++                   ->GetMutableDict()
++                   ->SetNewFor<CPDF_Dictionary>("Group");
++  group->SetNewFor<CPDF_Name>("S", "Transparency");
++  group->SetNewFor<CPDF_Boolean>("K", true);
++  EXPECT_FALSE(PDFiumExt_RenderPageObjectIsolation(
++      bitmap, fixture.page, fixture.target, 0, 0, 64, 64, 0, 0, 1));
++  EXPECT_EQ(0, memcmp(bytes.data(), FPDFBitmap_GetBuffer(bitmap), bytes.size()));
++  EXPECT_EQ(before, States(fixture));
++  FPDFBitmap_Destroy(bitmap);
++}
++
++TEST_F(FernworkRenderIsolationApiTest, TargetOnlyRejectsNonIsolatedFormGroup) {
++  Fixture fixture;
++  CPDF_Document* document = CPDFDocumentFromFPDFDocument(fixture.document);
++  ASSERT_TRUE(document);
++  auto stream = document->NewIndirect<CPDF_Stream>(
++      ByteStringView("0 0 10 10 re f").unsigned_span());
++  auto group = stream->GetMutableDict()->SetNewFor<CPDF_Dictionary>("Group");
++  group->SetNewFor<CPDF_Name>("S", "Transparency");
++  group->SetNewFor<CPDF_Boolean>("I", false);
++  auto form = std::make_unique<CPDF_Form>(
++      document, pdfium::MakeRetain<CPDF_Dictionary>(), stream);
++  form->ParseContent();
++  ASSERT_TRUE(form->GetTransparency().IsGroup());
++  ASSERT_FALSE(form->GetTransparency().IsIsolated());
++  auto form_object = std::make_unique<CPDF_FormObject>(
++      -1, std::move(form), CFX_Matrix());
++  CPDF_PageObject* native_form = form_object.get();
++  CPDF_Page* page = CPDFPageFromFPDFPage(fixture.page);
++  page->AppendPageObject(std::move(form_object));
++  native_form->SetDirty(false);
++  FPDF_BITMAP bitmap = FPDFBitmap_Create(64, 64, 1);
++  ASSERT_TRUE(bitmap);
++  FPDFBitmap_FillRect(bitmap, 0, 0, 64, 64, 0x12345678);
++  std::vector<uint8_t> bytes(FPDFBitmap_GetStride(bitmap) * 64);
++  memcpy(bytes.data(), FPDFBitmap_GetBuffer(bitmap), bytes.size());
++  EXPECT_FALSE(PDFiumExt_RenderPageObjectIsolation(
++      bitmap, fixture.page, FPDFPageObjectFromCPDFPageObject(native_form),
++      0, 0, 64, 64, 0, 0, 1));
++  EXPECT_EQ(0, memcmp(bytes.data(), FPDFBitmap_GetBuffer(bitmap), bytes.size()));
++  EXPECT_TRUE(native_form->IsActive());
++  EXPECT_FALSE(native_form->IsDirty());
++  FPDFBitmap_Destroy(bitmap);
++}
++
++TEST_F(FernworkRenderIsolationApiTest, TargetOnlyRejectsNestedBackdropBlendBeforeMutation) {
++  Fixture fixture;
++  CPDF_Document* document = CPDFDocumentFromFPDFDocument(fixture.document);
++  ASSERT_TRUE(document);
++  auto stream = document->NewIndirect<CPDF_Stream>(
++      ByteStringView("0 0 10 10 re f").unsigned_span());
++  auto form = std::make_unique<CPDF_Form>(
++      document, pdfium::MakeRetain<CPDF_Dictionary>(), stream);
++  form->ParseContent();
++  ASSERT_EQ(1u, form->GetPageObjectCount());
++  CPDF_PageObject* child = form->GetPageObjectByIndex(0);
++  child->mutable_general_state().SetBlendType(BlendMode::kMultiply);
++  child->SetDirty(false);
++  auto form_object = std::make_unique<CPDF_FormObject>(-1, std::move(form), CFX_Matrix());
++  CPDF_PageObject* native_form = form_object.get();
++  CPDF_Page* page = CPDFPageFromFPDFPage(fixture.page);
++  ASSERT_TRUE(page);
++  page->AppendPageObject(std::move(form_object));
++  native_form->SetDirty(false);
++  FPDF_PAGEOBJECT target = FPDFPageObjectFromCPDFPageObject(native_form);
++  const bool active = native_form->IsActive();
++  const bool dirty = native_form->IsDirty();
++  FPDF_BITMAP bitmap = FPDFBitmap_Create(64, 64, 1);
++  ASSERT_TRUE(bitmap);
++  FPDFBitmap_FillRect(bitmap, 0, 0, 64, 64, 0x12345678);
++  std::vector<uint8_t> bytes(FPDFBitmap_GetStride(bitmap) * 64);
++  memcpy(bytes.data(), FPDFBitmap_GetBuffer(bitmap), bytes.size());
++  for (BlendMode blend : {BlendMode::kMultiply, BlendMode::kScreen}) {
++    child->mutable_general_state().SetBlendType(blend);
++    child->SetDirty(false);
++    EXPECT_FALSE(PDFiumExt_RenderPageObjectIsolation(
++        bitmap, fixture.page, target, 0, 0, 64, 64, 0, 0, 1));
++    EXPECT_EQ(0, memcmp(bytes.data(), FPDFBitmap_GetBuffer(bitmap), bytes.size()));
++    EXPECT_EQ(active, native_form->IsActive());
++    EXPECT_EQ(dirty, native_form->IsDirty());
++  }
++  FPDFBitmap_Destroy(bitmap);
++}
+ }  // namespace
+diff --git a/public/fpdf_fernwork.h b/public/fpdf_fernwork.h
+index 43e2c79..8ae68d9 100644
+--- a/public/fpdf_fernwork.h
++++ b/public/fpdf_fernwork.h
+@@ -14,7 +14,8 @@ FPDF_EXPORT unsigned long FPDF_CALLCONV PDFiumExt_GetTextObjectTextInIsolation(F
+ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV PDFiumExt_SetIsActivePreservingDirty(FPDF_PAGEOBJECT object,FPDF_BOOL active);
+ // Synchronously renders either only `object` (mode 1; annotations forced off)
+ // or the page without `object` (mode 2). `object` must be active and an exact
+-// top-level member of `page`. The bitmap may be a cropped tile while size_x
++// top-level member of `page`. Mode 1 returns false without rendering when the
++// target tree needs backdrop-dependent blending. The bitmap may be a cropped tile while size_x
+ // and size_y describe the full page raster. All active/dirty states restore.
+ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV PDFiumExt_RenderPageObjectIsolation(FPDF_BITMAP bitmap,FPDF_PAGE page,FPDF_PAGEOBJECT object,int start_x,int start_y,int size_x,int size_y,int rotate,int flags,int mode);
+ #ifdef __cplusplus

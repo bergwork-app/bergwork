@@ -1,0 +1,40 @@
+{
+  "family": "Meadow botany",
+  "date": "2026-10-26",
+  "ownership": "Original commissioned Fernworld mesh authoring; no third-party meshes incorporated",
+  "authoringSource": "scripts/games-blender/fernworld/assets/meadow_botany.py",
+  "sourceSha256": "84fe661dfd7863c79c5710f9b789571dcaf55903ffd333e88ea5cfe97924d01e",
+  "editableNativeDirectory": "tools/games-assets/fernworld/sources/meadow",
+  "reference": {
+    "path": "/home/usr/source/example.invalid/apps/example.invalid/sites/shared/hub/art/diorama-preview.webp",
+    "sha256": "0957e03a3fb4e6d6beaa5cfd948c74388fdaac0756ced4d2127770afba846587",
+    "use": "visual craftsmanship/detail reference only; no mesh or texture copied"
+  },
+  "assessedThirdParty": {
+    "creator": "Kenney",
+    "sourcePage": "https://kenney.nl/assets/nature-kit",
+    "download": "https://kenney.nl/media/pages/assets/nature-kit/37ac38a37b-1677698939/kenney_nature-kit.zip",
+    "license": "CC0-1.0",
+    "date": "2026-10-26",
+    "sha256": "fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d",
+    "licenseFiles": [
+      "License.txt"
+    ],
+    "decision": "Not incorporated; supplied isometric flower_purpleA and grass_large source previews assessed. Broad low-poly donor forms do not provide the required curved botanical topology."
+  },
+  "derivatives": "build_lod(lod): separate authored density for lo/sh, normalized to exact Hi bounds before export. Hi is always full source; runtime QEM only finishes the requested authored level.",
+  "runtime": {
+    "materialGroups": 1,
+    "material": "matte",
+    "vertexColours": true,
+    "doubleSided": true,
+    "opacity": 1,
+    "transparency": false
+  },
+  "limits": [
+    "Thin leaf/petal surfaces are intentionally open, not watertight volumes",
+    "No skeletal animation; wind metadata only",
+    "Hi fern is a close-view specimen, not intended for dense mass instancing",
+    "No game integration or measured instance frame time"
+  ]
+}

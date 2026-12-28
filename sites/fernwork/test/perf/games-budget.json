@@ -1,0 +1,17 @@
+{
+  "note": "GPU ms per frame on the reference machine (laptop-host1, Intel HD 630, 1136x752 canvas). Never raise these.",
+  "scenes": {
+    "fern-rangers": {
+      "ms": 10.5,
+      "measured": "2026-10-24"
+    },
+    "fern-rangers-storm": {
+      "ms": 10.5,
+      "measured": "2026-10-25"
+    },
+    "pips-tower": {
+      "ms": 4.48,
+      "measured": "2026-10-24"
+    }
+  }
+}

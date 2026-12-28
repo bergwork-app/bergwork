@@ -1,0 +1,158 @@
+diff --git a/fpdfsdk/fpdf_annot.cpp b/fpdfsdk/fpdf_annot.cpp
+--- a/fpdfsdk/fpdf_annot.cpp
++++ b/fpdfsdk/fpdf_annot.cpp
+@@ -4329,6 +4329,13 @@ EPDFAnnot_SetAppearanceFromPage(FPDF_ANNOTATION annot,
+ 
+     if (!WrapAPContentIntoFormXObject(cloned_stream.Get(), dest_doc))
+       return false;
++
++    // WrapAPContentIntoFormXObject() moved the imported resources and bytes
++    // into /EPDFWRAP. Make the outer appearance reference that self-contained
++    // child instead of continuing to execute resource names it no longer owns.
++    fxcrt::ostringstream wrapper_content;
++    wrapper_content << "q /EPDFWRAP Do Q\n";
++    cloned_stream->SetDataFromStringstreamAndRemoveFilter(&wrapper_content);
+   }
+ 
+   // Set cloned stream as AP/N on the annotation.
+diff --git a/fpdfsdk/BUILD.gn b/fpdfsdk/BUILD.gn
+--- a/fpdfsdk/BUILD.gn
++++ b/fpdfsdk/BUILD.gn
+@@ -121,6 +121,7 @@ pdfium_unittest_source_set("unittests") {
+     "fpdf_doc_unittest.cpp",
+     "fpdf_edit_unittest.cpp",
+     "fernwork_content_stream_unittest.cpp",
++    "fernwork_annot_appearance_import_unittest.cpp",
+     "fernwork_object_state_unittest.cpp",
+     "fernwork_text_envelope_plan_unittest.cpp",
+     "fernwork_text_envelope_apply_unittest.cpp",
+diff --git a/BUILD.gn b/BUILD.gn
+--- a/BUILD.gn
++++ b/BUILD.gn
+@@ -310,6 +310,7 @@ test("fernwork_text_envelope_tests") {
+     "fpdfsdk/fernwork_text_envelope_test_main.cpp",
+     "core/fpdfapi/page/test_with_page_module.cpp",
+     "fpdfsdk/fernwork_content_stream_unittest.cpp",
++    "fpdfsdk/fernwork_annot_appearance_import_unittest.cpp",
+     "fpdfsdk/fernwork_text_envelope_plan_unittest.cpp",
+     "fpdfsdk/fernwork_text_envelope_apply_unittest.cpp",
+     "fpdfsdk/fernwork_text_envelope_api_unittest.cpp",
+diff --git a/fpdfsdk/fernwork_annot_appearance_import_unittest.cpp b/fpdfsdk/fernwork_annot_appearance_import_unittest.cpp
+new file mode 100644
+--- /dev/null
++++ b/fpdfsdk/fernwork_annot_appearance_import_unittest.cpp
+@@ -0,0 +1,114 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++
++#include <utility>
++
++#include "constants/annotation_common.h"
++#include "core/fpdfapi/page/cpdf_annotcontext.h"
++#include "core/fpdfapi/page/cpdf_page.h"
++#include "core/fpdfapi/page/test_with_page_module.h"
++#include "core/fpdfapi/parser/cpdf_dictionary.h"
++#include "core/fpdfapi/parser/cpdf_document.h"
++#include "core/fpdfapi/parser/cpdf_name.h"
++#include "core/fpdfapi/parser/cpdf_number.h"
++#include "core/fpdfapi/parser/cpdf_reference.h"
++#include "core/fpdfapi/parser/cpdf_stream.h"
++#include "core/fpdfapi/parser/cpdf_stream_acc.h"
++#include "core/fxcrt/bytestring.h"
++#include "fpdfsdk/cpdfsdk_helpers.h"
++#include "public/cpp/fpdf_scopers.h"
++#include "public/fpdf_annot.h"
++#include "public/fpdf_edit.h"
++#include "public/fpdfview.h"
++#include "testing/gtest/include/gtest/gtest.h"
++
++namespace {
++
++class FernworkAnnotAppearanceImportTest : public TestWithPageModule {
++ protected:
++  ByteString ReadStream(RetainPtr<const CPDF_Stream> stream) {
++    auto access = pdfium::MakeRetain<CPDF_StreamAcc>(std::move(stream));
++    access->LoadAllDataFiltered();
++    return ByteString(ByteStringView(access->GetSpan()));
++  }
++};
++
++TEST_F(FernworkAnnotAppearanceImportTest,
++       ImportedContentExecutesInsideItsResourceOwner) {
++  ScopedFPDFDocument source_document(FPDF_CreateNewDocument());
++  ASSERT_TRUE(source_document);
++  ScopedFPDFPage source_page(
++      FPDFPage_New(source_document.get(), 0, 158, 99));
++  ASSERT_TRUE(source_page);
++  CPDF_Document* source_pdf =
++      CPDFDocumentFromFPDFDocument(source_document.get());
++  CPDF_Page* source_pdf_page = CPDFPageFromFPDFPage(source_page.get());
++  ASSERT_TRUE(source_pdf);
++  ASSERT_TRUE(source_pdf_page);
++
++  RetainPtr<CPDF_Dictionary> resources =
++      source_pdf->NewIndirect<CPDF_Dictionary>();
++  RetainPtr<CPDF_Dictionary> ext_gstate =
++      resources->SetNewFor<CPDF_Dictionary>("ExtGState");
++  RetainPtr<CPDF_Dictionary> gs0 =
++      ext_gstate->SetNewFor<CPDF_Dictionary>("GS0");
++  gs0->SetNewFor<CPDF_Number>("ca", 0.5f);
++  gs0->SetNewFor<CPDF_Number>("CA", 0.5f);
++  source_pdf_page->GetMutableDict()->SetNewFor<CPDF_Reference>(
++      "Resources", source_pdf, resources->GetObjNum());
++
++  fxcrt::ostringstream source_content;
++  source_content
++      << "/GS0 gs .94 .14 .24 rg 3.5 3.5 151 92 re f\n";
++  RetainPtr<CPDF_Stream> source_stream =
++      source_pdf->NewIndirect<CPDF_Stream>(&source_content);
++  source_pdf_page->GetMutableDict()->SetNewFor<CPDF_Reference>(
++      "Contents", source_pdf, source_stream->GetObjNum());
++
++  ScopedFPDFDocument destination_document(FPDF_CreateNewDocument());
++  ASSERT_TRUE(destination_document);
++  ScopedFPDFPage destination_page(
++      FPDFPage_New(destination_document.get(), 0, 300, 200));
++  ASSERT_TRUE(destination_page);
++  ScopedFPDFAnnotation annotation(
++      FPDFPage_CreateAnnot(destination_page.get(), FPDF_ANNOT_SQUARE));
++  ASSERT_TRUE(annotation);
++  const FS_RECTF rect = {20, 119, 178, 20};
++  ASSERT_TRUE(FPDFAnnot_SetRect(annotation.get(), &rect));
++
++  ASSERT_TRUE(EPDFAnnot_SetAppearanceFromPage(
++      annotation.get(), source_document.get(), 0));
++  CPDF_AnnotContext* context =
++      CPDFAnnotContextFromFPDFAnnotation(annotation.get());
++  ASSERT_TRUE(context);
++  RetainPtr<const CPDF_Dictionary> appearance =
++      context->GetAnnotDict()->GetDictFor(pdfium::annotation::kAP);
++  ASSERT_TRUE(appearance);
++  RetainPtr<const CPDF_Stream> outer = appearance->GetStreamFor("N");
++  ASSERT_TRUE(outer);
++  EXPECT_EQ("q /EPDFWRAP Do Q\n", ReadStream(outer));
++
++  RetainPtr<const CPDF_Dictionary> outer_resources =
++      outer->GetDict()->GetDictFor("Resources");
++  ASSERT_TRUE(outer_resources);
++  RetainPtr<const CPDF_Dictionary> xobjects =
++      outer_resources->GetDictFor("XObject");
++  ASSERT_TRUE(xobjects);
++  RetainPtr<const CPDF_Stream> child = xobjects->GetStreamFor("EPDFWRAP");
++  ASSERT_TRUE(child);
++  EXPECT_EQ("/GS0 gs .94 .14 .24 rg 3.5 3.5 151 92 re f\n",
++            ReadStream(child));
++  RetainPtr<const CPDF_Dictionary> child_resources =
++      child->GetDict()->GetDictFor("Resources");
++  ASSERT_TRUE(child_resources);
++  RetainPtr<const CPDF_Dictionary> child_ext_gstate =
++      child_resources->GetDictFor("ExtGState");
++  ASSERT_TRUE(child_ext_gstate);
++  RetainPtr<const CPDF_Dictionary> imported_gs0 =
++      child_ext_gstate->GetDictFor("GS0");
++  ASSERT_TRUE(imported_gs0);
++  EXPECT_FLOAT_EQ(0.5f, imported_gs0->GetFloatFor("ca"));
++  EXPECT_FLOAT_EQ(0.5f, imported_gs0->GetFloatFor("CA"));
++}
++
++}  // namespace

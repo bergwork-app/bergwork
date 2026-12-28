@@ -1,0 +1,26 @@
+# Windows-11-Kontextmenü (oberes, neues Menü) für berg:work Projects – vorbereitet, noch NICHT aktiviert (#248).
+# Das neue Menü zeigt nur Befehle von Programmen mit Paket-Identität: Sparse Package (../installer/sparse) mit dieser
+# DLL als COM-Server (IExplorerCommand). Ein Sparse Package muss vertrauenswürdig signiert sein – ohne
+# Code-Signing-Zertifikat (#83 B3) lässt Windows es nicht registrieren. Bis dahin gilt das klassische Menü
+# („Weitere Optionen anzeigen“), das der Installer einträgt (installer/hooks.nsh).
+[package]
+name = "bergwork-explorer-command"
+version = "0.1.0"
+edition = "2021"
+license = "BUSL-1.1"
+publish = false
+
+[workspace]
+
+[lib]
+name = "bergwork_explorer"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+[target.'cfg(windows)'.dependencies]
+windows-core = "0.62"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_Shell", "Win32_System_Registry", "Win32_System_Threading"] }
+winreg = "0.55"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }

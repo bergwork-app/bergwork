@@ -1,0 +1,221 @@
+diff --git a/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp b/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
+index a8ffcb9e5..44df18c00 100644
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
+@@ -489,7 +489,9 @@ bool ResourceNameDenotesObject(const CPDF_PageObjectHolder* holder,
+   }
+   return declared.Get() == expected ||
+          (declared->GetObjNum() &&
+-          declared->GetObjNum() == expected->GetObjNum());
++          declared->GetObjNum() == expected->GetObjNum()) ||
++         (!expected->GetObjNum() &&
++          EquivalentPdfObjects(declared.Get(), expected));
+ }
+ 
+ }  // namespace
+@@ -788,7 +790,7 @@ void CPDF_PageContentGenerator::UpdateResourcesDict() {
+ }
+ 
+ ByteString CPDF_PageContentGenerator::RealizeColorSpaceObject(
+-    const CPDF_ColorSpace* cs) {
++    const CPDF_ColorSpace* cs, ByteStringView preferred_name) {
+   if (!cs) return ByteString();
+ 
+   const auto fam = cs->GetFamily();
+@@ -798,34 +800,23 @@ ByteString CPDF_PageContentGenerator::RealizeColorSpaceObject(
+     return ByteString(); // device spaces don't need a resource
+   }
+ 
+-  if (fam == CPDF_ColorSpace::Family::kICCBased) {
+-    RetainPtr<CPDF_IccProfile> profile = cs->GetIccProfile();
+-    if (!profile) return ByteString();
+-
+-    RetainPtr<const CPDF_StreamAcc> acc = profile->GetStreamAcc();
+-    if (!acc)
+-      return ByteString();
+-    RetainPtr<const CPDF_Stream> icc = acc->GetStream();
+-    if (!icc)
+-      return ByteString();
+-
+-    // Stable cache key based on stream objnum
+-    ByteString key = ByteString::Format("ICCB:%u", icc->GetObjNum());
+-    if (auto hit = obj_holder_->ColorSpaceMapSearch(key))
+-      return *hit;
+-
+-    // IMPORTANT: make array indirect
+-    RetainPtr<CPDF_Array> arr = document_->NewIndirect<CPDF_Array>();
+-    arr->AppendNew<CPDF_Name>("ICCBased");
+-    arr->AppendNew<CPDF_Reference>(document_, icc->GetObjNum());
+-
+-    ByteString name = RealizeResource(arr.Get(), "ColorSpace");
+-    obj_holder_->ColorSpaceMapInsert(key, name);
+-    return name;
++  auto cached = serialized_colorspaces_.find(cs);
++  if (cached != serialized_colorspaces_.end()) {
++    return cached->second;
+   }
+-
+-  // (CalGray/CalRGB/Lab/Separation/DeviceN can be added later)
+-  return ByteString();
++  RetainPtr<const CPDF_Array> definition = cs->GetArrayForSerialization();
++  if (!definition) {
++    return ByteString();
++  }
++  ByteString resource_name;
++  if (ResourceNameDenotesObject(obj_holder_, "ColorSpace", preferred_name,
++                               definition.Get())) {
++    resource_name = ByteString(preferred_name);
++  } else {
++    resource_name = RealizeResource(definition.Get(), "ColorSpace");
++  }
++  serialized_colorspaces_.emplace(cs, resource_name);
++  return resource_name;
+ }
+ 
+ bool CPDF_PageContentGenerator::EmitColor(fxcrt::ostringstream& buf,
+@@ -846,7 +837,13 @@ bool CPDF_PageContentGenerator::EmitColor(fxcrt::ostringstream& buf,
+       return false;
+     
+     // Realize the pattern as a resource in the Pattern dictionary
+-    ByteString pattern_name = RealizeResource(pattern_obj.Get(), "Pattern");
++    ByteString pattern_name = is_stroke
++        ? owner->color_state().GetStrokePatternResName()
++        : owner->color_state().GetFillPatternResName();
++    if (!ResourceNameDenotesObject(obj_holder_, "Pattern", pattern_name.AsStringView(),
++                                  pattern_obj.Get())) {
++      pattern_name = RealizeResource(pattern_obj.Get(), "Pattern");
++    }
+     if (pattern_name.IsEmpty())
+       return false;
+     
+@@ -857,8 +854,19 @@ bool CPDF_PageContentGenerator::EmitColor(fxcrt::ostringstream& buf,
+       owner->mutable_color_state().SetFillPatternResName(pattern_name);
+     }
+     
+-    // Emit: /Pattern cs /PatternName scn  (or CS/SCN for stroke)
+-    buf << "/Pattern" << (is_stroke ? " CS " : " cs ");
++    // Uncolored tiling patterns need their base components and the original
++    // [/Pattern base] colorspace, not the stock colored-pattern space.
++    const ByteString preferred = is_stroke
++        ? owner->color_state().GetStrokeColorSpaceResName()
++        : owner->color_state().GetFillColorSpaceResName();
++    ByteString cs_name = RealizeColorSpaceObject(color->GetColorSpace(), preferred.AsStringView());
++    if (is_stroke) owner->mutable_color_state().SetStrokeColorSpaceResName(cs_name);
++    else owner->mutable_color_state().SetFillColorSpaceResName(cs_name);
++    buf << "/" << (cs_name.IsEmpty() ? ByteString("Pattern") : PDF_NameEncode(cs_name))
++        << (is_stroke ? " CS " : " cs ");
++    for (float component : color->GetPatternComps()) {
++      WriteFloat(buf, component) << " ";
++    }
+     buf << "/" << PDF_NameEncode(pattern_name) << (is_stroke ? " SCN " : " scn ");
+     return true;
+   }
+@@ -902,7 +910,10 @@ bool CPDF_PageContentGenerator::EmitColor(fxcrt::ostringstream& buf,
+ 
+   // Non-device: realize resource + scn/SCN
+   const CPDF_ColorSpace* cs = color->GetColorSpace();
+-  ByteString cs_name = RealizeColorSpaceObject(cs);
++  const ByteString preferred = is_stroke
++      ? owner->color_state().GetStrokeColorSpaceResName()
++      : owner->color_state().GetFillColorSpaceResName();
++  ByteString cs_name = RealizeColorSpaceObject(cs, preferred.AsStringView());
+   if (cs_name.IsEmpty()) return false;
+ 
+   if (is_stroke) owner->mutable_color_state().SetStrokeColorSpaceResName(cs_name);
+@@ -923,6 +934,17 @@ ByteString CPDF_PageContentGenerator::RealizeResource(
+     const CPDF_Object* pResource,
+     ByteStringView type) const {
+   DCHECK(pResource);
++  // A direct dictionary/array has object number 0 and cannot be referenced as
++  // 0 0 R. Keep one indirect copy per source object during this generation.
++  if (!pResource->GetObjNum() ||
++      document_->GetIndirectObject(pResource->GetObjNum()).Get() != pResource) {
++    auto& copy = direct_resources_[pResource];
++    if (!copy) {
++      copy = pResource->Clone();
++      document_->AddIndirectObject(copy);
++    }
++    pResource = copy.Get();
++  }
+   if (!obj_holder_->GetResources()) {
+     obj_holder_->SetResources(document_->NewIndirect<CPDF_Dictionary>());
+     obj_holder_->GetMutableDict()->SetNewFor<CPDF_Reference>(
+@@ -1209,7 +1231,11 @@ void CPDF_PageContentGenerator::ProcessShading(fxcrt::ostringstream* buf,
+   }
+ 
+   // Realize the shading as a resource
+-  ByteString name = RealizeResource(shading_obj.Get(), "Shading");
++  ByteString name = pShadingObj->GetResourceName();
++  if (!ResourceNameDenotesObject(obj_holder_, "Shading", name.AsStringView(),
++                                 shading_obj.Get())) {
++    name = RealizeResource(shading_obj.Get(), "Shading");
++  }
+   pShadingObj->SetResourceName(name);
+ 
+   // Emit the shading operator with BX/EX compatibility markers
+diff --git a/core/fpdfapi/edit/cpdf_pagecontentgenerator.h b/core/fpdfapi/edit/cpdf_pagecontentgenerator.h
+index 9c6ffcf10..8bb82bffd 100644
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator.h
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator.h
+@@ -65,7 +65,8 @@ class CPDF_PageContentGenerator {
+     bool is_stroke,
+     CPDF_PageObject* owner);
+   ByteString GetOrCreateDefaultGraphics() const;
+-  ByteString RealizeColorSpaceObject(const CPDF_ColorSpace* cs);
++  ByteString RealizeColorSpaceObject(const CPDF_ColorSpace* cs,
++                                    ByteStringView preferred_name);
+   ByteString RealizeResource(const CPDF_Object* pResource,
+                              ByteStringView type) const;
+   // Makes `resource.name` denote `resource.dict` in this holder's ExtGState
+@@ -114,6 +115,8 @@ class CPDF_PageContentGenerator {
+   // One cursor per concrete typed resource dictionary for this generation.
+   // Collision checks still include removed resources that may be restored.
+   mutable std::map<const CPDF_Dictionary*, uint32_t> next_resource_ids_;
++  std::map<const CPDF_ColorSpace*, ByteString> serialized_colorspaces_;
++  mutable std::map<const CPDF_Object*, RetainPtr<CPDF_Object>> direct_resources_;
+ };
+ 
+ #endif  // CORE_FPDFAPI_EDIT_CPDF_PAGECONTENTGENERATOR_H_
+diff --git a/core/fpdfapi/page/cpdf_color.cpp b/core/fpdfapi/page/cpdf_color.cpp
+index 86ea0e452..05991f1fa 100644
+--- a/core/fpdfapi/page/cpdf_color.cpp
++++ b/core/fpdfapi/page/cpdf_color.cpp
+@@ -155,3 +155,12 @@ RetainPtr<CPDF_Pattern> CPDF_Color::GetPattern() const {
+       std::get<std::unique_ptr<PatternValue>>(color_data_);
+   return pattern_value->GetPattern();
+ }
++
++pdfium::span<const float> CPDF_Color::GetPatternComps() const {
++  if (!IsPatternInternal() || !ComponentCount()) {
++    return {};
++  }
++  const auto& value = std::get<std::unique_ptr<PatternValue>>(color_data_);
++  // Pattern ComponentCount includes the pattern name itself.
++  return value->GetComps().first(ComponentCount() - 1);
++}
+diff --git a/core/fpdfapi/page/cpdf_color.h b/core/fpdfapi/page/cpdf_color.h
+index 383993dbc..65068b038 100644
+--- a/core/fpdfapi/page/cpdf_color.h
++++ b/core/fpdfapi/page/cpdf_color.h
+@@ -54,6 +54,7 @@ class CPDF_Color {
+ 
+   // Should only be called if IsPattern() returns true.
+   RetainPtr<CPDF_Pattern> GetPattern() const;
++  pdfium::span<const float> GetPatternComps() const;
+ 
+  protected:
+   bool IsPatternInternal() const;
+diff --git a/core/fpdfapi/page/cpdf_colorspace.h b/core/fpdfapi/page/cpdf_colorspace.h
+index 58214125d..0cf39b9fa 100644
+--- a/core/fpdfapi/page/cpdf_colorspace.h
++++ b/core/fpdfapi/page/cpdf_colorspace.h
+@@ -94,6 +94,9 @@ class CPDF_ColorSpace : public Retainable, public Observable {
+ 
+   uint32_t ComponentCount() const;
+   Family GetFamily() const { return family_; }
++  // Preserve the complete PDF definition (tint transforms, base spaces, lookup
++  // tables and calibrated-space parameters) during content regeneration.
++  RetainPtr<const CPDF_Array> GetArrayForSerialization() const { return array_; }
+   bool IsSpecial() const {
+     return GetFamily() == Family::kSeparation ||
+            GetFamily() == Family::kDeviceN || GetFamily() == Family::kIndexed ||

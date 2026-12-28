@@ -1,0 +1,68 @@
+// Aufgaben je Mitarbeiter und Lücken in „Alle“ (Rückmeldung 23.11.2026, live mit Martin). Eigener Katalog mit Präfix
+// „team.“, nachgeladen mit den Aufgaben-Dateien. Generisches Maskulinum.
+
+import { addCatalog, type Catalog } from "./index";
+
+export const aufgabenTeamDe = {
+  "team.assignedTo": "Zugewiesen an",
+  "team.everyone": "Alle Mitarbeiter",
+  "team.byEmployee": "Aufgaben je Mitarbeiter",
+  "team.openTasks": { one: "{count} offene Aufgabe", other: "{count} offene Aufgaben" },
+  "team.overdueTasks": { one: "{count} überfällig", other: "{count} überfällig" },
+  "team.gap.notMember": "Nicht im Firmenteam",
+  "team.gap.notMemberTip": "Aufgaben der Kollegen liegen in Planner im Team „{team}“. Lesen darf sie nur, wer Mitglied ist: in Teams beitreten oder vom Teambesitzer hinzufügen lassen.",
+  "team.gap.noTeam": "Kein Firmenteam",
+  "team.gap.noTeamTip": "Gemeinsame Aufgaben liegen in Planner im Firmenteam. Ohne Team sieht jeder nur seine eigenen.",
+  "team.gap.denied": "Planner gesperrt",
+  "team.gap.deniedTip": "Planner lehnt den Zugriff ab. Aufgaben der Kollegen fehlen, bis der Teambesitzer dich hinzufügt.",
+  "team.gap.temporary": "Planner nicht erreichbar",
+  "team.gap.temporaryTip": "Stand vom letzten Abgleich. Der nächste Abgleich versucht es erneut.",
+  "team.gap.plans": { one: "{count} Plan gesperrt", other: "{count} Pläne gesperrt" },
+  "team.gap.plansTip": "Planner-Pläne nicht freigegeben: {names}. Aufgaben darin zeigen den Stand vom letzten Abgleich.",
+  "team.gap.openTeams": "In Teams öffnen",
+  "team.gap.showTeam": "Firmenteam ansehen",
+  "team.gap.syncNow": "Jetzt abgleichen",
+  "team.task.for": "Aufgabe für",
+  "team.sync.waitMember": "Wartet auf Aufnahme ins Firmenteam",
+  "team.filter.hidden": { one: "{count} ausgeblendet", other: "{count} ausgeblendet" },
+  "team.filter.reset": "Filter zurücksetzen",
+  "team.task.createdFor": "Aufgabe für {name} in {project} erstellt",
+  "team.task.blocked": "Keine Aufgabe in {project}: {reason}",
+  "team.task.notMember": "nicht im Firmenteam „{team}“, den Teambesitzer fragen",
+  "team.task.unread": "Keine Aufgabe in {project}: Planner ist noch nicht abgeglichen",
+  "team.task.moduleOff": "Aufgaben sind in den Unternehmenseinstellungen ausgeschaltet",
+  "team.task.notCreated": "Keine Aufgabe erstellt: Mail noch nicht geladen",
+} as const;
+
+export const aufgabenTeamEn: Catalog<typeof aufgabenTeamDe> = {
+  "team.assignedTo": "Assigned to",
+  "team.everyone": "All employees",
+  "team.byEmployee": "Tasks by employee",
+  "team.openTasks": { one: "{count} open task", other: "{count} open tasks" },
+  "team.overdueTasks": { one: "{count} overdue", other: "{count} overdue" },
+  "team.gap.notMember": "Not in company team",
+  "team.gap.notMemberTip": "Colleagues’ tasks are in Planner in the team “{team}”. Only members can read them: join in Teams or ask the team owner to add you.",
+  "team.gap.noTeam": "No company team",
+  "team.gap.noTeamTip": "Shared tasks live in Planner in the company team. Without a team everyone sees only their own.",
+  "team.gap.denied": "Planner blocked",
+  "team.gap.deniedTip": "Planner denies access. Colleagues’ tasks are missing until the team owner adds you.",
+  "team.gap.temporary": "Planner unreachable",
+  "team.gap.temporaryTip": "As of the last sync. The next sync tries again.",
+  "team.gap.plans": { one: "{count} plan blocked", other: "{count} plans blocked" },
+  "team.gap.plansTip": "Planner plans not shared with you: {names}. Their tasks show the last synced state.",
+  "team.gap.openTeams": "Open in Teams",
+  "team.gap.showTeam": "View company team",
+  "team.gap.syncNow": "Sync now",
+  "team.task.for": "Task for",
+  "team.sync.waitMember": "Waiting to be added to the company team",
+  "team.filter.hidden": { one: "{count} hidden", other: "{count} hidden" },
+  "team.filter.reset": "Reset filters",
+  "team.task.createdFor": "Task for {name} created in {project}",
+  "team.task.blocked": "No task in {project}: {reason}",
+  "team.task.notMember": "not in the company team “{team}”, ask the team owner",
+  "team.task.unread": "No task in {project}: Planner hasn’t synced yet",
+  "team.task.moduleOff": "Tasks are turned off in the company settings",
+  "team.task.notCreated": "No task created: email not loaded yet",
+};
+
+addCatalog(aufgabenTeamDe, aufgabenTeamEn);

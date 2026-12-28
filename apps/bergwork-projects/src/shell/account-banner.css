@@ -1,0 +1,80 @@
+/* Konto-Hinweise (shell/AccountBanner.tsx): unten mittig über Zeitleiste und Einrichtungs-Banner – oben verdeckten sie die
+   Reiterleiste, und die Pause („N Änderungen warten“) lässt sich nicht wegklicken (Abnahme 0.1.15); gleiche Schliff-Mittel
+   wie .ei-banner */
+.acct-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 84px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  max-width: min(720px, calc(100vw - 32px));
+  padding: 10px 14px;
+  border-radius: var(--ui-radius-title);
+  background: var(--ui-bg-elevated, var(--look-card, #fff));
+  box-shadow: 0 8px 28px rgb(0 0 0 / 18%), inset 0 0 0 1px var(--ui-line-control);
+  color: var(--ui-fg-primary);
+  transform: translateX(-50%);
+}
+.acct-banner > svg {
+  flex: none;
+  color: var(--ui-fg-secondary, currentColor);
+}
+.acct-banner-text {
+  flex: 1;
+  min-width: 200px;
+}
+.acct-banner-hint {
+  display: block;
+  margin-top: 2px;
+  color: var(--ui-fg-secondary, currentColor);
+  font-size: 0.92em;
+}
+.acct-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* Handy: volle Breite (sonst halbe, weil von der Mitte aus), Knöpfe brechen um */
+@media (--phone) {
+  .acct-banner {
+    right: 16px;
+    left: 16px;
+    max-width: none;
+    transform: none;
+  }
+  .acct-banner.is-open {
+    width: auto;
+  }
+  .acct-banner-actions,
+  .acct-banner.is-open .acct-banner-actions {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+  }
+}
+
+/* nicht gespeicherte Firmen-Einstellungen („Anzeigen“, Prüfung Übernahme 21.11.2026) */
+.acct-banner-detail {
+  max-height: 180px;
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  overflow: auto;
+  border-radius: var(--ui-radius-control, 6px);
+  background: var(--ui-bg-subtle, rgb(0 0 0 / 4%));
+  font: var(--ui-text-caption)/1.45 var(--ui-font-mono, ui-monospace, monospace);
+  white-space: pre-wrap;
+}
+
+/* aufgeklappt: Text und Werte über die volle Breite, Knöpfe darunter rechts (Abnahme 0.1.16) */
+.acct-banner.is-open {
+  width: min(720px, calc(100vw - 32px));
+  align-items: flex-start;
+}
+.acct-banner.is-open .acct-banner-text {
+  flex-basis: calc(100% - 40px);
+}
+.acct-banner.is-open .acct-banner-actions {
+  margin-left: auto;
+}

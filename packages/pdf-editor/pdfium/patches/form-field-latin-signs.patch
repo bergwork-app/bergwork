@@ -1,0 +1,73 @@
+diff --git a/core/fpdfdoc/cpdf_bafontmap.cpp b/core/fpdfdoc/cpdf_bafontmap.cpp
+--- a/core/fpdfdoc/cpdf_bafontmap.cpp
++++ b/core/fpdfdoc/cpdf_bafontmap.cpp
+@@ -54,6 +54,45 @@
+   return pDocPageData->AddFont(std::move(pFXFont), nCharset);
+ }
+ 
++// The characters of Windows code page 1252 beyond Latin-1: quotes, dashes,
++// bullet, ellipsis and the like. Every ordinary Latin font has them, but
++// CFX_Font::GetCharSetFromUnicode() counts U+2000..U+206F as Chinese and
++// U+0152..U+0192 as Eastern European.
++bool IsWindows1252Sign(uint16_t word) {
++  switch (word) {
++    case 0x0152:
++    case 0x0153:
++    case 0x0160:
++    case 0x0161:
++    case 0x0178:
++    case 0x017D:
++    case 0x017E:
++    case 0x0192:
++    case 0x02C6:
++    case 0x02DC:
++    case 0x2013:
++    case 0x2014:
++    case 0x2018:
++    case 0x2019:
++    case 0x201A:
++    case 0x201C:
++    case 0x201D:
++    case 0x201E:
++    case 0x2020:
++    case 0x2021:
++    case 0x2022:
++    case 0x2026:
++    case 0x2030:
++    case 0x2039:
++    case 0x203A:
++    case 0x20AC:
++    case 0x2122:
++      return true;
++    default:
++      return false;
++  }
++}
++
+ ByteString EncodeFontAlias(ByteString sFontName, FX_Charset nCharset) {
+   sFontName.Remove(' ');
+   sFontName += ByteString::Format("_%02X", nCharset);
+@@ -121,6 +160,23 @@
+   } else {
+     if (!data_.empty()) {
+       const Data* pData = data_.front().get();
++      if (IsWindows1252Sign(word) && pData->nCharset != FX_Charset::kSymbol) {
++        // The font of the field first, when it really draws the character: a
++        // subset may name a code without having its glyph or its width. Then
++        // the ordinary Latin font, and only then the font of the guessed
++        // character set.
++        const int32_t char_code = CharCodeFromUnicode(0, word);
++        if (char_code > 0 && pData->font &&
++            pData->font->GlyphFromCharCode(char_code, nullptr) > 0 &&
++            pData->font->GetCharWidthF(char_code) > 0) {
++          return 0;
++        }
++        const int32_t ansi_index = GetFontIndex(CFX_Font::kDefaultAnsiFontName,
++                                                FX_Charset::kANSI, false);
++        if (ansi_index >= 0 && KnowWord(ansi_index, word)) {
++          return ansi_index;
++        }
++      }
+       if (nCharset == FX_Charset::kDefault ||
+           pData->nCharset == FX_Charset::kSymbol ||
+           nCharset == pData->nCharset) {

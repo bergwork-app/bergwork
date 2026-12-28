@@ -1,0 +1,68 @@
+diff --git a/core/fpdfapi/edit/cpdf_text_redactor.cpp b/core/fpdfapi/edit/cpdf_text_redactor.cpp
+--- a/core/fpdfapi/edit/cpdf_text_redactor.cpp
++++ b/core/fpdfapi/edit/cpdf_text_redactor.cpp
+@@ -2,6 +2,8 @@
+ // Use of this source code is governed by a BSD-style license.
+ 
+ #include "core/fpdfapi/edit/cpdf_text_redactor.h"
++#include "public/fpdf_fernwork.h"
++#include "fpdfsdk/cpdfsdk_helpers.h"
+ 
+ #include <cmath>
+ #include <sstream>
+@@ -751,6 +753,13 @@
+     smask_dict->SetNewFor<CPDF_Number>("Height", H);
+     smask_dict->SetNewFor<CPDF_Name>("ColorSpace", "DeviceGray");
+     smask_dict->SetNewFor<CPDF_Number>("BitsPerComponent", 8);
++    // The retained RGB samples remain preblended against the source /Matte.
++    // Preserve its definition so unredacted pixels decode as before.
++    if (orig_smask_stream) {
++      RetainPtr<const CPDF_Object> matte =
++          orig_smask_stream->GetDict()->GetDirectObjectFor("Matte");
++      if (matte) smask_dict->SetFor("Matte", matte->Clone());
++    }
+ 
+     RetainPtr<CPDF_Stream> smask_stream =
+         pdfium::MakeRetain<CPDF_Stream>(std::move(out_a), std::move(smask_dict));
+@@ -758,14 +767,17 @@
+     ndict->SetFor("SMask", pdfium::MakeRetain<CPDF_Reference>(doc, smask_objnum));
+   }
+ 
+-  const bool ok = image->OverwriteStreamInPlace(std::move(out_rgb), std::move(ndict),
+-                                                /*data_is_decoded=*/true);
+-  if (ok) {
+-    image->ResetCache(page);
+-    page->ClearRenderContext();
+-    iobj->SetDirty(true);
+-  }
+-  return ok;
++  // An image XObject can be invoked on several pages or several times on
++  // one page. Replace only this page-object occurrence, never its shared stream.
++  RetainPtr<CPDF_Stream> replacement_stream =
++      pdfium::MakeRetain<CPDF_Stream>(std::move(out_rgb), std::move(ndict));
++  const uint32_t number = doc->AddIndirectObject(replacement_stream);
++  if (!number) return false;
++  image->ResetCache(page);
++  iobj->SetImage(pdfium::MakeRetain<CPDF_Image>(doc, number));
++  page->ClearRenderContext();
++  iobj->SetDirty(true);
++  return true;
+ }
+ 
+ // Redact all text objects inside a holder (page or form). If `recurse_forms` is
+@@ -879,12 +891,12 @@
+           continue;
+ 
+         const CFX_Matrix placement = fo->form_matrix();
+-        const CFX_Matrix next_to_page = to_page * placement;
++        const CFX_Matrix next_to_page = placement * to_page;
+         const bool form_changed = RedactHolder(page_for_cache, form, page_rects, next_to_page, true, fill_black);
+ 
+         if (form_changed) {
+-          CPDF_PageContentGenerator form_gen(form);
+-          form_gen.GenerateContent();
++          EPDFFormObj_GenerateContent(FPDFPageObjectFromCPDFPageObject(fo),
++                                     EPDF_FORM_GENERATE_DEFAULT);
+           changed = true;
+         }
+       }

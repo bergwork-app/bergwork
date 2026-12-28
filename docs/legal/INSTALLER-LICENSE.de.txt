@@ -1,0 +1,35 @@
+berg:work – Lizenz und Nutzungsbedingungen (Kurzfassung)
+
+Bitte lies diese Seite, bevor du installierst.
+
+KOSTENLOS nutzen dürfen
+  - Privatpersonen für private Zwecke
+  - Büros und Firmen mit höchstens 3 Personen, auch für bezahlte Aufträge
+  - Schulen, Hochschulen und gemeinnützige Forschung samt Schülern,
+    Studenten und Lehrern
+  - jede Firma zum Ausprobieren und Testen
+
+FIRMENLIZENZ
+  Arbeiten in einer Firma mehr als 3 Personen im Alltag mit berg:work,
+  braucht sie eine Firmenlizenz (wer über 3 wächst: 90 Tage Zeit).
+  Preis auf Anfrage: info@bergwork.app
+  In der App: Knopf „Für Firmen“.
+
+KEIN SERVER
+  Die App läuft auf deinem Gerät. Es gibt keinen berg:work-Server für
+  deine Daten, keine Statistik und keine Absturzberichte.
+
+HAFTUNG
+  Die Software ist kostenlos und ohne Gewähr. Wir haften für Vorsatz und
+  grobe Fahrlässigkeit und bei Verletzung von Leben, Körper oder
+  Gesundheit. Sichere wichtige Daten selbst und prüfe Ergebnisse, auf
+  die es ankommt.
+
+Mit der Installation erkennst du an:
+  - die Lizenz (Business Source License 1.1 mit Zusatzerlaubnis):
+    https://bergwork.app/de/license/
+  - die Nutzungsbedingungen: https://bergwork.app/de/terms/
+Datenschutz: https://bergwork.app/de/privacy/
+Impressum:   https://bergwork.app/de/legal/
+
+Anbieter: Florian Fischer, Deutschland

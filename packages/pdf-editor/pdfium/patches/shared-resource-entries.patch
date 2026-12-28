@@ -1,0 +1,79 @@
+diff --git a/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp b/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
+index 8e140ba06..1579c7fd4 100644
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
+@@ -416,7 +416,7 @@ bool IsPageResourceShared(CPDF_Document* doc,
+   if (resources_object_number) {
+     // If `resources_dict` is not an inline object, then check to see if is a
+     // shared object.
+-    if (pdfium::Contains(GetObjectsWithMultipleReferences(doc),
++    if (pdfium::Contains(GetObjectsWithSeveralReferrers(doc),
+                          resources_object_number)) {
+       return true;
+     }
+@@ -486,7 +486,7 @@ void CloneResourcesDictEntries(CPDF_Document* doc,
+     return;
+   }
+ 
+-  std::set<uint32_t> shared_objects = GetObjectsWithMultipleReferences(doc);
++  std::set<uint32_t> shared_objects = GetObjectsWithSeveralReferrers(doc);
+   if (shared_objects.empty()) {
+     return;
+   }
+diff --git a/core/fpdfapi/parser/object_tree_traversal_util.cpp b/core/fpdfapi/parser/object_tree_traversal_util.cpp
+index 3980a4992..2c173425b 100644
+--- a/core/fpdfapi/parser/object_tree_traversal_util.cpp
++++ b/core/fpdfapi/parser/object_tree_traversal_util.cpp
+@@ -46,6 +46,16 @@ class ObjectTreeTraverser {
+ 
+   void Traverse() { CalculateReferenceCounts(GetReferenceEntries()); }
+ 
++  // Counts every reference from another object, without telling circular ones
++  // apart (see GetObjectsWithSeveralReferrers()).
++  void TraverseAllReferences() {
++    for (const ReferenceEntry& entry : GetReferenceEntries()) {
++      if (entry.referenced_object_number != entry.ref_object_number) {
++        ++referenced_objects_[entry.referenced_object_number];
++      }
++    }
++  }
++
+   const std::map<uint32_t, int>& referenced_objects() {
+     return referenced_objects_;
+   }
+@@ -232,3 +242,17 @@ std::set<uint32_t> GetObjectsWithMultipleReferences(
+   }
+   return results;
+ }
++
++std::set<uint32_t> GetObjectsWithSeveralReferrers(
++    const CPDF_Document* document) {
++  ObjectTreeTraverser traverser(document);
++  traverser.TraverseAllReferences();
++
++  std::set<uint32_t> results;
++  for (const auto& it : traverser.referenced_objects()) {
++    if (it.second > 1) {
++      results.insert(it.first);
++    }
++  }
++  return results;
++}
+diff --git a/core/fpdfapi/parser/object_tree_traversal_util.h b/core/fpdfapi/parser/object_tree_traversal_util.h
+index d69b4607a..1e333996d 100644
+--- a/core/fpdfapi/parser/object_tree_traversal_util.h
++++ b/core/fpdfapi/parser/object_tree_traversal_util.h
+@@ -49,4 +49,13 @@ std::map<uint32_t, uint32_t> GetObjectReferenceCounts(
+ std::set<uint32_t> GetObjectsWithMultipleReferences(
+     const CPDF_Document* document);
+ 
++// Fernwork: like GetObjectsWithMultipleReferences(), but a reference counts even
++// when both its ends hold references themselves. That function takes such a
++// reference for a circular one, and misses that a page and a Form XObject share
++// a resource dictionary as soon as the dictionary refers to anything. For
++// deciding whether a dictionary may be changed in place, a cycle counted once
++// too often only costs a copy.
++std::set<uint32_t> GetObjectsWithSeveralReferrers(
++    const CPDF_Document* document);
++
+ #endif  // CORE_FPDFAPI_PARSER_OBJECT_TREE_TRAVERSAL_UTIL_H_

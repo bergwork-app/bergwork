@@ -1,0 +1,1050 @@
+/* Darstellung „Verlauf“ (Mail als Chat, docs/MAIL-VERLAUF.md). Nur Tokens (docs/DESIGN-SCHLIFF.md): eine Grauebene,
+ * Karten auf der Seite mit Haarlinie, Farbe nur an Personen, Stahlblau nur für ungelesen/Auswahl/Fokus, Senden in Tinte. */
+
+/* ---------------------------------------------------------------- Aufbau */
+.vl-view .app-panes {
+  min-height: 0;
+}
+.vl-list-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.vl-list-head {
+  flex: none;
+  padding: 4px 12px 8px;
+}
+.vl-list-head .app-segments {
+  width: 100%;
+}
+.vl-list-head .app-segments > button {
+  flex: 1;
+}
+.vl-list {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.vl-right {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.vl-none {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  color: var(--ui-line-strong);
+}
+
+/* ---------------------------------------------------------------- Zeile der Thread- bzw. Personenliste */
+.vl-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 8px;
+  padding: 8px 8px 8px 6px;
+  border-radius: var(--ui-radius-field);
+  cursor: default;
+  outline: none;
+}
+.vl-row:hover {
+  background: var(--ui-state-hover);
+}
+.vl-row.is-selected {
+  background: var(--ui-state-selected);
+}
+.vl-row:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--app-accent);
+}
+.vl-row-check {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 32px;
+}
+.vl-faces {
+  position: relative;
+  display: flex;
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+/* gleiche Breite wie ein Kreis: die Namen stehen in allen Zeilen bündig */
+/* zwei Gegenüber: kleine Kreise diagonal versetzt, beide Kürzel lesbar; vorn das Gegenüber der neuesten Nachricht */
+.vl-faces.is-two .app-avatar {
+  position: absolute;
+}
+.vl-faces.is-two .app-avatar:first-child {
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  box-shadow: 0 0 0 2px var(--ui-bg-view);
+}
+.vl-faces.is-two .app-avatar:last-child {
+  top: 0;
+  left: 0;
+}
+
+.vl-row-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.vl-row-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 20px;
+}
+.vl-row-who {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--ui-fg-primary);
+  font-size: var(--ui-text-body);
+}
+.vl-row.is-unread .vl-row-who {
+  font-weight: 600;
+}
+.vl-row-more {
+  flex: none;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--app-text-meta);
+}
+.vl-row-time {
+  flex: none;
+  margin-left: auto;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--app-text-meta);
+}
+/* ! bündig vor der Zeit (#285) */
+.vl-row-notice {
+  margin-left: auto;
+}
+.vl-row-notice + .vl-row-time {
+  min-width: 3.2em;
+  margin-left: 0;
+  text-align: right;
+}
+.vl-row-title {
+  flex: 1;
+  min-width: 0;
+  color: var(--ui-fg-primary);
+  font-size: var(--ui-text-dense);
+}
+.vl-row-icons {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--ui-fg-tertiary);
+}
+.vl-row-n {
+  min-width: 12px;
+  font-size: var(--app-text-meta);
+  text-align: right;
+}
+.vl-row-snippet {
+  flex: 1;
+  min-width: 0;
+  color: var(--ui-fg-secondary);
+  font-size: var(--ui-text-dense);
+}
+.vl-row-subj {
+  color: var(--ui-fg-primary);
+}
+.vl-row-firm {
+  color: var(--ui-fg-tertiary);
+  font-size: var(--app-text-meta);
+  line-height: 16px;
+}
+.vl-you-prefix {
+  color: var(--ui-fg-tertiary);
+}
+.vl-draft-prefix {
+  color: var(--tc-red);
+}
+.vl-row-project {
+  display: inline-flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 128px;
+}
+.vl-chip {
+  flex: none;
+  gap: 4px;
+  max-width: 220px;
+}
+.vl-unread-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--app-accent);
+}
+
+/* ---------------------------------------------------------------- Kopf des Verlaufs */
+.vl-thread {
+  container-type: inline-size;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+.vl-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 60px;
+  padding: 8px 16px 8px 24px;
+  border-bottom: 1px solid var(--ui-line-separator);
+}
+.vl-head-face {
+  display: flex;
+  flex: none;
+}
+.vl-head-main {
+  flex: 1;
+  min-width: 0;
+}
+.vl-head-title {
+  margin: 0;
+  color: var(--app-fg-strong);
+  font-size: var(--app-title3);
+  font-weight: 600;
+  line-height: 28px;
+}
+.vl-head-people {
+  color: var(--ui-fg-secondary);
+  font-size: var(--app-text-meta);
+  line-height: 16px;
+}
+.vl-person-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.vl-person-link:hover {
+  color: var(--ui-fg-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.vl-head-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+.vl-person-pop {
+  min-width: 240px;
+}
+.vl-person-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+}
+.vl-person-card .app-btn {
+  align-self: flex-start;
+  margin: 4px 0 0 -8px;
+}
+
+/* ---------------------------------------------------------------- Karten */
+.vl-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.vl-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 16px 24px 20px;
+}
+.vl-more {
+  height: 1px;
+}
+[data-vl-entry] {
+  display: flex;
+  flex-direction: column;
+}
+.vl-grow {
+  flex: 1;
+}
+/* Geschäftsmail: Karten gleicher Breite, keine Sprechblasen (fremde links, eigene rechts) */
+.vl-card {
+  position: relative;
+  display: flex;
+  align-self: flex-start;
+  gap: 8px;
+  width: min(760px, 88%);
+  outline: none;
+}
+.vl-card.is-own {
+  align-self: flex-end;
+}
+.vl-card-face {
+  display: flex;
+  flex: none;
+  padding-top: 2px;
+}
+.vl-face-empty {
+  width: 28px;
+  height: 28px;
+  border: 1px dashed var(--ui-line-strong);
+  border-radius: 50%;
+}
+.vl-card-box {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px 10px;
+  border: 1px solid var(--ui-line-separator);
+  border-radius: var(--ui-radius-small);
+  background: var(--look-card);
+  transition: box-shadow var(--ui-motion-fast), background-color 600ms ease;
+}
+.vl-card:not(.is-open) .vl-card-box {
+  cursor: pointer;
+}
+.vl-card:not(.is-open):hover .vl-card-box {
+  border-color: var(--ui-line-control);
+}
+.vl-card.is-own .vl-card-box {
+  border-color: color-mix(in srgb, var(--vl-c) var(--look-fill-edge), var(--ui-line-separator));
+  background: color-mix(in srgb, var(--vl-c) var(--look-tab), var(--ui-bg-view));
+}
+.vl-card.is-between .vl-card-box {
+  border: 1px dashed var(--ui-line-strong);
+  background: transparent;
+}
+.vl-card:focus-visible .vl-card-box {
+  border-color: var(--app-accent);
+  box-shadow: 0 0 0 3px var(--app-accent-soft);
+}
+.vl-card.is-flash .vl-card-box {
+  border-color: var(--app-accent);
+  background: color-mix(in srgb, var(--app-accent) 14%, var(--look-card));
+}
+.vl-card.is-own.is-flash .vl-card-box {
+  background: color-mix(in srgb, var(--app-accent) 14%, var(--ui-bg-view));
+}
+.vl-card-head {
+  min-width: 0;
+}
+.vl-card-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 20px;
+}
+.vl-card-from {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--vl-c);
+  font-size: var(--ui-text-body);
+  font-weight: 600;
+}
+.vl-card-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--app-text-meta);
+}
+.vl-card-line .vl-card-light {
+  flex: none;
+  margin: -4px 0;
+}
+.vl-card-time {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--app-text-meta);
+}
+.vl-card-to {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ui-fg-secondary);
+  font-size: var(--ui-text-dense);
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vl-rcps.is-all {
+  white-space: normal;
+}
+.vl-card-to:has(.vl-rcps.is-all) {
+  white-space: normal;
+}
+.vl-rcp-label,
+.vl-rcp-sep {
+  color: var(--ui-fg-tertiary);
+}
+.vl-rcp.is-me {
+  color: var(--ui-fg-primary);
+}
+.vl-rcp-more {
+  height: 18px;
+  margin-left: 4px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--ui-radius-inner);
+  background: var(--ui-state-selected);
+  color: var(--ui-fg-secondary);
+  font: inherit;
+  font-size: var(--app-text-meta);
+}
+.vl-rcp-more:hover {
+  color: var(--ui-fg-primary);
+}
+.vl-card-subject {
+  margin-top: 2px;
+  color: var(--ui-fg-primary);
+  font-size: var(--ui-text-dense);
+  font-weight: 500;
+  line-height: 18px;
+}
+.vl-card-details {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--app-text-meta);
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+.vl-card-snippet {
+  display: -webkit-box;
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--ui-fg-secondary);
+  font-size: var(--ui-text-body);
+  line-height: 20px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.vl-card-attline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+/* Aktionen beim Überfahren: schwebend über der Oberkante (Maus), am Handy über langes Drücken */
+.vl-card-actions {
+  position: absolute;
+  top: -14px;
+  right: 8px;
+  z-index: 2;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-bg-popover);
+  box-shadow: var(--ui-shadow);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--ui-motion-fast);
+}
+@media (hover: hover) {
+  .vl-card:hover .vl-card-actions,
+  .vl-card:has(:focus-visible) .vl-card-actions,
+  .vl-card:focus-visible .vl-card-actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* ---------------------------------------------------------------- Inhalt einer offenen Karte */
+.vl-body {
+  margin-top: 8px;
+  color: var(--ui-fg-primary);
+  font-size: var(--app-content);
+  line-height: var(--app-content-leading);
+  overflow-wrap: anywhere;
+  cursor: auto;
+}
+.vl-body.is-frame {
+  margin-right: -4px;
+}
+.vl-text p {
+  margin: 0 0 8px;
+  white-space: pre-wrap;
+}
+.vl-text p:last-child {
+  margin-bottom: 0;
+}
+.vl-sig {
+  margin-top: 8px;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--ui-text-dense);
+  line-height: 18px;
+}
+.vl-note {
+  display: -webkit-box;
+  margin-top: 8px;
+  overflow: hidden;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--app-text-note);
+  line-height: 16px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  cursor: pointer;
+}
+.vl-note.is-open {
+  display: block;
+  cursor: auto;
+}
+.vl-body .vl-atts,
+.vl-reply .vl-reply-atts {
+  margin: 8px 0 0;
+  padding: 0;
+}
+.vl-ics {
+  margin-top: 8px;
+}
+.vl-ics .ml-card-list {
+  padding: 0;
+}
+.vl-images {
+  margin-bottom: 8px;
+}
+.vl-link-btn {
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--ui-radius-inner);
+  background: transparent;
+  color: var(--ui-fg-secondary);
+  font: inherit;
+  font-size: var(--ui-text-dense);
+}
+.vl-link-btn:hover {
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-primary);
+}
+.vl-body .ml-quote {
+  margin-top: 8px;
+}
+.vl-quote {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+}
+/* eingebettete Nachricht: Linie links, keine zweite Fläche */
+.vl-emb,
+.vl-fwd {
+  min-width: 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--ui-line-control);
+}
+.vl-fwd {
+  margin-top: 10px;
+}
+.vl-emb-head {
+  min-width: 0;
+  color: var(--ui-fg-secondary);
+  font-size: var(--ui-text-dense);
+}
+.vl-emb-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 20px;
+}
+.vl-emb-from {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-weight: 600;
+}
+.vl-emb-to {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.vl-emb-meta {
+  color: var(--ui-fg-tertiary);
+  font-size: var(--app-text-meta);
+  line-height: 16px;
+}
+.vl-emb-subject {
+  color: var(--ui-fg-secondary);
+}
+.vl-emb-more {
+  flex: none;
+}
+.vl-emb-jump {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-inner);
+  background: var(--ui-state-selected);
+  color: var(--ui-fg-secondary);
+}
+.vl-emb-jump:hover {
+  color: var(--ui-fg-primary);
+}
+.vl-emb-body {
+  margin-top: 4px;
+}
+.vl-emb .vl-own,
+.vl-emb .vl-text {
+  color: var(--ui-fg-secondary);
+}
+.vl-raw {
+  margin: 0;
+  color: var(--ui-fg-tertiary);
+  font: var(--ui-text-dense) / 1.5 var(--ui-font);
+  white-space: pre-wrap;
+}
+
+/* ---------------------------------------------------------------- Trenner, Hops, Ungelesen, Bestätigungen */
+.vl-day {
+  display: flex;
+  align-self: center;
+  justify-content: center;
+  margin: 8px 0 0;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--app-text-meta);
+  line-height: 20px;
+}
+.vl-unread-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--app-accent);
+  font-size: var(--app-text-label);
+  font-weight: 600;
+}
+.vl-unread-line::before,
+.vl-unread-line::after {
+  content: "";
+  height: 1px;
+  background: var(--app-accent);
+}
+.vl-unread-line::before {
+  flex: 1;
+}
+.vl-unread-line::after {
+  width: 24px;
+}
+.vl-hop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+}
+.vl-hop-line {
+  flex: 1;
+  min-width: 16px;
+  border-top: 1px solid var(--ui-line-control);
+}
+.vl-hop.is-unsure .vl-hop-line {
+  border-top-style: dashed;
+}
+.vl-hop-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 80%;
+  padding: 2px 8px;
+  border-radius: var(--ui-radius-field);
+  color: var(--ui-fg-secondary);
+  font-size: var(--ui-text-dense);
+  text-decoration: none;
+}
+.vl-hop-link:hover {
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-primary);
+}
+.vl-hop-link:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 1px;
+}
+.vl-receipt {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  align-self: center;
+  gap: 6px;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--app-text-meta);
+}
+.vl-failed {
+  display: flex;
+  align-items: center;
+  align-self: flex-end;
+  gap: 8px;
+  max-width: min(760px, 88%);
+  padding: 6px 6px 6px 12px;
+  border: 1px solid var(--tc-red);
+  border-radius: var(--ui-radius-small);
+}
+.vl-failed-text {
+  flex: 1;
+  min-width: 0;
+  color: var(--ui-fg-secondary);
+  font-size: var(--ui-text-dense);
+}
+.vl-failed-text strong {
+  color: var(--tc-red);
+}
+.vl-draft-card {
+  display: flex;
+  align-items: center;
+  align-self: flex-end;
+  gap: 8px;
+  max-width: min(760px, 88%);
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--ui-line-separator);
+  border-radius: var(--ui-radius-small);
+  background: transparent;
+  color: var(--ui-fg-secondary);
+  font: inherit;
+  font-size: var(--ui-text-body);
+  text-align: left;
+}
+.vl-draft-card:hover {
+  border-color: var(--ui-line-control);
+}
+.vl-draft-label {
+  flex: none;
+  color: var(--tc-red);
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------------------- Antwortfeld */
+.vl-reply {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 20px 12px;
+  border-top: 1px solid var(--ui-line-separator);
+  background: var(--ui-bg-view);
+}
+.vl-reply-grip {
+  position: absolute;
+  inset: -5px 0 auto;
+  z-index: 2;
+  height: 10px;
+  cursor: ns-resize;
+  touch-action: none;
+}
+.vl-reply-grip::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 36px;
+  height: 4px;
+  margin-left: -18px;
+  border-radius: 2px;
+  background: var(--ui-line-control);
+}
+.vl-reply-grip:hover::after,
+.vl-reply-grip:focus-visible::after {
+  background: var(--ui-fg-tertiary);
+}
+.vl-reply-grip:focus-visible {
+  outline: none;
+}
+.vl-reply-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 32px;
+}
+.vl-reply-art {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+  color: var(--ui-fg-primary);
+  font: inherit;
+  font-size: var(--ui-text-body);
+  font-weight: 500;
+}
+.vl-reply-art:hover {
+  background: var(--ui-state-hover);
+}
+.vl-reply-art svg:last-child {
+  color: var(--ui-fg-tertiary);
+}
+.vl-reply-to {
+  flex: 1;
+  min-width: 160px;
+}
+.vl-reply .ml-field {
+  align-items: center;
+  min-height: 28px;
+  padding: 0;
+  border-bottom: 0;
+}
+.vl-reply .ml-field-label {
+  width: auto;
+  min-width: 20px;
+  padding-top: 0;
+  font-size: var(--ui-text-dense);
+}
+.vl-reply .ml-chip-input {
+  min-width: 64px;
+}
+.vl-reply .ml-chip-input input {
+  height: 24px;
+}
+.vl-reply-base {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  max-width: 320px;
+  height: 24px;
+  padding: 0 2px 0 8px;
+  border-radius: var(--ui-radius-inner);
+  color: var(--ui-fg-tertiary);
+  font-size: var(--app-text-meta);
+}
+.vl-reply-base:not(:has(button)) {
+  padding-right: 8px;
+}
+.vl-reply-base.is-older {
+  background: var(--ui-state-selected);
+  color: var(--ui-fg-secondary);
+}
+.vl-reply-cc {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 4px;
+}
+.vl-reply-subject {
+  flex: none;
+  height: 28px;
+  margin: -4px 0 6px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--ui-line-separator);
+  background: transparent;
+  color: var(--ui-fg-primary);
+  font: inherit;
+  font-size: var(--ui-text-body);
+  font-weight: 600;
+  outline: none;
+}
+.vl-reply-subject::placeholder {
+  color: var(--ui-fg-tertiary);
+  font-weight: 400;
+}
+.vl-reply-editor {
+  display: flex;
+  flex-direction: column;
+  min-height: 40px;
+  max-height: 40vh;
+  padding: 8px 12px;
+  overflow: auto;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-title);
+  background: var(--ui-bg-view);
+  transition: border-color var(--ui-motion-fast), box-shadow var(--ui-motion-fast);
+}
+.vl-reply-editor[style*="height"] {
+  max-height: none;
+}
+.vl-reply.is-focus .vl-reply-editor {
+  border-color: color-mix(in srgb, var(--app-accent) 60%, transparent);
+  box-shadow: 0 0 0 3px var(--app-accent-soft);
+}
+.vl-reply-input {
+  position: relative;
+  flex: 1;
+  min-height: 22px;
+  color: var(--ui-fg-primary);
+  font-size: var(--app-content);
+  line-height: var(--app-content-leading);
+}
+.vl-reply-input:has(> p:only-child > br:only-child)::before,
+.vl-reply-input:empty::before {
+  content: attr(data-placeholder);
+  position: absolute;
+  color: var(--ui-fg-tertiary);
+  pointer-events: none;
+}
+.vl-reply-input blockquote {
+  margin: 4px 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--ui-line-control);
+}
+
+.vl-reply-quote {
+  max-height: 30vh;
+  padding-left: 12px;
+  overflow: auto;
+  border-left: 2px solid var(--ui-line-control);
+  font-size: var(--ui-text-dense);
+}
+
+.vl-reply-tools {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+.vl-send {
+  gap: 6px;
+  margin-left: 6px;
+}
+
+/* ---------------------------------------------------------------- Schmal und Handy */
+@container (max-width: 760px) {
+  .vl-cards {
+    padding: 12px 16px 16px;
+  }
+  .vl-head {
+    padding-left: 16px;
+  }
+  /* Empfänger in eigener Zeile, Art und Grundlage darüber */
+  .vl-reply-head {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .vl-reply-base {
+    margin-left: auto;
+    max-width: 60%;
+  }
+  .vl-reply-to {
+    flex: 1 1 100%;
+    order: 3;
+  }
+}
+.vl-view.is-mobile .vl-list {
+  padding-bottom: calc(var(--app-hit) + 16px);
+}
+.vl-view.is-mobile .vl-row {
+  gap: 12px;
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 0;
+}
+.vl-view.is-mobile .vl-faces {
+  width: 40px;
+  height: 40px;
+}
+
+.vl-mpane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.vl-thread.is-m .vl-head {
+  min-height: 52px;
+  padding: 6px 12px 6px 16px;
+}
+.vl-thread.is-m .vl-head-title {
+  font-size: var(--ui-text-title);
+  line-height: 22px;
+}
+.vl-thread.is-m .vl-cards {
+  padding: 12px 12px 16px;
+}
+.vl-thread.is-m .vl-card {
+  width: 92%;
+}
+.vl-thread.is-m .vl-card-face {
+  display: none;
+}
+.vl-reply.is-m {
+  padding: 6px 12px calc(8px + env(safe-area-inset-bottom));
+}
+.vl-reply.is-m .vl-reply-head {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.vl-reply.is-m .vl-reply-base {
+  margin-left: auto;
+  max-width: 60%;
+}
+.vl-reply.is-m .vl-reply-to {
+  flex: 1 1 100%;
+  order: 3;
+}
+.vl-reply.is-m .vl-fmt-btn {
+  min-width: var(--app-hit);
+  height: var(--app-hit);
+}
+@media (prefers-reduced-motion: reduce) {
+  .vl-card-box,
+  .vl-card-actions {
+    transition: none;
+  }
+}
+
+/* rechter Teil an fester Stelle (VerlaufMail.tsx `HostSlot`, wie Spur P #238): beide Hüllen ohne eigene Box */
+.vl-right-slot,
+.vl-right-host {
+  display: contents;
+}
+
+/* Titel und Zeichen (wird übertragen, abgelehnt) in einer Zeile; langer Titel wird gekürzt, die Zeichen bleiben (#412) */
+.vl-head-titleline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.vl-head-titleline > .vl-head-title {
+  min-width: 0;
+}
+
+/* Handy: Gesichter als Auswahlknopf (wie .ml-row-face der klassischen Zeile, #412) */
+.vl-row-face {
+  flex: none;
+}
+.vl-row-face .vl-faces {
+  pointer-events: none;
+}
+
+/* Handy: erledigt blasser und ausgewählt hinterlegt wie in der klassischen Liste – dort steht kein Haken an der Zeile (#412) */
+.ml-view.is-mobile .vl-row.is-m.is-done {
+  opacity: 0.6;
+}
+html:root .app .ml-view.is-mobile .vl-row.is-m.is-selected {
+  background: var(--app-accent-soft);
+}

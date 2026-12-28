@@ -1,0 +1,119 @@
+/* The home page opens on one scene of craft paper. On the left the mountain and the sun with the writing on a torn note in front,
+   on the right the folder with the tabs, in front the cardboard edge with the three products. Every place is given in --u: 1 px at
+   1440 × 900. Horizontally the middle of the page is 0. The pictures come from media/hero/scene.py. */
+.page-home { --u: min(100vw / 1360, clamp(.8px, 100svh / 900, 1.35px)); }
+.page-home .nav { width: calc(1220 * var(--u)); max-width: 94%; }
+.hero { --board: max(134 * var(--u), 122px); position: relative; isolation: isolate; overflow: clip; background: #c9d5d9 url(hero/sky.webp) 50% 0 / 720px; }
+.scene { position: relative; height: calc(766 * var(--u)); }
+.art { --a: var(--u); position: absolute; z-index: 0; left: 50%; top: 0; bottom: 0; width: 0; }
+.art > * { position: absolute; }
+.art img, .art svg { max-width: none; }
+.sheet { --x: -1300; --w: 2600; left: calc(var(--x) * var(--a)); width: calc(var(--w) * var(--a)); background: 0 0 / 100% 100% no-repeat; }
+.sheet.far { top: calc(100 * var(--a)); height: calc(700 * var(--a)); background-image: url(hero/far.webp); }
+.sheet.hills { bottom: calc(-54 * var(--a)); height: calc(260 * var(--a)); background-image: url(hero/hills.webp); }
+.sheet.front { bottom: calc(-34 * var(--a)); height: calc(200 * var(--a)); background-image: url(hero/front.webp); }
+.pole { left: calc(-655 * var(--a)); top: calc(112 * var(--a)); width: calc(5 * var(--a)); height: calc(64 * var(--a)); background: var(--ink); }
+.flag { left: calc(-656 * var(--a)); top: calc(108 * var(--a)); width: calc(50 * var(--a)); transform-origin: 8% 40%; filter: drop-shadow(0 0 1px #fff) drop-shadow(2px 4px 2px #1b1a1838); }
+.cloud { left: calc(606 * var(--a)); top: calc(150 * var(--a)); width: calc(190 * var(--a)); transform-origin: 50% calc(-160 * var(--a)); }
+.cloud::before, .cloud::after { content: ''; position: absolute; left: 34%; bottom: 72%; width: 1px; height: calc(300 * var(--a)); background: #1b1a1870; }
+.cloud::after { left: 66%; bottom: 74%; }
+.cloud img { position: relative; z-index: 1; width: 100%; height: auto; }
+
+.note { position: absolute; z-index: 2; rotate: -1.3deg; left: calc(50% - 661 * var(--u)); top: calc(176 * var(--u)); width: calc(548 * var(--u)); padding: calc(76 * var(--u)) calc(54 * var(--u)) calc(72 * var(--u)) calc(56 * var(--u)); background: url(hero/note.webp) 0 0 / 100% 100%; }
+.eyebrow { display: flex; align-items: center; gap: 10px; font-size: max(14px, 16 * var(--u)); font-weight: 700; }
+.eyebrow::before { content: ''; width: 26px; height: 8px; background: var(--red); clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%); }
+.hero h1 { margin: calc(14 * var(--u)) 0 0 -.04em; font-size: calc(83 * var(--u)); line-height: .92; letter-spacing: -.045em; white-space: nowrap; text-shadow: 1px 1px 0 #8b8883, 2px 3px 1px #1b1a1830, 3px 6px 7px #1b1a1826; }
+.hero h1 em { font-style: normal; color: var(--red); text-shadow: 1px 1px 0 #7d1010, 2px 3px 1px #1b1a1830, 3px 6px 7px #1b1a1826; }
+.hero .lead { font-size: max(14.5px, 17.5 * var(--u)); line-height: 1.5; margin-top: calc(10 * var(--u)); color: var(--ink); text-wrap: pretty; }
+.hero .lead:lang(en) { margin-top: calc(18 * var(--u)); }
+.choices { display: flex; flex-wrap: wrap; gap: 10px calc(8 * var(--u)); margin-right: calc(-14 * var(--u)); margin-top: calc(24 * var(--u)); }
+/* Buttons cut from card, with a light edge */
+.choice { --card: var(--kraft); position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; min-height: max(44px, 52 * var(--u)); padding: 8px max(14px, 20 * var(--u)); font-size: max(14px, 16 * var(--u)); line-height: 1.2; font-weight: 650; white-space: nowrap; color: var(--ink); filter: drop-shadow(1px 4px 3px #1b1a1840); }
+.choice::before, .choice::after { content: ''; position: absolute; inset: 0; z-index: -1; background: #fffefa; clip-path: polygon(0 3%, 100% 0, 99.2% 98%, .8% 100%); }
+.choice::after { inset: 4px; background: url(hero/fibre.webp) 0 0 / 420px, var(--card); background-blend-mode: multiply; }
+.choice--red { --card: var(--red); color: #fff; }
+
+/* The folder with the tabs lies in the scene (Florian, 2026-12-28). Note and folder keep a clear gap. Its cardboard is askew, the window in it straight. */
+.scene .binder { position: absolute; z-index: 1; left: calc(50% - 60 * var(--u)); top: max(100px, 122 * var(--u)); width: calc(690 * var(--u)); }
+/* Small windows: without the line below the picture the folder stays above the cardboard edge. */
+@media (min-width: 1001px) and (max-width: 1160px), (min-width: 1001px) and (max-height: 820px) { .scene .binder .take-note { display: none; } }
+
+.shelf { position: relative; z-index: 3; height: var(--board); background: url(hero/fibre.webp) 0 0 / 420px, var(--kraft); background-blend-mode: multiply; }
+.shelf::before { content: ''; position: absolute; z-index: -1; inset: calc(-16 * var(--u)) 0 auto; height: calc(149 * var(--u)); background: url(hero/board.webp) 50% 0 / calc(2600 * var(--u)) calc(152 * var(--u)); }
+.shelf .wrap { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(26 * var(--u)); width: calc(1220 * var(--u)); max-width: 94%; padding-top: calc(23 * var(--u)); }
+.shelf a { position: relative; display: flex; align-items: center; gap: calc(10 * var(--u)); min-height: calc(86 * var(--u)); padding: 0 calc(16 * var(--u)) 0 calc(108 * var(--u)); background: url(hero/fibre.webp) 0 0 / 420px, #fdfcfa; background-blend-mode: multiply; box-shadow: 0 1px 0 #fff inset, 0 2px 0 #b98957, 3px 6px 6px #1b1a1838; transform: rotate(-.7deg); }
+.shelf a:nth-child(2) { transform: rotate(.5deg); background-position: 120px 60px; }
+.shelf a:nth-child(3) { transform: rotate(-.35deg); background-position: 260px 200px; }
+.shelf a > span { flex: 1; }
+.shelf b { display: block; font: 800 calc(30 * var(--u))/1 var(--display); letter-spacing: -.035em; padding-top: .12em; }
+.shelf small { display: block; font-size: max(12.5px, 14 * var(--u)); line-height: 1.35; margin-top: 3px; color: var(--fg2); text-wrap: pretty; }
+.shelf .ic { color: var(--red); }
+/* The English lines are longer and need the width. */
+@media (min-width: 1161px) { .shelf a:lang(en) { gap: calc(4 * var(--u)); padding-inline: calc(105 * var(--u)) calc(11 * var(--u)); } .shelf a:lang(en) small { font-size: max(12.5px, 13.75 * var(--u)); } }
+.shelf .model { position: absolute; left: calc(4 * var(--u)); bottom: calc(-2 * var(--u)); width: calc(106 * var(--u)); height: auto; }
+
+/* Both buttons stay side by side on a tablet held sideways. */
+@media (min-width: 1001px) and (max-width: 1160px) { .choice { padding-inline: 11px; font-size: 13.5px; } }
+@media (max-width: 1160px) { .shelf .ic { display: none; } .shelf a { padding: 0 10px 0 calc(96 * var(--u)); } .shelf .model { width: calc(94 * var(--u)); left: 0; } }
+/* Phone and tablet: the scene, then note, folder and cards one below the other. */
+@media (max-width: 1000px) {
+  .page-home { --u: 1px; }
+  .page-home .nav { width: 90%; }
+  /* The scene keeps its places, the view is centred on -418. Below it the writing and the folder lie on white torn paper. */
+  .scene { --a: max(.56px, 100vw / 1000); --end: calc(44px + 766 * var(--a)); height: auto; padding: var(--end) 5% 40px; }
+  .art { --a: max(.56px, 100vw / 1000); left: calc(50% + 418 * var(--a)); top: 44px; bottom: auto; height: calc(766 * var(--a)); }
+  .sheet { --x: -1060; --w: 1280; }
+  .sheet.far { background-image: url(hero/far-m.webp); } .sheet.hills { background-image: url(hero/hills-m.webp); } .sheet.front { background-image: url(hero/front-m.webp); }
+  .cloud { display: none; }
+  .scene::before { content: ''; position: absolute; z-index: 1; inset: var(--end) 0 0; background: url(hero/fibre.webp) 0 0 / 420px, #fdfcfa; background-blend-mode: multiply; }
+  .scene::after { content: ''; position: absolute; z-index: 1; left: 0; right: 0; top: calc(var(--end) - 19px); height: 20px; background: #f1f0ed; clip-path: polygon(0 60%, 9% 20%, 14% 48%, 23% 5%, 34% 62%, 43% 34%, 52% 70%, 61% 22%, 70% 58%, 79% 12%, 88% 55%, 94% 30%, 100% 66%, 100% 100%, 0 100%); }
+  .note { position: relative; rotate: none; left: auto; top: auto; width: auto; padding: 26px 0 0; background: none; }
+  .hero h1 { font-size: min(15.6vw, 92px); margin-top: 8px; }
+  .hero .lead, .hero .lead:lang(en) { font-size: 16.5px; margin-top: 10px; }
+  .choices { flex-direction: column; align-items: flex-start; gap: 9px; margin: 20px 0 0; }
+  .choice { font-size: 17px; min-height: 54px; padding-inline: 26px; }
+  .scene .binder { position: relative; z-index: 2; left: auto; top: auto; width: 100%; max-width: 700px; margin: 34px auto 0; }
+  .shelf { height: auto; }
+  .shelf::before { inset: -16px 0 auto; height: 32px; background: url(hero/board.webp) 50% 0 / auto 152px; }
+  .shelf .wrap { display: block; width: 90%; max-width: 560px; padding: 18px 0 40px; }
+  .shelf a { min-height: 96px; margin-top: 14px; padding: 12px 14px 12px 112px; gap: 10px; }
+  .shelf .ic { display: block; }
+  .shelf b { font-size: 28px; }
+  .shelf small { font-size: 14.5px; }
+  .shelf .model { width: 106px; left: 3px; bottom: 0; }
+}
+
+/* The header of the home page breaks together with the scene, earlier than on the other pages. */
+@media (min-width: 821px) and (max-width: 1000px) {
+  .page-home .nav { flex-wrap: wrap; gap: 4px 10px; padding-block: 12px 0; min-height: 0; }
+  .page-home .nav::before { content: ''; order: 3; flex-basis: 100%; height: 0; }
+  .page-home .register { order: 4; margin-top: 2px; gap: 26px; }
+  .page-home .nav .side { order: 5; margin-top: 2px; }
+}
+
+/* A small stage: product pages and downloads. */
+.cutout { filter: drop-shadow(0 -1px 0 #fffc) drop-shadow(0 -4px 6px #1b1a1833); }
+.model { overflow: visible; filter: drop-shadow(3px 4px 5px #1b1a1847); }
+.diorama { position: relative; isolation: isolate; margin: 9px; aspect-ratio: 640 / 430; overflow: clip; background: linear-gradient(#b9c7cd, #dce4e6 75%); box-shadow: 0 0 0 9px var(--panel), 0 3px 0 9px #cfd4d5, 4px 14px 22px 4px var(--shade); }
+.diorama::after { content: ''; position: absolute; inset: 0; background: var(--grain); }
+.diorama .range { position: absolute; inset: 0 0 auto; width: 100%; height: auto; overflow: visible; }
+.diorama .model { position: absolute; width: 42%; height: auto; left: 25%; bottom: 13.500%; }
+.diorama .board { position: absolute; inset: auto 0 0; height: 15%; background: var(--flute) 0 0 / 26px 15px repeat-x, linear-gradient(#0000 15px, #1b1a1826 15px, #0000 24px), var(--kraft); box-shadow: 0 -4px 7px #1b1a1840; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes rise { from { translate: 0 90px; } 70% { translate: 0 -7px; } }
+  @keyframes sway { from { rotate: -1.7deg; } to { rotate: 1.7deg; } }
+  @keyframes flutter { 0%, 100% { transform: none; } 30% { transform: skewY(7deg) scaleX(.9); } 65% { transform: skewY(-5deg) scaleX(.97); } }
+  @keyframes stick { from { rotate: -3deg; scale: 1.04; } }
+  .art .far, .art .pole { animation: rise .75s ease-out backwards; }
+  .art .hills { animation: rise .7s .08s ease-out backwards; }
+  .art .front { animation: rise .7s .16s ease-out backwards; }
+  .cloud { animation: sway 6.5s ease-in-out infinite alternate; }
+  .flag { animation: rise .75s ease-out backwards, flutter 2.6s ease-in-out infinite; }
+  @media (min-width: 1001px) { .note { transform-origin: 50% 5%; animation: stick .5s ease-out; } }
+  .held .art *, .away .art * { animation-play-state: paused; }
+  .art > .sheet, .art > .cloud, .art > .pole { transform: translateX(calc(var(--look, 0) * var(--depth, 0px))); transition: transform .5s ease-out; }
+  .art > .far, .art > .pole { --depth: -4px; } .art > .hills { --depth: 4px; } .art > .front { --depth: 9px; } .art > .cloud { --depth: 8px; }
+  .choice, .shelf a, .shelf .model { transition: transform .25s ease; }
+  @media (hover: hover) { .shelf a:hover { transform: translateY(-3px); } .shelf a:hover .model { transform: translateY(-6px) rotate(-3deg); } .choice:hover { transform: translateY(-3px); } }
+}

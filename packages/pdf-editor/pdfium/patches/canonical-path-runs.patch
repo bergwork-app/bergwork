@@ -1,0 +1,213 @@
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
+@@ -650,6 +650,8 @@
+     uint32_t previous_serial,
+     const std::set<const CPDF_PageObject*>* dirty_before) {
+   canonical_placements_.clear();
++  prefix_lengths_.clear();
++  cuts_.clear();
+   *buf << "q\n";
+   ProcessDefaultGraphics(buf);
+   stream_has_explicit_default_graphics_ = true;
+@@ -694,6 +696,7 @@
+                                : pPageObj->IsDirty();
+     const uint32_t mark_begin = StreamOffset(buf);
+     uint32_t begin = 0;
++    path_paint_begin_ = 0;
+     if (copyable && follows) {
+       WriteBytes(buf, previous.subspan(span.mark_begin,
+                                        span.end - span.mark_begin));
+@@ -724,6 +727,16 @@
+     }
+     copied_order = copyable ? std::optional<uint32_t>(span.order) : std::nullopt;
+     first = false;
++    uint32_t prefix = 0;
++    if (copyable) {
++      const auto& lengths = obj_holder_->canonical_content().prefix_lengths;
++      if (span.order < lengths.size()) {
++        prefix = lengths[span.order];
++      }
++    } else if (pPageObj->IsPath() && path_paint_begin_ > begin) {
++      prefix = path_paint_begin_ - begin;
++    }
++    prefix_lengths_.push_back(prefix);
+     canonical_placements_.push_back(
+         {pPageObj.get(), mark_begin, begin, StreamOffset(buf), rewritten});
+   }
+@@ -775,9 +788,88 @@
+   canonical_placements_.clear();
+   const uint32_t generation = stream->data_generation();
+   obj_holder_->SetCanonicalContent(
+-      {std::move(stream), generation, last_serial, std::move(rewritten)});
++      {std::move(stream), generation, last_serial, std::move(rewritten),
++       std::move(prefix_lengths_), std::move(cuts_)});
+ }
+
++// Only coalesce adjacent, independently painted paths with byte-identical
++// graphics, including the complete CTM. No mark, clip group transition or
++// other operator may intervene. Each paint ends its path. Nothing outside
++// the local q ... Q changes and resources have already been realized.
++void CPDF_PageContentGenerator::GroupPathRuns(fxcrt::ostringstream* program) {
++  if (canonical_placements_.size() < 2 ||
++      prefix_lengths_.size() != canonical_placements_.size()) {
++    return;
++  }
++  const auto bytes = program->view();
++  fxcrt::ostringstream grouped;
++  uint32_t cursor = 0;
++  uint32_t removed = 0;
++  uint32_t source = 0;
++  for (size_t i = 0; i < canonical_placements_.size(); ++i) {
++    const auto& path = canonical_placements_[i];
++    const uint32_t len = prefix_lengths_[i];
++    if (!len || len >= path.end - path.begin || path.end > bytes.size() ||
++        bytes.substr(path.begin, 2) != "q " ||
++        bytes.substr(path.end - 3, 3) != " Q\n") {
++      source = 0;
++      continue;
++    }
++    if (!source || i == 0 || canonical_placements_[i - 1].end != path.begin ||
++        prefix_lengths_[i - 1] != len ||
++        bytes.substr(canonical_placements_[i - 1].begin, len) !=
++            bytes.substr(path.begin, len)) {
++      source = path.begin - removed;
++      continue;
++    }
++    // Preserve the space between the paint operator and the next point.
++    const uint32_t at = path.begin - 2;
++    grouped << bytes.substr(cursor, at - cursor);
++    cuts_.push_back({at - removed, source, len});
++    cursor = path.begin + len;
++    removed += 2 + len;
++  }
++  if (!cuts_.empty()) {
++    grouped << bytes.substr(cursor);
++    *program = std::move(grouped);
++  }
++}
++
++namespace {
++
++// Both callers have checked the identity and generation of the *physical*
++// stream. Recover the exact canonical byte ranges without retaining a
++// second copy of the page or changing the program seen by a PDF reader.
++bool ExpandPathRuns(const CPDF_PageObjectHolder::CanonicalContent& record,
++                    pdfium::span<const uint8_t> data,
++                    DataVector<uint8_t>* output) {
++  if (record.cuts.empty()) {
++    return true;
++  }
++  size_t reserve = data.size();
++  for (const auto& cut : record.cuts) {
++    reserve += 2 + cut[2];
++  }
++  output->reserve(reserve);
++  uint32_t cursor = 0;
++  for (const auto& [at, source, length] : record.cuts) {
++    if (at < cursor || at > data.size() || source > at || length > at - source) {
++      return false;
++    }
++    auto keep = data.subspan(cursor, at - cursor);
++    output->insert(output->end(), keep.begin(), keep.end());
++    output->insert(output->end(), {'Q', '\n'});
++    auto prefix = data.subspan(source, length);
++    output->insert(output->end(), prefix.begin(), prefix.end());
++    cursor = at;
++  }
++  auto end = data.subspan(cursor);
++  output->insert(output->end(), end.begin(), end.end());
++  return true;
++}
++
++}  // namespace
++
+ int CPDF_PageContentGenerator::ReparseRewrittenObjects(
+     pdfium::span<CPDF_PageObject*> old_objects,
+     pdfium::span<CPDF_PageObject*> new_objects) {
+@@ -824,6 +916,13 @@
+   auto access = pdfium::MakeRetain<CPDF_StreamAcc>(std::move(stream));
+   access->LoadAllDataRaw();
+   pdfium::span<const uint8_t> data = access->GetSpan();
++  DataVector<uint8_t> logical;
++  if (!ExpandPathRuns(record, data, &logical)) {
++    return kNoCanonicalContent;
++  }
++  if (!logical.empty()) {
++    data = logical;
++  }
+   std::vector<std::unique_ptr<CPDF_PageObject>> parsed;
+   for (CPDF_PageObject* target : targets) {
+     const CPDF_PageObject::CanonicalSpan& span = target->canonical_span();
+@@ -975,7 +1074,15 @@
+   {
+     auto access = pdfium::MakeRetain<CPDF_StreamAcc>(std::move(stream));
+     access->LoadAllDataRaw();
+-    WriteCanonicalPage(&buf, access->GetSpan(), record.serial, &dirty_before);
++    auto data = access->GetSpan();
++    DataVector<uint8_t> logical;
++    if (!ExpandPathRuns(record, data, &logical)) {
++      return kContentChanged;
++    }
++    if (!logical.empty()) {
++      data = logical;
++    }
++    WriteCanonicalPage(&buf, data, record.serial, &dirty_before);
+   }
+   int result = kWritten;
+   if (verify) {
+@@ -1450,6 +1557,7 @@
+   obj_holder_->ClearParsedContentStreams();
+   default_graphics_name_ = GetOrCreateDefaultGraphics();
+   CPDF_PageContentManager page_content_manager(obj_holder_, document_);
++  GroupPathRuns(&stream_data);
+   page_content_manager.ReplaceWithSingleStream(&stream_data);
+ }
+
+@@ -2079,6 +2187,12 @@
+     WriteMatrix(*buf, matrix) << " cm ";
+   }
+
++  const auto& points = pPathObj->path().GetPoints();
++  if (obj_holder_->IsPage() && !points.empty() &&
++      points.front().type_ == CFX_Path::Point::Type::kMove &&
++      (!pPathObj->clip_path().HasRef() || !pPathObj->clip_path().GetTextCount())) {
++    path_paint_begin_ = StreamOffset(buf);
++  }
+   ProcessPathPoints(buf, &pPathObj->path());
+
+   if (pPathObj->has_no_filltype()) {
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator.h
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator.h
+@@ -9,6 +9,7 @@
+
+ #include <stdint.h>
+
++#include <array>
+ #include <map>
+ #include <optional>
+ #include <set>
+@@ -177,6 +178,10 @@
+   // object whose clip the enclosing "q <clip> W n .. Q" group already sets.
+   bool clip_from_group_ = false;
+   std::vector<CanonicalPlacement> canonical_placements_;
++  uint32_t path_paint_begin_ = 0;
++  std::vector<uint32_t> prefix_lengths_;
++  std::vector<std::array<uint32_t, 3>> cuts_;
++  void GroupPathRuns(fxcrt::ostringstream* program);
+   // One cursor per concrete typed resource dictionary for this generation.
+   // Collision checks still include removed resources that may be restored.
+   mutable std::map<const CPDF_Dictionary*, uint32_t> next_resource_ids_;
+--- a/core/fpdfapi/page/cpdf_pageobjectholder.h
++++ b/core/fpdfapi/page/cpdf_pageobjectholder.h
+@@ -224,6 +224,11 @@
+     uint32_t data_generation = 0;
+     uint32_t serial = 0;
+     std::vector<const CPDF_PageObject*> rewritten;
++    // The logical object spans still include each object's own q ... Q.
++    // These cuts expand the actual page stream for a verified splice or a
++    // fresh parse of just one rewritten object. Never serialize this index.
++    std::vector<uint32_t> prefix_lengths;
++    std::vector<std::array<uint32_t, 3>> cuts;
+   };
+   void SetCanonicalContent(CanonicalContent content) {
+     canonical_content_ = std::move(content);

@@ -1,0 +1,495 @@
+/* Schliff – berg:work-UI-Core: Tokens. Aus Bergwork Projects (base.css + schliff.css) übernommen, unverändert in
+ * Wert und Reihenfolge; Projects sieht damit gleich aus (test:visual). Erst kommen die Rollen der Library und die
+ * Projects-Rollen (`--app-*`, Palette `--tc-*`), dann die Schliff-Stufe „Kontrast“ (`html:root`). */
+/* Bergwork Projects – Basis und Designsystem „Stein“ (Florian, 11.11.2026; Herleitung in docs/LOOK-DIAGNOSE.md).
+ *
+ * Die Library-Tokens (@bergwork/schliff/library/tokens.css) bleiben unverändert; die App belegt ihre Rollen (`--ui-bg-*`,
+ * `--ui-fg-*`, Linien, Schatten, Radien) hier neu, damit auch die Library-Menüs und -Felder passen. Dazu kommen
+ * App-Rollen (`--app-*`) und die Notion-Farbpalette (`--tc-*`).
+ *
+ * Stein:
+ *  - Eine Grau-Familie aus den warmen Steingraus des Bergwork-Logos (#f4f3f0 … #474644), hell und dunkel gleich
+ *    gebaut. Der Rahmen (Titelleiste, Projektleiste, Zeitleiste) ist eine Fläche `--ui-bg-chrome` ohne Striche,
+ *    die Seite `--ui-bg-view` ist angedockt (kein Abstand) und hat zum Rahmen eine weiche Ecke `--app-sheet-radius`.
+ *    Im Dunkeln ist der Rahmen dunkler als die Seite, damit der Inhalt vorne liegt.
+ *  - Bedienelemente einfarbig, Hauptaktion in Tinte (`--app-ink`). Ein ruhiges Stahlblau (`--app-accent`) nur für
+ *    „läuft/ausgewählt“, Fokus und Häkchen. Farbe sonst nur für Daten (`--tc-*`, Fortschritt) und Zustände.
+ *  - Radien: Seite 12, Dialoge 14, Menüs/Popover/Reiter-Pillen 10, Felder/Buttons/Zeilen 8, innen 5.
+ *  - Typografie: Inter, Gewichte nur 400/500/600. Inhalt 14 px, dicht 12–13, Beschriftungen 11; Titel 32/26/20/16.
+ *  - Raster 2/4/8/12/16/24/32.
+ *
+ * Farbpalette (Notion): default, grey, brown, orange, yellow, green, blue, purple, pink, red – je
+ *   --tc-<farbe>       Text-/Symbolfarbe (Punkte, Icons, farbiger Text)
+ *   --tc-<farbe>-bg    Hintergrund eines Tags/Status (Pastell, aus Grundfarbe und Seite gemischt)
+ *   --tc-<farbe>-ink   Textfarbe auf -bg
+ *   --tc-<farbe>-soft  ruhiger Flächenhintergrund (Callout, Spaltenkopf, Kalenderblock)
+ * Klassen: `.app-tag.is-<farbe>`, `.app-callout.is-<farbe>`, `.app-fg-<farbe>`. */
+
+:root {
+  --hc-font-ui: "Inter Variable", "Inter", ui-sans-serif, -apple-system, "Segoe UI", Helvetica, sans-serif;
+  --hc-font-mono: "JetBrains Mono", "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  --hc-font-display: "League Spartan", var(--hc-font-ui);
+  --hc-font-display-3d: var(--hc-font-ui);
+  --hc-motion-fast: 90ms cubic-bezier(0.2, 0.6, 0.2, 1);
+  --hc-z-floating: 1000;
+  /* über Dialogen (2000), damit Menüs auch in Dialogen funktionieren */
+  --hc-z-popover: 2100;
+  color-scheme: dark;
+
+  /* Schriftgrößen (Library-Rollen neu belegt: Inhalt 14 statt 13) */
+  --ui-text-body: 14px;
+  --ui-text-dense: 12px;
+  --ui-text-caption: 11px;
+  --ui-text-title: 16px;
+
+  /* Radien (Library-Rollen neu belegt, Stein: weicher als die Library) */
+  --ui-radius-field: 8px;
+  --ui-radius-small: 10px;
+  --ui-radius-inner: 5px;
+  --ui-radius-title: 12px;
+
+  /* App-Rollen */
+  --app-titlebar-h: 44px;
+  --app-tabs-h: 52px;
+  --app-timebar-h: 48px;
+  --app-sidebar-w: 288px;
+  --app-page-pad: 24px;
+  --app-content: 14px;
+  --app-content-leading: 1.5;
+  --app-title: 32px;
+  --app-h1: 26px;
+  --app-h2: 20px;
+  --app-h3: 16px;
+  --app-row-h: 30px;
+  --app-icon-stroke: 1.6;
+  --app-radius-dialog: 14px;
+  --app-sheet-radius: 12px;
+  --app-motion: 140ms cubic-bezier(0.2, 0.6, 0.2, 1);
+
+  /* Bedeutungen (Akzent/Tinte je Thema unten) */
+  --app-warn: #ca984d;
+  --app-danger: #e5534b;
+  --app-ok: #4dab7a;
+  /* Tooltip und Hinweis: immer dunkel, Steingrau */
+  --app-tip-bg: #151413;
+  --app-tip-fg: rgba(255, 255, 255, 0.92);
+  --app-tip-link: #93b3e8;
+  --app-backdrop: rgba(0, 0, 0, 0.6);
+}
+
+/* ---------------------------------------------------------------- Dunkel */
+:root.hc-theme-dark,
+:root:not(.hc-theme-light) {
+  --ui-bg-chrome: #151514;
+  --ui-bg-control: #262523;
+  --ui-bg-view: #1d1c1b;
+  --ui-bg-popover: #252422;
+  --ui-bg-thumb: #353330;
+  --ui-bg-on: #353330;
+  --ui-bg-pill: #252422;
+  --ui-bg-button: #262523;
+  --ui-state-hover: rgba(244, 243, 240, 0.05);
+  --ui-state-selected: rgba(244, 243, 240, 0.085);
+  --ui-fg-primary: #e7e6e2;
+  --ui-fg-secondary: #b2b0ab;
+  --ui-fg-tertiary: #85837e;
+  --ui-fg-disabled: rgba(244, 243, 240, 0.32);
+  --ui-line-separator: rgba(244, 243, 240, 0.065);
+  --ui-line-control: rgba(244, 243, 240, 0.11);
+  --ui-line-strong: rgba(244, 243, 240, 0.17);
+  --ui-line-active: rgba(244, 243, 240, 0.4);
+  --ui-color-blue: #7ea3e0;
+  --ui-color-yellow: #ca984d;
+  --ui-color-red: #e5534b;
+  --ui-shadow: 0 0 0 1px rgba(10, 10, 9, 0.1), 0 3px 6px rgba(10, 10, 9, 0.2), 0 9px 24px rgba(10, 10, 9, 0.4);
+  --ui-shadow-chip: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --ui-text-selection: rgba(126, 163, 224, 0.3);
+  --app-fg-strong: #f4f3f0;
+  --app-accent: #7ea3e0;
+  --app-accent-hover: #93b3e8;
+  --app-accent-soft: rgba(126, 163, 224, 0.15);
+  --app-accent-fg: #151514;
+  --app-running: #7ea3e0;
+  --app-running-soft: rgba(126, 163, 224, 0.16);
+  --app-ink: #f4f3f0;
+  --app-ink-fg: #1d1c1b;
+  --app-ink-hover: #ffffff;
+  --app-sheet-edge: 0 0 0 1px rgba(244, 243, 240, 0.06);
+  --app-tip-bg: #3a3936;
+
+  --tc-default: #9b9b9b;
+  --tc-grey: #9b9b9b;
+  --tc-brown: #ba856f;
+  --tc-orange: #c77d48;
+  --tc-yellow: #ca984d;
+  --tc-green: #529e72;
+  --tc-blue: #5e87c9;
+  --tc-purple: #9d68d3;
+  --tc-pink: #d15796;
+  --tc-red: #df5452;
+
+  --tc-default-bg: color-mix(in oklab, var(--tc-grey) 20%, var(--ui-bg-view));
+  --tc-grey-bg: color-mix(in oklab, var(--tc-grey) 26%, var(--ui-bg-view));
+  --tc-brown-bg: color-mix(in oklab, var(--tc-brown) 24%, var(--ui-bg-view));
+  --tc-orange-bg: color-mix(in oklab, var(--tc-orange) 24%, var(--ui-bg-view));
+  --tc-yellow-bg: color-mix(in oklab, var(--tc-yellow) 22%, var(--ui-bg-view));
+  --tc-green-bg: color-mix(in oklab, var(--tc-green) 24%, var(--ui-bg-view));
+  --tc-blue-bg: color-mix(in oklab, var(--tc-blue) 26%, var(--ui-bg-view));
+  --tc-purple-bg: color-mix(in oklab, var(--tc-purple) 24%, var(--ui-bg-view));
+  --tc-pink-bg: color-mix(in oklab, var(--tc-pink) 22%, var(--ui-bg-view));
+  --tc-red-bg: color-mix(in oklab, var(--tc-red) 24%, var(--ui-bg-view));
+
+  --tc-ink: rgba(244, 243, 240, 0.88);
+  --tc-default-ink: var(--tc-ink);
+  --tc-grey-ink: var(--tc-ink);
+  --tc-brown-ink: color-mix(in oklab, var(--tc-brown) 45%, var(--ui-fg-primary));
+  --tc-orange-ink: color-mix(in oklab, var(--tc-orange) 45%, var(--ui-fg-primary));
+  --tc-yellow-ink: color-mix(in oklab, var(--tc-yellow) 45%, var(--ui-fg-primary));
+  --tc-green-ink: color-mix(in oklab, var(--tc-green) 45%, var(--ui-fg-primary));
+  --tc-blue-ink: color-mix(in oklab, var(--tc-blue) 45%, var(--ui-fg-primary));
+  --tc-purple-ink: color-mix(in oklab, var(--tc-purple) 45%, var(--ui-fg-primary));
+  --tc-pink-ink: color-mix(in oklab, var(--tc-pink) 45%, var(--ui-fg-primary));
+  --tc-red-ink: color-mix(in oklab, var(--tc-red) 45%, var(--ui-fg-primary));
+
+  --tc-default-soft: color-mix(in oklab, var(--tc-grey) 6%, var(--ui-bg-view));
+  --tc-grey-soft: color-mix(in oklab, var(--tc-grey) 9%, var(--ui-bg-view));
+  --tc-brown-soft: color-mix(in oklab, var(--tc-brown) 9%, var(--ui-bg-view));
+  --tc-orange-soft: color-mix(in oklab, var(--tc-orange) 9%, var(--ui-bg-view));
+  --tc-yellow-soft: color-mix(in oklab, var(--tc-yellow) 8%, var(--ui-bg-view));
+  --tc-green-soft: color-mix(in oklab, var(--tc-green) 9%, var(--ui-bg-view));
+  --tc-blue-soft: color-mix(in oklab, var(--tc-blue) 10%, var(--ui-bg-view));
+  --tc-purple-soft: color-mix(in oklab, var(--tc-purple) 9%, var(--ui-bg-view));
+  --tc-pink-soft: color-mix(in oklab, var(--tc-pink) 8%, var(--ui-bg-view));
+  --tc-red-soft: color-mix(in oklab, var(--tc-red) 9%, var(--ui-bg-view));
+}
+
+/* ---------------------------------------------------------------- Hell */
+:root.hc-theme-light {
+  color-scheme: light;
+  --ui-bg-chrome: #f4f3f0;
+  --ui-bg-control: #f4f3f0;
+  --ui-bg-view: #ffffff;
+  --ui-bg-popover: #ffffff;
+  --ui-bg-thumb: #ffffff;
+  --ui-bg-on: #e7e5e0;
+  --ui-bg-pill: #ffffff;
+  --ui-bg-button: #ffffff;
+  --ui-state-hover: rgba(71, 70, 68, 0.06);
+  --ui-state-selected: rgba(71, 70, 68, 0.095);
+  --ui-fg-primary: #2a2927;
+  --ui-fg-secondary: #5f5d5a;
+  --ui-fg-tertiary: #7f7d78;
+  --ui-fg-disabled: rgba(71, 70, 68, 0.35);
+  --ui-line-separator: rgba(71, 70, 68, 0.09);
+  --ui-line-control: rgba(71, 70, 68, 0.15);
+  --ui-line-strong: rgba(71, 70, 68, 0.24);
+  --ui-line-active: rgba(71, 70, 68, 0.5);
+  --ui-color-blue: #3d68ad;
+  --ui-color-yellow: #cb912f;
+  --ui-color-red: #d44c47;
+  --ui-shadow: 0 0 0 1px rgba(21, 20, 19, 0.05), 0 3px 6px rgba(21, 20, 19, 0.08), 0 9px 24px rgba(21, 20, 19, 0.16);
+  --ui-shadow-chip: 0 1px 2px rgba(21, 20, 19, 0.1), 0 0 0 1px rgba(21, 20, 19, 0.04);
+  --ui-text-selection: rgba(61, 104, 173, 0.2);
+  --ui-drop-dim: rgba(21, 20, 19, 0.2);
+  --app-fg-strong: #151413;
+  --app-warn: #cb912f;
+  --app-danger: #d44c47;
+  --app-ok: #448361;
+  --app-accent: #3d68ad;
+  --app-accent-hover: #335a97;
+  --app-accent-soft: rgba(61, 104, 173, 0.1);
+  --app-accent-fg: #ffffff;
+  --app-running: #3d68ad;
+  --app-running-soft: rgba(61, 104, 173, 0.11);
+  --app-ink: #2a2927;
+  --app-ink-fg: #ffffff;
+  --app-ink-hover: #151413;
+  --app-sheet-edge: 0 0 0 1px rgba(71, 70, 68, 0.1);
+  --app-backdrop: rgba(21, 20, 19, 0.4);
+
+  --tc-default: #787774;
+  --tc-grey: #787774;
+  --tc-brown: #9f6b53;
+  --tc-orange: #d9730d;
+  --tc-yellow: #cb912f;
+  --tc-green: #448361;
+  --tc-blue: #337ea9;
+  --tc-purple: #9065b0;
+  --tc-pink: #c14c8a;
+  --tc-red: #d44c47;
+
+  --tc-default-bg: color-mix(in oklab, var(--tc-grey) 11%, var(--ui-bg-view));
+  --tc-grey-bg: color-mix(in oklab, var(--tc-grey) 15%, var(--ui-bg-view));
+  --tc-brown-bg: color-mix(in oklab, var(--tc-brown) 15%, var(--ui-bg-view));
+  --tc-orange-bg: color-mix(in oklab, var(--tc-orange) 15%, var(--ui-bg-view));
+  --tc-yellow-bg: color-mix(in oklab, var(--tc-yellow) 18%, var(--ui-bg-view));
+  --tc-green-bg: color-mix(in oklab, var(--tc-green) 15%, var(--ui-bg-view));
+  --tc-blue-bg: color-mix(in oklab, var(--tc-blue) 15%, var(--ui-bg-view));
+  --tc-purple-bg: color-mix(in oklab, var(--tc-purple) 14%, var(--ui-bg-view));
+  --tc-pink-bg: color-mix(in oklab, var(--tc-pink) 13%, var(--ui-bg-view));
+  --tc-red-bg: color-mix(in oklab, var(--tc-red) 13%, var(--ui-bg-view));
+
+  --tc-ink: #2a2927;
+  --tc-default-ink: var(--tc-ink);
+  --tc-grey-ink: var(--tc-ink);
+  --tc-brown-ink: color-mix(in oklab, var(--tc-brown) 65%, var(--ui-fg-primary));
+  --tc-orange-ink: color-mix(in oklab, var(--tc-orange) 60%, var(--ui-fg-primary));
+  --tc-yellow-ink: color-mix(in oklab, var(--tc-yellow) 55%, var(--ui-fg-primary));
+  --tc-green-ink: color-mix(in oklab, var(--tc-green) 65%, var(--ui-fg-primary));
+  --tc-blue-ink: color-mix(in oklab, var(--tc-blue) 65%, var(--ui-fg-primary));
+  --tc-purple-ink: color-mix(in oklab, var(--tc-purple) 65%, var(--ui-fg-primary));
+  --tc-pink-ink: color-mix(in oklab, var(--tc-pink) 65%, var(--ui-fg-primary));
+  --tc-red-ink: color-mix(in oklab, var(--tc-red) 65%, var(--ui-fg-primary));
+
+  --tc-default-soft: color-mix(in oklab, var(--tc-grey) 4%, var(--ui-bg-view));
+  --tc-grey-soft: color-mix(in oklab, var(--tc-grey) 6%, var(--ui-bg-view));
+  --tc-brown-soft: color-mix(in oklab, var(--tc-brown) 6%, var(--ui-bg-view));
+  --tc-orange-soft: color-mix(in oklab, var(--tc-orange) 6%, var(--ui-bg-view));
+  --tc-yellow-soft: color-mix(in oklab, var(--tc-yellow) 8%, var(--ui-bg-view));
+  --tc-green-soft: color-mix(in oklab, var(--tc-green) 6%, var(--ui-bg-view));
+  --tc-blue-soft: color-mix(in oklab, var(--tc-blue) 6%, var(--ui-bg-view));
+  --tc-purple-soft: color-mix(in oklab, var(--tc-purple) 6%, var(--ui-bg-view));
+  --tc-pink-soft: color-mix(in oklab, var(--tc-pink) 6%, var(--ui-bg-view));
+  --tc-red-soft: color-mix(in oklab, var(--tc-red) 6%, var(--ui-bg-view));
+}
+
+/* Alte Namen aus dem Look-Overlay, bis chat.css (anderer Agent) auf --app-ink/--app-sheet-radius umgestellt ist */
+:root {
+  --look-ink: var(--app-ink);
+  --look-ink-fg: var(--app-ink-fg);
+  --look-ink-hover: var(--app-ink-hover);
+  --look-sheet-radius: var(--app-sheet-radius);
+}
+
+/* UI-Bibliothek „Schliff“ – feste oberste Stilschicht über die Library-Tokens (@bergwork/schliff/library), base, shell, ui und Feature-CSS.
+ * `html:root` hebt die Regeln genau eine Stufe über die Basisregeln. Stein, geschliffen: dieselbe warme Steingrau-Familie und dieselben festen
+ * Grundentscheidungen (angedockte Flächen, Reiter als Hauptnavigation, Zeitleiste unten), aber mit einem
+ * durchgezogenen System statt Einzelkorrekturen. Regeln und Maße: docs/DESIGN-SCHLIFF.md.
+ *  1. Ein Raster: 4 px. Bedienhöhen 24 / 28 / 32, Leisten 40, Zeilen 32.
+ *  2. Eine Schriftleiter: 12 / 13 / 14 / 15 / 17 / 20, Gewichte 400 / 500 / 600. Bedienung 14, Inhalt 15.
+ *  3. Drei Ebenen: Rahmen (Chrome) → Seite (View) → Karte/Popover. Tiefe über Fläche + Haarlinie, Schatten nur
+ *     für Schwebendes (Menü, Dialog).
+ *  4. Radien 6 (Bedienelement) / 8 (Karte) / 10 (Popover, Seite) / 12 (Dialog).
+ *  5. Farbe ist Daten: Tinte für Aktionen, Stahlblau nur für „läuft / ausgewählt / Fokus“, Bereichs- und Notion-Farben
+ *     an Reitern, Karten, Personen, Status – nie an Bedienelementen.
+ *  6. Wortmarke leise: Zeichen 16, „berg:work“ in League Spartan 800 (brand/), „Projects“ 12 (Text 3) daneben. */
+
+html:root {
+  --ui-text-body: 14px;
+  --ui-text-dense: 13px;
+  --ui-text-caption: 12px;
+  --ui-text-title: 17px;
+  --app-content: 15px;
+  --app-text-meta: 12px;
+  --ui-radius-field: 6px;
+  --ui-radius-small: 8px;
+  --ui-radius-inner: 4px;
+  --ui-radius-title: 10px;
+  --app-radius-dialog: 12px;
+  --app-titlebar-h: 40px;
+  --app-tabs-h: 44px;
+  --app-timebar-h: 36px;
+  --app-row-h: 32px;
+  --app-page-pad: 20px;
+  --app-icon-stroke: 1.75;
+  --look-sheet-radius: 10px;
+  --look-focus: 0 0 0 1px var(--ui-bg-view), 0 0 0 3px color-mix(in srgb, var(--app-accent) 55%, transparent);
+  --look-focus-inset: inset 0 0 0 2px color-mix(in srgb, var(--app-accent) 70%, transparent);
+}
+
+/* Stufe 2 „Kontrast“: tiefere Grundtöne, hellere Schrift, kräftigere Datenfarben. Ziel ist Lesbarkeit ohne
+ * Buntheit – der Rahmen bleibt Steingrau, Farbe kommt nur über Daten (Projekt, Person, Status, Dateityp) hinein,
+ * dafür jetzt satt genug, dass man sie auf einen Blick unterscheidet. Text 1 ≥ 14:1, Text 2 ≥ 7:1, Text 3 ≥ 4,5:1 auf jeder Fläche (vorher Text 3 nur 3,2–4,4:1). */
+html:root.hc-theme-dark {
+  --ui-bg-chrome: #060605;
+  --ui-bg-view: #0e0e0d;
+  --ui-bg-control: #252422;
+  --ui-bg-popover: #21201e;
+  --ui-bg-thumb: #3a3835;
+  --ui-bg-on: #3a3835;
+  --ui-bg-pill: #252422;
+  --ui-bg-button: #252422;
+  --ui-state-hover: rgba(255, 253, 248, 0.06);
+  --ui-state-selected: rgba(255, 253, 248, 0.115);
+  --ui-fg-primary: #f2f1ed;
+  --ui-fg-secondary: #c6c4be;
+  --ui-fg-tertiary: #95938d;
+  --app-fg-strong: #fdfcfa;
+  --ui-line-separator: rgba(255, 253, 248, 0.1);
+  --ui-line-control: rgba(255, 253, 248, 0.16);
+  --ui-line-strong: rgba(255, 253, 248, 0.26);
+  --app-accent: #8cb4f5;
+  --app-accent-hover: #a6c5f8;
+  --app-accent-soft: rgba(140, 180, 245, 0.17);
+  --app-running: #8cb4f5;
+  --app-running-soft: rgba(140, 180, 245, 0.18);
+  --ui-color-blue: #8cb4f5;
+  --ui-color-yellow: #ecbf5c;
+  --ui-color-red: #f2716b;
+  --app-warn: #ecbf5c;
+  --app-danger: #f2716b;
+  --app-ok: #62c690;
+  --ui-text-selection: rgba(140, 180, 245, 0.32);
+  --ui-shadow: 0 0 0 1px rgba(255, 253, 248, 0.1), 0 8px 24px rgba(0, 0, 0, 0.5), 0 24px 64px rgba(0, 0, 0, 0.42);
+  --ui-shadow-chip: inset 0 1px 0 rgba(255, 253, 248, 0.045), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --look-ink: #fbfaf7;
+  --look-ink-fg: #141312;
+  --look-ink-hover: #ffffff;
+  --look-sheet-edge: 0 0 0 1px rgba(255, 253, 248, 0.08);
+  --look-card: #252422;
+  --look-scrim: rgba(5, 5, 4, 0.66);
+  --look-tint: 32%;
+  --look-fill: 26%;
+  --look-tab: 20%;
+  --look-fill-edge: 46%;
+  --look-avatar: 58%;
+
+  /* Datenfarben: Notion-Familie, eine Spur satter und heller, damit sie auf Dunkel leuchten statt zu verschwimmen */
+  --tc-default: #a3a19c;
+  --tc-grey: #a3a19c;
+  --tc-brown: #cc9d80;
+  --tc-orange: #ef955a;
+  --tc-yellow: #ecbf5c;
+  --tc-green: #62c690;
+  --tc-blue: #79a8f5;
+  --tc-purple: #b690f2;
+  --tc-pink: #ee79b6;
+  --tc-red: #f2716b;
+  --tc-default-bg: color-mix(in oklab, var(--tc-grey) 20%, var(--ui-bg-view));
+  --tc-grey-bg: color-mix(in oklab, var(--tc-grey) 26%, var(--ui-bg-view));
+  --tc-brown-bg: color-mix(in oklab, var(--tc-brown) 28%, var(--ui-bg-view));
+  --tc-orange-bg: color-mix(in oklab, var(--tc-orange) 28%, var(--ui-bg-view));
+  --tc-yellow-bg: color-mix(in oklab, var(--tc-yellow) 25%, var(--ui-bg-view));
+  --tc-green-bg: color-mix(in oklab, var(--tc-green) 26%, var(--ui-bg-view));
+  --tc-blue-bg: color-mix(in oklab, var(--tc-blue) 30%, var(--ui-bg-view));
+  --tc-purple-bg: color-mix(in oklab, var(--tc-purple) 28%, var(--ui-bg-view));
+  --tc-pink-bg: color-mix(in oklab, var(--tc-pink) 26%, var(--ui-bg-view));
+  --tc-red-bg: color-mix(in oklab, var(--tc-red) 28%, var(--ui-bg-view));
+  --tc-brown-ink: color-mix(in oklab, var(--tc-brown) 72%, #ffffff);
+  --tc-orange-ink: color-mix(in oklab, var(--tc-orange) 72%, #ffffff);
+  --tc-yellow-ink: color-mix(in oklab, var(--tc-yellow) 72%, #ffffff);
+  --tc-green-ink: color-mix(in oklab, var(--tc-green) 72%, #ffffff);
+  --tc-blue-ink: color-mix(in oklab, var(--tc-blue) 72%, #ffffff);
+  --tc-purple-ink: color-mix(in oklab, var(--tc-purple) 72%, #ffffff);
+  --tc-pink-ink: color-mix(in oklab, var(--tc-pink) 72%, #ffffff);
+  --tc-red-ink: color-mix(in oklab, var(--tc-red) 72%, #ffffff);
+}
+
+html:root.hc-theme-light {
+  --ui-bg-chrome: #ecebe7;
+  --ui-bg-view: #ffffff;
+  --ui-bg-control: #f3f2ef;
+  --ui-bg-popover: #ffffff;
+  --ui-bg-thumb: #ffffff;
+  --ui-bg-on: #e0ded9;
+  --ui-state-hover: rgba(40, 38, 34, 0.06);
+  --ui-state-selected: rgba(40, 38, 34, 0.1);
+  --ui-fg-primary: #1c1b19;
+  --ui-fg-secondary: #4b4945;
+  --ui-fg-tertiary: #6b6964;
+  --app-fg-strong: #0d0c0b;
+  --ui-line-separator: rgba(40, 38, 34, 0.11);
+  --ui-line-control: rgba(40, 38, 34, 0.19);
+  --ui-line-strong: rgba(40, 38, 34, 0.3);
+  --app-accent: #2b62b8;
+  --app-accent-hover: #22519c;
+  --app-accent-soft: rgba(43, 98, 184, 0.1);
+  --app-running: #2b62b8;
+  --app-running-soft: rgba(43, 98, 184, 0.11);
+  --ui-color-blue: #2b62b8;
+  --ui-color-yellow: #b5820e;
+  --ui-color-red: #cc3b35;
+  --app-warn: #b5820e;
+  --app-danger: #cc3b35;
+  --app-ok: #2c8655;
+  --ui-text-selection: rgba(43, 98, 184, 0.2);
+  --ui-shadow: 0 0 0 1px rgba(40, 38, 34, 0.1), 0 4px 12px rgba(40, 38, 34, 0.09), 0 16px 48px rgba(40, 38, 34, 0.16);
+  --ui-shadow-chip: 0 0 0 1px rgba(40, 38, 34, 0.04), 0 1px 2px rgba(40, 38, 34, 0.08);
+  --look-ink: #1c1b19;
+  --look-ink-fg: #ffffff;
+  --look-ink-hover: #000000;
+  --look-sheet-edge: 0 0 0 1px rgba(40, 38, 34, 0.11);
+  --look-card: #ffffff;
+  --look-scrim: rgba(28, 27, 25, 0.36);
+  --look-tint: 17%;
+  --look-fill: 15%;
+  --look-tab: 12%;
+  --look-fill-edge: 34%;
+  --look-avatar: 92%;
+
+  /* Datenfarben: tiefer als Notion, damit Schrift in Farbe auf Weiß AA erreicht */
+  --tc-default: #73716c;
+  --tc-grey: #73716c;
+  --tc-brown: #95603f;
+  --tc-orange: #d06514;
+  --tc-yellow: #b5820e;
+  --tc-green: #2c8655;
+  --tc-blue: #2b6fc0;
+  --tc-purple: #8152c4;
+  --tc-pink: #c23d84;
+  --tc-red: #cc3b35;
+  --tc-default-bg: color-mix(in oklab, var(--tc-grey) 12%, var(--ui-bg-view));
+  --tc-grey-bg: color-mix(in oklab, var(--tc-grey) 16%, var(--ui-bg-view));
+  --tc-brown-bg: color-mix(in oklab, var(--tc-brown) 16%, var(--ui-bg-view));
+  --tc-orange-bg: color-mix(in oklab, var(--tc-orange) 16%, var(--ui-bg-view));
+  --tc-yellow-bg: color-mix(in oklab, var(--tc-yellow) 20%, var(--ui-bg-view));
+  --tc-green-bg: color-mix(in oklab, var(--tc-green) 15%, var(--ui-bg-view));
+  --tc-blue-bg: color-mix(in oklab, var(--tc-blue) 15%, var(--ui-bg-view));
+  --tc-purple-bg: color-mix(in oklab, var(--tc-purple) 15%, var(--ui-bg-view));
+  --tc-pink-bg: color-mix(in oklab, var(--tc-pink) 14%, var(--ui-bg-view));
+  --tc-red-bg: color-mix(in oklab, var(--tc-red) 14%, var(--ui-bg-view));
+  --tc-brown-ink: color-mix(in oklab, var(--tc-brown) 82%, #000000);
+  --tc-orange-ink: color-mix(in oklab, var(--tc-orange) 78%, #000000);
+  --tc-yellow-ink: color-mix(in oklab, var(--tc-yellow) 74%, #000000);
+  --tc-green-ink: color-mix(in oklab, var(--tc-green) 82%, #000000);
+  --tc-blue-ink: color-mix(in oklab, var(--tc-blue) 82%, #000000);
+  --tc-purple-ink: color-mix(in oklab, var(--tc-purple) 82%, #000000);
+  --tc-pink-ink: color-mix(in oklab, var(--tc-pink) 82%, #000000);
+  --tc-red-ink: color-mix(in oklab, var(--tc-red) 82%, #000000);
+}
+
+/* Größenskala (Handy-Etappe 1, 21.11.2026). Jede Schriftgröße einer Ansicht ist ein Token dieser Leiter – keine
+ * festen px in Feature-CSS (Prüfregel `apps/bergwork-projects/scripts/verify-type.mjs`). Hier stehen die Werte am
+ * Desktop (= bisherige Werte, pixelgleich); die Handy-Werte setzt `mobile.css` (iOS HIG / Material 3).
+ *
+ *   Rolle                      Token                Desktop  Handy
+ *   Mini (Achse, Mini-Zähler)  --app-text-micro       10      11
+ *   Etikett, Zähler, Marke     --app-text-label       11      12
+ *   Marke, Zähler              --ui-text-caption      12      12
+ *   Meta (Datum, Größe)        --app-text-meta        12      13
+ *   Hinweis (bleibt klein)     --app-text-note        13      13
+ *   Unterzeile                 --ui-text-dense        13      15
+ *   Unterzeile, Autor          --app-text-sub         14      15
+ *   Zeile, Bedienung           --ui-text-body         14      17
+ *   Lesetext                   --app-content          15      17
+ *   Einleitung, große Ziffer   --app-text-lead        16      17
+ *   Titel                      --ui-text-title        17      17
+ *   Abschnittstitel groß       --app-title3           20      20
+ *   Blatt-/Detailtitel         --app-title2           22      22
+ *   Formular-Großtitel         --app-title1           26      26
+ *   Anzeige (Fehlerseite)      --app-display          28      28
+ *   Anzeige (Willkommen)       --app-display-l        34      34
+ *   Großer Seitentitel         --app-large-title      30      32
+ * Grafik (keine Lesegröße, überall gleich): Wortmarke --app-wordmark-s/-m/-l 18/20/25, Emoji-Auswahl --app-emoji 19,
+ * Emoji allein in einer Nachricht --app-emoji-jumbo 30. Miniaturen (Seite im Willkommen, Textvorschau im
+ * Vorschaubild) sind Bruchteile von --app-text-lead, Zwischenwerte (13,5 im Chat) die Mitte zweier Stufen.
+ * Tippfläche --app-hit: kleinste Fläche für den Finger (44 iOS, `mobile.css` erweitert kleine Ziele unsichtbar). */
+html:root {
+  --app-text-micro: 10px;
+  --app-text-label: 11px;
+  --app-text-note: 13px;
+  --app-text-sub: 14px;
+  --app-text-lead: 16px;
+  --app-title3: 20px;
+  --app-title2: 22px;
+  --app-title1: 26px;
+  --app-display: 28px;
+  --app-display-l: 34px;
+  --app-large-title: 30px;
+  --app-wordmark-s: 18px;
+  --app-wordmark-m: 20px;
+  --app-wordmark-l: 25px;
+  --app-emoji: 19px;
+  --app-emoji-jumbo: 30px;
+  --app-hit: 44px;
+}

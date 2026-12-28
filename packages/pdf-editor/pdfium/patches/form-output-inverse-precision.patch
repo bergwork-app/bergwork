@@ -1,0 +1,37 @@
+diff --git a/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp b/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
+@@ -55,6 +55,22 @@
+ 
+ namespace {
+ 
++// Compute the output-only inverse in double precision before rounding once.
++// The generic float inverse computes (1 / determinant) * coefficient; for a
++// scale of 0.8 this produces 1.24999988, which changes image raster bounds.
++CFX_Matrix InverseForFormOutput(const CFX_Matrix& matrix) {
++  const double a = matrix.a, b = matrix.b, c = matrix.c, d = matrix.d;
++  const double e = matrix.e, f = matrix.f;
++  const double determinant = a * d - b * c;
++  if (determinant == 0) return matrix.GetInverse();
++  return CFX_Matrix(static_cast<float>(d / determinant),
++                    static_cast<float>(-b / determinant),
++                    static_cast<float>(-c / determinant),
++                    static_cast<float>(a / determinant),
++                    static_cast<float>((c * f - d * e) / determinant),
++                    static_cast<float>((b * e - a * f) / determinant));
++}
++
+ constexpr const char* kResourceKeys[] = {"ExtGState", "Font", "XObject", "ColorSpace", "Pattern", "Shading"};
+ 
+ // Key: The resource type.
+@@ -636,7 +652,9 @@
+         ? obj_holder_->GetDict()->GetMatrixFor("Matrix")
+         : obj_holder_->GetCTMAtBeginningOfStream(dirty_stream);
+     if (!ctm.IsIdentity()) {
+-      WriteMatrix(buf, ctm.GetInverse()) << " cm\n";
++      WriteMatrix(buf, obj_holder_->GetMutableFormStream()
++                           ? InverseForFormOutput(ctm) : ctm.GetInverse())
++          << " cm\n";
+     }
+ 
+     ProcessDefaultGraphics(&buf);

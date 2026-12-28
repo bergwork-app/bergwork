@@ -1,0 +1,2513 @@
+{
+ "about": "Known deviations of the text edit measurement, by file, operation and check (test/support/text-edit-known.mjs). Written by scripts/text-edit-offen.mjs. wackelt: red in some runs of the same code. ursachen: why one that came later is here.",
+ "stand": "1ed786fdf",
+ "offen": {
+  "arxiv/1301.3781v1.pdf": {
+   "fliesstext/wort_fremde_zeichen": [
+    "stil"
+   ],
+   "ueberschrift/wort_fett": [
+    "ueberlappung"
+   ],
+   "ueberschrift/neue_zeile": [
+    "redo",
+    "rest_der_seite"
+   ]
+  },
+  "arxiv/1312.6114v1.pdf": {
+   "fliesstext/wort_fremde_zeichen": [
+    "stil"
+   ],
+   "ueberschrift/wort_fett": [
+    "ueberlappung"
+   ]
+  },
+  "arxiv/1512.03385v1.pdf": {
+   "fliesstext/wort_fremde_zeichen": [
+    "stil"
+   ]
+  },
+  "arxiv/1706.03762v1.pdf": {
+   "fliesstext/wort_fremde_zeichen": [
+    "stil"
+   ],
+   "fliesstext/neue_zeile": [
+    "abstaende",
+    "poppler_zeile",
+    "rest_der_zeile"
+   ]
+  },
+  "arxiv/2303.08774v1.pdf": {
+   "fliesstext/wort_fremde_zeichen": [
+    "stil"
+   ],
+   "fliesstext/neue_zeile": [
+    "abstaende",
+    "poppler_zeile",
+    "rest_der_zeile"
+   ]
+  },
+  "arxiv/astro-ph_0603449v1.pdf": {
+   "fliesstext/anfang_mitte_ende": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "fliesstext/leerzeichen": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "fliesstext/loeschen": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "fliesstext/wort_fremde_zeichen": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "fliesstext/wort_gleiche_buchstaben": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "fliesstext/zeile_loeschen": [
+    "feld_text"
+   ],
+   "fliesstext/alles_loeschen_neu_tippen": [
+    "feld_text"
+   ],
+   "fliesstext/wort_fett": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "fliesstext/neue_zeile": [
+    "feld_nach_tippen",
+    "feld_text",
+    "rest_der_seite",
+    "seite_geaendert",
+    "vorschau_neu"
+   ]
+  },
+  "arxiv/hep-th_9201001v1.pdf": {
+   "fliesstext/anfang_mitte_ende": [
+    "poppler_text"
+   ],
+   "fliesstext/leerzeichen": [
+    "poppler_text"
+   ],
+   "fliesstext/loeschen": [
+    "poppler_text"
+   ],
+   "fliesstext/wort_fremde_zeichen": [
+    "poppler_text"
+   ],
+   "fliesstext/wort_gleiche_buchstaben": [
+    "poppler_text"
+   ],
+   "fliesstext/wort_fett": [
+    "poppler_text"
+   ],
+   "fliesstext/neue_zeile": [
+    "poppler_text"
+   ]
+  },
+  "arxiv/math_0211159v1.pdf": {
+   "fliesstext/neue_zeile": [
+    "redo"
+   ]
+  },
+  "arxiv/q-bio_0401001v1.pdf": {
+   "ueberschrift/anfang_mitte_ende": [
+    "feld_nach_tippen",
+    "feld_text",
+    "poppler_text",
+    "text_gespeichert"
+   ],
+   "ueberschrift/leerzeichen": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "ueberschrift/loeschen": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "ueberschrift/wort_fremde_zeichen": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "ueberschrift/wort_gleiche_buchstaben": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "ueberschrift/zeile_loeschen": [
+    "feld_text",
+    "zeile_leer"
+   ],
+   "ueberschrift/alles_loeschen_neu_tippen": [
+    "feld_text",
+    "text_gespeichert"
+   ],
+   "ueberschrift/wort_fett": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "ueberschrift/neue_zeile": [
+    "feld_nach_tippen",
+    "feld_text",
+    "neue_zeile_anfang"
+   ],
+   "ueberschrift/zeile_kleiner_verschoben": [
+    "abstaende",
+    "groesse",
+    "grundlinie",
+    "ort"
+   ],
+   "ueberschrift/zeile_farbe_kleiner": [
+    "abstaende",
+    "farbe",
+    "groesse"
+   ],
+   "fliesstext/wort_fett": [
+    "hoehe_neue_zeichen"
+   ]
+  },
+  "govdocs1/047672.pdf": {
+   "ueberschrift/anfang_mitte_ende": [
+    "abstaende"
+   ]
+  },
+  "govdocs1/166206.pdf": {
+   "ueberschrift/anfang_mitte_ende": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "ueberschrift/leerzeichen": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "ueberschrift/loeschen": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "ueberschrift/wort_fremde_zeichen": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "ueberschrift/wort_gleiche_buchstaben": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "ueberschrift/zeile_loeschen": [
+    "feld_text"
+   ],
+   "ueberschrift/alles_loeschen_neu_tippen": [
+    "feld_text"
+   ],
+   "ueberschrift/wort_fett": [
+    "feld_nach_tippen",
+    "feld_text",
+    "rest_der_zeile"
+   ],
+   "ueberschrift/neue_zeile": [
+    "feld_nach_tippen",
+    "feld_text",
+    "neue_zeile_luecken",
+    "poppler_text"
+   ],
+   "fliesstext/wort_fett": [
+    "abstaende",
+    "ueberlappung",
+    "wort_anders"
+   ]
+  },
+  "govdocs1/266784.pdf": {
+   "fliesstext/wort_fremde_zeichen": [
+    "text_gespeichert"
+   ]
+  },
+  "govdocs1/308432.pdf": {
+   "fliesstext/wort_fremde_zeichen": [
+    "luecke_zu_gross",
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/alles_loeschen_neu_tippen": [
+    "luecke_zu_gross",
+    "tinte_in_luecke"
+   ],
+   "fliesstext/alles_loeschen_neu_tippen": [
+    "luecke_zu_gross",
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/wort_fett": [
+    "abstaende",
+    "poppler_zeile"
+   ]
+  },
+  "govdocs1/331933.pdf": {
+   "ueberschrift/zeile_loeschen": [
+    "vorschau_gleich_ergebnis"
+   ],
+   "ueberschrift/wort_fett": [
+    "seite_geaendert",
+    "wort_anders"
+   ],
+   "ueberschrift/zeile_kleiner_verschoben": [
+    "neu_geoeffnet"
+   ]
+  },
+  "govdocs1/341709.pdf": {
+   "ueberschrift/wort_fremde_zeichen": [
+    "stil"
+   ],
+   "ueberschrift/neue_zeile": [
+    "poppler_zeile"
+   ]
+  },
+  "govdocs1/363200.pdf": {
+   "fliesstext/anfang_mitte_ende": [
+    "feld_nach_tippen",
+    "feld_text",
+    "poppler_text",
+    "text_gespeichert"
+   ],
+   "fliesstext/leerzeichen": [
+    "feld_nach_tippen",
+    "feld_text",
+    "leerzeichen_fehlt",
+    "poppler_text"
+   ],
+   "fliesstext/loeschen": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "fliesstext/wort_fremde_zeichen": [
+    "feld_nach_tippen",
+    "feld_text",
+    "poppler_text"
+   ],
+   "fliesstext/wort_gleiche_buchstaben": [
+    "feld_nach_tippen",
+    "feld_text",
+    "poppler_text"
+   ],
+   "ueberschrift/wort_fremde_zeichen": [
+    "breite"
+   ],
+   "fliesstext/zeile_loeschen": [
+    "feld_text",
+    "zeile_leer"
+   ],
+   "ueberschrift/neue_zeile": [
+    "abstaende",
+    "neue_zeile_breite",
+    "poppler_zeile",
+    "rest_der_zeile"
+   ],
+   "fliesstext/alles_loeschen_neu_tippen": [
+    "feld_text",
+    "text_gespeichert"
+   ],
+   "fliesstext/wort_fett": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "fliesstext/neue_zeile": [
+    "feld_nach_tippen",
+    "feld_text",
+    "neue_zeile_anfang",
+    "neue_zeile_luecken"
+   ],
+   "fliesstext/zeile_kleiner_verschoben": [
+    "text_gespeichert"
+   ],
+   "fliesstext/zeile_farbe_kleiner": [
+    "text_gespeichert"
+   ]
+  },
+  "govdocs1/384606.pdf": {
+   "fliesstext/wort_fremde_zeichen": [
+    "stil"
+   ],
+   "ueberschrift/wort_fett": [
+    "farbe"
+   ]
+  },
+  "govdocs1/415435.pdf": {
+   "fliesstext/wort_fremde_zeichen": [
+    "rest_der_zeile",
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/wort_fremde_zeichen": [
+    "rest_der_zeile",
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/alles_loeschen_neu_tippen": [
+    "tinte_in_luecke"
+   ],
+   "fliesstext/alles_loeschen_neu_tippen": [
+    "tinte_in_luecke"
+   ],
+   "fliesstext/wort_fett": [
+    "poppler_zeile",
+    "rest_der_zeile"
+   ]
+  },
+  "govdocs1/435335.pdf": {
+   "fliesstext/alles_loeschen_neu_tippen": [
+    "tinte_in_luecke"
+   ],
+   "fliesstext/wort_fett": [
+    "poppler_zeile"
+   ]
+  },
+  "govdocs1/435465.pdf": {
+   "fliesstext/wort_fremde_zeichen": [
+    "rest_der_zeile",
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/wort_fremde_zeichen": [
+    "rest_der_zeile",
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/alles_loeschen_neu_tippen": [
+    "tinte_in_luecke"
+   ],
+   "fliesstext/alles_loeschen_neu_tippen": [
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/wort_fett": [
+    "poppler_zeile"
+   ],
+   "fliesstext/wort_fett": [
+    "poppler_zeile"
+   ]
+  },
+  "govdocs1/464166.pdf": {
+   "ueberschrift/neue_zeile": [
+    "seite_geaendert",
+    "vorschau_neu"
+   ],
+   "fliesstext/wort_fett": [
+    "vorschau_gleich_ergebnis"
+   ],
+   "fliesstext/neue_zeile": [
+    "neue_zeile_anfang"
+   ]
+  },
+  "govdocs1/494033.pdf": {
+   "ueberschrift/wort_fett": [
+    "wort_anders"
+   ],
+   "fliesstext/wort_fett": [
+    "hoehe_neue_zeichen"
+   ]
+  },
+  "govdocs1/501032.pdf": {
+   "fliesstext/anfang_mitte_ende": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "fliesstext/leerzeichen": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "fliesstext/loeschen": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "fliesstext/wort_fremde_zeichen": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "fliesstext/wort_gleiche_buchstaben": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "fliesstext/zeile_loeschen": [
+    "feld_text"
+   ],
+   "fliesstext/alles_loeschen_neu_tippen": [
+    "feld_text"
+   ],
+   "fliesstext/wort_fett": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "fliesstext/neue_zeile": [
+    "feld_nach_tippen",
+    "feld_text",
+    "rest_der_seite",
+    "seite_geaendert",
+    "vorschau_neu"
+   ]
+  },
+  "govdocs1/552416.pdf": {
+   "ueberschrift/wort_fett": [
+    "poppler_zeile",
+    "rest_der_zeile"
+   ]
+  },
+  "govdocs1/598856.pdf": {
+   "ueberschrift/zeile_kleiner_verschoben": [
+    "neu_geoeffnet"
+   ]
+  },
+  "govdocs1/675458.pdf": {
+   "fliesstext/anfang_mitte_ende": [
+    "doppelklick_wort",
+    "vorschau_gleich_ergebnis"
+   ],
+   "fliesstext/leerzeichen": [
+    "doppelklick_wort",
+    "vorschau_gleich_ergebnis"
+   ],
+   "fliesstext/loeschen": [
+    "doppelklick_wort",
+    "vorschau_gleich_ergebnis"
+   ],
+   "fliesstext/wort_fremde_zeichen": [
+    "doppelklick_wort",
+    "vorschau_gleich_ergebnis"
+   ],
+   "fliesstext/wort_gleiche_buchstaben": [
+    "vorschau_gleich_ergebnis"
+   ],
+   "fliesstext/alles_loeschen_neu_tippen": [
+    "vorschau_gleich_ergebnis",
+    "doppelklick_wort"
+   ],
+   "ueberschrift/wort_fett": [
+    "andere_zeilen"
+   ],
+   "ueberschrift/neue_zeile": [
+    "andere_zeilen"
+   ],
+   "ueberschrift/zeile_kleiner_verschoben": [
+    "andere_zeilen"
+   ],
+   "ueberschrift/zeile_farbe_kleiner": [
+    "andere_zeilen"
+   ],
+   "fliesstext/zeile_loeschen": [
+    "doppelklick_wort"
+   ],
+   "fliesstext/wort_fett": [
+    "andere_zeilen",
+    "doppelklick_wort",
+    "vorschau_gleich_ergebnis"
+   ],
+   "fliesstext/neue_zeile": [
+    "andere_zeilen",
+    "groesse",
+    "neue_zeile_groesse",
+    "vorschau_gleich_ergebnis"
+   ],
+   "fliesstext/zeile_kleiner_verschoben": [
+    "andere_zeilen"
+   ],
+   "fliesstext/zeile_farbe_kleiner": [
+    "andere_zeilen"
+   ]
+  },
+  "govdocs1/962866.pdf": {
+   "fliesstext/loeschen": [
+    "poppler_text"
+   ],
+   "ueberschrift/wort_fett": [
+    "hoehe_neue_zeichen",
+    "poppler_zeile",
+    "rest_der_zeile"
+   ],
+   "fliesstext/wort_fett": [
+    "hoehe_neue_zeichen",
+    "poppler_zeile",
+    "rest_der_zeile"
+   ]
+  },
+  "govdocs1/974548.pdf": {
+   "fliesstext/wort_fremde_zeichen": [
+    "hoehe_neue_zeichen",
+    "stil"
+   ],
+   "fliesstext/wort_gleiche_buchstaben": [
+    "stil"
+   ],
+   "ueberschrift/anfang_mitte_ende": [
+    "hoehe_neue_zeichen"
+   ],
+   "fliesstext/wort_fett": [
+    "hoehe_neue_zeichen"
+   ],
+   "fliesstext/neue_zeile": [
+    "neue_zeile_stil",
+    "poppler_zeile",
+    "rest_der_zeile"
+   ]
+  },
+  "irs/f1040--1913.pdf": {
+   "fliesstext/wort_fremde_zeichen": [
+    "stil"
+   ]
+  },
+  "irs/f1040--2000.pdf": {
+   "ueberschrift/wort_fremde_zeichen": [
+    "rest_der_zeile",
+    "poppler_zeile"
+   ],
+   "ueberschrift/alles_loeschen_neu_tippen": [
+    "poppler_text",
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/neue_zeile": [
+    "rest_der_zeile",
+    "ueberlappung"
+   ],
+   "fliesstext/wort_fett": [
+    "abstaende",
+    "ueberlappung"
+   ]
+  },
+  "irs/i1040sc--2023.pdf": {
+   "ueberschrift/neue_zeile": [
+    "abstaende",
+    "poppler_zeile",
+    "rest_der_zeile"
+   ]
+  },
+  "irs/p17--2023.pdf": {
+   "fliesstext/leerzeichen": [
+    "poppler_zeile"
+   ],
+   "ueberschrift/anfang_mitte_ende": [
+    "feld_nach_tippen",
+    "feld_text",
+    "poppler_text",
+    "redo",
+    "text_gespeichert",
+    "rest_der_seite",
+    "vorschau_gleich_ergebnis"
+   ],
+   "ueberschrift/leerzeichen": [
+    "feld_nach_tippen",
+    "feld_text",
+    "vorschau_gleich_ergebnis",
+    "vorschau_neu"
+   ],
+   "ueberschrift/loeschen": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "ueberschrift/wort_fremde_zeichen": [
+    "feld_nach_tippen",
+    "feld_text",
+    "poppler_text",
+    "neu_geoeffnet",
+    "redo",
+    "rest_der_seite",
+    "rest_der_zeile",
+    "vorschau_gleich_ergebnis"
+   ],
+   "ueberschrift/wort_gleiche_buchstaben": [
+    "feld_nach_tippen",
+    "feld_text",
+    "stil",
+    "vorschau_neu",
+    "vorschau_gleich_ergebnis"
+   ],
+   "ueberschrift/zeile_loeschen": [
+    "doppelklick_wort",
+    "feld_text",
+    "vorschau_gleich_ergebnis",
+    "zeile_leer"
+   ],
+   "ueberschrift/alles_loeschen_neu_tippen": [
+    "feld_text",
+    "poppler_text",
+    "text_gespeichert",
+    "vorschau_gleich_ergebnis"
+   ],
+   "ueberschrift/wort_fett": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "ueberschrift/neue_zeile": [
+    "abstaende",
+    "feld_nach_tippen",
+    "feld_text",
+    "neue_zeile_anfang",
+    "poppler_zeile",
+    "rest_der_zeile",
+    "vorschau_gleich_ergebnis"
+   ],
+   "ueberschrift/zeile_kleiner_verschoben": [
+    "abstaende",
+    "grundlinie",
+    "ort"
+   ],
+   "ueberschrift/zeile_farbe_kleiner": [
+    "farbe",
+    "vorschau_gleich_ergebnis"
+   ],
+   "fliesstext/zeile_farbe_kleiner": [
+    "vorschau_gleich_ergebnis"
+   ]
+  },
+  "nasa-ntrs/20150023115.pdf": {
+   "fliesstext/wort_fremde_zeichen": [
+    "poppler_text"
+   ]
+  },
+  "nasa-ntrs/20230013371.pdf": {
+   "ueberschrift/wort_fremde_zeichen": [
+    "rest_der_zeile",
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/alles_loeschen_neu_tippen": [
+    "tinte_in_luecke"
+   ]
+  },
+  "nasa-ntrs/20240003570.pdf": {
+   "fliesstext/leerzeichen": [
+    "tinte_in_luecke"
+   ],
+   "fliesstext/loeschen": [
+    "tinte_in_luecke"
+   ],
+   "fliesstext/wort_fremde_zeichen": [
+    "hoehe_neue_zeichen",
+    "stil",
+    "strichstaerke",
+    "tinte_in_luecke"
+   ],
+   "fliesstext/wort_gleiche_buchstaben": [
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/leerzeichen": [
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/loeschen": [
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/wort_fremde_zeichen": [
+    "hoehe_neue_zeichen",
+    "stil",
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/wort_gleiche_buchstaben": [
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/alles_loeschen_neu_tippen": [
+    "tinte_in_luecke"
+   ],
+   "fliesstext/alles_loeschen_neu_tippen": [
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/wort_fett": [
+    "tinte_in_luecke",
+    "wort_anders"
+   ],
+   "ueberschrift/neue_zeile": [
+    "abstaende"
+   ],
+   "fliesstext/wort_fett": [
+    "tinte_in_luecke",
+    "wort_anders"
+   ],
+   "fliesstext/neue_zeile": [
+    "abstaende"
+   ]
+  },
+  "ohchr-udhr/udhr-ger.pdf": {
+   "fliesstext/wort_fremde_zeichen": [
+    "hoehe_neue_zeichen",
+    "stil"
+   ],
+   "ueberschrift/wort_fremde_zeichen": [
+    "stil"
+   ],
+   "fliesstext/wort_fett": [
+    "hoehe_neue_zeichen"
+   ]
+  },
+  "ohchr-udhr/udhr-ukr.pdf": {
+   "fliesstext/wort_fremde_zeichen": [
+    "stil",
+    "tinte_in_luecke"
+   ],
+   "fliesstext/wort_gleiche_buchstaben": [
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/wort_fremde_zeichen": [
+    "hoehe_neue_zeichen",
+    "stil",
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/wort_gleiche_buchstaben": [
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/wort_fett": [
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/neue_zeile": [
+    "abstaende",
+    "neu_geoeffnet",
+    "poppler_zeile",
+    "redo",
+    "rest_der_zeile"
+   ],
+   "fliesstext/wort_fett": [
+    "tinte_in_luecke"
+   ],
+   "fliesstext/neue_zeile": [
+    "abstaende",
+    "neue_zeile_breite",
+    "neue_zeile_stil",
+    "poppler_zeile",
+    "rest_der_zeile"
+   ]
+  },
+  "pdf-lib/sample_form.pdf": {
+   "fliesstext/anfang_mitte_ende": [
+    "abstaende",
+    "poppler_zeile",
+    "rest_der_zeile"
+   ],
+   "fliesstext/leerzeichen": [
+    "leerzeichen_fehlt"
+   ],
+   "fliesstext/wort_fremde_zeichen": [
+    "stil"
+   ],
+   "ueberschrift/wort_fett": [
+    "abstaende",
+    "hoehe_neue_zeichen"
+   ],
+   "ueberschrift/neue_zeile": [
+    "abstaende"
+   ]
+  },
+  "pdfbox/Annotations.pdf": {
+   "fliesstext/wort_fremde_zeichen": [
+    "rest_der_zeile",
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/wort_fremde_zeichen": [
+    "rest_der_zeile",
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/alles_loeschen_neu_tippen": [
+    "tinte_in_luecke"
+   ],
+   "fliesstext/alles_loeschen_neu_tippen": [
+    "tinte_in_luecke"
+   ]
+  },
+  "pdfbox/BidiSample.pdf": {
+   "ueberschrift/anfang_mitte_ende": [
+    "doppelklick_wort",
+    "feld_nach_tippen",
+    "feld_text",
+    "poppler_text",
+    "seite_geaendert",
+    "text_gespeichert",
+    "vorschau_gleich_ergebnis",
+    "fehler",
+    "rest_der_seite"
+   ],
+   "ueberschrift/leerzeichen": [
+    "doppelklick_wort",
+    "feld_nach_tippen",
+    "feld_text",
+    "leerzeichen_fehlt",
+    "poppler_text",
+    "seite_geaendert",
+    "vorschau_gleich_ergebnis",
+    "fehler",
+    "rest_der_seite"
+   ],
+   "ueberschrift/loeschen": [
+    "doppelklick_wort",
+    "feld_nach_tippen",
+    "feld_text",
+    "poppler_text",
+    "seite_geaendert",
+    "text_gespeichert",
+    "vorschau_gleich_ergebnis",
+    "fehler",
+    "rest_der_seite"
+   ],
+   "ueberschrift/wort_fremde_zeichen": [
+    "doppelklick_wort",
+    "feld_nach_tippen",
+    "feld_text",
+    "poppler_text",
+    "seite_geaendert",
+    "text_gespeichert",
+    "vorschau_gleich_ergebnis",
+    "fehler",
+    "rest_der_seite"
+   ],
+   "ueberschrift/wort_gleiche_buchstaben": [
+    "doppelklick_wort",
+    "feld_nach_tippen",
+    "feld_text",
+    "poppler_text",
+    "seite_geaendert",
+    "text_gespeichert",
+    "vorschau_gleich_ergebnis",
+    "fehler",
+    "rest_der_seite"
+   ],
+   "ueberschrift/zeile_loeschen": [
+    "doppelklick_wort",
+    "feld_text",
+    "seite_geaendert",
+    "vorschau_gleich_ergebnis",
+    "zeile_leer"
+   ],
+   "ueberschrift/alles_loeschen_neu_tippen": [
+    "doppelklick_wort",
+    "fehler",
+    "feld_text",
+    "rest_der_seite",
+    "vorschau_gleich_ergebnis"
+   ],
+   "ueberschrift/wort_fett": [
+    "doppelklick_wort",
+    "feld_nach_tippen",
+    "feld_text",
+    "seite_geaendert",
+    "vorschau_gleich_ergebnis",
+    "wort_anders"
+   ],
+   "ueberschrift/neue_zeile": [
+    "doppelklick_wort",
+    "fehler",
+    "feld_nach_tippen",
+    "feld_text",
+    "rest_der_seite",
+    "vorschau_gleich_ergebnis"
+   ],
+   "ueberschrift/zeile_kleiner_verschoben": [
+    "kleiner",
+    "ort",
+    "seite_geaendert",
+    "vorschau_neu",
+    "zwei_schritte"
+   ],
+   "ueberschrift/zeile_farbe_kleiner": [
+    "farbe",
+    "kleiner",
+    "seite_geaendert",
+    "vorschau_neu",
+    "zwei_schritte"
+   ],
+   "fliesstext/neue_zeile": [
+    "neue_zeile_anfang"
+   ]
+  },
+  "pdfbox/pdf_GlyphLayoutDIN91379Form.pdf": {
+   "fliesstext/zeile_loeschen": [
+    "doppelklick_wort"
+   ],
+   "fliesstext/alles_loeschen_neu_tippen": [
+    "doppelklick_wort",
+    "vorschau_gleich_ergebnis"
+   ],
+   "fliesstext/zeile_kleiner_verschoben": [
+    "vorschau_neu"
+   ],
+   "fliesstext/zeile_farbe_kleiner": [
+    "vorschau_gleich_ergebnis"
+   ]
+  },
+  "pdfcpu/CenterOfWhy.pdf": {
+   "fliesstext/anfang_mitte_ende": [
+    "redo",
+    "undo"
+   ],
+   "fliesstext/leerzeichen": [
+    "redo",
+    "undo"
+   ],
+   "fliesstext/loeschen": [
+    "redo",
+    "undo"
+   ],
+   "fliesstext/wort_fremde_zeichen": [
+    "redo",
+    "stil",
+    "undo"
+   ],
+   "fliesstext/wort_gleiche_buchstaben": [
+    "redo",
+    "undo"
+   ],
+   "fliesstext/zeile_loeschen": [
+    "undo"
+   ],
+   "fliesstext/alles_loeschen_neu_tippen": [
+    "redo",
+    "undo"
+   ],
+   "fliesstext/wort_fett": [
+    "redo",
+    "undo"
+   ],
+   "fliesstext/neue_zeile": [
+    "redo",
+    "undo"
+   ],
+   "fliesstext/zeile_kleiner_verschoben": [
+    "redo",
+    "undo"
+   ],
+   "fliesstext/zeile_farbe_kleiner": [
+    "redo",
+    "undo"
+   ]
+  },
+  "pdfcpu/text_annotations.pdf": {
+   "ueberschrift/anfang_mitte_ende": [
+    "hoehe_neue_zeichen",
+    "poppler_zeile"
+   ],
+   "ueberschrift/wort_fremde_zeichen": [
+    "strichstaerke"
+   ],
+   "ueberschrift/wort_gleiche_buchstaben": [
+    "strichstaerke"
+   ]
+  },
+  "pdfium/bug_1029.pdf": {
+   "fliesstext/wort_fremde_zeichen": [
+    "stil"
+   ],
+   "ueberschrift/wort_fremde_zeichen": [
+    "stil"
+   ]
+  },
+  "pdfium/bug_707673.pdf": {
+   "fliesstext/loeschen": [
+    "tinte_in_luecke"
+   ],
+   "fliesstext/wort_fremde_zeichen": [
+    "tinte_in_luecke"
+   ],
+   "fliesstext/wort_gleiche_buchstaben": [
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/loeschen": [
+    "tinte_in_luecke",
+    "rest_der_seite"
+   ],
+   "ueberschrift/wort_fremde_zeichen": [
+    "tinte_in_luecke",
+    "rest_der_seite"
+   ],
+   "ueberschrift/wort_gleiche_buchstaben": [
+    "tinte_in_luecke",
+    "rest_der_seite"
+   ],
+   "ueberschrift/leerzeichen": [
+    "rest_der_seite"
+   ],
+   "ueberschrift/anfang_mitte_ende": [
+    "rest_der_seite"
+   ],
+   "ueberschrift/wort_fett": [
+    "andere_zeilen",
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/neue_zeile": [
+    "andere_zeilen",
+    "neue_zeile_da"
+   ],
+   "ueberschrift/zeile_kleiner_verschoben": [
+    "andere_zeilen",
+    "rest_der_seite",
+    "text_gespeichert"
+   ],
+   "ueberschrift/zeile_farbe_kleiner": [
+    "andere_zeilen",
+    "rest_der_seite",
+    "text_gespeichert"
+   ],
+   "fliesstext/wort_fett": [
+    "andere_zeilen",
+    "tinte_in_luecke"
+   ],
+   "fliesstext/neue_zeile": [
+    "andere_zeilen"
+   ],
+   "fliesstext/zeile_kleiner_verschoben": [
+    "andere_zeilen",
+    "text_gespeichert"
+   ],
+   "fliesstext/zeile_farbe_kleiner": [
+    "andere_zeilen",
+    "text_gespeichert"
+   ]
+  },
+  "pdfjs/annotation-squiggly-without-appearance.pdf": {
+   "fliesstext/leerzeichen": [
+    "poppler_zeile",
+    "rest_der_zeile"
+   ]
+  },
+  "pdfjs/annotation-strikeout-without-appearance.pdf": {
+   "fliesstext/leerzeichen": [
+    "tinte_in_luecke"
+   ],
+   "fliesstext/loeschen": [
+    "tinte_in_luecke"
+   ],
+   "fliesstext/wort_fremde_zeichen": [
+    "tinte_in_luecke"
+   ],
+   "fliesstext/wort_gleiche_buchstaben": [
+    "tinte_in_luecke"
+   ],
+   "fliesstext/alles_loeschen_neu_tippen": [
+    "tinte_in_luecke"
+   ],
+   "fliesstext/wort_fett": [
+    "tinte_in_luecke"
+   ]
+  },
+  "pdfjs/annotation-underline-without-appearance.pdf": {
+   "fliesstext/anfang_mitte_ende": [
+    "poppler_zeile"
+   ],
+   "fliesstext/leerzeichen": [
+    "poppler_zeile"
+   ],
+   "fliesstext/loeschen": [
+    "poppler_zeile"
+   ],
+   "fliesstext/wort_fremde_zeichen": [
+    "poppler_zeile"
+   ],
+   "fliesstext/wort_gleiche_buchstaben": [
+    "poppler_zeile"
+   ],
+   "fliesstext/wort_fett": [
+    "poppler_zeile"
+   ],
+   "fliesstext/neue_zeile": [
+    "poppler_zeile"
+   ]
+  },
+  "pdfjs/bug1937438_af_from_latex.pdf": {
+   "ueberschrift/neue_zeile": [
+    "abstaende",
+    "neue_zeile_breite",
+    "neue_zeile_stil",
+    "poppler_zeile",
+    "ueberlappung"
+   ],
+   "fliesstext/neue_zeile": [
+    "abstaende",
+    "neue_zeile_breite",
+    "neue_zeile_stil",
+    "poppler_zeile",
+    "rest_der_zeile",
+    "ueberlappung",
+    "vorschau_gleich_ergebnis"
+   ]
+  },
+  "pdfjs/bug1997343.pdf": {
+   "ueberschrift/neue_zeile": [
+    "abstaende",
+    "poppler_zeile",
+    "rest_der_zeile"
+   ]
+  },
+  "pdfjs/bug2013793.pdf": {
+   "ueberschrift/wort_fremde_zeichen": [
+    "stil"
+   ],
+   "ueberschrift/neue_zeile": [
+    "abstaende",
+    "poppler_zeile",
+    "rest_der_zeile"
+   ]
+  },
+  "pdfjs/comments.pdf": {
+   "fliesstext/anfang_mitte_ende": [
+    "poppler_zeile"
+   ],
+   "fliesstext/leerzeichen": [
+    "poppler_zeile"
+   ],
+   "fliesstext/loeschen": [
+    "poppler_zeile"
+   ],
+   "fliesstext/wort_fremde_zeichen": [
+    "poppler_zeile",
+    "stil"
+   ],
+   "fliesstext/wort_gleiche_buchstaben": [
+    "poppler_zeile"
+   ],
+   "fliesstext/zeile_loeschen": [
+    "rest_der_seite"
+   ],
+   "fliesstext/neue_zeile": [
+    "poppler_zeile",
+    "rest_der_seite",
+    "rest_der_zeile",
+    "vorschau_gleich_ergebnis"
+   ],
+   "fliesstext/zeile_kleiner_verschoben": [
+    "rest_der_seite"
+   ],
+   "fliesstext/zeile_farbe_kleiner": [
+    "rest_der_seite"
+   ]
+  },
+  "pdfjs/file_pdfjs_test.pdf": {
+   "ueberschrift/wort_fremde_zeichen": [
+    "rest_der_zeile"
+   ],
+   "fliesstext/zeile_loeschen": [
+    "vorschau_gleich_ergebnis"
+   ],
+   "fliesstext/neue_zeile": [
+    "abstaende",
+    "poppler_zeile",
+    "rest_der_zeile"
+   ]
+  },
+  "pdfjs/highlights.pdf": {
+   "fliesstext/anfang_mitte_ende": [
+    "poppler_zeile"
+   ],
+   "fliesstext/leerzeichen": [
+    "poppler_zeile",
+    "tinte_in_luecke"
+   ],
+   "fliesstext/loeschen": [
+    "poppler_zeile",
+    "tinte_in_luecke"
+   ],
+   "fliesstext/wort_fremde_zeichen": [
+    "poppler_zeile",
+    "stil",
+    "tinte_in_luecke"
+   ],
+   "fliesstext/wort_gleiche_buchstaben": [
+    "hoehe_neue_zeichen",
+    "poppler_zeile",
+    "tinte_in_luecke"
+   ],
+   "fliesstext/alles_loeschen_neu_tippen": [
+    "tinte_in_luecke"
+   ],
+   "fliesstext/zeile_loeschen": [
+    "rest_der_seite"
+   ],
+   "fliesstext/wort_fett": [
+    "tinte_in_luecke",
+    "wort_anders"
+   ],
+   "fliesstext/neue_zeile": [
+    "poppler_zeile",
+    "rest_der_seite",
+    "rest_der_zeile"
+   ],
+   "fliesstext/zeile_kleiner_verschoben": [
+    "rest_der_seite"
+   ],
+   "fliesstext/zeile_farbe_kleiner": [
+    "rest_der_seite"
+   ]
+  },
+  "pdfjs/issue10640.pdf": {
+   "ueberschrift/anfang_mitte_ende": [
+    "ueberlappung"
+   ],
+   "ueberschrift/neue_zeile": [
+    "abstaende",
+    "neue_zeile_abstand",
+    "poppler_text",
+    "poppler_zeile",
+    "rest_der_zeile"
+   ]
+  },
+  "pdfjs/issue15012.pdf": {
+   "fliesstext/wort_fremde_zeichen": [
+    "stil"
+   ]
+  },
+  "pdfjs/issue17492.pdf": {
+   "fliesstext/neue_zeile": [
+    "neue_zeile_stil"
+   ]
+  },
+  "pdfjs/issue19971.pdf": {
+   "fliesstext/anfang_mitte_ende": [
+    "doppelklick_wort"
+   ],
+   "fliesstext/loeschen": [
+    "doppelklick_wort"
+   ],
+   "fliesstext/wort_fremde_zeichen": [
+    "doppelklick_wort"
+   ],
+   "ueberschrift/anfang_mitte_ende": [
+    "doppelklick_wort"
+   ],
+   "ueberschrift/leerzeichen": [
+    "doppelklick_wort"
+   ],
+   "ueberschrift/loeschen": [
+    "doppelklick_wort"
+   ],
+   "ueberschrift/wort_fremde_zeichen": [
+    "doppelklick_wort",
+    "poppler_zeile",
+    "rest_der_zeile"
+   ],
+   "ueberschrift/zeile_loeschen": [
+    "doppelklick_wort",
+    "vorschau_gleich_ergebnis"
+   ],
+   "ueberschrift/alles_loeschen_neu_tippen": [
+    "vorschau_gleich_ergebnis"
+   ],
+   "ueberschrift/zeile_kleiner_verschoben": [
+    "abstaende"
+   ],
+   "ueberschrift/zeile_farbe_kleiner": [
+    "abstaende"
+   ],
+   "fliesstext/leerzeichen": [
+    "doppelklick_wort"
+   ],
+   "fliesstext/zeile_loeschen": [
+    "doppelklick_wort",
+    "vorschau_gleich_ergebnis"
+   ],
+   "fliesstext/alles_loeschen_neu_tippen": [
+    "vorschau_gleich_ergebnis"
+   ],
+   "fliesstext/zeile_kleiner_verschoben": [
+    "abstaende"
+   ],
+   "fliesstext/zeile_farbe_kleiner": [
+    "abstaende"
+   ]
+  },
+  "pdfjs/issue7014.pdf": {
+   "fliesstext/wort_fremde_zeichen": [
+    "stil"
+   ]
+  },
+  "pdfjs/pdfjs_wikipedia.pdf": {
+   "ueberschrift/neue_zeile": [
+    "neu_geoeffnet",
+    "redo"
+   ],
+   "fliesstext/neue_zeile": [
+    "poppler_zeile"
+   ]
+  },
+  "pdfjs/quadpoints.pdf": {
+   "ueberschrift/zeile_loeschen": [
+    "rest_der_seite"
+   ],
+   "ueberschrift/zeile_farbe_kleiner": [
+    "rest_der_seite"
+   ],
+   "fliesstext/zeile_farbe_kleiner": [
+    "rest_der_seite"
+   ]
+  },
+  "pdfjs/signed_verified.pdf": {
+   "ueberschrift/wort_fett": [
+    "poppler_zeile"
+   ]
+  },
+  "pdfjs/tracemonkey_with_editable_annotations.pdf": {
+   "fliesstext/wort_fremde_zeichen": [
+    "stil"
+   ]
+  },
+  "pypdf-sample-files/GeoTopo-komprimiert.pdf": {
+   "ueberschrift/wort_fett": [
+    "abstaende",
+    "andere_zeilen"
+   ],
+   "ueberschrift/neue_zeile": [
+    "abstaende",
+    "andere_zeilen"
+   ],
+   "ueberschrift/zeile_kleiner_verschoben": [
+    "andere_zeilen",
+    "text_gespeichert"
+   ],
+   "ueberschrift/zeile_farbe_kleiner": [
+    "andere_zeilen",
+    "text_gespeichert"
+   ],
+   "fliesstext/wort_fett": [
+    "andere_zeilen"
+   ],
+   "fliesstext/neue_zeile": [
+    "abstaende",
+    "andere_zeilen",
+    "poppler_zeile",
+    "rest_der_zeile"
+   ],
+   "fliesstext/zeile_kleiner_verschoben": [
+    "andere_zeilen",
+    "text_gespeichert"
+   ],
+   "fliesstext/zeile_farbe_kleiner": [
+    "andere_zeilen",
+    "text_gespeichert"
+   ]
+  },
+  "pypdf-sample-files/GeoTopo.pdf": {
+   "ueberschrift/wort_fett": [
+    "abstaende",
+    "andere_zeilen"
+   ],
+   "ueberschrift/neue_zeile": [
+    "abstaende",
+    "andere_zeilen"
+   ],
+   "ueberschrift/zeile_kleiner_verschoben": [
+    "andere_zeilen",
+    "text_gespeichert"
+   ],
+   "ueberschrift/zeile_farbe_kleiner": [
+    "andere_zeilen",
+    "text_gespeichert"
+   ],
+   "fliesstext/wort_fett": [
+    "andere_zeilen"
+   ],
+   "fliesstext/neue_zeile": [
+    "abstaende",
+    "andere_zeilen",
+    "poppler_zeile",
+    "rest_der_zeile"
+   ],
+   "fliesstext/zeile_kleiner_verschoben": [
+    "andere_zeilen",
+    "text_gespeichert"
+   ],
+   "fliesstext/zeile_farbe_kleiner": [
+    "andere_zeilen",
+    "text_gespeichert"
+   ]
+  },
+  "pypdf/attachment.pdf": {
+   "ueberschrift/neue_zeile": [
+    "poppler_zeile"
+   ]
+  },
+  "pypdf/commented-xmp.pdf": {
+   "fliesstext/anfang_mitte_ende": [
+    "poppler_zeile"
+   ],
+   "fliesstext/zeile_loeschen": [
+    "vorschau_gleich_ergebnis"
+   ],
+   "fliesstext/alles_loeschen_neu_tippen": [
+    "vorschau_gleich_ergebnis"
+   ],
+   "ueberschrift/neue_zeile": [
+    "poppler_zeile"
+   ],
+   "fliesstext/neue_zeile": [
+    "poppler_zeile"
+   ]
+  },
+  "pypdf/commented.pdf": {
+   "fliesstext/anfang_mitte_ende": [
+    "poppler_zeile"
+   ],
+   "fliesstext/zeile_loeschen": [
+    "vorschau_gleich_ergebnis"
+   ],
+   "fliesstext/alles_loeschen_neu_tippen": [
+    "vorschau_gleich_ergebnis"
+   ],
+   "ueberschrift/neue_zeile": [
+    "poppler_zeile"
+   ],
+   "fliesstext/neue_zeile": [
+    "poppler_zeile"
+   ]
+  },
+  "qpdf/fields-pages-out.pdf": {
+   "fliesstext/loeschen": [
+    "poppler_text"
+   ],
+   "fliesstext/wort_fett": [
+    "hoehe_neue_zeichen"
+   ],
+   "fliesstext/neue_zeile": [
+    "poppler_zeile"
+   ]
+  },
+  "qpdf/fields-two-pages.pdf": {
+   "fliesstext/loeschen": [
+    "poppler_text"
+   ],
+   "fliesstext/wort_fett": [
+    "hoehe_neue_zeichen"
+   ],
+   "fliesstext/neue_zeile": [
+    "poppler_zeile"
+   ]
+  },
+  "safedocs/CompactedPDFSyntaxMatrix.pdf": {
+   "ueberschrift/neue_zeile": [
+    "poppler_zeile",
+    "rest_der_zeile"
+   ],
+   "fliesstext/neue_zeile": [
+    "abstaende",
+    "ueberlappung"
+   ]
+  },
+  "wikimedia-commons/IPA_Kiel_2021_full_ell.pdf": {
+   "ueberschrift/anfang_mitte_ende": [
+    "poppler_zeile",
+    "rest_der_zeile"
+   ],
+   "ueberschrift/zeile_loeschen": [
+    "doppelklick_wort"
+   ],
+   "ueberschrift/alles_loeschen_neu_tippen": [
+    "vorschau_gleich_ergebnis"
+   ],
+   "ueberschrift/neue_zeile": [
+    "neue_zeile_stil"
+   ],
+   "ueberschrift/zeile_kleiner_verschoben": [
+    "text_gespeichert"
+   ]
+  },
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf": {
+   "fliesstext/anfang_mitte_ende": [
+    "redo"
+   ],
+   "fliesstext/leerzeichen": [
+    "redo"
+   ],
+   "fliesstext/loeschen": [
+    "redo"
+   ],
+   "fliesstext/wort_fremde_zeichen": [
+    "neu_geoeffnet",
+    "redo"
+   ],
+   "fliesstext/wort_gleiche_buchstaben": [
+    "redo"
+   ],
+   "ueberschrift/anfang_mitte_ende": [
+    "redo"
+   ],
+   "ueberschrift/leerzeichen": [
+    "redo"
+   ],
+   "ueberschrift/loeschen": [
+    "redo"
+   ],
+   "ueberschrift/wort_fremde_zeichen": [
+    "neu_geoeffnet",
+    "poppler_zeile",
+    "redo",
+    "rest_der_zeile"
+   ],
+   "ueberschrift/wort_gleiche_buchstaben": [
+    "redo"
+   ],
+   "ueberschrift/alles_loeschen_neu_tippen": [
+    "redo"
+   ],
+   "ueberschrift/wort_fett": [
+    "abstaende",
+    "neu_geoeffnet",
+    "poppler_zeile",
+    "redo",
+    "rest_der_zeile",
+    "vorschau_gleich_ergebnis",
+    "vorschau_neu"
+   ],
+   "ueberschrift/neue_zeile": [
+    "abstaende",
+    "neu_geoeffnet",
+    "neue_zeile_stil",
+    "poppler_zeile",
+    "redo",
+    "rest_der_zeile",
+    "vorschau_neu"
+   ],
+   "ueberschrift/zeile_kleiner_verschoben": [
+    "neu_geoeffnet",
+    "redo"
+   ],
+   "ueberschrift/zeile_farbe_kleiner": [
+    "neu_geoeffnet"
+   ],
+   "fliesstext/zeile_loeschen": [
+    "redo",
+    "undo"
+   ],
+   "fliesstext/alles_loeschen_neu_tippen": [
+    "redo"
+   ],
+   "fliesstext/wort_fett": [
+    "abstaende",
+    "neu_geoeffnet",
+    "poppler_zeile",
+    "vorschau_neu"
+   ],
+   "fliesstext/neue_zeile": [
+    "abstaende",
+    "neu_geoeffnet",
+    "poppler_zeile",
+    "ueberlappung",
+    "vorschau_neu"
+   ],
+   "fliesstext/zeile_kleiner_verschoben": [
+    "neu_geoeffnet",
+    "redo",
+    "rest_der_seite",
+    "seite_geaendert",
+    "undo",
+    "vorschau_neu"
+   ],
+   "fliesstext/zeile_farbe_kleiner": [
+    "neu_geoeffnet",
+    "redo",
+    "undo",
+    "vorschau_gleich_ergebnis"
+   ]
+  },
+  "wikimedia-commons/National_Guard_State_Partnership_Program_Map_21_FEB_2023.pdf": {
+   "fliesstext/anfang_mitte_ende": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "fliesstext/leerzeichen": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "fliesstext/loeschen": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "fliesstext/wort_fremde_zeichen": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "fliesstext/wort_gleiche_buchstaben": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "ueberschrift/wort_gleiche_buchstaben": [
+    "breite"
+   ],
+   "ueberschrift/alles_loeschen_neu_tippen": [
+    "tinte_in_luecke"
+   ],
+   "fliesstext/zeile_loeschen": [
+    "feld_text"
+   ],
+   "fliesstext/alles_loeschen_neu_tippen": [
+    "feld_text"
+   ],
+   "fliesstext/wort_fett": [
+    "feld_nach_tippen",
+    "feld_text"
+   ],
+   "fliesstext/neue_zeile": [
+    "feld_nach_tippen",
+    "feld_text"
+   ]
+  },
+  "wikimedia-commons/The_Names_of_Tomatoes_in_Chinese_Dialects.pdf": {
+   "ueberschrift/wort_fett": [
+    "ueberlappung"
+   ]
+  },
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf": {
+   "fliesstext/anfang_mitte_ende": [
+    "doppelklick_wort",
+    "redo",
+    "rest_der_seite",
+    "undo",
+    "vorschau_gleich_ergebnis"
+   ],
+   "fliesstext/leerzeichen": [
+    "doppelklick_wort",
+    "redo",
+    "rest_der_seite",
+    "undo",
+    "vorschau_gleich_ergebnis"
+   ],
+   "fliesstext/loeschen": [
+    "doppelklick_wort",
+    "redo",
+    "rest_der_seite",
+    "undo",
+    "vorschau_gleich_ergebnis"
+   ],
+   "fliesstext/wort_fremde_zeichen": [
+    "doppelklick_wort",
+    "redo",
+    "rest_der_seite",
+    "undo",
+    "vorschau_gleich_ergebnis"
+   ],
+   "fliesstext/wort_gleiche_buchstaben": [
+    "doppelklick_wort",
+    "redo",
+    "rest_der_seite",
+    "undo",
+    "vorschau_gleich_ergebnis"
+   ],
+   "fliesstext/zeile_loeschen": [
+    "redo",
+    "rest_der_seite",
+    "undo",
+    "vorschau_gleich_ergebnis",
+    "doppelklick_wort"
+   ],
+   "fliesstext/alles_loeschen_neu_tippen": [
+    "redo",
+    "rest_der_seite",
+    "undo",
+    "vorschau_gleich_ergebnis",
+    "doppelklick_wort"
+   ],
+   "ueberschrift/neue_zeile": [
+    "abstaende",
+    "poppler_zeile",
+    "rest_der_zeile"
+   ],
+   "fliesstext/wort_fett": [
+    "doppelklick_wort",
+    "redo",
+    "rest_der_seite",
+    "undo",
+    "vorschau_gleich_ergebnis"
+   ],
+   "fliesstext/neue_zeile": [
+    "doppelklick_wort",
+    "redo",
+    "rest_der_seite",
+    "undo",
+    "vorschau_gleich_ergebnis"
+   ],
+   "fliesstext/zeile_kleiner_verschoben": [
+    "redo",
+    "rest_der_seite",
+    "undo"
+   ],
+   "fliesstext/zeile_farbe_kleiner": [
+    "redo",
+    "undo"
+   ]
+  },
+  "wikimedia-commons/Wikipedias_in_the_languages_of_Russia_CEE2018_version.pdf": {
+   "fliesstext/wort_fremde_zeichen": [
+    "strichstaerke",
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/leerzeichen": [
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/loeschen": [
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/wort_fremde_zeichen": [
+    "poppler_text",
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/wort_gleiche_buchstaben": [
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/alles_loeschen_neu_tippen": [
+    "tinte_in_luecke"
+   ],
+   "fliesstext/alles_loeschen_neu_tippen": [
+    "strichstaerke",
+    "tinte_in_luecke"
+   ],
+   "ueberschrift/wort_fett": [
+    "tinte_in_luecke",
+    "wort_anders"
+   ]
+  },
+  "zugferd/MustangGnuaccountingBeispielRE-20140519_499.pdf": {
+   "fliesstext/neue_zeile": [
+    "poppler_zeile"
+   ]
+  },
+  "zugferd/zugferd_2p0_EN16931_Innergemeinschaftliche_Lieferungen.pdf": {
+   "fliesstext/wort_fremde_zeichen": [
+    "hoehe_neue_zeichen",
+    "stil"
+   ],
+   "ueberschrift/wort_fremde_zeichen": [
+    "hoehe_neue_zeichen",
+    "stil"
+   ],
+   "ueberschrift/wort_fett": [
+    "hoehe_neue_zeichen"
+   ]
+  }
+ },
+ "wackelt": {
+  "govdocs1/675458.pdf": {
+   "fliesstext/wort_gleiche_buchstaben": [
+    "doppelklick_wort"
+   ],
+   "fliesstext/neue_zeile": [
+    "doppelklick_wort"
+   ]
+  },
+  "govdocs1/946750.pdf": {
+   "ueberschrift/neue_zeile": [
+    "redo"
+   ]
+  },
+  "irs/p17--2023.pdf": {
+   "ueberschrift/zeile_loeschen": [
+    "redo",
+    "seite_geaendert"
+   ],
+   "ueberschrift/zeile_kleiner_verschoben": [
+    "neu_geoeffnet",
+    "redo",
+    "vorschau_gleich_ergebnis"
+   ],
+   "ueberschrift/alles_loeschen_neu_tippen": [
+    "doppelklick_wort",
+    "redo",
+    "rest_der_seite"
+   ],
+   "ueberschrift/neue_zeile": [
+    "redo",
+    "vorschau_neu",
+    "neu_geoeffnet"
+   ],
+   "ueberschrift/loeschen": [
+    "vorschau_gleich_ergebnis",
+    "vorschau_neu"
+   ],
+   "fliesstext/zeile_kleiner_verschoben": [
+    "vorschau_gleich_ergebnis",
+    "vorschau_neu"
+   ]
+  },
+  "pdfjs/file_pdfjs_test.pdf": {
+   "ueberschrift/neue_zeile": [
+    "redo"
+   ],
+   "fliesstext/neue_zeile": [
+    "redo",
+    "rest_der_seite"
+   ]
+  },
+  "wikimedia-commons/IPA_Kiel_2021_full_ell.pdf": {
+   "ueberschrift/neue_zeile": [
+    "neu_geoeffnet",
+    "redo",
+    "seite_geaendert",
+    "vorschau_gleich_ergebnis"
+   ]
+  },
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf": {
+   "ueberschrift/anfang_mitte_ende": [
+    "undo"
+   ],
+   "ueberschrift/loeschen": [
+    "undo",
+    "vorschau_neu"
+   ],
+   "fliesstext/anfang_mitte_ende": [
+    "undo"
+   ],
+   "fliesstext/wort_fremde_zeichen": [
+    "undo"
+   ],
+   "ueberschrift/zeile_kleiner_verschoben": [
+    "rest_der_seite",
+    "undo",
+    "vorschau_gleich_ergebnis"
+   ],
+   "ueberschrift/zeile_farbe_kleiner": [
+    "undo"
+   ],
+   "fliesstext/neue_zeile": [
+    "redo",
+    "rest_der_zeile",
+    "vorschau_gleich_ergebnis",
+    "seite_geaendert"
+   ],
+   "ueberschrift/leerzeichen": [
+    "vorschau_neu"
+   ],
+   "ueberschrift/zeile_loeschen": [
+    "redo",
+    "undo"
+   ],
+   "ueberschrift/wort_fett": [
+    "undo"
+   ],
+   "fliesstext/wort_fett": [
+    "redo",
+    "seite_geaendert",
+    "undo",
+    "vorschau_gleich_ergebnis",
+    "wort_anders"
+   ],
+   "fliesstext/wort_gleiche_buchstaben": [
+    "undo"
+   ],
+   "fliesstext/leerzeichen": [
+    "undo"
+   ]
+  },
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf": {
+   "fliesstext/zeile_farbe_kleiner": [
+    "rest_der_seite"
+   ]
+  },
+  "govdocs1/567674.pdf": {
+   "fliesstext/neue_zeile": [
+    "redo"
+   ]
+  },
+  "arxiv/math_0303109v1.pdf": {
+   "fliesstext/neue_zeile": [
+    "redo"
+   ]
+  },
+  "pdfjs/bug1937438_af_from_latex.pdf": {
+   "ueberschrift/neue_zeile": [
+    "neu_geoeffnet",
+    "redo",
+    "rest_der_zeile",
+    "vorschau_gleich_ergebnis"
+   ]
+  },
+  "govdocs1/341709.pdf": {
+   "fliesstext/neue_zeile": [
+    "andere_zeilen",
+    "neue_zeile_da",
+    "redo",
+    "rest_der_seite"
+   ]
+  },
+  "pypdf-sample-files/GeoTopo-komprimiert.pdf": {
+   "fliesstext/neue_zeile": [
+    "rest_der_seite"
+   ]
+  },
+  "ohchr-udhr/udhr-ukr.pdf": {
+   "fliesstext/neue_zeile": [
+    "neu_geoeffnet",
+    "redo",
+    "vorschau_gleich_ergebnis"
+   ]
+  },
+  "nasa-ntrs/20150023115.pdf": {
+   "fliesstext/neue_zeile": [
+    "andere_zeilen",
+    "rest_der_seite"
+   ],
+   "ueberschrift/neue_zeile": [
+    "andere_zeilen",
+    "rest_der_seite"
+   ]
+  },
+  "govdocs1/384606.pdf": {
+   "ueberschrift/neue_zeile": [
+    "andere_zeilen",
+    "rest_der_seite"
+   ]
+  },
+  "pdfbox/pdf_GlyphLayoutDIN91379Form.pdf": {
+   "fliesstext/zeile_kleiner_verschoben": [
+    "neu_geoeffnet",
+    "redo",
+    "seite_geaendert"
+   ],
+   "fliesstext/alles_loeschen_neu_tippen": [
+    "hoehe_neue_zeichen",
+    "redo",
+    "tinte_in_luecke"
+   ]
+  },
+  "pypdf-sample-files/GeoTopo.pdf": {
+   "fliesstext/neue_zeile": [
+    "rest_der_seite"
+   ]
+  }
+ },
+ "ursachen": {
+  "arxiv/astro-ph_0603449v1.pdf · fliesstext/zeile_loeschen: feld_text": "Teil der Zeile in anderer Schrift ist ein eigenes Feld (interne Notiz first-letter-in-another-font-is-its-own-field); Bildschirm und Datei gleich",
+  "arxiv/q-bio_0401001v1.pdf · ueberschrift/zeile_loeschen: feld_text": "Teil der Zeile in anderer Schrift ist ein eigenes Feld (interne Notiz first-letter-in-another-font-is-its-own-field); Bildschirm und Datei gleich",
+  "arxiv/q-bio_0401001v1.pdf · ueberschrift/zeile_loeschen: zeile_leer": "Teil der Zeile in anderer Schrift ist ein eigenes Feld (interne Notiz first-letter-in-another-font-is-its-own-field); Bildschirm und Datei gleich",
+  "arxiv/q-bio_0401001v1.pdf · ueberschrift/alles_loeschen_neu_tippen: feld_text": "Teil der Zeile in anderer Schrift ist ein eigenes Feld (interne Notiz first-letter-in-another-font-is-its-own-field); Bildschirm und Datei gleich",
+  "arxiv/q-bio_0401001v1.pdf · ueberschrift/alles_loeschen_neu_tippen: text_gespeichert": "Teil der Zeile in anderer Schrift ist ein eigenes Feld (interne Notiz first-letter-in-another-font-is-its-own-field); Bildschirm und Datei gleich",
+  "govdocs1/166206.pdf · ueberschrift/zeile_loeschen: feld_text": "im Bild richtig: gesperrte Schrift, ein Leerzeichen anders gezählt",
+  "govdocs1/166206.pdf · ueberschrift/alles_loeschen_neu_tippen: feld_text": "im Bild richtig: gesperrte Schrift, ein Leerzeichen anders gezählt",
+  "govdocs1/308432.pdf · ueberschrift/alles_loeschen_neu_tippen: luecke_zu_gross": "im Bild richtig: Lücke um das „€“ knapp, Schrift nicht eingebettet",
+  "govdocs1/308432.pdf · ueberschrift/alles_loeschen_neu_tippen: tinte_in_luecke": "im Bild richtig: Lücke um das „€“ knapp, Schrift nicht eingebettet",
+  "govdocs1/308432.pdf · fliesstext/alles_loeschen_neu_tippen: luecke_zu_gross": "im Bild richtig: Lücke um das „€“ knapp, Schrift nicht eingebettet",
+  "govdocs1/308432.pdf · fliesstext/alles_loeschen_neu_tippen: tinte_in_luecke": "im Bild richtig: Lücke um das „€“ knapp, Schrift nicht eingebettet",
+  "govdocs1/331933.pdf · ueberschrift/zeile_loeschen: vorschau_gleich_ergebnis": "im Bild richtig: Rahmen oder Hervorhebung des Editors um ein Nachbarobjekt, gespeicherte Seite unverändert",
+  "govdocs1/363200.pdf · fliesstext/zeile_loeschen: feld_text": "Teil der Zeile in anderer Schrift ist ein eigenes Feld (interne Notiz first-letter-in-another-font-is-its-own-field); Bildschirm und Datei gleich",
+  "govdocs1/363200.pdf · fliesstext/zeile_loeschen: zeile_leer": "Teil der Zeile in anderer Schrift ist ein eigenes Feld (interne Notiz first-letter-in-another-font-is-its-own-field); Bildschirm und Datei gleich",
+  "govdocs1/415435.pdf · ueberschrift/alles_loeschen_neu_tippen: tinte_in_luecke": "im Bild richtig: Lücke um das „€“ knapp, Schrift nicht eingebettet",
+  "govdocs1/415435.pdf · fliesstext/alles_loeschen_neu_tippen: tinte_in_luecke": "im Bild richtig: Lücke um das „€“ knapp, Schrift nicht eingebettet",
+  "govdocs1/435335.pdf · fliesstext/alles_loeschen_neu_tippen: tinte_in_luecke": "im Bild richtig: Lücke um das „€“ knapp, Schrift nicht eingebettet",
+  "govdocs1/435465.pdf · ueberschrift/alles_loeschen_neu_tippen: tinte_in_luecke": "im Bild richtig: Lücke um das „€“ knapp, Schrift nicht eingebettet",
+  "govdocs1/435465.pdf · fliesstext/alles_loeschen_neu_tippen: tinte_in_luecke": "im Bild richtig: Lücke um das „€“ knapp, Schrift nicht eingebettet",
+  "govdocs1/501032.pdf · fliesstext/zeile_loeschen: feld_text": "Teil der Zeile in anderer Schrift ist ein eigenes Feld (interne Notiz first-letter-in-another-font-is-its-own-field); Bildschirm und Datei gleich",
+  "govdocs1/675458.pdf · fliesstext/alles_loeschen_neu_tippen: vorschau_gleich_ergebnis": "im Bild richtig: bei sehr kleiner Schrift zoomt der Editor zum Schreiben heran, das Messbild schneidet an der alten Stelle aus",
+  "irs/f1040--2000.pdf · ueberschrift/alles_loeschen_neu_tippen: poppler_text": "Testwort länger als der Platz, läuft in die Nachbarspalte oder das Bild",
+  "irs/f1040--2000.pdf · ueberschrift/alles_loeschen_neu_tippen: tinte_in_luecke": "Testwort länger als der Platz, läuft in die Nachbarspalte oder das Bild",
+  "nasa-ntrs/20230013371.pdf · ueberschrift/alles_loeschen_neu_tippen: tinte_in_luecke": "im Bild richtig: Foto, Karte oder Farbverlauf hinter dem Text zählt als Tinte in der Lücke",
+  "nasa-ntrs/20240003570.pdf · ueberschrift/alles_loeschen_neu_tippen: tinte_in_luecke": "im Bild richtig: Foto, Karte oder Farbverlauf hinter dem Text zählt als Tinte in der Lücke",
+  "nasa-ntrs/20240003570.pdf · fliesstext/alles_loeschen_neu_tippen: tinte_in_luecke": "im Bild richtig: Foto, Karte oder Farbverlauf hinter dem Text zählt als Tinte in der Lücke",
+  "pdfbox/Annotations.pdf · ueberschrift/alles_loeschen_neu_tippen: tinte_in_luecke": "im Bild richtig: Lücke um das „€“ knapp, Schrift nicht eingebettet",
+  "pdfbox/Annotations.pdf · fliesstext/alles_loeschen_neu_tippen: tinte_in_luecke": "im Bild richtig: Lücke um das „€“ knapp, Schrift nicht eingebettet",
+  "pdfbox/BidiSample.pdf · ueberschrift/anfang_mitte_ende: fehler": "Zeile neben arabischem Text wird verkehrt gelesen, Änderung wird abgelehnt und gemeldet (interne Notiz line-beside-arabic-is-read-backwards)",
+  "pdfbox/BidiSample.pdf · ueberschrift/anfang_mitte_ende: rest_der_seite": "Zeile neben arabischem Text wird verkehrt gelesen, Änderung wird abgelehnt und gemeldet (interne Notiz line-beside-arabic-is-read-backwards)",
+  "pdfbox/BidiSample.pdf · ueberschrift/leerzeichen: fehler": "Zeile neben arabischem Text wird verkehrt gelesen, Änderung wird abgelehnt und gemeldet (interne Notiz line-beside-arabic-is-read-backwards)",
+  "pdfbox/BidiSample.pdf · ueberschrift/leerzeichen: rest_der_seite": "Zeile neben arabischem Text wird verkehrt gelesen, Änderung wird abgelehnt und gemeldet (interne Notiz line-beside-arabic-is-read-backwards)",
+  "pdfbox/BidiSample.pdf · ueberschrift/loeschen: fehler": "Zeile neben arabischem Text wird verkehrt gelesen, Änderung wird abgelehnt und gemeldet (interne Notiz line-beside-arabic-is-read-backwards)",
+  "pdfbox/BidiSample.pdf · ueberschrift/loeschen: rest_der_seite": "Zeile neben arabischem Text wird verkehrt gelesen, Änderung wird abgelehnt und gemeldet (interne Notiz line-beside-arabic-is-read-backwards)",
+  "pdfbox/BidiSample.pdf · ueberschrift/wort_fremde_zeichen: fehler": "Zeile neben arabischem Text wird verkehrt gelesen, Änderung wird abgelehnt und gemeldet (interne Notiz line-beside-arabic-is-read-backwards)",
+  "pdfbox/BidiSample.pdf · ueberschrift/wort_fremde_zeichen: rest_der_seite": "Zeile neben arabischem Text wird verkehrt gelesen, Änderung wird abgelehnt und gemeldet (interne Notiz line-beside-arabic-is-read-backwards)",
+  "pdfbox/BidiSample.pdf · ueberschrift/wort_gleiche_buchstaben: fehler": "Zeile neben arabischem Text wird verkehrt gelesen, Änderung wird abgelehnt und gemeldet (interne Notiz line-beside-arabic-is-read-backwards)",
+  "pdfbox/BidiSample.pdf · ueberschrift/wort_gleiche_buchstaben: rest_der_seite": "Zeile neben arabischem Text wird verkehrt gelesen, Änderung wird abgelehnt und gemeldet (interne Notiz line-beside-arabic-is-read-backwards)",
+  "pdfbox/BidiSample.pdf · ueberschrift/zeile_loeschen: doppelklick_wort": "Zeile neben arabischem Text wird verkehrt gelesen, Änderung wird abgelehnt und gemeldet (interne Notiz line-beside-arabic-is-read-backwards)",
+  "pdfbox/BidiSample.pdf · ueberschrift/zeile_loeschen: feld_text": "Zeile neben arabischem Text wird verkehrt gelesen, Änderung wird abgelehnt und gemeldet (interne Notiz line-beside-arabic-is-read-backwards)",
+  "pdfbox/BidiSample.pdf · ueberschrift/zeile_loeschen: seite_geaendert": "Zeile neben arabischem Text wird verkehrt gelesen, Änderung wird abgelehnt und gemeldet (interne Notiz line-beside-arabic-is-read-backwards)",
+  "pdfbox/BidiSample.pdf · ueberschrift/zeile_loeschen: vorschau_gleich_ergebnis": "Zeile neben arabischem Text wird verkehrt gelesen, Änderung wird abgelehnt und gemeldet (interne Notiz line-beside-arabic-is-read-backwards)",
+  "pdfbox/BidiSample.pdf · ueberschrift/zeile_loeschen: zeile_leer": "Zeile neben arabischem Text wird verkehrt gelesen, Änderung wird abgelehnt und gemeldet (interne Notiz line-beside-arabic-is-read-backwards)",
+  "pdfbox/BidiSample.pdf · ueberschrift/alles_loeschen_neu_tippen: doppelklick_wort": "Zeile neben arabischem Text wird verkehrt gelesen, Änderung wird abgelehnt und gemeldet (interne Notiz line-beside-arabic-is-read-backwards)",
+  "pdfbox/BidiSample.pdf · ueberschrift/alles_loeschen_neu_tippen: fehler": "Zeile neben arabischem Text wird verkehrt gelesen, Änderung wird abgelehnt und gemeldet (interne Notiz line-beside-arabic-is-read-backwards)",
+  "pdfbox/BidiSample.pdf · ueberschrift/alles_loeschen_neu_tippen: feld_text": "Zeile neben arabischem Text wird verkehrt gelesen, Änderung wird abgelehnt und gemeldet (interne Notiz line-beside-arabic-is-read-backwards)",
+  "pdfbox/BidiSample.pdf · ueberschrift/alles_loeschen_neu_tippen: rest_der_seite": "Zeile neben arabischem Text wird verkehrt gelesen, Änderung wird abgelehnt und gemeldet (interne Notiz line-beside-arabic-is-read-backwards)",
+  "pdfbox/BidiSample.pdf · ueberschrift/alles_loeschen_neu_tippen: vorschau_gleich_ergebnis": "Zeile neben arabischem Text wird verkehrt gelesen, Änderung wird abgelehnt und gemeldet (interne Notiz line-beside-arabic-is-read-backwards)",
+  "pdfcpu/CenterOfWhy.pdf · fliesstext/zeile_loeschen: undo": "im Bild richtig: Rahmen oder Hervorhebung des Editors um ein Nachbarobjekt, gespeicherte Seite unverändert",
+  "pdfcpu/CenterOfWhy.pdf · fliesstext/alles_loeschen_neu_tippen: redo": "im Bild richtig: Rahmen oder Hervorhebung des Editors um ein Nachbarobjekt, gespeicherte Seite unverändert",
+  "pdfcpu/CenterOfWhy.pdf · fliesstext/alles_loeschen_neu_tippen: undo": "im Bild richtig: Rahmen oder Hervorhebung des Editors um ein Nachbarobjekt, gespeicherte Seite unverändert",
+  "pdfium/bug_707673.pdf · ueberschrift/wort_fremde_zeichen: rest_der_seite": "im Bild richtig: die Rahmen der Links in der Zeile rücken mit und zählen als Rest der Seite",
+  "pdfium/bug_707673.pdf · ueberschrift/wort_gleiche_buchstaben: rest_der_seite": "im Bild richtig: die Rahmen der Links in der Zeile rücken mit und zählen als Rest der Seite",
+  "pdfium/bug_707673.pdf · ueberschrift/leerzeichen: rest_der_seite": "im Bild richtig: die Rahmen der Links in der Zeile rücken mit und zählen als Rest der Seite",
+  "pdfium/bug_707673.pdf · ueberschrift/anfang_mitte_ende: rest_der_seite": "im Bild richtig: die Rahmen der Links in der Zeile rücken mit und zählen als Rest der Seite",
+  "pdfjs/annotation-strikeout-without-appearance.pdf · fliesstext/alles_loeschen_neu_tippen: tinte_in_luecke": "im Bild richtig: Linie oder Farbe der Markierung zählt als Tinte in der Lücke",
+  "pdfjs/file_pdfjs_test.pdf · fliesstext/zeile_loeschen: vorschau_gleich_ergebnis": "nur beim Tippen: die Vorschau deckt einen Teil des Notizsymbols ab oder zeichnet das Symbol des PDFs; nach dem Übernehmen richtig",
+  "pdfjs/highlights.pdf · fliesstext/leerzeichen: tinte_in_luecke": "im Bild richtig: Linie oder Farbe der Markierung zählt als Tinte in der Lücke",
+  "pdfjs/highlights.pdf · fliesstext/loeschen: tinte_in_luecke": "im Bild richtig: Linie oder Farbe der Markierung zählt als Tinte in der Lücke",
+  "pdfjs/highlights.pdf · fliesstext/wort_fremde_zeichen: tinte_in_luecke": "im Bild richtig: Linie oder Farbe der Markierung zählt als Tinte in der Lücke",
+  "pdfjs/highlights.pdf · fliesstext/wort_gleiche_buchstaben: tinte_in_luecke": "im Bild richtig: Linie oder Farbe der Markierung zählt als Tinte in der Lücke",
+  "pdfjs/highlights.pdf · fliesstext/alles_loeschen_neu_tippen: tinte_in_luecke": "im Bild richtig: Linie oder Farbe der Markierung zählt als Tinte in der Lücke",
+  "pypdf/commented-xmp.pdf · fliesstext/zeile_loeschen: vorschau_gleich_ergebnis": "nur beim Tippen: die Vorschau deckt einen Teil des Notizsymbols ab oder zeichnet das Symbol des PDFs; nach dem Übernehmen richtig",
+  "pypdf/commented-xmp.pdf · fliesstext/alles_loeschen_neu_tippen: vorschau_gleich_ergebnis": "nur beim Tippen: die Vorschau deckt einen Teil des Notizsymbols ab oder zeichnet das Symbol des PDFs; nach dem Übernehmen richtig",
+  "pypdf/commented.pdf · fliesstext/zeile_loeschen: vorschau_gleich_ergebnis": "nur beim Tippen: die Vorschau deckt einen Teil des Notizsymbols ab oder zeichnet das Symbol des PDFs; nach dem Übernehmen richtig",
+  "pypdf/commented.pdf · fliesstext/alles_loeschen_neu_tippen: vorschau_gleich_ergebnis": "nur beim Tippen: die Vorschau deckt einen Teil des Notizsymbols ab oder zeichnet das Symbol des PDFs; nach dem Übernehmen richtig",
+  "wikimedia-commons/National_Guard_State_Partnership_Program_Map_21_FEB_2023.pdf · ueberschrift/alles_loeschen_neu_tippen: tinte_in_luecke": "im Bild richtig: Foto, Karte oder Farbverlauf hinter dem Text zählt als Tinte in der Lücke",
+  "wikimedia-commons/National_Guard_State_Partnership_Program_Map_21_FEB_2023.pdf · fliesstext/zeile_loeschen: feld_text": "Teil der Zeile in anderer Schrift ist ein eigenes Feld (interne Notiz first-letter-in-another-font-is-its-own-field); Bildschirm und Datei gleich",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · fliesstext/zeile_loeschen: redo": "im Bild richtig: Rahmen oder Hervorhebung des Editors um ein Nachbarobjekt, gespeicherte Seite unverändert",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · fliesstext/zeile_loeschen: rest_der_seite": "im Bild richtig: Rahmen oder Hervorhebung des Editors um ein Nachbarobjekt, gespeicherte Seite unverändert",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · fliesstext/zeile_loeschen: undo": "im Bild richtig: Rahmen oder Hervorhebung des Editors um ein Nachbarobjekt, gespeicherte Seite unverändert",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · fliesstext/zeile_loeschen: vorschau_gleich_ergebnis": "im Bild richtig: bei sehr kleiner Schrift zoomt der Editor zum Schreiben heran, das Messbild schneidet an der alten Stelle aus",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · fliesstext/alles_loeschen_neu_tippen: redo": "im Bild richtig: Rahmen oder Hervorhebung des Editors um ein Nachbarobjekt, gespeicherte Seite unverändert",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · fliesstext/alles_loeschen_neu_tippen: rest_der_seite": "im Bild richtig: Rahmen oder Hervorhebung des Editors um ein Nachbarobjekt, gespeicherte Seite unverändert",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · fliesstext/alles_loeschen_neu_tippen: undo": "im Bild richtig: Rahmen oder Hervorhebung des Editors um ein Nachbarobjekt, gespeicherte Seite unverändert",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · fliesstext/alles_loeschen_neu_tippen: vorschau_gleich_ergebnis": "im Bild richtig: bei sehr kleiner Schrift zoomt der Editor zum Schreiben heran, das Messbild schneidet an der alten Stelle aus",
+  "wikimedia-commons/Wikipedias_in_the_languages_of_Russia_CEE2018_version.pdf · ueberschrift/alles_loeschen_neu_tippen: tinte_in_luecke": "im Bild richtig: Foto, Karte oder Farbverlauf hinter dem Text zählt als Tinte in der Lücke",
+  "wikimedia-commons/Wikipedias_in_the_languages_of_Russia_CEE2018_version.pdf · fliesstext/alles_loeschen_neu_tippen: strichstaerke": "Testwort länger als der Platz, läuft in die Nachbarspalte oder das Bild",
+  "wikimedia-commons/Wikipedias_in_the_languages_of_Russia_CEE2018_version.pdf · fliesstext/alles_loeschen_neu_tippen: tinte_in_luecke": "Testwort länger als der Platz, läuft in die Nachbarspalte oder das Bild",
+  "irs/p17--2023.pdf · ueberschrift/wort_fremde_zeichen: rest_der_seite": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/wort_fremde_zeichen: rest_der_zeile": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/wort_fremde_zeichen: vorschau_gleich_ergebnis": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/zeile_loeschen: doppelklick_wort": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/zeile_loeschen: feld_text": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/zeile_loeschen: redo": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/zeile_loeschen: seite_geaendert": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/zeile_loeschen: vorschau_gleich_ergebnis": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/zeile_loeschen: zeile_leer": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/alles_loeschen_neu_tippen: feld_text": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/alles_loeschen_neu_tippen: poppler_text": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/alles_loeschen_neu_tippen: text_gespeichert": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/alles_loeschen_neu_tippen: vorschau_gleich_ergebnis": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/wort_fett: feld_nach_tippen": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/wort_fett: feld_text": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/neue_zeile: abstaende": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/neue_zeile: feld_nach_tippen": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/neue_zeile: feld_text": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/neue_zeile: neue_zeile_anfang": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/neue_zeile: poppler_zeile": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/neue_zeile: rest_der_zeile": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/neue_zeile: vorschau_gleich_ergebnis": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/neue_zeile: vorschau_neu": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/zeile_kleiner_verschoben: abstaende": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/zeile_kleiner_verschoben: grundlinie": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/zeile_kleiner_verschoben: neu_geoeffnet": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/zeile_kleiner_verschoben: ort": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/zeile_kleiner_verschoben: redo": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/zeile_farbe_kleiner: farbe": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · ueberschrift/zeile_farbe_kleiner: vorschau_gleich_ergebnis": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
+  "irs/p17--2023.pdf · fliesstext/zeile_kleiner_verschoben: vorschau_gleich_ergebnis": "Kleinigkeit: das Bild beim Schreiben weicht kurz ab, das Ergebnis stimmt",
+  "irs/p17--2023.pdf · fliesstext/zeile_kleiner_verschoben: vorschau_neu": "Kleinigkeit: das Bild beim Schreiben weicht kurz ab, das Ergebnis stimmt",
+  "irs/p17--2023.pdf · fliesstext/zeile_farbe_kleiner: vorschau_gleich_ergebnis": "Kleinigkeit: das Bild beim Schreiben weicht kurz ab, das Ergebnis stimmt",
+  "pdfium/bug_707673.pdf · ueberschrift/loeschen: rest_der_seite": "im Bild richtig: die Rahmen der Links in der Zeile rücken mit und zählen als Rest der Seite",
+  "pdfium/bug_707673.pdf · ueberschrift/wort_fett: andere_zeilen": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pdfium/bug_707673.pdf · ueberschrift/wort_fett: tinte_in_luecke": "im Bild richtig: die Rahmen der Links in der Zeile rücken mit und zählen als Rest der Seite",
+  "pdfium/bug_707673.pdf · ueberschrift/neue_zeile: andere_zeilen": "im Bild richtig, die Prüfung ist strenger als das Auge",
+  "pdfium/bug_707673.pdf · ueberschrift/neue_zeile: neue_zeile_da": "im Bild richtig, die Prüfung ist strenger als das Auge",
+  "pdfium/bug_707673.pdf · ueberschrift/zeile_kleiner_verschoben: andere_zeilen": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pdfium/bug_707673.pdf · ueberschrift/zeile_kleiner_verschoben: rest_der_seite": "im Bild richtig: die Rahmen der Links in der Zeile rücken mit und zählen als Rest der Seite",
+  "pdfium/bug_707673.pdf · ueberschrift/zeile_kleiner_verschoben: text_gespeichert": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pdfium/bug_707673.pdf · ueberschrift/zeile_farbe_kleiner: andere_zeilen": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pdfium/bug_707673.pdf · ueberschrift/zeile_farbe_kleiner: rest_der_seite": "im Bild richtig: die Rahmen der Links in der Zeile rücken mit und zählen als Rest der Seite",
+  "pdfium/bug_707673.pdf · ueberschrift/zeile_farbe_kleiner: text_gespeichert": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pdfium/bug_707673.pdf · fliesstext/wort_fett: andere_zeilen": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pdfium/bug_707673.pdf · fliesstext/wort_fett: tinte_in_luecke": "im Bild richtig: die Rahmen der Links in der Zeile rücken mit und zählen als Rest der Seite",
+  "pdfium/bug_707673.pdf · fliesstext/neue_zeile: andere_zeilen": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pdfium/bug_707673.pdf · fliesstext/zeile_kleiner_verschoben: andere_zeilen": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pdfium/bug_707673.pdf · fliesstext/zeile_kleiner_verschoben: text_gespeichert": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pdfium/bug_707673.pdf · fliesstext/zeile_farbe_kleiner: andere_zeilen": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pdfium/bug_707673.pdf · fliesstext/zeile_farbe_kleiner: text_gespeichert": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "govdocs1/552416.pdf · ueberschrift/wort_fett: poppler_zeile": "im Bild richtig: das Wort ist fett breiter oder schmaler, der Rest der Zeile rückt nach",
+  "govdocs1/552416.pdf · ueberschrift/wort_fett: rest_der_zeile": "im Bild richtig: das Wort ist fett breiter oder schmaler, der Rest der Zeile rückt nach",
+  "govdocs1/331933.pdf · ueberschrift/wort_fett: seite_geaendert": "sichtbar falsch: Fett bewirkt auf dieser Schrift nichts",
+  "govdocs1/331933.pdf · ueberschrift/wort_fett: wort_anders": "sichtbar falsch: Fett bewirkt auf dieser Schrift nichts",
+  "govdocs1/331933.pdf · ueberschrift/zeile_kleiner_verschoben: neu_geoeffnet": "im Bild richtig, die Prüfung ist strenger als das Auge",
+  "arxiv/q-bio_0401001v1.pdf · ueberschrift/wort_fett: feld_nach_tippen": "im Bild richtig: Hochzahlen oder Zeichen anderer Schrift in der Zeile sind eigene Stücke, das Feld zeigt nur das angeklickte",
+  "arxiv/q-bio_0401001v1.pdf · ueberschrift/wort_fett: feld_text": "im Bild richtig: Hochzahlen oder Zeichen anderer Schrift in der Zeile sind eigene Stücke, das Feld zeigt nur das angeklickte",
+  "arxiv/q-bio_0401001v1.pdf · ueberschrift/neue_zeile: feld_nach_tippen": "sichtbar falsch: das „K“ in anderer Schrift gilt als eigene Zeile und bleibt stehen",
+  "arxiv/q-bio_0401001v1.pdf · ueberschrift/neue_zeile: feld_text": "sichtbar falsch: das „K“ in anderer Schrift gilt als eigene Zeile und bleibt stehen",
+  "arxiv/q-bio_0401001v1.pdf · ueberschrift/neue_zeile: neue_zeile_anfang": "sichtbar falsch: das „K“ in anderer Schrift gilt als eigene Zeile und bleibt stehen",
+  "arxiv/q-bio_0401001v1.pdf · ueberschrift/zeile_kleiner_verschoben: abstaende": "sichtbar falsch: das „K“ in anderer Schrift gilt als eigene Zeile und bleibt stehen",
+  "arxiv/q-bio_0401001v1.pdf · ueberschrift/zeile_kleiner_verschoben: groesse": "sichtbar falsch: das „K“ in anderer Schrift gilt als eigene Zeile und bleibt stehen",
+  "arxiv/q-bio_0401001v1.pdf · ueberschrift/zeile_kleiner_verschoben: grundlinie": "sichtbar falsch: das „K“ in anderer Schrift gilt als eigene Zeile und bleibt stehen",
+  "arxiv/q-bio_0401001v1.pdf · ueberschrift/zeile_kleiner_verschoben: ort": "sichtbar falsch: das „K“ in anderer Schrift gilt als eigene Zeile und bleibt stehen",
+  "arxiv/q-bio_0401001v1.pdf · ueberschrift/zeile_farbe_kleiner: abstaende": "sichtbar falsch: das „K“ in anderer Schrift gilt als eigene Zeile und bleibt stehen",
+  "arxiv/q-bio_0401001v1.pdf · ueberschrift/zeile_farbe_kleiner: farbe": "sichtbar falsch: das „K“ in anderer Schrift gilt als eigene Zeile und bleibt stehen",
+  "arxiv/q-bio_0401001v1.pdf · ueberschrift/zeile_farbe_kleiner: groesse": "sichtbar falsch: das „K“ in anderer Schrift gilt als eigene Zeile und bleibt stehen",
+  "arxiv/q-bio_0401001v1.pdf · fliesstext/wort_fett: hoehe_neue_zeichen": "im Bild richtig: das Wort hat den anderen Schnitt, die Prüfung vergleicht seine Buchstaben mit den alten der Zeile",
+  "govdocs1/598856.pdf · ueberschrift/zeile_kleiner_verschoben: neu_geoeffnet": "im Bild richtig, die Prüfung ist strenger als das Auge",
+  "govdocs1/341709.pdf · ueberschrift/neue_zeile: poppler_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "zugferd/zugferd_2p0_EN16931_Innergemeinschaftliche_Lieferungen.pdf · ueberschrift/wort_fett: hoehe_neue_zeichen": "sichtbar falsch: das nicht mehr fette Wort bekommt eine Proportionalschrift statt der Schreibmaschinenschrift",
+  "irs/f1040--2000.pdf · ueberschrift/wort_fremde_zeichen: poppler_zeile": "im Bild richtig: der längere Text läuft in etwas Benachbartes, das macht jedes Programm so",
+  "irs/f1040--2000.pdf · ueberschrift/neue_zeile: rest_der_zeile": "sichtbar falsch: nach Enter steht die schmale Überschrift in einer anderen Schrift mit engen Buchstaben",
+  "irs/f1040--2000.pdf · ueberschrift/neue_zeile: ueberlappung": "sichtbar falsch: nach Enter steht die schmale Überschrift in einer anderen Schrift mit engen Buchstaben",
+  "irs/f1040--2000.pdf · fliesstext/wort_fett: abstaende": "sichtbar falsch: das fette Wort ist breiter, das nächste Stück der Zeile rückt nicht nach und die Lücke davor ist zu",
+  "irs/f1040--2000.pdf · fliesstext/wort_fett: ueberlappung": "sichtbar falsch: das fette Wort ist breiter, das nächste Stück der Zeile rückt nicht nach und die Lücke davor ist zu",
+  "wikimedia-commons/The_Names_of_Tomatoes_in_Chinese_Dialects.pdf · ueberschrift/wort_fett: ueberlappung": "im Bild richtig: die Buchstaben des anderen Schnitts stehen dichter, sie berühren sich nicht",
+  "govdocs1/675458.pdf · ueberschrift/wort_fett: andere_zeilen": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "govdocs1/675458.pdf · ueberschrift/neue_zeile: andere_zeilen": "Kleinigkeit: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "govdocs1/675458.pdf · ueberschrift/zeile_kleiner_verschoben: andere_zeilen": "sichtbar falsch: das kursive Ende der Überschrift gilt als eigene Zeile und bleibt beim Verschieben und Umfärben stehen",
+  "govdocs1/675458.pdf · ueberschrift/zeile_farbe_kleiner: andere_zeilen": "sichtbar falsch: das kursive Ende der Überschrift gilt als eigene Zeile und bleibt beim Verschieben und Umfärben stehen",
+  "govdocs1/675458.pdf · fliesstext/zeile_loeschen: doppelklick_wort": "im Bild richtig: der Doppelklick markiert ein Wort anders, als die Prüfung es zählt",
+  "govdocs1/675458.pdf · fliesstext/alles_loeschen_neu_tippen: doppelklick_wort": "Kleinigkeit: der Doppelklick markiert ein Wort anders, als die Prüfung es zählt",
+  "govdocs1/675458.pdf · fliesstext/wort_fett: andere_zeilen": "Kleinigkeit: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "govdocs1/675458.pdf · fliesstext/wort_fett: doppelklick_wort": "Kleinigkeit: der Doppelklick markiert ein Wort anders, als die Prüfung es zählt",
+  "govdocs1/675458.pdf · fliesstext/wort_fett: vorschau_gleich_ergebnis": "Kleinigkeit: das Bild beim Schreiben weicht kurz ab, das Ergebnis stimmt",
+  "govdocs1/675458.pdf · fliesstext/neue_zeile: andere_zeilen": "Kleinigkeit: um einen Bruchteil eines Bildpunkts anders",
+  "govdocs1/675458.pdf · fliesstext/neue_zeile: groesse": "Kleinigkeit: um einen Bruchteil eines Bildpunkts anders",
+  "govdocs1/675458.pdf · fliesstext/neue_zeile: neue_zeile_groesse": "Kleinigkeit: um einen Bruchteil eines Bildpunkts anders",
+  "govdocs1/675458.pdf · fliesstext/neue_zeile: vorschau_gleich_ergebnis": "Kleinigkeit: um einen Bruchteil eines Bildpunkts anders",
+  "govdocs1/675458.pdf · fliesstext/zeile_kleiner_verschoben: andere_zeilen": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "govdocs1/675458.pdf · fliesstext/zeile_farbe_kleiner: andere_zeilen": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "govdocs1/494033.pdf · ueberschrift/wort_fett: wort_anders": "sichtbar falsch: das fette Wort bekommt eine andere Schrift, die der Zeile hat keinen fetten Schnitt",
+  "govdocs1/494033.pdf · fliesstext/wort_fett: hoehe_neue_zeichen": "sichtbar falsch: das fette Wort bekommt eine andere Schrift, die der Zeile hat keinen fetten Schnitt",
+  "pdfjs/issue19971.pdf · ueberschrift/zeile_loeschen: doppelklick_wort": "im Bild richtig: die farbige Fläche unter der Zeile gehört zur Seite und bleibt stehen",
+  "pdfjs/issue19971.pdf · ueberschrift/zeile_loeschen: vorschau_gleich_ergebnis": "im Bild richtig: die farbige Fläche unter der Zeile gehört zur Seite und bleibt stehen",
+  "pdfjs/issue19971.pdf · ueberschrift/alles_loeschen_neu_tippen: vorschau_gleich_ergebnis": "im Bild richtig: die farbige Fläche unter der Zeile gehört zur Seite und bleibt stehen",
+  "pdfjs/issue19971.pdf · ueberschrift/zeile_kleiner_verschoben: abstaende": "im Bild richtig: die farbige Fläche unter der Zeile gehört zur Seite und bleibt stehen",
+  "pdfjs/issue19971.pdf · ueberschrift/zeile_farbe_kleiner: abstaende": "im Bild richtig: die farbige Fläche unter der Zeile gehört zur Seite und bleibt stehen",
+  "pdfjs/issue19971.pdf · fliesstext/leerzeichen: doppelklick_wort": "im Bild richtig: die farbige Fläche unter der Zeile gehört zur Seite und bleibt stehen",
+  "pdfjs/issue19971.pdf · fliesstext/zeile_loeschen: doppelklick_wort": "im Bild richtig: die farbige Fläche unter der Zeile gehört zur Seite und bleibt stehen",
+  "pdfjs/issue19971.pdf · fliesstext/zeile_loeschen: vorschau_gleich_ergebnis": "im Bild richtig: die farbige Fläche unter der Zeile gehört zur Seite und bleibt stehen",
+  "pdfjs/issue19971.pdf · fliesstext/alles_loeschen_neu_tippen: vorschau_gleich_ergebnis": "im Bild richtig: die farbige Fläche unter der Zeile gehört zur Seite und bleibt stehen",
+  "pdfjs/issue19971.pdf · fliesstext/zeile_kleiner_verschoben: abstaende": "im Bild richtig: die farbige Fläche unter der Zeile gehört zur Seite und bleibt stehen",
+  "pdfjs/issue19971.pdf · fliesstext/zeile_farbe_kleiner: abstaende": "im Bild richtig: die farbige Fläche unter der Zeile gehört zur Seite und bleibt stehen",
+  "arxiv/1312.6114v1.pdf · ueberschrift/wort_fett: ueberlappung": "im Bild richtig: die Buchstaben des anderen Schnitts stehen dichter, sie berühren sich nicht",
+  "irs/i1040sc--2023.pdf · ueberschrift/neue_zeile: abstaende": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "irs/i1040sc--2023.pdf · ueberschrift/neue_zeile: poppler_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "irs/i1040sc--2023.pdf · ueberschrift/neue_zeile: rest_der_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "pdfjs/signed_verified.pdf · ueberschrift/wort_fett: poppler_zeile": "im Bild richtig: das Wort ist fett breiter oder schmaler, der Rest der Zeile rückt nach",
+  "pypdf-sample-files/GeoTopo-komprimiert.pdf · ueberschrift/wort_fett: abstaende": "im Bild richtig: das Wort ist fett breiter oder schmaler, der Rest der Zeile rückt nach",
+  "pypdf-sample-files/GeoTopo-komprimiert.pdf · ueberschrift/wort_fett: andere_zeilen": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pypdf-sample-files/GeoTopo-komprimiert.pdf · ueberschrift/neue_zeile: abstaende": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "pypdf-sample-files/GeoTopo-komprimiert.pdf · ueberschrift/neue_zeile: andere_zeilen": "Kleinigkeit: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pypdf-sample-files/GeoTopo-komprimiert.pdf · ueberschrift/zeile_kleiner_verschoben: andere_zeilen": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pypdf-sample-files/GeoTopo-komprimiert.pdf · ueberschrift/zeile_kleiner_verschoben: text_gespeichert": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pypdf-sample-files/GeoTopo-komprimiert.pdf · ueberschrift/zeile_farbe_kleiner: andere_zeilen": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pypdf-sample-files/GeoTopo-komprimiert.pdf · ueberschrift/zeile_farbe_kleiner: text_gespeichert": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pypdf-sample-files/GeoTopo-komprimiert.pdf · fliesstext/wort_fett: andere_zeilen": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pypdf-sample-files/GeoTopo-komprimiert.pdf · fliesstext/neue_zeile: abstaende": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "pypdf-sample-files/GeoTopo-komprimiert.pdf · fliesstext/neue_zeile: andere_zeilen": "Kleinigkeit: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pypdf-sample-files/GeoTopo-komprimiert.pdf · fliesstext/neue_zeile: poppler_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "pypdf-sample-files/GeoTopo-komprimiert.pdf · fliesstext/neue_zeile: rest_der_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "pypdf-sample-files/GeoTopo-komprimiert.pdf · fliesstext/zeile_kleiner_verschoben: andere_zeilen": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pypdf-sample-files/GeoTopo-komprimiert.pdf · fliesstext/zeile_kleiner_verschoben: text_gespeichert": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pypdf-sample-files/GeoTopo-komprimiert.pdf · fliesstext/zeile_farbe_kleiner: andere_zeilen": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pypdf-sample-files/GeoTopo-komprimiert.pdf · fliesstext/zeile_farbe_kleiner: text_gespeichert": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "govdocs1/435465.pdf · ueberschrift/wort_fett: poppler_zeile": "im Bild richtig: das Wort ist fett breiter oder schmaler, der Rest der Zeile rückt nach",
+  "govdocs1/435465.pdf · fliesstext/wort_fett: poppler_zeile": "im Bild richtig: das Wort ist fett breiter oder schmaler, der Rest der Zeile rückt nach",
+  "govdocs1/974548.pdf · fliesstext/wort_fett: hoehe_neue_zeichen": "im Bild richtig: das Wort hat den anderen Schnitt, die Prüfung vergleicht seine Buchstaben mit den alten der Zeile",
+  "govdocs1/974548.pdf · fliesstext/neue_zeile: neue_zeile_stil": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, kräftigeren Schreibmaschinenschrift",
+  "govdocs1/974548.pdf · fliesstext/neue_zeile: poppler_zeile": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, kräftigeren Schreibmaschinenschrift",
+  "govdocs1/974548.pdf · fliesstext/neue_zeile: rest_der_zeile": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, kräftigeren Schreibmaschinenschrift",
+  "govdocs1/946750.pdf · ueberschrift/neue_zeile: redo": "Kleinigkeit: nur in einem von zwei Läufen, das Bild nach Wiederholen kommt später als die Prüfung wartet",
+  "pdfjs/issue10640.pdf · ueberschrift/neue_zeile: abstaende": "sichtbar falsch: nach Enter steht in „Version 1.1“ eine Lücke",
+  "pdfjs/issue10640.pdf · ueberschrift/neue_zeile: neue_zeile_abstand": "sichtbar falsch: nach Enter steht in „Version 1.1“ eine Lücke",
+  "pdfjs/issue10640.pdf · ueberschrift/neue_zeile: poppler_text": "sichtbar falsch: nach Enter steht in „Version 1.1“ eine Lücke",
+  "pdfjs/issue10640.pdf · ueberschrift/neue_zeile: poppler_zeile": "sichtbar falsch: nach Enter steht in „Version 1.1“ eine Lücke",
+  "pdfjs/issue10640.pdf · ueberschrift/neue_zeile: rest_der_zeile": "sichtbar falsch: nach Enter steht in „Version 1.1“ eine Lücke",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · ueberschrift/neue_zeile: abstaende": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · ueberschrift/neue_zeile: poppler_zeile": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · ueberschrift/neue_zeile: rest_der_zeile": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · fliesstext/zeile_loeschen: doppelklick_wort": "Kleinigkeit: Hervorhebung des Editors um ein Nachbarobjekt unter dem Mauszeiger, die Seite ist unverändert",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · fliesstext/alles_loeschen_neu_tippen: doppelklick_wort": "Kleinigkeit: Hervorhebung des Editors um ein Nachbarobjekt unter dem Mauszeiger, die Seite ist unverändert",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · fliesstext/wort_fett: doppelklick_wort": "Kleinigkeit: Hervorhebung des Editors um ein Nachbarobjekt unter dem Mauszeiger, die Seite ist unverändert",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · fliesstext/wort_fett: redo": "Kleinigkeit: Hervorhebung des Editors um ein Nachbarobjekt unter dem Mauszeiger, die Seite ist unverändert",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · fliesstext/wort_fett: rest_der_seite": "Kleinigkeit: Hervorhebung des Editors um ein Nachbarobjekt unter dem Mauszeiger, die Seite ist unverändert",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · fliesstext/wort_fett: undo": "Kleinigkeit: Hervorhebung des Editors um ein Nachbarobjekt unter dem Mauszeiger, die Seite ist unverändert",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · fliesstext/wort_fett: vorschau_gleich_ergebnis": "Kleinigkeit: Hervorhebung des Editors um ein Nachbarobjekt unter dem Mauszeiger, die Seite ist unverändert",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · fliesstext/neue_zeile: doppelklick_wort": "sichtbar falsch: Hervorhebung des Editors um ein Nachbarobjekt unter dem Mauszeiger, die Seite ist unverändert",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · fliesstext/neue_zeile: redo": "sichtbar falsch: Hervorhebung des Editors um ein Nachbarobjekt unter dem Mauszeiger, die Seite ist unverändert",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · fliesstext/neue_zeile: rest_der_seite": "sichtbar falsch: Hervorhebung des Editors um ein Nachbarobjekt unter dem Mauszeiger, die Seite ist unverändert",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · fliesstext/neue_zeile: undo": "sichtbar falsch: Hervorhebung des Editors um ein Nachbarobjekt unter dem Mauszeiger, die Seite ist unverändert",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · fliesstext/neue_zeile: vorschau_gleich_ergebnis": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · fliesstext/zeile_kleiner_verschoben: redo": "Kleinigkeit: Hervorhebung des Editors um ein Nachbarobjekt unter dem Mauszeiger, die Seite ist unverändert",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · fliesstext/zeile_kleiner_verschoben: rest_der_seite": "Kleinigkeit: Hervorhebung des Editors um ein Nachbarobjekt unter dem Mauszeiger, die Seite ist unverändert",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · fliesstext/zeile_kleiner_verschoben: undo": "Kleinigkeit: Hervorhebung des Editors um ein Nachbarobjekt unter dem Mauszeiger, die Seite ist unverändert",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · fliesstext/zeile_farbe_kleiner: redo": "Kleinigkeit: Hervorhebung des Editors um ein Nachbarobjekt unter dem Mauszeiger, die Seite ist unverändert",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · fliesstext/zeile_farbe_kleiner: rest_der_seite": "Kleinigkeit: Hervorhebung des Editors um ein Nachbarobjekt unter dem Mauszeiger, die Seite ist unverändert",
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · fliesstext/zeile_farbe_kleiner: undo": "Kleinigkeit: Hervorhebung des Editors um ein Nachbarobjekt unter dem Mauszeiger, die Seite ist unverändert",
+  "ohchr-udhr/udhr-ukr.pdf · ueberschrift/wort_fett: tinte_in_luecke": "im Bild richtig: die Buchstaben des anderen Schnitts stehen dichter, sie berühren sich nicht",
+  "ohchr-udhr/udhr-ukr.pdf · ueberschrift/neue_zeile: abstaende": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "ohchr-udhr/udhr-ukr.pdf · ueberschrift/neue_zeile: neu_geoeffnet": "sichtbar falsch: die alte Zeile liegt höchstens einen Bildpunkt anders",
+  "ohchr-udhr/udhr-ukr.pdf · ueberschrift/neue_zeile: poppler_zeile": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "ohchr-udhr/udhr-ukr.pdf · ueberschrift/neue_zeile: redo": "sichtbar falsch: die alte Zeile liegt höchstens einen Bildpunkt anders",
+  "ohchr-udhr/udhr-ukr.pdf · ueberschrift/neue_zeile: rest_der_zeile": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "ohchr-udhr/udhr-ukr.pdf · fliesstext/wort_fett: tinte_in_luecke": "im Bild richtig: die Buchstaben des anderen Schnitts stehen dichter, sie berühren sich nicht",
+  "ohchr-udhr/udhr-ukr.pdf · fliesstext/neue_zeile: abstaende": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "ohchr-udhr/udhr-ukr.pdf · fliesstext/neue_zeile: neue_zeile_breite": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "ohchr-udhr/udhr-ukr.pdf · fliesstext/neue_zeile: neue_zeile_stil": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "ohchr-udhr/udhr-ukr.pdf · fliesstext/neue_zeile: poppler_zeile": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "ohchr-udhr/udhr-ukr.pdf · fliesstext/neue_zeile: rest_der_zeile": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "ohchr-udhr/udhr-ukr.pdf · fliesstext/neue_zeile: vorschau_gleich_ergebnis": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "ohchr-udhr/udhr-ger.pdf · fliesstext/wort_fett: hoehe_neue_zeichen": "im Bild richtig: das Wort hat den anderen Schnitt, die Prüfung vergleicht seine Buchstaben mit den alten der Zeile",
+  "pdfjs/pdfjs_wikipedia.pdf · ueberschrift/neue_zeile: neu_geoeffnet": "Kleinigkeit: die alte Zeile liegt höchstens einen Bildpunkt anders",
+  "pdfjs/pdfjs_wikipedia.pdf · ueberschrift/neue_zeile: redo": "Kleinigkeit: die alte Zeile liegt höchstens einen Bildpunkt anders",
+  "pdfjs/pdfjs_wikipedia.pdf · fliesstext/neue_zeile: poppler_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "arxiv/1301.3781v1.pdf · ueberschrift/wort_fett: ueberlappung": "im Bild richtig: die Buchstaben des anderen Schnitts stehen dichter, sie berühren sich nicht",
+  "arxiv/1301.3781v1.pdf · ueberschrift/neue_zeile: redo": "Kleinigkeit: die alte Zeile liegt höchstens einen Bildpunkt anders",
+  "arxiv/1301.3781v1.pdf · ueberschrift/neue_zeile: rest_der_seite": "Kleinigkeit: die alte Zeile liegt höchstens einen Bildpunkt anders",
+  "wikimedia-commons/National_Guard_State_Partnership_Program_Map_21_FEB_2023.pdf · fliesstext/alles_loeschen_neu_tippen: feld_text": "im Bild richtig: Hochzahlen oder Zeichen anderer Schrift in der Zeile sind eigene Stücke, das Feld zeigt nur das angeklickte",
+  "wikimedia-commons/National_Guard_State_Partnership_Program_Map_21_FEB_2023.pdf · fliesstext/wort_fett: feld_nach_tippen": "im Bild richtig: Hochzahlen oder Zeichen anderer Schrift in der Zeile sind eigene Stücke, das Feld zeigt nur das angeklickte",
+  "wikimedia-commons/National_Guard_State_Partnership_Program_Map_21_FEB_2023.pdf · fliesstext/wort_fett: feld_text": "im Bild richtig: Hochzahlen oder Zeichen anderer Schrift in der Zeile sind eigene Stücke, das Feld zeigt nur das angeklickte",
+  "wikimedia-commons/National_Guard_State_Partnership_Program_Map_21_FEB_2023.pdf · fliesstext/neue_zeile: feld_nach_tippen": "im Bild richtig: Hochzahlen oder Zeichen anderer Schrift in der Zeile sind eigene Stücke, das Feld zeigt nur das angeklickte",
+  "wikimedia-commons/National_Guard_State_Partnership_Program_Map_21_FEB_2023.pdf · fliesstext/neue_zeile: feld_text": "im Bild richtig: Hochzahlen oder Zeichen anderer Schrift in der Zeile sind eigene Stücke, das Feld zeigt nur das angeklickte",
+  "govdocs1/308432.pdf · ueberschrift/wort_fett: abstaende": "im Bild richtig: das Wort ist fett breiter oder schmaler, der Rest der Zeile rückt nach",
+  "govdocs1/308432.pdf · ueberschrift/wort_fett: poppler_zeile": "im Bild richtig: das Wort ist fett breiter oder schmaler, der Rest der Zeile rückt nach",
+  "govdocs1/464166.pdf · ueberschrift/neue_zeile: seite_geaendert": "sichtbar falsch: die neue Zeile steht in der weißen Schrift der alten auf weißem Papier",
+  "govdocs1/464166.pdf · ueberschrift/neue_zeile: vorschau_neu": "sichtbar falsch: die neue Zeile steht in der weißen Schrift der alten auf weißem Papier",
+  "govdocs1/464166.pdf · fliesstext/wort_fett: vorschau_gleich_ergebnis": "Kleinigkeit: die Zeile beginnt mit einem Leerzeichen und steht nur beim Schreiben um dieses weiter links",
+  "govdocs1/464166.pdf · fliesstext/neue_zeile: neue_zeile_anfang": "Kleinigkeit: die Zeile beginnt mit einem Leerzeichen und steht nur beim Schreiben um dieses weiter links",
+  "govdocs1/363200.pdf · ueberschrift/neue_zeile: abstaende": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "govdocs1/363200.pdf · ueberschrift/neue_zeile: neue_zeile_breite": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "govdocs1/363200.pdf · ueberschrift/neue_zeile: poppler_zeile": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "govdocs1/363200.pdf · ueberschrift/neue_zeile: rest_der_zeile": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "govdocs1/363200.pdf · fliesstext/alles_loeschen_neu_tippen: feld_text": "sichtbar falsch: ein Stück der Zeile gilt als eigene Zeile, Änderungen treffen nur dieses Stück",
+  "govdocs1/363200.pdf · fliesstext/alles_loeschen_neu_tippen: text_gespeichert": "sichtbar falsch: ein Stück der Zeile gilt als eigene Zeile, Änderungen treffen nur dieses Stück",
+  "govdocs1/363200.pdf · fliesstext/wort_fett: feld_nach_tippen": "sichtbar falsch: ein Stück der Zeile gilt als eigene Zeile, Änderungen treffen nur dieses Stück",
+  "govdocs1/363200.pdf · fliesstext/wort_fett: feld_text": "sichtbar falsch: ein Stück der Zeile gilt als eigene Zeile, Änderungen treffen nur dieses Stück",
+  "govdocs1/363200.pdf · fliesstext/neue_zeile: feld_nach_tippen": "sichtbar falsch: ein Stück der Zeile gilt als eigene Zeile, Änderungen treffen nur dieses Stück",
+  "govdocs1/363200.pdf · fliesstext/neue_zeile: feld_text": "sichtbar falsch: ein Stück der Zeile gilt als eigene Zeile, Änderungen treffen nur dieses Stück",
+  "govdocs1/363200.pdf · fliesstext/neue_zeile: neue_zeile_anfang": "sichtbar falsch: ein Stück der Zeile gilt als eigene Zeile, Änderungen treffen nur dieses Stück",
+  "govdocs1/363200.pdf · fliesstext/neue_zeile: neue_zeile_luecken": "sichtbar falsch: ein Stück der Zeile gilt als eigene Zeile, Änderungen treffen nur dieses Stück",
+  "govdocs1/363200.pdf · fliesstext/zeile_kleiner_verschoben: text_gespeichert": "sichtbar falsch: ein Stück der Zeile gilt als eigene Zeile, Änderungen treffen nur dieses Stück",
+  "govdocs1/363200.pdf · fliesstext/zeile_farbe_kleiner: text_gespeichert": "sichtbar falsch: ein Stück der Zeile gilt als eigene Zeile, Änderungen treffen nur dieses Stück",
+  "govdocs1/962866.pdf · ueberschrift/wort_fett: hoehe_neue_zeichen": "sichtbar falsch: nach Fett steht die ganze Zeile in einer anderen Schreibmaschinenschrift",
+  "govdocs1/962866.pdf · ueberschrift/wort_fett: poppler_zeile": "sichtbar falsch: nach Fett steht die ganze Zeile in einer anderen Schreibmaschinenschrift",
+  "govdocs1/962866.pdf · ueberschrift/wort_fett: rest_der_zeile": "sichtbar falsch: nach Fett steht die ganze Zeile in einer anderen Schreibmaschinenschrift",
+  "govdocs1/962866.pdf · fliesstext/wort_fett: hoehe_neue_zeichen": "sichtbar falsch: nach Fett steht die ganze Zeile in einer anderen Schreibmaschinenschrift",
+  "govdocs1/962866.pdf · fliesstext/wort_fett: poppler_zeile": "sichtbar falsch: nach Fett steht die ganze Zeile in einer anderen Schreibmaschinenschrift",
+  "govdocs1/962866.pdf · fliesstext/wort_fett: rest_der_zeile": "sichtbar falsch: nach Fett steht die ganze Zeile in einer anderen Schreibmaschinenschrift",
+  "pdfjs/quadpoints.pdf · ueberschrift/zeile_loeschen: rest_der_seite": "Kleinigkeit: die Markierung der Nachbarzeilen ist um einen Bildpunkt anders gezeichnet",
+  "pdfjs/quadpoints.pdf · ueberschrift/zeile_farbe_kleiner: rest_der_seite": "Kleinigkeit: die Markierung der Nachbarzeilen ist um einen Bildpunkt anders gezeichnet",
+  "pdfjs/quadpoints.pdf · fliesstext/zeile_farbe_kleiner: rest_der_seite": "Kleinigkeit: die Markierung der Nachbarzeilen ist um einen Bildpunkt anders gezeichnet",
+  "wikimedia-commons/IPA_Kiel_2021_full_ell.pdf · ueberschrift/zeile_loeschen: doppelklick_wort": "im Bild richtig: die Zeile steht am Seitenrand, was darüber hinausgeht, ist abgeschnitten",
+  "wikimedia-commons/IPA_Kiel_2021_full_ell.pdf · ueberschrift/alles_loeschen_neu_tippen: vorschau_gleich_ergebnis": "im Bild richtig: die Zeile steht am Seitenrand, was darüber hinausgeht, ist abgeschnitten",
+  "wikimedia-commons/IPA_Kiel_2021_full_ell.pdf · ueberschrift/neue_zeile: neu_geoeffnet": "Kleinigkeit: die neue Zeile kommt nach Wiederholen später als die Prüfung wartet, am 26.12. mit langer Wartezeit nachgeprüft",
+  "wikimedia-commons/IPA_Kiel_2021_full_ell.pdf · ueberschrift/neue_zeile: neue_zeile_stil": "Kleinigkeit: die neue Zeile kommt nach Wiederholen später als die Prüfung wartet, am 26.12. mit langer Wartezeit nachgeprüft",
+  "wikimedia-commons/IPA_Kiel_2021_full_ell.pdf · ueberschrift/neue_zeile: redo": "Kleinigkeit: die neue Zeile kommt nach Wiederholen später als die Prüfung wartet, am 26.12. mit langer Wartezeit nachgeprüft",
+  "wikimedia-commons/IPA_Kiel_2021_full_ell.pdf · ueberschrift/zeile_kleiner_verschoben: text_gespeichert": "im Bild richtig: die Zeile steht am Seitenrand, was darüber hinausgeht, ist abgeschnitten",
+  "pypdf/commented.pdf · ueberschrift/neue_zeile: poppler_zeile": "im Bild richtig: beide Zeilen sind kursiv, die alte liegt um einen Bruchteil eines Bildpunkts anders",
+  "pypdf/commented.pdf · fliesstext/neue_zeile: poppler_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "govdocs1/166206.pdf · ueberschrift/wort_fett: feld_nach_tippen": "sichtbar falsch: nach Fett wird der Rest der Zeile dünner",
+  "govdocs1/166206.pdf · ueberschrift/wort_fett: feld_text": "sichtbar falsch: nach Fett wird der Rest der Zeile dünner",
+  "govdocs1/166206.pdf · ueberschrift/wort_fett: rest_der_zeile": "sichtbar falsch: nach Fett wird der Rest der Zeile dünner",
+  "govdocs1/166206.pdf · ueberschrift/neue_zeile: feld_nach_tippen": "Kleinigkeit: die neuen Buchstaben sind nicht oder ungleich gesperrt",
+  "govdocs1/166206.pdf · ueberschrift/neue_zeile: feld_text": "Kleinigkeit: die neuen Buchstaben sind nicht oder ungleich gesperrt",
+  "govdocs1/166206.pdf · ueberschrift/neue_zeile: neue_zeile_luecken": "Kleinigkeit: die neuen Buchstaben sind nicht oder ungleich gesperrt",
+  "govdocs1/166206.pdf · ueberschrift/neue_zeile: poppler_text": "Kleinigkeit: die neuen Buchstaben sind nicht oder ungleich gesperrt",
+  "govdocs1/166206.pdf · fliesstext/wort_fett: abstaende": "sichtbar falsch: nach Fett wird der Rest der Zeile dünner",
+  "govdocs1/166206.pdf · fliesstext/wort_fett: ueberlappung": "sichtbar falsch: nach Fett wird der Rest der Zeile dünner",
+  "govdocs1/166206.pdf · fliesstext/wort_fett: wort_anders": "sichtbar falsch: nach Fett wird der Rest der Zeile dünner",
+  "pdfjs/bug1997343.pdf · ueberschrift/neue_zeile: abstaende": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "pdfjs/bug1997343.pdf · ueberschrift/neue_zeile: poppler_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "pdfjs/bug1997343.pdf · ueberschrift/neue_zeile: rest_der_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "govdocs1/415435.pdf · fliesstext/wort_fett: poppler_zeile": "im Bild richtig: das Wort ist fett breiter oder schmaler, der Rest der Zeile rückt nach",
+  "govdocs1/415435.pdf · fliesstext/wort_fett: rest_der_zeile": "im Bild richtig: das Wort ist fett breiter oder schmaler, der Rest der Zeile rückt nach",
+  "pdfjs/file_pdfjs_test.pdf · ueberschrift/neue_zeile: redo": "Kleinigkeit: die alte Zeile liegt höchstens einen Bildpunkt anders",
+  "pdfjs/file_pdfjs_test.pdf · fliesstext/neue_zeile: abstaende": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "pdfjs/file_pdfjs_test.pdf · fliesstext/neue_zeile: poppler_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "pdfjs/file_pdfjs_test.pdf · fliesstext/neue_zeile: rest_der_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "pdf-lib/sample_form.pdf · ueberschrift/wort_fett: abstaende": "im Bild richtig: das Wort ist fett breiter oder schmaler, der Rest der Zeile rückt nach",
+  "pdf-lib/sample_form.pdf · ueberschrift/wort_fett: hoehe_neue_zeichen": "im Bild richtig: das Wort hat den anderen Schnitt, die Prüfung vergleicht seine Buchstaben mit den alten der Zeile",
+  "pdf-lib/sample_form.pdf · ueberschrift/neue_zeile: abstaende": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "pypdf-sample-files/GeoTopo.pdf · ueberschrift/wort_fett: abstaende": "im Bild richtig: das Wort ist fett breiter oder schmaler, der Rest der Zeile rückt nach",
+  "pypdf-sample-files/GeoTopo.pdf · ueberschrift/wort_fett: andere_zeilen": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pypdf-sample-files/GeoTopo.pdf · ueberschrift/neue_zeile: abstaende": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "pypdf-sample-files/GeoTopo.pdf · ueberschrift/neue_zeile: andere_zeilen": "Kleinigkeit: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pypdf-sample-files/GeoTopo.pdf · ueberschrift/zeile_kleiner_verschoben: andere_zeilen": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pypdf-sample-files/GeoTopo.pdf · ueberschrift/zeile_kleiner_verschoben: text_gespeichert": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pypdf-sample-files/GeoTopo.pdf · ueberschrift/zeile_farbe_kleiner: andere_zeilen": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pypdf-sample-files/GeoTopo.pdf · ueberschrift/zeile_farbe_kleiner: text_gespeichert": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pypdf-sample-files/GeoTopo.pdf · fliesstext/wort_fett: andere_zeilen": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pypdf-sample-files/GeoTopo.pdf · fliesstext/neue_zeile: abstaende": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "pypdf-sample-files/GeoTopo.pdf · fliesstext/neue_zeile: andere_zeilen": "Kleinigkeit: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pypdf-sample-files/GeoTopo.pdf · fliesstext/neue_zeile: poppler_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "pypdf-sample-files/GeoTopo.pdf · fliesstext/neue_zeile: rest_der_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "pypdf-sample-files/GeoTopo.pdf · fliesstext/zeile_kleiner_verschoben: andere_zeilen": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pypdf-sample-files/GeoTopo.pdf · fliesstext/zeile_kleiner_verschoben: text_gespeichert": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pypdf-sample-files/GeoTopo.pdf · fliesstext/zeile_farbe_kleiner: andere_zeilen": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pypdf-sample-files/GeoTopo.pdf · fliesstext/zeile_farbe_kleiner: text_gespeichert": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
+  "pypdf/commented-xmp.pdf · ueberschrift/neue_zeile: poppler_zeile": "im Bild richtig: beide Zeilen sind kursiv, die alte liegt um einen Bruchteil eines Bildpunkts anders",
+  "pypdf/commented-xmp.pdf · fliesstext/neue_zeile: poppler_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "pypdf/attachment.pdf · ueberschrift/neue_zeile: poppler_zeile": "im Bild richtig: beide Zeilen sind kursiv, die alte liegt um einen Bruchteil eines Bildpunkts anders",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/zeile_loeschen: redo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/zeile_loeschen: undo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/alles_loeschen_neu_tippen: redo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/wort_fett: abstaende": "sichtbar falsch: die Zeile steht in einer breiteren ähnlichen Schrift und läuft aus ihrem Feld",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/wort_fett: neu_geoeffnet": "sichtbar falsch: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/wort_fett: poppler_zeile": "sichtbar falsch: die Zeile steht in einer breiteren ähnlichen Schrift und läuft aus ihrem Feld",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/wort_fett: redo": "sichtbar falsch: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/wort_fett: rest_der_zeile": "sichtbar falsch: die Zeile steht in einer breiteren ähnlichen Schrift und läuft aus ihrem Feld",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/wort_fett: undo": "sichtbar falsch: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/wort_fett: vorschau_gleich_ergebnis": "sichtbar falsch: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/wort_fett: vorschau_neu": "sichtbar falsch: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/neue_zeile: abstaende": "sichtbar falsch: die Zeile steht in einer breiteren ähnlichen Schrift und läuft aus ihrem Feld",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/neue_zeile: neu_geoeffnet": "sichtbar falsch: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/neue_zeile: neue_zeile_stil": "sichtbar falsch: die Zeile steht in einer breiteren ähnlichen Schrift und läuft aus ihrem Feld",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/neue_zeile: poppler_zeile": "sichtbar falsch: die Zeile steht in einer breiteren ähnlichen Schrift und läuft aus ihrem Feld",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/neue_zeile: redo": "sichtbar falsch: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/neue_zeile: rest_der_zeile": "sichtbar falsch: die Zeile steht in einer breiteren ähnlichen Schrift und läuft aus ihrem Feld",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/neue_zeile: vorschau_neu": "sichtbar falsch: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/zeile_kleiner_verschoben: neu_geoeffnet": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/zeile_kleiner_verschoben: redo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/zeile_kleiner_verschoben: rest_der_seite": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/zeile_farbe_kleiner: neu_geoeffnet": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/zeile_farbe_kleiner: undo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/zeile_loeschen: redo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/zeile_loeschen: undo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/alles_loeschen_neu_tippen: redo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/wort_fett: abstaende": "Kleinigkeit: das Wort ist fett breiter oder schmaler, der Rest der Zeile rückt nach",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/wort_fett: neu_geoeffnet": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/wort_fett: poppler_zeile": "Kleinigkeit: das Wort ist fett breiter oder schmaler, der Rest der Zeile rückt nach",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/wort_fett: redo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/wort_fett: undo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/wort_fett: vorschau_gleich_ergebnis": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/wort_fett: vorschau_neu": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/neue_zeile: abstaende": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/neue_zeile: neu_geoeffnet": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/neue_zeile: poppler_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/neue_zeile: redo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/neue_zeile: rest_der_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/neue_zeile: ueberlappung": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/neue_zeile: vorschau_gleich_ergebnis": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/neue_zeile: vorschau_neu": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/zeile_kleiner_verschoben: neu_geoeffnet": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/zeile_kleiner_verschoben: redo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/zeile_kleiner_verschoben: rest_der_seite": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/zeile_kleiner_verschoben: seite_geaendert": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/zeile_kleiner_verschoben: undo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/zeile_kleiner_verschoben: vorschau_neu": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/zeile_farbe_kleiner: neu_geoeffnet": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/zeile_farbe_kleiner: redo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/zeile_farbe_kleiner: undo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/zeile_farbe_kleiner: vorschau_gleich_ergebnis": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "nasa-ntrs/20240003570.pdf · ueberschrift/wort_fett: tinte_in_luecke": "im Bild richtig: die Buchstaben des anderen Schnitts stehen dichter, sie berühren sich nicht",
+  "nasa-ntrs/20240003570.pdf · ueberschrift/wort_fett: wort_anders": "im Bild richtig: das Wort hat den anderen Schnitt, die Prüfung vergleicht seine Buchstaben mit den alten der Zeile",
+  "nasa-ntrs/20240003570.pdf · ueberschrift/neue_zeile: abstaende": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "nasa-ntrs/20240003570.pdf · fliesstext/wort_fett: tinte_in_luecke": "im Bild richtig: die Buchstaben des anderen Schnitts stehen dichter, sie berühren sich nicht",
+  "nasa-ntrs/20240003570.pdf · fliesstext/wort_fett: wort_anders": "im Bild richtig: das Wort hat den anderen Schnitt, die Prüfung vergleicht seine Buchstaben mit den alten der Zeile",
+  "nasa-ntrs/20240003570.pdf · fliesstext/neue_zeile: abstaende": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "pdfjs/bug1937438_af_from_latex.pdf · ueberschrift/neue_zeile: abstaende": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "pdfjs/bug1937438_af_from_latex.pdf · ueberschrift/neue_zeile: neue_zeile_breite": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "pdfjs/bug1937438_af_from_latex.pdf · ueberschrift/neue_zeile: neue_zeile_stil": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "pdfjs/bug1937438_af_from_latex.pdf · ueberschrift/neue_zeile: poppler_zeile": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "pdfjs/bug1937438_af_from_latex.pdf · ueberschrift/neue_zeile: rest_der_zeile": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "pdfjs/bug1937438_af_from_latex.pdf · ueberschrift/neue_zeile: ueberlappung": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "pdfjs/bug1937438_af_from_latex.pdf · ueberschrift/neue_zeile: vorschau_gleich_ergebnis": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "pdfjs/bug1937438_af_from_latex.pdf · fliesstext/neue_zeile: abstaende": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "pdfjs/bug1937438_af_from_latex.pdf · fliesstext/neue_zeile: neue_zeile_breite": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "pdfjs/bug1937438_af_from_latex.pdf · fliesstext/neue_zeile: neue_zeile_stil": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "pdfjs/bug1937438_af_from_latex.pdf · fliesstext/neue_zeile: poppler_zeile": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "pdfjs/bug1937438_af_from_latex.pdf · fliesstext/neue_zeile: rest_der_zeile": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "pdfjs/bug1937438_af_from_latex.pdf · fliesstext/neue_zeile: ueberlappung": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "pdfjs/bug1937438_af_from_latex.pdf · fliesstext/neue_zeile: vorschau_gleich_ergebnis": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
+  "wikimedia-commons/Wikipedias_in_the_languages_of_Russia_CEE2018_version.pdf · ueberschrift/wort_fett: tinte_in_luecke": "im Bild richtig: die Buchstaben des anderen Schnitts stehen dichter, sie berühren sich nicht",
+  "wikimedia-commons/Wikipedias_in_the_languages_of_Russia_CEE2018_version.pdf · ueberschrift/wort_fett: wort_anders": "im Bild richtig: das Wort hat den anderen Schnitt, die Prüfung vergleicht seine Buchstaben mit den alten der Zeile",
+  "pdfbox/BidiSample.pdf · ueberschrift/wort_fett: doppelklick_wort": "sichtbar falsch: die Zeile aus Arabisch und Latein nimmt keine Änderung an, nichts geht verloren",
+  "pdfbox/BidiSample.pdf · ueberschrift/wort_fett: feld_nach_tippen": "sichtbar falsch: die Zeile aus Arabisch und Latein nimmt keine Änderung an, nichts geht verloren",
+  "pdfbox/BidiSample.pdf · ueberschrift/wort_fett: feld_text": "sichtbar falsch: die Zeile aus Arabisch und Latein nimmt keine Änderung an, nichts geht verloren",
+  "pdfbox/BidiSample.pdf · ueberschrift/wort_fett: seite_geaendert": "sichtbar falsch: die Zeile aus Arabisch und Latein nimmt keine Änderung an, nichts geht verloren",
+  "pdfbox/BidiSample.pdf · ueberschrift/wort_fett: vorschau_gleich_ergebnis": "sichtbar falsch: die Zeile aus Arabisch und Latein nimmt keine Änderung an, nichts geht verloren",
+  "pdfbox/BidiSample.pdf · ueberschrift/wort_fett: wort_anders": "sichtbar falsch: die Zeile aus Arabisch und Latein nimmt keine Änderung an, nichts geht verloren",
+  "pdfbox/BidiSample.pdf · ueberschrift/neue_zeile: doppelklick_wort": "sichtbar falsch: die Zeile aus Arabisch und Latein nimmt keine Änderung an, nichts geht verloren",
+  "pdfbox/BidiSample.pdf · ueberschrift/neue_zeile: fehler": "sichtbar falsch: die Zeile aus Arabisch und Latein nimmt keine Änderung an, nichts geht verloren",
+  "pdfbox/BidiSample.pdf · ueberschrift/neue_zeile: feld_nach_tippen": "sichtbar falsch: die Zeile aus Arabisch und Latein nimmt keine Änderung an, nichts geht verloren",
+  "pdfbox/BidiSample.pdf · ueberschrift/neue_zeile: feld_text": "sichtbar falsch: die Zeile aus Arabisch und Latein nimmt keine Änderung an, nichts geht verloren",
+  "pdfbox/BidiSample.pdf · ueberschrift/neue_zeile: rest_der_seite": "sichtbar falsch: die Zeile aus Arabisch und Latein nimmt keine Änderung an, nichts geht verloren",
+  "pdfbox/BidiSample.pdf · ueberschrift/neue_zeile: vorschau_gleich_ergebnis": "sichtbar falsch: die Zeile aus Arabisch und Latein nimmt keine Änderung an, nichts geht verloren",
+  "pdfbox/BidiSample.pdf · ueberschrift/zeile_kleiner_verschoben: kleiner": "sichtbar falsch: die Zeile aus Arabisch und Latein nimmt keine Änderung an, nichts geht verloren",
+  "pdfbox/BidiSample.pdf · ueberschrift/zeile_kleiner_verschoben: ort": "sichtbar falsch: die Zeile aus Arabisch und Latein nimmt keine Änderung an, nichts geht verloren",
+  "pdfbox/BidiSample.pdf · ueberschrift/zeile_kleiner_verschoben: seite_geaendert": "sichtbar falsch: die Zeile aus Arabisch und Latein nimmt keine Änderung an, nichts geht verloren",
+  "pdfbox/BidiSample.pdf · ueberschrift/zeile_kleiner_verschoben: vorschau_neu": "sichtbar falsch: die Zeile aus Arabisch und Latein nimmt keine Änderung an, nichts geht verloren",
+  "pdfbox/BidiSample.pdf · ueberschrift/zeile_kleiner_verschoben: zwei_schritte": "sichtbar falsch: die Zeile aus Arabisch und Latein nimmt keine Änderung an, nichts geht verloren",
+  "pdfbox/BidiSample.pdf · ueberschrift/zeile_farbe_kleiner: farbe": "sichtbar falsch: die Zeile aus Arabisch und Latein nimmt keine Änderung an, nichts geht verloren",
+  "pdfbox/BidiSample.pdf · ueberschrift/zeile_farbe_kleiner: kleiner": "sichtbar falsch: die Zeile aus Arabisch und Latein nimmt keine Änderung an, nichts geht verloren",
+  "pdfbox/BidiSample.pdf · ueberschrift/zeile_farbe_kleiner: seite_geaendert": "sichtbar falsch: die Zeile aus Arabisch und Latein nimmt keine Änderung an, nichts geht verloren",
+  "pdfbox/BidiSample.pdf · ueberschrift/zeile_farbe_kleiner: vorschau_neu": "sichtbar falsch: die Zeile aus Arabisch und Latein nimmt keine Änderung an, nichts geht verloren",
+  "pdfbox/BidiSample.pdf · ueberschrift/zeile_farbe_kleiner: zwei_schritte": "sichtbar falsch: die Zeile aus Arabisch und Latein nimmt keine Änderung an, nichts geht verloren",
+  "pdfbox/BidiSample.pdf · fliesstext/neue_zeile: neue_zeile_anfang": "sichtbar falsch: nach Enter fehlt das Leerzeichen vor dem ersten Wort der Zeile",
+  "govdocs1/384606.pdf · ueberschrift/wort_fett: farbe": "im Bild richtig: das Wort hat den anderen Schnitt, die Prüfung vergleicht seine Buchstaben mit den alten der Zeile",
+  "safedocs/CompactedPDFSyntaxMatrix.pdf · ueberschrift/neue_zeile: poppler_zeile": "sichtbar falsch: nach Enter ist die dünne Überschrift kräftiger",
+  "safedocs/CompactedPDFSyntaxMatrix.pdf · ueberschrift/neue_zeile: rest_der_zeile": "sichtbar falsch: nach Enter ist die dünne Überschrift kräftiger",
+  "safedocs/CompactedPDFSyntaxMatrix.pdf · fliesstext/neue_zeile: abstaende": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "safedocs/CompactedPDFSyntaxMatrix.pdf · fliesstext/neue_zeile: ueberlappung": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "pdfjs/bug2013793.pdf · ueberschrift/neue_zeile: abstaende": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "pdfjs/bug2013793.pdf · ueberschrift/neue_zeile: poppler_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "pdfjs/bug2013793.pdf · ueberschrift/neue_zeile: rest_der_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "pdfjs/highlights.pdf · fliesstext/zeile_loeschen: rest_der_seite": "Kleinigkeit: die Markierung der Nachbarzeilen ist um einen Bildpunkt anders gezeichnet",
+  "pdfjs/highlights.pdf · fliesstext/wort_fett: tinte_in_luecke": "im Bild richtig: die Buchstaben des anderen Schnitts stehen dichter, sie berühren sich nicht",
+  "pdfjs/highlights.pdf · fliesstext/wort_fett: wort_anders": "im Bild richtig: das Wort hat den anderen Schnitt, die Prüfung vergleicht seine Buchstaben mit den alten der Zeile",
+  "pdfjs/highlights.pdf · fliesstext/neue_zeile: poppler_zeile": "sichtbar falsch: nach Enter deckt die Markierung nur noch einen Teil der Zeile",
+  "pdfjs/highlights.pdf · fliesstext/neue_zeile: rest_der_seite": "sichtbar falsch: nach Enter deckt die Markierung nur noch einen Teil der Zeile",
+  "pdfjs/highlights.pdf · fliesstext/neue_zeile: rest_der_zeile": "sichtbar falsch: nach Enter deckt die Markierung nur noch einen Teil der Zeile",
+  "pdfjs/highlights.pdf · fliesstext/zeile_kleiner_verschoben: rest_der_seite": "Kleinigkeit: die Markierung der Nachbarzeilen ist um einen Bildpunkt anders gezeichnet",
+  "pdfjs/highlights.pdf · fliesstext/zeile_farbe_kleiner: rest_der_seite": "Kleinigkeit: die Markierung der Nachbarzeilen ist um einen Bildpunkt anders gezeichnet",
+  "arxiv/2303.08774v1.pdf · fliesstext/neue_zeile: abstaende": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "arxiv/2303.08774v1.pdf · fliesstext/neue_zeile: poppler_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "arxiv/2303.08774v1.pdf · fliesstext/neue_zeile: rest_der_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "zugferd/MustangGnuaccountingBeispielRE-20140519_499.pdf · fliesstext/neue_zeile: poppler_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "arxiv/1706.03762v1.pdf · fliesstext/neue_zeile: abstaende": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "arxiv/1706.03762v1.pdf · fliesstext/neue_zeile: poppler_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "arxiv/1706.03762v1.pdf · fliesstext/neue_zeile: rest_der_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "pdfcpu/CenterOfWhy.pdf · fliesstext/wort_fett: redo": "Kleinigkeit: Hilfsrahmen des Editors um ein Nachbarobjekt, die Seite ist unverändert",
+  "pdfcpu/CenterOfWhy.pdf · fliesstext/wort_fett: undo": "Kleinigkeit: Hilfsrahmen des Editors um ein Nachbarobjekt, die Seite ist unverändert",
+  "pdfcpu/CenterOfWhy.pdf · fliesstext/neue_zeile: redo": "Kleinigkeit: Hilfsrahmen des Editors um ein Nachbarobjekt, die Seite ist unverändert",
+  "pdfcpu/CenterOfWhy.pdf · fliesstext/neue_zeile: undo": "Kleinigkeit: Hilfsrahmen des Editors um ein Nachbarobjekt, die Seite ist unverändert",
+  "pdfcpu/CenterOfWhy.pdf · fliesstext/zeile_kleiner_verschoben: redo": "Kleinigkeit: Hilfsrahmen des Editors um ein Nachbarobjekt, die Seite ist unverändert",
+  "pdfcpu/CenterOfWhy.pdf · fliesstext/zeile_kleiner_verschoben: undo": "Kleinigkeit: Hilfsrahmen des Editors um ein Nachbarobjekt, die Seite ist unverändert",
+  "pdfcpu/CenterOfWhy.pdf · fliesstext/zeile_farbe_kleiner: redo": "Kleinigkeit: Hilfsrahmen des Editors um ein Nachbarobjekt, die Seite ist unverändert",
+  "pdfcpu/CenterOfWhy.pdf · fliesstext/zeile_farbe_kleiner: undo": "Kleinigkeit: Hilfsrahmen des Editors um ein Nachbarobjekt, die Seite ist unverändert",
+  "govdocs1/501032.pdf · fliesstext/alles_loeschen_neu_tippen: feld_text": "im Bild richtig: Hochzahlen oder Zeichen anderer Schrift in der Zeile sind eigene Stücke, das Feld zeigt nur das angeklickte",
+  "govdocs1/501032.pdf · fliesstext/wort_fett: feld_nach_tippen": "sichtbar falsch: nach Fett stehen die Hochzahlen der Zeile versetzt, vor den Kommas entstehen Lücken",
+  "govdocs1/501032.pdf · fliesstext/wort_fett: feld_text": "sichtbar falsch: nach Fett stehen die Hochzahlen der Zeile versetzt, vor den Kommas entstehen Lücken",
+  "govdocs1/501032.pdf · fliesstext/neue_zeile: feld_nach_tippen": "im Bild richtig: Hochzahlen oder Zeichen anderer Schrift in der Zeile sind eigene Stücke, das Feld zeigt nur das angeklickte",
+  "govdocs1/501032.pdf · fliesstext/neue_zeile: feld_text": "im Bild richtig: Hochzahlen oder Zeichen anderer Schrift in der Zeile sind eigene Stücke, das Feld zeigt nur das angeklickte",
+  "govdocs1/501032.pdf · fliesstext/neue_zeile: rest_der_seite": "im Bild richtig: Hochzahlen oder Zeichen anderer Schrift in der Zeile sind eigene Stücke, das Feld zeigt nur das angeklickte",
+  "govdocs1/501032.pdf · fliesstext/neue_zeile: seite_geaendert": "im Bild richtig: Hochzahlen oder Zeichen anderer Schrift in der Zeile sind eigene Stücke, das Feld zeigt nur das angeklickte",
+  "govdocs1/501032.pdf · fliesstext/neue_zeile: vorschau_neu": "im Bild richtig: Hochzahlen oder Zeichen anderer Schrift in der Zeile sind eigene Stücke, das Feld zeigt nur das angeklickte",
+  "pdfjs/comments.pdf · fliesstext/zeile_loeschen: rest_der_seite": "Kleinigkeit: die Markierung der Nachbarzeilen ist um einen Bildpunkt anders gezeichnet",
+  "pdfjs/comments.pdf · fliesstext/neue_zeile: poppler_zeile": "sichtbar falsch: nach Enter deckt die Markierung nur noch einen Teil der Zeile",
+  "pdfjs/comments.pdf · fliesstext/neue_zeile: rest_der_seite": "sichtbar falsch: nach Enter deckt die Markierung nur noch einen Teil der Zeile",
+  "pdfjs/comments.pdf · fliesstext/neue_zeile: rest_der_zeile": "sichtbar falsch: nach Enter deckt die Markierung nur noch einen Teil der Zeile",
+  "pdfjs/comments.pdf · fliesstext/neue_zeile: vorschau_gleich_ergebnis": "sichtbar falsch: nach Enter deckt die Markierung nur noch einen Teil der Zeile",
+  "pdfjs/comments.pdf · fliesstext/zeile_kleiner_verschoben: rest_der_seite": "Kleinigkeit: die Markierung der Nachbarzeilen ist um einen Bildpunkt anders gezeichnet",
+  "pdfjs/comments.pdf · fliesstext/zeile_farbe_kleiner: rest_der_seite": "Kleinigkeit: die Markierung der Nachbarzeilen ist um einen Bildpunkt anders gezeichnet",
+  "pdfbox/pdf_GlyphLayoutDIN91379Form.pdf · fliesstext/zeile_loeschen: doppelklick_wort": "im Bild richtig: der Doppelklick markiert ein Wort anders, als die Prüfung es zählt",
+  "pdfbox/pdf_GlyphLayoutDIN91379Form.pdf · fliesstext/alles_loeschen_neu_tippen: doppelklick_wort": "sichtbar falsch: der neue Text ist breiter als der alte und am Rand abgeschnitten, bis die Seite neu gezeichnet ist",
+  "pdfbox/pdf_GlyphLayoutDIN91379Form.pdf · fliesstext/alles_loeschen_neu_tippen: hoehe_neue_zeichen": "sichtbar falsch: der neue Text ist breiter als der alte und am Rand abgeschnitten, bis die Seite neu gezeichnet ist",
+  "pdfbox/pdf_GlyphLayoutDIN91379Form.pdf · fliesstext/alles_loeschen_neu_tippen: redo": "sichtbar falsch: der neue Text ist breiter als der alte und am Rand abgeschnitten, bis die Seite neu gezeichnet ist",
+  "pdfbox/pdf_GlyphLayoutDIN91379Form.pdf · fliesstext/alles_loeschen_neu_tippen: tinte_in_luecke": "sichtbar falsch: der neue Text ist breiter als der alte und am Rand abgeschnitten, bis die Seite neu gezeichnet ist",
+  "pdfbox/pdf_GlyphLayoutDIN91379Form.pdf · fliesstext/alles_loeschen_neu_tippen: vorschau_gleich_ergebnis": "sichtbar falsch: der neue Text ist breiter als der alte und am Rand abgeschnitten, bis die Seite neu gezeichnet ist",
+  "pdfbox/pdf_GlyphLayoutDIN91379Form.pdf · fliesstext/zeile_kleiner_verschoben: vorschau_neu": "Kleinigkeit: das Bild beim Schreiben weicht kurz ab, das Ergebnis stimmt",
+  "pdfbox/pdf_GlyphLayoutDIN91379Form.pdf · fliesstext/zeile_farbe_kleiner: vorschau_gleich_ergebnis": "Kleinigkeit: das Bild beim Schreiben weicht kurz ab, das Ergebnis stimmt",
+  "qpdf/fields-two-pages.pdf · fliesstext/wort_fett: hoehe_neue_zeichen": "im Bild richtig: das Wort hat den anderen Schnitt, die Prüfung vergleicht seine Buchstaben mit den alten der Zeile",
+  "qpdf/fields-two-pages.pdf · fliesstext/neue_zeile: poppler_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "pdfjs/annotation-underline-without-appearance.pdf · fliesstext/wort_fett: poppler_zeile": "im Bild richtig: das Wort ist fett breiter oder schmaler, der Rest der Zeile rückt nach",
+  "pdfjs/annotation-underline-without-appearance.pdf · fliesstext/neue_zeile: poppler_zeile": "sichtbar falsch: nach Enter deckt die Markierung nur noch einen Teil der Zeile",
+  "arxiv/astro-ph_0603449v1.pdf · fliesstext/alles_loeschen_neu_tippen: feld_text": "im Bild richtig: Hochzahlen oder Zeichen anderer Schrift in der Zeile sind eigene Stücke, das Feld zeigt nur das angeklickte",
+  "arxiv/astro-ph_0603449v1.pdf · fliesstext/wort_fett: feld_nach_tippen": "im Bild richtig: Hochzahlen oder Zeichen anderer Schrift in der Zeile sind eigene Stücke, das Feld zeigt nur das angeklickte",
+  "arxiv/astro-ph_0603449v1.pdf · fliesstext/wort_fett: feld_text": "im Bild richtig: Hochzahlen oder Zeichen anderer Schrift in der Zeile sind eigene Stücke, das Feld zeigt nur das angeklickte",
+  "arxiv/astro-ph_0603449v1.pdf · fliesstext/neue_zeile: feld_nach_tippen": "im Bild richtig: Hochzahlen oder Zeichen anderer Schrift in der Zeile sind eigene Stücke, das Feld zeigt nur das angeklickte",
+  "arxiv/astro-ph_0603449v1.pdf · fliesstext/neue_zeile: feld_text": "im Bild richtig: Hochzahlen oder Zeichen anderer Schrift in der Zeile sind eigene Stücke, das Feld zeigt nur das angeklickte",
+  "arxiv/astro-ph_0603449v1.pdf · fliesstext/neue_zeile: rest_der_seite": "im Bild richtig: Hochzahlen oder Zeichen anderer Schrift in der Zeile sind eigene Stücke, das Feld zeigt nur das angeklickte",
+  "arxiv/astro-ph_0603449v1.pdf · fliesstext/neue_zeile: seite_geaendert": "im Bild richtig: Hochzahlen oder Zeichen anderer Schrift in der Zeile sind eigene Stücke, das Feld zeigt nur das angeklickte",
+  "arxiv/astro-ph_0603449v1.pdf · fliesstext/neue_zeile: vorschau_neu": "im Bild richtig: Hochzahlen oder Zeichen anderer Schrift in der Zeile sind eigene Stücke, das Feld zeigt nur das angeklickte",
+  "govdocs1/435335.pdf · fliesstext/wort_fett: poppler_zeile": "im Bild richtig: das Wort ist fett breiter oder schmaler, der Rest der Zeile rückt nach",
+  "qpdf/fields-pages-out.pdf · fliesstext/wort_fett: hoehe_neue_zeichen": "im Bild richtig: das Wort hat den anderen Schnitt, die Prüfung vergleicht seine Buchstaben mit den alten der Zeile",
+  "qpdf/fields-pages-out.pdf · fliesstext/neue_zeile: poppler_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
+  "pdfjs/issue17492.pdf · fliesstext/neue_zeile: neue_zeile_stil": "sichtbar falsch: die neue Zeile liegt unter dem weißen Grund der Ankreuzfelder und ist nicht zu sehen",
+  "arxiv/math_0211159v1.pdf · fliesstext/neue_zeile: redo": "Kleinigkeit: Hilfsrahmen des Editors um ein Nachbarobjekt, die Seite ist unverändert",
+  "pdfjs/annotation-strikeout-without-appearance.pdf · fliesstext/wort_fett: tinte_in_luecke": "im Bild richtig: die Buchstaben des anderen Schnitts stehen dichter, sie berühren sich nicht",
+  "arxiv/hep-th_9201001v1.pdf · fliesstext/wort_fett: poppler_text": "Kleinigkeit: Euro-Zeichen aus anderer Schrift, Fett etwas dicht",
+  "arxiv/hep-th_9201001v1.pdf · fliesstext/neue_zeile: poppler_text": "im Bild richtig, die Prüfung ist strenger als das Auge",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/neue_zeile: seite_geaendert": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger, als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/zeile_kleiner_verschoben: undo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger, als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/zeile_kleiner_verschoben: vorschau_gleich_ergebnis": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger, als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "irs/p17--2023.pdf · ueberschrift/alles_loeschen_neu_tippen: doppelklick_wort": "Kleinigkeit: die große Seite braucht länger, als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "irs/p17--2023.pdf · ueberschrift/alles_loeschen_neu_tippen: redo": "Kleinigkeit: die große Seite braucht länger, als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "irs/p17--2023.pdf · ueberschrift/alles_loeschen_neu_tippen: rest_der_seite": "Kleinigkeit: die große Seite braucht länger, als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "irs/p17--2023.pdf · ueberschrift/neue_zeile: redo": "Kleinigkeit: die große Seite braucht länger, als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "irs/p17--2023.pdf · ueberschrift/zeile_kleiner_verschoben: vorschau_gleich_ergebnis": "Kleinigkeit: die große Seite braucht länger, als die Prüfung wartet, das Bild zeigt den Schritt davor",
+  "govdocs1/675458.pdf · fliesstext/neue_zeile: doppelklick_wort": "Kleinigkeit: um einen Bruchteil eines Bildpunkts anders",
+  "wikimedia-commons/IPA_Kiel_2021_full_ell.pdf · ueberschrift/neue_zeile: seite_geaendert": "Kleinigkeit: die neue Zeile erscheint später, als die Prüfung wartet, in der gespeicherten Datei steht sie",
+  "wikimedia-commons/IPA_Kiel_2021_full_ell.pdf · ueberschrift/neue_zeile: vorschau_gleich_ergebnis": "Kleinigkeit: die neue Zeile erscheint später, als die Prüfung wartet, in der gespeicherten Datei steht sie",
+  "arxiv/math_0303109v1.pdf · fliesstext/neue_zeile: redo": "Kleinigkeit: ein „e“ der neuen Zeile ist nach Wiederholen anders geglättet, 22 Bildpunkte bei erlaubten 20, Text und Platz gleich",
+  "govdocs1/567674.pdf · fliesstext/neue_zeile: redo": "Kleinigkeit: das Bild nach Wiederholen kommt rund 0,3 s später als die Prüfung wartet, 28.12.",
+  "irs/p17--2023.pdf · ueberschrift/neue_zeile: neu_geoeffnet": "die gespeicherte Seite ist in allen Läufen gleich, das Vergleichsbild vom Bildschirm war zu früh (Vorschau im Feld), 28.12.",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/leerzeichen: vorschau_neu": "Kleinigkeit. Das Vergleichsbild zeigt noch den Stand vor der Änderung. In der gespeicherten Datei ist die Änderung enthalten.",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/loeschen: vorschau_neu": "Kleinigkeit. Das Vergleichsbild zeigt noch den Stand vor der Änderung. In der gespeicherten Datei ist die Änderung enthalten.",
+  "pdfjs/bug1937438_af_from_latex.pdf · ueberschrift/neue_zeile: neu_geoeffnet": "Nach Enter weichen die Bilder mit der Ersatzschrift voneinander ab. Der Text ist in der Datei vollständig.",
+  "pdfjs/bug1937438_af_from_latex.pdf · ueberschrift/neue_zeile: redo": "Nach Enter weichen die Bilder mit der Ersatzschrift voneinander ab. Der Text ist in der Datei vollständig.",
+  "govdocs1/341709.pdf · fliesstext/neue_zeile: andere_zeilen": "Im Bild richtig. Nach Enter rückt der Text darunter mit. Die Prüfung erwartet ihn noch an der alten Stelle. In der Datei fehlen keine Zeichen.",
+  "govdocs1/341709.pdf · fliesstext/neue_zeile: neue_zeile_da": "Die Prüfung findet drei Zeilen im verschobenen Text. In der gespeicherten Datei steht die neue Zeile, alle bisherigen Zeichen sind noch da.",
+  "govdocs1/341709.pdf · fliesstext/neue_zeile: redo": "Nach dem Nachrücken weicht das Bild beim Wiederholen um 184 Pixel ab. Der Text ist vollständig.",
+  "govdocs1/341709.pdf · fliesstext/neue_zeile: rest_der_seite": "Im Bild richtig. Nach Enter rückt der Text darunter mit. Die Prüfung erwartet ihn noch an der alten Stelle. In der Datei fehlen keine Zeichen.",
+  "pypdf-sample-files/GeoTopo-komprimiert.pdf · fliesstext/neue_zeile: rest_der_seite": "Im Bild richtig. Nach Enter rückt der Text darunter mit. Die Prüfung erwartet ihn noch an der alten Stelle. In der Datei fehlen keine Zeichen.",
+  "ohchr-udhr/udhr-ukr.pdf · fliesstext/neue_zeile: neu_geoeffnet": "Nach Enter weichen die Bilder mit der Ersatzschrift voneinander ab. Der Text ist in der Datei vollständig.",
+  "ohchr-udhr/udhr-ukr.pdf · fliesstext/neue_zeile: redo": "Nach Enter weichen die Bilder mit der Ersatzschrift voneinander ab. Der Text ist in der Datei vollständig.",
+  "pdfjs/file_pdfjs_test.pdf · fliesstext/neue_zeile: redo": "Nach Enter rückt Text mit. Beim Wiederholen weicht das Bild um dieselben 725 Bildpunkte ab wie außerhalb der Zeile. Der Text ist vollständig.",
+  "pdfjs/file_pdfjs_test.pdf · fliesstext/neue_zeile: rest_der_seite": "Im Bild richtig. Nach Enter rückt der Text darunter mit. Die Prüfung erwartet ihn noch an der alten Stelle. In der Datei fehlen keine Zeichen.",
+  "nasa-ntrs/20150023115.pdf · fliesstext/neue_zeile: andere_zeilen": "Im Bild richtig. Nach Enter rückt der Text darunter mit. Die Prüfung erwartet ihn noch an der alten Stelle. In der Datei fehlen keine Zeichen.",
+  "nasa-ntrs/20150023115.pdf · fliesstext/neue_zeile: rest_der_seite": "Im Bild richtig. Nach Enter rückt der Text darunter mit. Die Prüfung erwartet ihn noch an der alten Stelle. In der Datei fehlen keine Zeichen.",
+  "govdocs1/384606.pdf · ueberschrift/neue_zeile: andere_zeilen": "Im Bild richtig. Nach Enter rückt der Text darunter mit. Die Prüfung erwartet ihn noch an der alten Stelle. In der Datei fehlen keine Zeichen.",
+  "govdocs1/384606.pdf · ueberschrift/neue_zeile: rest_der_seite": "Im Bild richtig. Nach Enter rückt der Text darunter mit. Die Prüfung erwartet ihn noch an der alten Stelle. In der Datei fehlen keine Zeichen.",
+  "nasa-ntrs/20150023115.pdf · ueberschrift/neue_zeile: andere_zeilen": "Im Bild richtig. Nach Enter rückt der Text darunter mit. Die Prüfung erwartet ihn noch an der alten Stelle. In der Datei fehlen keine Zeichen.",
+  "nasa-ntrs/20150023115.pdf · ueberschrift/neue_zeile: rest_der_seite": "Im Bild richtig. Nach Enter rückt der Text darunter mit. Die Prüfung erwartet ihn noch an der alten Stelle. In der Datei fehlen keine Zeichen.",
+  "pdfbox/pdf_GlyphLayoutDIN91379Form.pdf · fliesstext/zeile_kleiner_verschoben: neu_geoeffnet": "Kleinigkeit. Das Vergleichsbild zeigt noch den Stand vor der Änderung. In der gespeicherten Datei ist die Änderung enthalten.",
+  "pdfbox/pdf_GlyphLayoutDIN91379Form.pdf · fliesstext/zeile_kleiner_verschoben: redo": "Kleinigkeit. Das Vergleichsbild zeigt noch den Stand vor der Änderung. In der gespeicherten Datei ist die Änderung enthalten.",
+  "pdfbox/pdf_GlyphLayoutDIN91379Form.pdf · fliesstext/zeile_kleiner_verschoben: seite_geaendert": "Kleinigkeit. Das Vergleichsbild zeigt noch den Stand vor der Änderung. In der gespeicherten Datei ist die Änderung enthalten.",
+  "pypdf-sample-files/GeoTopo.pdf · fliesstext/neue_zeile: rest_der_seite": "Im Bild richtig. Nach Enter rückt der Text darunter mit. Die Prüfung erwartet ihn noch an der alten Stelle. In der Datei fehlen keine Zeichen.",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/wort_fett: seite_geaendert": "Kleinigkeit. Das Vergleichsbild zeigt noch den Stand vor der Änderung. In der gespeicherten Datei ist die Änderung enthalten.",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/wort_fett: wort_anders": "Kleinigkeit. Das Vergleichsbild zeigt noch den Stand vor der Änderung. In der gespeicherten Datei ist die Änderung enthalten.",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/wort_gleiche_buchstaben: undo": "Die große Karte war nach Rückgängig im Lauf vom 28.12. rechtzeitig gezeichnet. Zuvor wich der Bildvergleich ab.",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/leerzeichen: undo": "Die große Karte war nach Rückgängig im Lauf vom 28.12. rechtzeitig gezeichnet. Zuvor wich der Bildvergleich ab."
+ }
+}

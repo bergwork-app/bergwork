@@ -1,0 +1,55 @@
+diff --git a/fpdfsdk/fpdf_annot.cpp b/fpdfsdk/fpdf_annot.cpp
+index 5603622..4332b5f 100644
+--- a/fpdfsdk/fpdf_annot.cpp
++++ b/fpdfsdk/fpdf_annot.cpp
+@@ -4341,6 +4341,31 @@ EPDFAnnot_SetAppearanceFromPage(FPDF_ANNOTATION annot,
+   return true;
+ }
+ 
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++EPDFAnnot_RemoveFreeTextAppearanceObject(FPDF_ANNOTATION annot,
++                                         int object_index) {
++  CPDF_AnnotContext* ctx = CPDFAnnotContextFromFPDFAnnotation(annot);
++  if (!ctx || object_index < 0 ||
++      FPDFAnnot_GetSubtype(annot) != FPDF_ANNOT_FREETEXT) {
++    return false;
++  }
++  RetainPtr<CPDF_Dictionary> annot_dict = ctx->GetMutableAnnotDict();
++  RetainPtr<CPDF_Stream> ap_stream =
++      GetAnnotAP(annot_dict.Get(), CPDF_Annot::AppearanceMode::kNormal);
++  if (!ap_stream) {
++    return false;
++  }
++  if (!ctx->HasForm()) {
++    ctx->SetForm(ap_stream);
++  }
++  CPDF_Form* form = ctx->GetForm();
++  if (!form || !form->ErasePageObjectAtIndex(object_index)) {
++    return false;
++  }
++  UpdateContentStream(form, ap_stream.Get());
++  return true;
++}
++
+ FPDF_EXPORT FPDF_DOCUMENT FPDF_CALLCONV
+ EPDFAnnot_ExportAppearanceAsDocument(FPDF_ANNOTATION annot) {
+   CPDF_AnnotContext* ctx = CPDFAnnotContextFromFPDFAnnotation(annot);
+diff --git a/public/fpdf_annot.h b/public/fpdf_annot.h
+index db493ca..6082caa 100644
+--- a/public/fpdf_annot.h
++++ b/public/fpdf_annot.h
+@@ -1847,6 +1847,14 @@ EPDFAnnot_SetAppearanceFromPage(FPDF_ANNOTATION annot,
+                                 FPDF_DOCUMENT src_doc,
+                                 int page_index);
+ 
++// Experimental EmbedPDF Extension API. Remove one parsed page object from an
++// existing FreeText AP/N stream and regenerate that same stream in place. This
++// preserves the AP resource dictionary and does not broaden the public
++// FPDFAnnot object-editing API beyond its Ink/Stamp contract.
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++EPDFAnnot_RemoveFreeTextAppearanceObject(FPDF_ANNOTATION annot,
++                                         int object_index);
++
+ // Experimental EmbedPDF Extension API.
+ // Export an annotation's normal appearance (AP/N) as a standalone single-page
+ // PDF document. The new page is sized to the appearance stream's BBox, or the

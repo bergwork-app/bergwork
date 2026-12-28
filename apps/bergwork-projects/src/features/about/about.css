@@ -1,0 +1,97 @@
+/* Über berg:work Projects (features/about): Version, Kanal, Rückweg, Lizenzen Dritter */
+.about-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.about-error {
+  margin: 0;
+  color: var(--app-danger);
+  font-size: var(--app-text-meta);
+  overflow-wrap: anywhere;
+}
+.about-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: var(--app-text-meta);
+}
+.about-search .app-input {
+  flex: 1;
+  min-width: 0;
+}
+.about-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: min(56vh, 520px);
+  overflow: auto;
+}
+.about-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 0.8fr);
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ui-fg-primary);
+  font: inherit;
+  font-size: var(--app-text-note);
+  text-align: left;
+  cursor: pointer;
+}
+.about-row:hover,
+.about-row[aria-expanded="true"] {
+  background: var(--ui-state-hover);
+}
+.about-version {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--app-text-meta);
+}
+.about-license {
+  font-size: var(--app-text-meta);
+  text-align: right;
+}
+.about-text {
+  padding: 8px 8px 12px;
+}
+.about-links {
+  display: flex;
+  gap: 16px;
+  margin: 0 0 8px;
+  font-size: var(--app-text-meta);
+}
+.about-text pre {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-secondary);
+  font-size: var(--app-text-label);
+  line-height: 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.about-text pre + pre {
+  margin-top: 8px;
+}
+@media (--phone) {
+  .about-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .about-license {
+    display: none;
+  }
+}
+/* Lizenz und Rechtliches: vier Links in einer Reihe unter dem Titel (bergwork.app) */
+.about-legal {
+  justify-content: flex-start;
+  gap: 4px;
+}

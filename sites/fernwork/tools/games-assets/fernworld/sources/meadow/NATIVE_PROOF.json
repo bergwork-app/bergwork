@@ -1,0 +1,473 @@
+{
+  "source": "Direct Blender .blend reopening, no mesh import/reconstruction",
+  "assets": [
+    {
+      "asset": "meadow_bellflower",
+      "native": "/home/usr/source/fw-fernworld-games/tools/games-assets/fernworld/sources/meadow/meadow_bellflower.blend",
+      "sha256": "64fedc81d5ba1002d261012dcbae4944e328eaa291fc47b7d6d0a323beb74fcb",
+      "meshObjects": 1,
+      "vertices": 2763,
+      "polygons": 2286,
+      "triangles": 4704,
+      "blenderBounds": [
+        [
+          -0.16927257180213928,
+          -0.1724746972322464,
+          1.4740701714810456e-10
+        ],
+        [
+          0.21895256638526917,
+          0.1448822021484375,
+          0.5901633501052856
+        ]
+      ],
+      "finite": true,
+      "nativeAxes": "Z up, forward -Y",
+      "runtimeMaterial": "one opaque double-sided vertex-colour matte group",
+      "modifiers": 0,
+      "materials": 9
+    },
+    {
+      "asset": "meadow_climbing_vine",
+      "native": "/home/usr/source/fw-fernworld-games/tools/games-assets/fernworld/sources/meadow/meadow_climbing_vine.blend",
+      "sha256": "14b861e540d0505fe12d25715bddce4189268f4360ea64820b8d0dd9418d55f4",
+      "meshObjects": 1,
+      "vertices": 873,
+      "polygons": 824,
+      "triangles": 1534,
+      "blenderBounds": [
+        [
+          -0.11015371978282928,
+          -0.10318811237812042,
+          2.6424264998325953e-09
+        ],
+        [
+          0.14339354634284973,
+          0.12296685576438904,
+          0.6528040170669556
+        ]
+      ],
+      "finite": true,
+      "nativeAxes": "Z up, forward -Y",
+      "runtimeMaterial": "one opaque double-sided vertex-colour matte group",
+      "modifiers": 0,
+      "materials": 4
+    },
+    {
+      "asset": "meadow_clover",
+      "native": "/home/usr/source/fw-fernworld-games/tools/games-assets/fernworld/sources/meadow/meadow_clover.blend",
+      "sha256": "ce9df1254434d8672e64dbee9a82aee02d8f9b614f370f862e01e3b0d5818c01",
+      "meshObjects": 1,
+      "vertices": 1170,
+      "polygons": 1134,
+      "triangles": 1530,
+      "blenderBounds": [
+        [
+          -0.15576134622097015,
+          -0.1512632668018341,
+          0.0
+        ],
+        [
+          0.15802332758903503,
+          0.15828555822372437,
+          0.14444032311439514
+        ]
+      ],
+      "finite": true,
+      "nativeAxes": "Z up, forward -Y",
+      "runtimeMaterial": "one opaque double-sided vertex-colour matte group",
+      "modifiers": 0,
+      "materials": 4
+    },
+    {
+      "asset": "meadow_daisy",
+      "native": "/home/usr/source/fw-fernworld-games/tools/games-assets/fernworld/sources/meadow/meadow_daisy.blend",
+      "sha256": "dd22fc030dcd9dc0459bab6d5a8f80016c2435595a210250696790b6a8ab263f",
+      "meshObjects": 1,
+      "vertices": 1916,
+      "polygons": 1430,
+      "triangles": 2686,
+      "blenderBounds": [
+        [
+          -0.09197336435317993,
+          -0.11145216226577759,
+          1.4740640652544101e-10
+        ],
+        [
+          0.12999999523162842,
+          0.09553216397762299,
+          0.45548975467681885
+        ]
+      ],
+      "finite": true,
+      "nativeAxes": "Z up, forward -Y",
+      "runtimeMaterial": "one opaque double-sided vertex-colour matte group",
+      "modifiers": 0,
+      "materials": 7
+    },
+    {
+      "asset": "meadow_dandelion",
+      "native": "/home/usr/source/fw-fernworld-games/tools/games-assets/fernworld/sources/meadow/meadow_dandelion.blend",
+      "sha256": "64fb8fb7daadd0f3b884a513ef53ccfd7a20ce81671085e7f60955e2de5c7355",
+      "meshObjects": 1,
+      "vertices": 2405,
+      "polygons": 1440,
+      "triangles": 2872,
+      "blenderBounds": [
+        [
+          -0.1576743870973587,
+          -0.12676672637462616,
+          1.4740489384656996e-10
+        ],
+        [
+          0.16001223027706146,
+          0.15942619740962982,
+          0.33828040957450867
+        ]
+      ],
+      "finite": true,
+      "nativeAxes": "Z up, forward -Y",
+      "runtimeMaterial": "one opaque double-sided vertex-colour matte group",
+      "modifiers": 0,
+      "materials": 6
+    },
+    {
+      "asset": "meadow_fern_arching",
+      "native": "/home/usr/source/fw-fernworld-games/tools/games-assets/fernworld/sources/meadow/meadow_fern_arching.blend",
+      "sha256": "76d53c59051c99a53082f97e9366c19c15426337b74a5a3175e6c8522bc4bfbb",
+      "meshObjects": 1,
+      "vertices": 20310,
+      "polygons": 12860,
+      "triangles": 25740,
+      "blenderBounds": [
+        [
+          -0.3892383873462677,
+          -0.40347814559936523,
+          -1.1330399951603454e-09
+        ],
+        [
+          0.4114428460597992,
+          0.3989967703819275,
+          0.5171859860420227
+        ]
+      ],
+      "finite": true,
+      "nativeAxes": "Z up, forward -Y",
+      "runtimeMaterial": "one opaque double-sided vertex-colour matte group",
+      "modifiers": 0,
+      "materials": 3
+    },
+    {
+      "asset": "meadow_fern_fiddleheads",
+      "native": "/home/usr/source/fw-fernworld-games/tools/games-assets/fernworld/sources/meadow/meadow_fern_fiddleheads.blend",
+      "sha256": "d2b42768bed1974d6020c5a5a3d57a4810d2d0d73e925d5f3ff63ba541764792",
+      "meshObjects": 1,
+      "vertices": 6860,
+      "polygons": 4852,
+      "triangles": 9736,
+      "blenderBounds": [
+        [
+          -0.13176798820495605,
+          -0.11635254323482513,
+          0.0
+        ],
+        [
+          0.1341770440340042,
+          0.1050596833229065,
+          0.4572536051273346
+        ]
+      ],
+      "finite": true,
+      "nativeAxes": "Z up, forward -Y",
+      "runtimeMaterial": "one opaque double-sided vertex-colour matte group",
+      "modifiers": 0,
+      "materials": 4
+    },
+    {
+      "asset": "meadow_fern_rosette",
+      "native": "/home/usr/source/fw-fernworld-games/tools/games-assets/fernworld/sources/meadow/meadow_fern_rosette.blend",
+      "sha256": "1ced00b038ae73bd71be36c9d7f5160a554ac8c8300f7d8f4fec5aab36b36d3e",
+      "meshObjects": 1,
+      "vertices": 28434,
+      "polygons": 18004,
+      "triangles": 36036,
+      "blenderBounds": [
+        [
+          -0.3258904814720154,
+          -0.33782193064689636,
+          2.677338628576109e-10
+        ],
+        [
+          0.34740209579467773,
+          0.3340781629085541,
+          0.2790319323539734
+        ]
+      ],
+      "finite": true,
+      "nativeAxes": "Z up, forward -Y",
+      "runtimeMaterial": "one opaque double-sided vertex-colour matte group",
+      "modifiers": 0,
+      "materials": 3
+    },
+    {
+      "asset": "meadow_grass_seed",
+      "native": "/home/usr/source/fw-fernworld-games/tools/games-assets/fernworld/sources/meadow/meadow_grass_seed.blend",
+      "sha256": "55f67f556a5d9d8717af8fe944f9da19f41eaf665010f21bc6bc1a1452029a15",
+      "meshObjects": 1,
+      "vertices": 6990,
+      "polygons": 4500,
+      "triangles": 8870,
+      "blenderBounds": [
+        [
+          -0.6073564291000366,
+          -0.5566841959953308,
+          -3.8591502216078766e-10
+        ],
+        [
+          0.5997951626777649,
+          0.4934648871421814,
+          0.8215203285217285
+        ]
+      ],
+      "finite": true,
+      "nativeAxes": "Z up, forward -Y",
+      "runtimeMaterial": "one opaque double-sided vertex-colour matte group",
+      "modifiers": 0,
+      "materials": 7
+    },
+    {
+      "asset": "meadow_grass_short",
+      "native": "/home/usr/source/fw-fernworld-games/tools/games-assets/fernworld/sources/meadow/meadow_grass_short.blend",
+      "sha256": "f5904ea829e02255abd9e56d2d2dd358665f008b107180adf5808e8494600069",
+      "meshObjects": 1,
+      "vertices": 1287,
+      "polygons": 780,
+      "triangles": 1560,
+      "blenderBounds": [
+        [
+          -0.3615036606788635,
+          -0.3804475963115692,
+          -4.664999941894621e-09
+        ],
+        [
+          0.3068641424179077,
+          0.27123183012008667,
+          0.27918490767478943
+        ]
+      ],
+      "finite": true,
+      "nativeAxes": "Z up, forward -Y",
+      "runtimeMaterial": "one opaque double-sided vertex-colour matte group",
+      "modifiers": 0,
+      "materials": 4
+    },
+    {
+      "asset": "meadow_grass_tall",
+      "native": "/home/usr/source/fw-fernworld-games/tools/games-assets/fernworld/sources/meadow/meadow_grass_tall.blend",
+      "sha256": "fe99b769fda3531b904802a89eac433ccf013108ad06f01f286f619fc7c836c9",
+      "meshObjects": 1,
+      "vertices": 1023,
+      "polygons": 620,
+      "triangles": 1240,
+      "blenderBounds": [
+        [
+          -0.4188250005245209,
+          -0.5552570819854736,
+          -6.549304654157595e-09
+        ],
+        [
+          0.5602577328681946,
+          0.5883005261421204,
+          0.558355450630188
+        ]
+      ],
+      "finite": true,
+      "nativeAxes": "Z up, forward -Y",
+      "runtimeMaterial": "one opaque double-sided vertex-colour matte group",
+      "modifiers": 0,
+      "materials": 4
+    },
+    {
+      "asset": "meadow_leaf_litter",
+      "native": "/home/usr/source/fw-fernworld-games/tools/games-assets/fernworld/sources/meadow/meadow_leaf_litter.blend",
+      "sha256": "b10da751c4da6accd4146d1dd95c272275e1f35a86c40940899696c274dca595",
+      "meshObjects": 1,
+      "vertices": 910,
+      "polygons": 686,
+      "triangles": 1344,
+      "blenderBounds": [
+        [
+          -0.2060718834400177,
+          -0.24692431092262268,
+          -8.313665311732166e-09
+        ],
+        [
+          0.21120943129062653,
+          0.20053640007972717,
+          0.026494309306144714
+        ]
+      ],
+      "finite": true,
+      "nativeAxes": "Z up, forward -Y",
+      "runtimeMaterial": "one opaque double-sided vertex-colour matte group",
+      "modifiers": 0,
+      "materials": 5
+    },
+    {
+      "asset": "meadow_moss",
+      "native": "/home/usr/source/fw-fernworld-games/tools/games-assets/fernworld/sources/meadow/meadow_moss.blend",
+      "sha256": "506d500a62ddeffb9e9886135aca3e8fee3218ae20212fd67922f4f8fcf871a9",
+      "meshObjects": 1,
+      "vertices": 6375,
+      "polygons": 3400,
+      "triangles": 6800,
+      "blenderBounds": [
+        [
+          -0.1674438714981079,
+          -0.18227523565292358,
+          -1.156550766268083e-08
+        ],
+        [
+          0.15288016200065613,
+          0.17608590424060822,
+          0.04771788418292999
+        ]
+      ],
+      "finite": true,
+      "nativeAxes": "Z up, forward -Y",
+      "runtimeMaterial": "one opaque double-sided vertex-colour matte group",
+      "modifiers": 0,
+      "materials": 4
+    },
+    {
+      "asset": "meadow_mushrooms",
+      "native": "/home/usr/source/fw-fernworld-games/tools/games-assets/fernworld/sources/meadow/meadow_mushrooms.blend",
+      "sha256": "1b1babce1d3832827328468bc365df64a28977e931412cd60e828e34a4b21f0c",
+      "meshObjects": 1,
+      "vertices": 1632,
+      "polygons": 1440,
+      "triangles": 2718,
+      "blenderBounds": [
+        [
+          -0.14967544376850128,
+          -0.1010846197605133,
+          2.851660019231872e-09
+        ],
+        [
+          0.1482100486755371,
+          0.12986858189105988,
+          0.22160854935646057
+        ]
+      ],
+      "finite": true,
+      "nativeAxes": "Z up, forward -Y",
+      "runtimeMaterial": "one opaque double-sided vertex-colour matte group",
+      "modifiers": 0,
+      "materials": 5
+    },
+    {
+      "asset": "meadow_poppy",
+      "native": "/home/usr/source/fw-fernworld-games/tools/games-assets/fernworld/sources/meadow/meadow_poppy.blend",
+      "sha256": "9f49ef44a373f7954f6f1085a0eb32d79cf7b8cfd48ce22cc4c2214ba8b0f0de",
+      "meshObjects": 1,
+      "vertices": 919,
+      "polygons": 724,
+      "triangles": 1352,
+      "blenderBounds": [
+        [
+          -0.1120000034570694,
+          -0.1159161701798439,
+          1.474069061258021e-10
+        ],
+        [
+          0.1379999965429306,
+          0.09553217142820358,
+          0.598870575428009
+        ]
+      ],
+      "finite": true,
+      "nativeAxes": "Z up, forward -Y",
+      "runtimeMaterial": "one opaque double-sided vertex-colour matte group",
+      "modifiers": 0,
+      "materials": 9
+    },
+    {
+      "asset": "meadow_reed",
+      "native": "/home/usr/source/fw-fernworld-games/tools/games-assets/fernworld/sources/meadow/meadow_reed.blend",
+      "sha256": "47f05a8425e306b7877e1b415ef7b58a9ab554e6c5dff3221ac6f68654ceac30",
+      "meshObjects": 1,
+      "vertices": 5859,
+      "polygons": 3602,
+      "triangles": 6982,
+      "blenderBounds": [
+        [
+          -0.2741568088531494,
+          -0.2868073880672455,
+          2.0028305680597214e-09
+        ],
+        [
+          0.2765234112739563,
+          0.27554944157600403,
+          1.0108447074890137
+        ]
+      ],
+      "finite": true,
+      "nativeAxes": "Z up, forward -Y",
+      "runtimeMaterial": "one opaque double-sided vertex-colour matte group",
+      "modifiers": 0,
+      "materials": 6
+    },
+    {
+      "asset": "meadow_sedge",
+      "native": "/home/usr/source/fw-fernworld-games/tools/games-assets/fernworld/sources/meadow/meadow_sedge.blend",
+      "sha256": "d624d62e59c23f2a549b0544f5a98349d2fef1376bb47b307c8cd5755acd08f1",
+      "meshObjects": 1,
+      "vertices": 825,
+      "polygons": 500,
+      "triangles": 1000,
+      "blenderBounds": [
+        [
+          -0.2748841941356659,
+          -0.26217296719551086,
+          -4.52686288454629e-09
+        ],
+        [
+          0.28618577122688293,
+          0.2802601158618927,
+          0.5151545405387878
+        ]
+      ],
+      "finite": true,
+      "nativeAxes": "Z up, forward -Y",
+      "runtimeMaterial": "one opaque double-sided vertex-colour matte group",
+      "modifiers": 0,
+      "materials": 3
+    },
+    {
+      "asset": "meadow_star_lily",
+      "native": "/home/usr/source/fw-fernworld-games/tools/games-assets/fernworld/sources/meadow/meadow_star_lily.blend",
+      "sha256": "5f263f9af84a8d564b9674a7fb51b62aa729678010977706854e22596235d491",
+      "meshObjects": 1,
+      "vertices": 927,
+      "polygons": 728,
+      "triangles": 1506,
+      "blenderBounds": [
+        [
+          -0.09197336435317993,
+          -0.11245891451835632,
+          1.4740669795898498e-10
+        ],
+        [
+          0.1459999978542328,
+          0.09553217142820358,
+          0.5405762195587158
+        ]
+      ],
+      "finite": true,
+      "nativeAxes": "Z up, forward -Y",
+      "runtimeMaterial": "one opaque double-sided vertex-colour matte group",
+      "modifiers": 0,
+      "materials": 8
+    }
+  ]
+}

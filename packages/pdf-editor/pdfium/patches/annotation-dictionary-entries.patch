@@ -1,0 +1,298 @@
+--- a/public/fpdf_fernwork.h
++++ b/public/fpdf_fernwork.h
+@@ -171,6 +171,29 @@
+ // its current matrix) with the document unchanged, and the caller
+ // falls back to FPDFPage_GenerateContent.
+ FPDF_EXPORT int FPDF_CALLCONV EPDFPage_GenerateTransformOnlyContent(FPDF_PAGE page,const FPDF_PAGEOBJECT* objects,size_t count);
++// Direct dictionary entries as PDF syntax (annotation-dictionary-entries).
++// Set parses `syntax` as one direct object (no indirect reference, no stream)
++// and stores it under `key`; NULL or "" removes the key. Structural keys
++// (/Type, /Subtype, /P, /Parent, /Popup, /IRT, /AP on annotations; /Type,
++// /Parent, /Kids, /Contents, /Resources, /Annots on pages) are refused.
++// Get serializes the entry with every indirect reference resolved and returns
++// the byte length including the terminating NUL (0 when the key is missing or
++// the value holds a stream); copies only when `length` is large enough.
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV EPDFAnnot_SetEntrySyntax(FPDF_ANNOTATION annot,FPDF_BYTESTRING key,FPDF_BYTESTRING syntax);
++FPDF_EXPORT unsigned long FPDF_CALLCONV EPDFAnnot_GetEntrySyntax(FPDF_ANNOTATION annot,FPDF_BYTESTRING key,char* buffer,unsigned long length);
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV EPDFPage_SetEntrySyntax(FPDF_PAGE page,FPDF_BYTESTRING key,FPDF_BYTESTRING syntax);
++FPDF_EXPORT unsigned long FPDF_CALLCONV EPDFPage_GetEntrySyntax(FPDF_PAGE page,FPDF_BYTESTRING key,char* buffer,unsigned long length);
++// Puts an existing indirect annotation dictionary (one removed from /Annots
++// earlier, so its object and every reference to it stay intact) back into the
++// page's /Annots at `index` (clamped; -1 appends). Refuses an object that is
++// no annotation dictionary or that the page already lists.
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV EPDFPage_InsertAnnotObject(FPDF_PAGE page,unsigned int object_number,int index);
++// Loads a page without parsing its content stream, for annotation and page
++// entry edits on dense pages (they never touch page objects). The handle has
++// no page objects: never use it with object, text or content-generation calls
++// (FPDFPage_GenerateContent would write an empty page). Close with
++// FPDF_ClosePage.
++FPDF_EXPORT FPDF_PAGE FPDF_CALLCONV EPDFPage_LoadForAnnotations(FPDF_DOCUMENT document,int page_index);
+ #ifdef __cplusplus
+ }  // extern "C"
+ #endif
+--- a/fpdfsdk/BUILD.gn
++++ b/fpdfsdk/BUILD.gn
+@@ -61,6 +61,7 @@
+     "fernwork_save_api.cpp",
+     "fernwork_partial_content.cpp",
+     "fernwork_inspect_api.cpp",
++    "fernwork_dictionary_entries.cpp",
+     "fpdf_ext.cpp",
+     "fpdf_flatten.cpp",
+     "fpdf_formfill.cpp",
+--- /dev/null
++++ b/fpdfsdk/fernwork_dictionary_entries.cpp
+@@ -0,0 +1,253 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++//
++// Direct dictionary entries of annotations and pages as PDF syntax. The public
++// annotation API writes strings, numbers and a few typed keys; a /Measure
++// dictionary, a page viewport array (/VP), a /BS or /BE dictionary are nested
++// direct objects it cannot express. These calls parse exactly one direct
++// object into the dictionary and serialize an entry back, so the editor can
++// write measurements, stamps, callouts and replies in the live document
++// instead of rewriting the whole file.
++
++#include <stdint.h>
++
++#include <sstream>
++#include <utility>
++
++#include "core/fpdfapi/page/cpdf_annotcontext.h"
++#include "core/fpdfapi/page/cpdf_page.h"
++#include "core/fpdfapi/parser/cpdf_array.h"
++#include "core/fpdfapi/parser/cpdf_dictionary.h"
++#include "core/fpdfapi/parser/cpdf_document.h"
++#include "core/fpdfapi/parser/cpdf_object.h"
++#include "core/fpdfapi/parser/cpdf_reference.h"
++#include "core/fpdfapi/parser/cpdf_syntax_parser.h"
++#include "core/fpdfapi/parser/fpdf_parser_utility.h"
++#include "core/fxcrt/bytestring.h"
++#include "core/fxcrt/cfx_read_only_span_stream.h"
++#include "core/fxcrt/fx_string_wrappers.h"
++#include "core/fxcrt/retain_ptr.h"
++#include "fpdfsdk/cpdfsdk_helpers.h"
++#include "public/fpdf_fernwork.h"
++
++namespace {
++
++constexpr int kMaxDepth = 32;
++constexpr size_t kMaxSyntaxLength = 1u << 20;
++
++bool IsPlainDirect(const CPDF_Object* object, int depth) {
++  if (!object || depth > kMaxDepth)
++    return false;
++  if (object->IsReference() || object->IsStream())
++    return false;
++  if (const CPDF_Array* array = object->AsArray()) {
++    CPDF_ArrayLocker locker(array);
++    for (const auto& item : locker) {
++      if (!IsPlainDirect(item.Get(), depth + 1))
++        return false;
++    }
++  }
++  if (const CPDF_Dictionary* dict = object->AsDictionary()) {
++    CPDF_DictionaryLocker locker(dict);
++    for (const auto& it : locker) {
++      if (!IsPlainDirect(it.second.Get(), depth + 1))
++        return false;
++    }
++  }
++  return true;
++}
++
++bool HasStream(const CPDF_Object* object, int depth) {
++  if (!object || depth > kMaxDepth)
++    return true;
++  if (object->IsStream())
++    return true;
++  if (const CPDF_Array* array = object->AsArray()) {
++    CPDF_ArrayLocker locker(array);
++    for (const auto& item : locker) {
++      if (HasStream(item.Get(), depth + 1))
++        return true;
++    }
++  }
++  if (const CPDF_Dictionary* dict = object->AsDictionary()) {
++    CPDF_DictionaryLocker locker(dict);
++    for (const auto& it : locker) {
++      if (HasStream(it.second.Get(), depth + 1))
++        return true;
++    }
++  }
++  return false;
++}
++
++RetainPtr<CPDF_Object> ParseDirect(FPDF_BYTESTRING syntax) {
++  ByteStringView view(syntax);
++  if (view.IsEmpty() || view.GetLength() > kMaxSyntaxLength)
++    return nullptr;
++  auto stream =
++      pdfium::MakeRetain<CFX_ReadOnlySpanStream>(view.unsigned_span());
++  CPDF_SyntaxParser parser(std::move(stream));
++  RetainPtr<CPDF_Object> object = parser.GetObjectBody(nullptr);
++  if (!object || !object->IsInline() || !IsPlainDirect(object.Get(), 0))
++    return nullptr;
++  return object;
++}
++
++bool IsRefusedAnnotKey(ByteStringView key) {
++  return key == "Type" || key == "Subtype" || key == "P" ||
++         key == "Parent" || key == "Popup" || key == "IRT" || key == "AP";
++}
++
++bool IsRefusedPageKey(ByteStringView key) {
++  return key == "Type" || key == "Parent" || key == "Kids" ||
++         key == "Contents" || key == "Resources" || key == "Annots";
++}
++
++bool ValidKey(FPDF_BYTESTRING key) {
++  if (!key)
++    return false;
++  ByteStringView view(key);
++  if (view.IsEmpty() || view.GetLength() > 127)
++    return false;
++  for (size_t i = 0; i < view.GetLength(); ++i) {
++    const uint8_t ch = view.CharAt(i);
++    if (ch <= 0x20 || ch >= 0x7f || ch == '/' || ch == '(' || ch == ')' ||
++        ch == '<' || ch == '>' || ch == '[' || ch == ']' || ch == '{' ||
++        ch == '}' || ch == '%') {
++      return false;
++    }
++  }
++  return true;
++}
++
++bool SetEntry(CPDF_Dictionary* dict,
++              FPDF_BYTESTRING key,
++              FPDF_BYTESTRING syntax) {
++  if (!dict)
++    return false;
++  ByteString name(key);
++  if (!syntax || !syntax[0]) {
++    dict->RemoveFor(name.AsStringView());
++    return true;
++  }
++  RetainPtr<CPDF_Object> value = ParseDirect(syntax);
++  if (!value)
++    return false;
++  dict->SetFor(name, std::move(value));
++  return true;
++}
++
++unsigned long GetEntry(const CPDF_Dictionary* dict,
++                       FPDF_BYTESTRING key,
++                       char* buffer,
++                       unsigned long length) {
++  if (!dict || !ValidKey(key))
++    return 0;
++  RetainPtr<const CPDF_Object> value = dict->GetObjectFor(ByteString(key).AsStringView());
++  if (!value)
++    return 0;
++  RetainPtr<CPDF_Object> resolved = value->CloneDirectObject();
++  if (!resolved || HasStream(resolved.Get(), 0))
++    return 0;
++  fxcrt::ostringstream stream;
++  stream << resolved.Get();
++  ByteString text(stream);
++  const unsigned long required =
++      static_cast<unsigned long>(text.GetLength()) + 1;
++  if (buffer && length >= required) {
++    for (size_t i = 0; i < text.GetLength(); ++i)
++      buffer[i] = text[i];
++    buffer[text.GetLength()] = '\0';
++  }
++  return required;
++}
++
++}  // namespace
++
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++EPDFAnnot_SetEntrySyntax(FPDF_ANNOTATION annot,
++                         FPDF_BYTESTRING key,
++                         FPDF_BYTESTRING syntax) {
++  if (!ValidKey(key) || IsRefusedAnnotKey(ByteStringView(key)))
++    return false;
++  CPDF_AnnotContext* context = CPDFAnnotContextFromFPDFAnnotation(annot);
++  if (!context)
++    return false;
++  RetainPtr<CPDF_Dictionary> dict = context->GetMutableAnnotDict();
++  return SetEntry(dict.Get(), key, syntax);
++}
++
++FPDF_EXPORT unsigned long FPDF_CALLCONV
++EPDFAnnot_GetEntrySyntax(FPDF_ANNOTATION annot,
++                         FPDF_BYTESTRING key,
++                         char* buffer,
++                         unsigned long length) {
++  CPDF_AnnotContext* context = CPDFAnnotContextFromFPDFAnnotation(annot);
++  if (!context)
++    return 0;
++  return GetEntry(context->GetAnnotDict(), key, buffer, length);
++}
++
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++EPDFPage_SetEntrySyntax(FPDF_PAGE page,
++                        FPDF_BYTESTRING key,
++                        FPDF_BYTESTRING syntax) {
++  if (!ValidKey(key) || IsRefusedPageKey(ByteStringView(key)))
++    return false;
++  CPDF_Page* pdf_page = CPDFPageFromFPDFPage(page);
++  if (!pdf_page)
++    return false;
++  RetainPtr<CPDF_Dictionary> dict = pdf_page->GetMutableDict();
++  return SetEntry(dict.Get(), key, syntax);
++}
++
++FPDF_EXPORT unsigned long FPDF_CALLCONV
++EPDFPage_GetEntrySyntax(FPDF_PAGE page,
++                        FPDF_BYTESTRING key,
++                        char* buffer,
++                        unsigned long length) {
++  CPDF_Page* pdf_page = CPDFPageFromFPDFPage(page);
++  if (!pdf_page)
++    return 0;
++  return GetEntry(pdf_page->GetDict().Get(), key, buffer, length);
++}
++
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++EPDFPage_InsertAnnotObject(FPDF_PAGE page,
++                           unsigned int object_number,
++                           int index) {
++  CPDF_Page* pdf_page = CPDFPageFromFPDFPage(page);
++  if (!pdf_page || object_number == 0)
++    return false;
++  CPDF_Document* document = pdf_page->GetDocument();
++  if (!document)
++    return false;
++  RetainPtr<CPDF_Dictionary> dict =
++      ToDictionary(document->GetOrParseIndirectObject(object_number));
++  if (!dict || dict->GetNameFor("Subtype").IsEmpty())
++    return false;
++  RetainPtr<CPDF_Array> annots = pdf_page->GetOrCreateAnnotsArray();
++  if (!annots)
++    return false;
++  for (size_t i = 0; i < annots->size(); ++i) {
++    RetainPtr<const CPDF_Object> item = annots->GetDirectObjectAt(i);
++    if (item && item->GetObjNum() == object_number)
++      return false;
++  }
++  const size_t at = index < 0 || static_cast<size_t>(index) > annots->size()
++                        ? annots->size()
++                        : static_cast<size_t>(index);
++  annots->InsertNewAt<CPDF_Reference>(at, document, object_number);
++  return true;
++}
++
++FPDF_EXPORT FPDF_PAGE FPDF_CALLCONV
++EPDFPage_LoadForAnnotations(FPDF_DOCUMENT document, int page_index) {
++  CPDF_Document* doc = CPDFDocumentFromFPDFDocument(document);
++  if (!doc || page_index < 0 || page_index >= doc->GetPageCount())
++    return nullptr;
++  RetainPtr<CPDF_Dictionary> dict = doc->GetMutablePageDictionary(page_index);
++  if (!dict)
++    return nullptr;
++  auto page = pdfium::MakeRetain<CPDF_Page>(doc, std::move(dict));
++  return FPDFPageFromIPDFPage(page.Leak());
++}

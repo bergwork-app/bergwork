@@ -1,0 +1,3231 @@
+{
+  "baselineCommit": "efd2beab7f654ee500aae48aa0334447f020700e",
+  "simulationHz": 60,
+  "sampleHz": 10,
+  "recipesHash": "f312cae665457babe83ddd545ed71fc2cbc111aa60b90a38b68adfa11769e433",
+  "description": "Fresh profile. Bot uses original input-only planning; idle has no input; sweep uses sin(frame/60*.7)*2.4. Fingerprints include live entities, actual shot position/damage/range, warnings, abilities, lane cadence, damage log, boss timers and outcomes. Only presentation metadata/lore reason text omitted.",
+  "rows": [
+    {
+      "index": 0,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 1470,
+          "soldiers": 43,
+          "stats": {
+            "kills": 61,
+            "rangers": 43
+          }
+        },
+        "n": 43,
+        "score": 1470,
+        "kills": 61,
+        "t": 38.84999999999908,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 390,
+        "simulationHash": "243d0a736fb3229318a81a0df0b15897b4c8c26a7956624dbb6c8886702ab973"
+      }
+    },
+    {
+      "index": 1,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 1340,
+          "soldiers": 25,
+          "stats": {
+            "kills": 84,
+            "rangers": 25
+          }
+        },
+        "n": 25,
+        "score": 1340,
+        "kills": 84,
+        "t": 38.84999999999908,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 390,
+        "simulationHash": "7df232cf619be2a648f5d9b6ed861acaad5e1c28635c3e1d118d2c7dd2489dd8"
+      }
+    },
+    {
+      "index": 2,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 2620,
+          "soldiers": 28,
+          "stats": {
+            "kills": 108,
+            "rangers": 28
+          }
+        },
+        "n": 28,
+        "score": 2620,
+        "kills": 108,
+        "t": 40.183333333332335,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 403,
+        "simulationHash": "a907d437f7e7d374e4ec799e53864bb6af482b8d7b5bc213f0a8d8a23729dfc7"
+      }
+    },
+    {
+      "index": 3,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 2510,
+          "soldiers": 37,
+          "stats": {
+            "kills": 106,
+            "rangers": 37
+          }
+        },
+        "n": 37,
+        "score": 2510,
+        "kills": 106,
+        "t": 39.683333333332364,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 398,
+        "simulationHash": "7fb29bd604ee5c3b592897ce4fad8b53711e696ee8b5c64db658ceb967cf3b85"
+      }
+    },
+    {
+      "index": 4,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 2430,
+          "soldiers": 33,
+          "stats": {
+            "kills": 106,
+            "rangers": 33
+          }
+        },
+        "n": 33,
+        "score": 2430,
+        "kills": 106,
+        "t": 39.683333333332364,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 398,
+        "simulationHash": "1beef13af5664d303d5f0c5ef17f53696bca433da6b424f747e3691e6e460b96"
+      }
+    },
+    {
+      "index": 5,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 2830,
+          "soldiers": 37,
+          "stats": {
+            "kills": 135,
+            "rangers": 37
+          }
+        },
+        "n": 37,
+        "score": 2830,
+        "kills": 135,
+        "t": 42.84999999999885,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 430,
+        "simulationHash": "5b6ac941f3172dd0651212516cfa67154f82088496144204315152e75a165e7d"
+      }
+    },
+    {
+      "index": 6,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 4230,
+          "soldiers": 44,
+          "stats": {
+            "kills": 180,
+            "rangers": 44
+          }
+        },
+        "n": 44,
+        "score": 4230,
+        "kills": 180,
+        "t": 41.51666666666559,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 416,
+        "simulationHash": "3be00dfb953feef5978b9b91045fe6afb0264f63dccaa43d05fc56dbbf4fb1d1"
+      }
+    },
+    {
+      "index": 7,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 5690,
+          "soldiers": 124,
+          "stats": {
+            "kills": 182,
+            "rangers": 124
+          }
+        },
+        "n": 124,
+        "score": 5690,
+        "kills": 182,
+        "t": 42.18333333333222,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 423,
+        "simulationHash": "3411a93af1c4281ffbc30a82b55b557a7f64c590a5c50a22f770d957348993e2"
+      }
+    },
+    {
+      "index": 8,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 4280,
+          "soldiers": 59,
+          "stats": {
+            "kills": 167,
+            "rangers": 59
+          }
+        },
+        "n": 59,
+        "score": 4280,
+        "kills": 167,
+        "t": 42.41666666666554,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 425,
+        "simulationHash": "d5492d6d0979524fc16991e538c132b314f39db9698b46f0fdc3262af2c493db"
+      }
+    },
+    {
+      "index": 9,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 6240,
+          "soldiers": 82,
+          "stats": {
+            "kills": 260,
+            "rangers": 82
+          }
+        },
+        "n": 82,
+        "score": 6240,
+        "kills": 260,
+        "t": 53.1333333333316,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 533,
+        "simulationHash": "6ead711977a95f1ac774ecfe7b4a95600df677bfcf2ec64a9c9b73a72e236137"
+      }
+    },
+    {
+      "index": 10,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 3955,
+          "soldiers": 91,
+          "stats": {
+            "kills": 112,
+            "rangers": 91
+          }
+        },
+        "n": 91,
+        "score": 3955,
+        "kills": 112,
+        "t": 33.76666666666603,
+        "bossStart": 23.99999999999992,
+        "bossDown": 32.983333333332745,
+        "attacks": 2,
+        "samples": 339,
+        "simulationHash": "48e3c7a2eca8f08c56084c8ed7bca63ba38cca657596c2d3705cc843ce6219f9"
+      }
+    },
+    {
+      "index": 11,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 3480,
+          "soldiers": 60,
+          "stats": {
+            "kills": 148,
+            "rangers": 60
+          }
+        },
+        "n": 60,
+        "score": 3480,
+        "kills": 148,
+        "t": 37.766666666665806,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 379,
+        "simulationHash": "9aab8cd9aa473d9bb2eb573a7cdba098d66393f6480ad707d0f7910b99dae5ae"
+      }
+    },
+    {
+      "index": 12,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 3805,
+          "soldiers": 84,
+          "stats": {
+            "kills": 101,
+            "rangers": 84
+          }
+        },
+        "n": 84,
+        "score": 3805,
+        "kills": 101,
+        "t": 38.73333333333242,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 389,
+        "simulationHash": "34bc3d13fff8f8b7b03b2cee77529e4c9c1ea470fe551ebfc959fd8376928715"
+      }
+    },
+    {
+      "index": 13,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 3655,
+          "soldiers": 60,
+          "stats": {
+            "kills": 85,
+            "rangers": 60
+          }
+        },
+        "n": 60,
+        "score": 3655,
+        "kills": 85,
+        "t": 40.33333333333233,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 405,
+        "simulationHash": "f68ce8b7768b4e689bb8fd70576fecebb9d50da1e472f2c73fcfcaded137fff4"
+      }
+    },
+    {
+      "index": 14,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 3705,
+          "soldiers": 41,
+          "stats": {
+            "kills": 128,
+            "rangers": 41
+          }
+        },
+        "n": 41,
+        "score": 3705,
+        "kills": 128,
+        "t": 40.649999999998975,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 408,
+        "simulationHash": "79d34104bf1c0f84395c6a06bad711b09c3c6187ec02652fc587aee703fd932f"
+      }
+    },
+    {
+      "index": 15,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 5370,
+          "soldiers": 111,
+          "stats": {
+            "kills": 194,
+            "rangers": 111
+          }
+        },
+        "n": 111,
+        "score": 5370,
+        "kills": 194,
+        "t": 39.53333333333237,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 397,
+        "simulationHash": "722fccdbfe12d57d162e6d2f3e3c5b02e801c9ba55cd8755e509cb66355f1469"
+      }
+    },
+    {
+      "index": 16,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 4310,
+          "soldiers": 60,
+          "stats": {
+            "kills": 162,
+            "rangers": 60
+          }
+        },
+        "n": 60,
+        "score": 4310,
+        "kills": 162,
+        "t": 42.56666666666553,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 427,
+        "simulationHash": "5ab4d9cb9653f67d590b88bbec3910244196dc9e21cda175d840a4cd3a86b4e9"
+      }
+    },
+    {
+      "index": 17,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 4785,
+          "soldiers": 91,
+          "stats": {
+            "kills": 110,
+            "rangers": 91
+          }
+        },
+        "n": 91,
+        "score": 4785,
+        "kills": 110,
+        "t": 41.44999999999893,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 416,
+        "simulationHash": "b02b50463a0529056df4a65e4fbf22157bebf744bce9d420fe70549cf99e0e47"
+      }
+    },
+    {
+      "index": 18,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 5435,
+          "soldiers": 139,
+          "stats": {
+            "kills": 93,
+            "rangers": 139
+          }
+        },
+        "n": 139,
+        "score": 5435,
+        "kills": 93,
+        "t": 42.88333333333218,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 430,
+        "simulationHash": "f442c3bda3e471fb159be7cf4bf570549a0473ec75468e94ed9dfd844ae12fe9"
+      }
+    },
+    {
+      "index": 19,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 5345,
+          "soldiers": 95,
+          "stats": {
+            "kills": 223,
+            "rangers": 95
+          }
+        },
+        "n": 95,
+        "score": 5345,
+        "kills": 223,
+        "t": 42.78333333333219,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 429,
+        "simulationHash": "58a08ce96821255561073aa6d62cae157771408c86365af05f82077ae5ad541d"
+      }
+    },
+    {
+      "index": 20,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 9870,
+          "soldiers": 247,
+          "stats": {
+            "kills": 275,
+            "rangers": 247
+          }
+        },
+        "n": 247,
+        "score": 9870,
+        "kills": 275,
+        "t": 52.16666666666499,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 523,
+        "simulationHash": "ce9ffa7df693848ab973e51785c4cca675d264b9b038ef8541db83a2270aba6e"
+      }
+    },
+    {
+      "index": 21,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 4950,
+          "soldiers": 120,
+          "stats": {
+            "kills": 100,
+            "rangers": 120
+          }
+        },
+        "n": 120,
+        "score": 4950,
+        "kills": 100,
+        "t": 33.31666666666606,
+        "bossStart": 23.083333333333304,
+        "bossDown": 32.549999999999436,
+        "attacks": 3,
+        "samples": 334,
+        "simulationHash": "b7a7aee10cc292826517e8081261bdb1b91ad96490a4af8fd5122c5ded669244"
+      }
+    },
+    {
+      "index": 22,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 6240,
+          "soldiers": 108,
+          "stats": {
+            "kills": 153,
+            "rangers": 108
+          }
+        },
+        "n": 108,
+        "score": 6240,
+        "kills": 153,
+        "t": 37.39999999999916,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 375,
+        "simulationHash": "b39836c694e9f3ddf9c05382ade7715fbefb338c0e0aef8f5e9f531ae8baa261"
+      }
+    },
+    {
+      "index": 23,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 5025,
+          "soldiers": 110,
+          "stats": {
+            "kills": 117,
+            "rangers": 110
+          }
+        },
+        "n": 110,
+        "score": 5025,
+        "kills": 117,
+        "t": 39.23333333333239,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 394,
+        "simulationHash": "103881bbfaad95da519b6b93901715bf598c67949990e2b8ebea093bebaf3ca2"
+      }
+    },
+    {
+      "index": 24,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 5425,
+          "soldiers": 96,
+          "stats": {
+            "kills": 150,
+            "rangers": 96
+          }
+        },
+        "n": 96,
+        "score": 5425,
+        "kills": 150,
+        "t": 38.933333333332406,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 391,
+        "simulationHash": "0d9416c7babe94f6e5882a7d423da2cb4babacd6dfe99b175e56a6af95029b81"
+      }
+    },
+    {
+      "index": 25,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 7165,
+          "soldiers": 174,
+          "stats": {
+            "kills": 139,
+            "rangers": 174
+          }
+        },
+        "n": 174,
+        "score": 7165,
+        "kills": 139,
+        "t": 40.616666666665644,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 407,
+        "simulationHash": "1257497817155b453cdbd35e0d8e6d914317af80f1d7b072e4fe914bfcae4c35"
+      }
+    },
+    {
+      "index": 26,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 4570,
+          "soldiers": 98,
+          "stats": {
+            "kills": 105,
+            "rangers": 98
+          }
+        },
+        "n": 98,
+        "score": 4570,
+        "kills": 105,
+        "t": 40.93333333333229,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 411,
+        "simulationHash": "1a75f74d03bfd84ff96b37127d6c6c31d30dbdacd21ab8559cdc1b2f64c2a08b"
+      }
+    },
+    {
+      "index": 27,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 9020,
+          "soldiers": 293,
+          "stats": {
+            "kills": 129,
+            "rangers": 293
+          }
+        },
+        "n": 293,
+        "score": 9020,
+        "kills": 129,
+        "t": 42.166666666665556,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 423,
+        "simulationHash": "bdc850a29baa6cc6a3886a2f7f608cc6fc5606c6e086ab7b00170c3bdcad695f"
+      }
+    },
+    {
+      "index": 28,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 5970,
+          "soldiers": 138,
+          "stats": {
+            "kills": 137,
+            "rangers": 138
+          }
+        },
+        "n": 138,
+        "score": 5970,
+        "kills": 137,
+        "t": 43.39999999999882,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 435,
+        "simulationHash": "7ee0c5ead764768e52fe473248607eb5c20a703904d7c81889d7c587dc1e81f1"
+      }
+    },
+    {
+      "index": 29,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 5680,
+          "soldiers": 162,
+          "stats": {
+            "kills": 84,
+            "rangers": 162
+          }
+        },
+        "n": 162,
+        "score": 5680,
+        "kills": 84,
+        "t": 43.6999999999988,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 438,
+        "simulationHash": "d289c36931c7a5e4321f258c286379e7e3380d7dcb56da408f8e284eade4166f"
+      }
+    },
+    {
+      "index": 30,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 11610,
+          "soldiers": 393,
+          "stats": {
+            "kills": 137,
+            "rangers": 393
+          }
+        },
+        "n": 393,
+        "score": 11610,
+        "kills": 137,
+        "t": 43.416666666665485,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 435,
+        "simulationHash": "fa3c413c82debd61b04b12a1313d6984750d8ba9ee7ade5e74baab178b814862"
+      }
+    },
+    {
+      "index": 31,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 13490,
+          "soldiers": 386,
+          "stats": {
+            "kills": 233,
+            "rangers": 386
+          }
+        },
+        "n": 386,
+        "score": 13490,
+        "kills": 233,
+        "t": 51.99999999999833,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 521,
+        "simulationHash": "a57e3f30c3454e94bafef7210f6d0ac1fa708efe7b8c20b8ad12102311e16997"
+      }
+    },
+    {
+      "index": 32,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 4685,
+          "soldiers": 119,
+          "stats": {
+            "kills": 85,
+            "rangers": 119
+          }
+        },
+        "n": 119,
+        "score": 4685,
+        "kills": 85,
+        "t": 27.049999999999745,
+        "bossStart": 22.233333333333352,
+        "bossDown": 26.299999999999788,
+        "attacks": 1,
+        "samples": 272,
+        "simulationHash": "73648ac77529a92b318d5644a89e3f03da19c5677d213278db587fadb664c4f4"
+      }
+    },
+    {
+      "index": 33,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 8810,
+          "soldiers": 146,
+          "stats": {
+            "kills": 228,
+            "rangers": 146
+          }
+        },
+        "n": 146,
+        "score": 8810,
+        "kills": 228,
+        "t": 38.96666666666574,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 391,
+        "simulationHash": "2cea2b9dba90645831176ffbaf3c4cb344bd7148a305914b9b50e1fb576172c5"
+      }
+    },
+    {
+      "index": 34,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 7960,
+          "soldiers": 154,
+          "stats": {
+            "kills": 206,
+            "rangers": 154
+          }
+        },
+        "n": 154,
+        "score": 7960,
+        "kills": 206,
+        "t": 37.3333333333325,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 375,
+        "simulationHash": "04f815545968b63af3ad47defe531bdc235725c3f2d319405038635b3d4fb789"
+      }
+    },
+    {
+      "index": 35,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 7410,
+          "soldiers": 150,
+          "stats": {
+            "kills": 166,
+            "rangers": 150
+          }
+        },
+        "n": 150,
+        "score": 7410,
+        "kills": 166,
+        "t": 38.38333333333244,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 385,
+        "simulationHash": "d04f0cc8e80788c661019e8f6dcf219ea4f9ea6dbd72abeba257a8148beab8b0"
+      }
+    },
+    {
+      "index": 36,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 6435,
+          "soldiers": 161,
+          "stats": {
+            "kills": 89,
+            "rangers": 161
+          }
+        },
+        "n": 161,
+        "score": 6435,
+        "kills": 89,
+        "t": 38.96666666666574,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 391,
+        "simulationHash": "b4c49664b60385f10200a0ea17248a922953a737bcf5ce847001cd90bd181a57"
+      }
+    },
+    {
+      "index": 37,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 7090,
+          "soldiers": 158,
+          "stats": {
+            "kills": 186,
+            "rangers": 158
+          }
+        },
+        "n": 158,
+        "score": 7090,
+        "kills": 186,
+        "t": 39.566666666665704,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 397,
+        "simulationHash": "6bdb48dfcaa03ecca21a3c405ecdf73be4466c986be058d405859acf160b9ef6"
+      }
+    },
+    {
+      "index": 38,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 8850,
+          "soldiers": 162,
+          "stats": {
+            "kills": 240,
+            "rangers": 162
+          }
+        },
+        "n": 162,
+        "score": 8850,
+        "kills": 240,
+        "t": 43.86666666666546,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 440,
+        "simulationHash": "f7903047ccb95a6961642aedacc3576a0cc4b0140d7df341c9047a9af1d6ae2a"
+      }
+    },
+    {
+      "index": 39,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 13460,
+          "soldiers": 315,
+          "stats": {
+            "kills": 296,
+            "rangers": 315
+          }
+        },
+        "n": 315,
+        "score": 13460,
+        "kills": 296,
+        "t": 43.1166666666655,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 432,
+        "simulationHash": "15772061bd1f5912f5f94b4cb80186693917dd752fab43612e6cf5d529044a14"
+      }
+    },
+    {
+      "index": 40,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 11870,
+          "soldiers": 365,
+          "stats": {
+            "kills": 152,
+            "rangers": 365
+          }
+        },
+        "n": 365,
+        "score": 11870,
+        "kills": 152,
+        "t": 42.38333333333221,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 425,
+        "simulationHash": "6fe5794cfb60b683c56e7e68be0a46da70ce2c4a217e1312fc1fb7840bd37951"
+      }
+    },
+    {
+      "index": 41,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 14110,
+          "soldiers": 426,
+          "stats": {
+            "kills": 229,
+            "rangers": 426
+          }
+        },
+        "n": 426,
+        "score": 14110,
+        "kills": 229,
+        "t": 43.299999999998825,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 434,
+        "simulationHash": "80a80b45e2083fb0818337d9e14ed1f070c782d12f47196c64ecf1cbabe03c74"
+      }
+    },
+    {
+      "index": 42,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 14235,
+          "soldiers": 345,
+          "stats": {
+            "kills": 334,
+            "rangers": 345
+          }
+        },
+        "n": 345,
+        "score": 14235,
+        "kills": 334,
+        "t": 52.43333333333164,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 526,
+        "simulationHash": "d59b38c3b73d0fb8ebf95fca13a07a586230cbfa888c2c7895ff90cf6547eb29"
+      }
+    },
+    {
+      "index": 43,
+      "strategy": "bot",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 7070,
+          "soldiers": 130,
+          "stats": {
+            "kills": 152,
+            "rangers": 130
+          }
+        },
+        "n": 130,
+        "score": 7070,
+        "kills": 152,
+        "t": 29.183333333332957,
+        "bossStart": 21.433333333333398,
+        "bossDown": 28.46666666666633,
+        "attacks": 2,
+        "samples": 293,
+        "simulationHash": "8658bb152f2a2c26071108330d29b07acc7e4d19aebcb6aabc894fb52abf80ef"
+      }
+    },
+    {
+      "index": 0,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 2,
+          "score": 1090,
+          "soldiers": 25,
+          "stats": {
+            "kills": 59,
+            "rangers": 25
+          }
+        },
+        "n": 25,
+        "score": 1090,
+        "kills": 59,
+        "t": 38.86666666666574,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 390,
+        "simulationHash": "24f84f434460e8792d0b7decc666e04357fcf623f3bb20f723d510e968707500"
+      }
+    },
+    {
+      "index": 1,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 390,
+          "soldiers": 0,
+          "stats": {
+            "kills": 39
+          }
+        },
+        "n": 0,
+        "score": 390,
+        "kills": 39,
+        "t": 23.899999999999924,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 240,
+        "simulationHash": "5e0ead90696c3a49df737525aedd7ada1b4a03af66fbad97c449c35ebe22d4af"
+      }
+    },
+    {
+      "index": 2,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 100,
+          "soldiers": 0,
+          "stats": {
+            "kills": 5
+          }
+        },
+        "n": 0,
+        "score": 100,
+        "kills": 5,
+        "t": 6.11666666666665,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 62,
+        "simulationHash": "da2f0902d30d76d26d97cb111966add48d28b4afc4a57e1e8814fbbb5b1a9ea2"
+      }
+    },
+    {
+      "index": 3,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 400,
+          "soldiers": 0,
+          "stats": {
+            "kills": 26
+          }
+        },
+        "n": 0,
+        "score": 400,
+        "kills": 26,
+        "t": 17.8833333333336,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 180,
+        "simulationHash": "837fb392198251afb53ee8e54a127a117ca6b7d4d8a4ef946da5698015f122e2"
+      }
+    },
+    {
+      "index": 4,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 110,
+          "soldiers": 0,
+          "stats": {
+            "kills": 11
+          }
+        },
+        "n": 0,
+        "score": 110,
+        "kills": 11,
+        "t": 9.466666666666717,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 96,
+        "simulationHash": "bf0f64b0b3eeb4b2dd8387d07d018954258140d9a52a0907823e5ce09bb05a49"
+      }
+    },
+    {
+      "index": 5,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 560,
+          "soldiers": 0,
+          "stats": {
+            "kills": 40
+          }
+        },
+        "n": 0,
+        "score": 560,
+        "kills": 40,
+        "t": 19.933333333333483,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 201,
+        "simulationHash": "9e1e83a2291064d6efc9b6d3207ce7abcf46864b2b1f20b24d9f781e11edbb93"
+      }
+    },
+    {
+      "index": 6,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 260,
+          "soldiers": 0,
+          "stats": {
+            "kills": 20
+          }
+        },
+        "n": 0,
+        "score": 260,
+        "kills": 20,
+        "t": 8.78333333333335,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 89,
+        "simulationHash": "05f937a53f22dc2520274b019029d2361472e809468c2425a114466b7a8274b5"
+      }
+    },
+    {
+      "index": 7,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 1030,
+          "soldiers": 0,
+          "stats": {
+            "kills": 59
+          }
+        },
+        "n": 0,
+        "score": 1030,
+        "kills": 59,
+        "t": 20.316666666666794,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 204,
+        "simulationHash": "7b6c47b1726654594039140390c7c5afb38dd650c20e4830afd07da5ffe11487"
+      }
+    },
+    {
+      "index": 8,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 240,
+          "soldiers": 0,
+          "stats": {
+            "kills": 12
+          }
+        },
+        "n": 0,
+        "score": 240,
+        "kills": 12,
+        "t": 9.883333333333404,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 100,
+        "simulationHash": "c741b191d8b40f760d06c34870c141c1e9515af8e7bdaac9fdd3816bbbf74542"
+      }
+    },
+    {
+      "index": 9,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 220,
+          "soldiers": 0,
+          "stats": {
+            "kills": 11
+          }
+        },
+        "n": 0,
+        "score": 220,
+        "kills": 11,
+        "t": 5.633333333333319,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 58,
+        "simulationHash": "bdc7c0a10e60c3855fdee32ee68da44ffc69e568a32a5eeb4cfe77c464f46fd3"
+      }
+    },
+    {
+      "index": 10,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 180,
+          "soldiers": 0,
+          "stats": {
+            "kills": 9
+          }
+        },
+        "n": 0,
+        "score": 180,
+        "kills": 9,
+        "t": 6.033333333333317,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 62,
+        "simulationHash": "9b0124407da8ff79038d13be1e44226f168ad8a81124ab4c8756ece7c4583b5a"
+      }
+    },
+    {
+      "index": 11,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 215,
+          "soldiers": 0,
+          "stats": {
+            "kills": 13
+          }
+        },
+        "n": 0,
+        "score": 215,
+        "kills": 13,
+        "t": 8.883333333333354,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 90,
+        "simulationHash": "8c21f4921ec3b6640a2218f5b369fc5dba06bc1d12feea5cee2dd5f155524b17"
+      }
+    },
+    {
+      "index": 12,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 70,
+          "soldiers": 0,
+          "stats": {
+            "kills": 2
+          }
+        },
+        "n": 0,
+        "score": 70,
+        "kills": 2,
+        "t": 5.733333333333318,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 59,
+        "simulationHash": "7dca2932479816343ca74932d487c9850fd0c1d4a97097f7e3544fa1915efdf5"
+      }
+    },
+    {
+      "index": 13,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 70,
+          "soldiers": 0,
+          "stats": {
+            "kills": 2
+          }
+        },
+        "n": 0,
+        "score": 70,
+        "kills": 2,
+        "t": 5.33333333333332,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 55,
+        "simulationHash": "4145a2bd32626b1f4a5a2ecc8ab15645e70fb774f09c1508b8d52db24bfcf0f6"
+      }
+    },
+    {
+      "index": 14,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 220,
+          "soldiers": 0,
+          "stats": {
+            "kills": 11
+          }
+        },
+        "n": 0,
+        "score": 220,
+        "kills": 11,
+        "t": 5.783333333333318,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 59,
+        "simulationHash": "d609c785885858247bb1ecaa7958a27529688dd4deafe6e5e93fd2e06a5912ec"
+      }
+    },
+    {
+      "index": 15,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 145,
+          "soldiers": 0,
+          "stats": {
+            "kills": 5
+          }
+        },
+        "n": 0,
+        "score": 145,
+        "kills": 5,
+        "t": 8.366666666666662,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 85,
+        "simulationHash": "49807c6188d699b86c8c0d4559117fcb5e6cbba07c87c5e7f6ddc5d9bb1b1613"
+      }
+    },
+    {
+      "index": 16,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 455,
+          "soldiers": 0,
+          "stats": {
+            "kills": 27
+          }
+        },
+        "n": 0,
+        "score": 455,
+        "kills": 27,
+        "t": 10.416666666666764,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 105,
+        "simulationHash": "0fa4dbc1d5decab943db7ca93884b462e8a42a1cdd8ae016352e3c768867ba9c"
+      }
+    },
+    {
+      "index": 17,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 70,
+          "soldiers": 0,
+          "stats": {
+            "kills": 2
+          }
+        },
+        "n": 0,
+        "score": 70,
+        "kills": 2,
+        "t": 5.699999999999985,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 58,
+        "simulationHash": "125fa6c0f26fa0b1b5a2c449e575613c6f9e89d769c139c1d92e33a298ccc007"
+      }
+    },
+    {
+      "index": 18,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 280,
+          "soldiers": 0,
+          "stats": {
+            "kills": 8
+          }
+        },
+        "n": 0,
+        "score": 280,
+        "kills": 8,
+        "t": 10.050000000000079,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 102,
+        "simulationHash": "d0b35974335a40bce7fe7eadcd272adbe03fc95f8da0cdb316555367e426f7fe"
+      }
+    },
+    {
+      "index": 19,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 540,
+          "soldiers": 0,
+          "stats": {
+            "kills": 42
+          }
+        },
+        "n": 0,
+        "score": 540,
+        "kills": 42,
+        "t": 14.03333333333361,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 142,
+        "simulationHash": "c9868edadd8de9b5f4eb0814eb314da6715934ebe0b21460c65f909d5cd0594e"
+      }
+    },
+    {
+      "index": 20,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 2375,
+          "soldiers": 0,
+          "stats": {
+            "kills": 159
+          }
+        },
+        "n": 0,
+        "score": 2375,
+        "kills": 159,
+        "t": 34.43333333333266,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 346,
+        "simulationHash": "77eefdd44ba4177665f2117dc5c9648ebea059cc0d5c0ebdfbcc175fa2fc126b"
+      }
+    },
+    {
+      "index": 21,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 300,
+          "soldiers": 0,
+          "stats": {
+            "kills": 16
+          }
+        },
+        "n": 0,
+        "score": 300,
+        "kills": 16,
+        "t": 5.566666666666652,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 57,
+        "simulationHash": "5302e02e843b2e9344e193e6ecd5e8338011cad1568e2fa05f7c97ef5c6b31cd"
+      }
+    },
+    {
+      "index": 22,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 550,
+          "soldiers": 0,
+          "stats": {
+            "kills": 20
+          }
+        },
+        "n": 0,
+        "score": 550,
+        "kills": 20,
+        "t": 14.23333333333362,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 144,
+        "simulationHash": "f4cda84da53b77b6e37d265e9735b6667416f87913457c065f47384be8fdbe82"
+      }
+    },
+    {
+      "index": 23,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 1675,
+          "soldiers": 0,
+          "stats": {
+            "kills": 77
+          }
+        },
+        "n": 0,
+        "score": 1675,
+        "kills": 77,
+        "t": 34.733333333332645,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 349,
+        "simulationHash": "85394e6d583faf55f3c5bbbc3c6fe5b9eb55ce81a8dadfb1cd38c3f448de5b0e"
+      }
+    },
+    {
+      "index": 24,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 105,
+          "soldiers": 0,
+          "stats": {
+            "kills": 3
+          }
+        },
+        "n": 0,
+        "score": 105,
+        "kills": 3,
+        "t": 5.499999999999986,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 56,
+        "simulationHash": "8af8bc52d62775da418d3ca0406ad00ddae49c2d04a1a60db0af894e6b736356"
+      }
+    },
+    {
+      "index": 25,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 350,
+          "soldiers": 0,
+          "stats": {
+            "kills": 14
+          }
+        },
+        "n": 0,
+        "score": 350,
+        "kills": 14,
+        "t": 8.266666666666657,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 84,
+        "simulationHash": "86db34751da3dc02b768fbe115de5ee7ee4113ba0553d8d15043f3e8acab0327"
+      }
+    },
+    {
+      "index": 26,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 505,
+          "soldiers": 0,
+          "stats": {
+            "kills": 18
+          }
+        },
+        "n": 0,
+        "score": 505,
+        "kills": 18,
+        "t": 11.233333333333471,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 114,
+        "simulationHash": "76e8ee25f527578671fce23acda5e20266443faabda111bf3fec20748c953c2c"
+      }
+    },
+    {
+      "index": 27,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 980,
+          "soldiers": 0,
+          "stats": {
+            "kills": 43
+          }
+        },
+        "n": 0,
+        "score": 980,
+        "kills": 43,
+        "t": 25.31666666666651,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 254,
+        "simulationHash": "3683882df3244c7e51ff4d8a99598ee6aac80e312ec9157944776e340f14b199"
+      }
+    },
+    {
+      "index": 28,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 2325,
+          "soldiers": 0,
+          "stats": {
+            "kills": 98
+          }
+        },
+        "n": 0,
+        "score": 2325,
+        "kills": 98,
+        "t": 43.93333333333212,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 441,
+        "simulationHash": "decfaf55c38fcbdab5c4797b476bfc82e596c52a9a046bfade9958b8cadc090f"
+      }
+    },
+    {
+      "index": 29,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 320,
+          "soldiers": 0,
+          "stats": {
+            "kills": 10
+          }
+        },
+        "n": 0,
+        "score": 320,
+        "kills": 10,
+        "t": 10.916666666666789,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 110,
+        "simulationHash": "231cdcd03ef27cbf49a9bb92a27fa01ac193dedc4a90f88280f468d732c28e26"
+      }
+    },
+    {
+      "index": 30,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 160,
+          "soldiers": 0,
+          "stats": {
+            "kills": 6
+          }
+        },
+        "n": 0,
+        "score": 160,
+        "kills": 6,
+        "t": 5.049999999999987,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 52,
+        "simulationHash": "9b5d639ae709f281e7da21ca60da279d3c431049389347ce2720d923c1cecf69"
+      }
+    },
+    {
+      "index": 31,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 320,
+          "soldiers": 0,
+          "stats": {
+            "kills": 12
+          }
+        },
+        "n": 0,
+        "score": 320,
+        "kills": 12,
+        "t": 5.049999999999987,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 52,
+        "simulationHash": "0dcfad8130508e4c7b10eddc49e5f1e6e660c1f93c78c0d6c8c08b628ea464a8"
+      }
+    },
+    {
+      "index": 32,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 1170,
+          "soldiers": 0,
+          "stats": {
+            "kills": 56
+          }
+        },
+        "n": 0,
+        "score": 1170,
+        "kills": 56,
+        "t": 16.816666666666993,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 169,
+        "simulationHash": "3ffd291c0e91c14eab4b3a1899c2f5b851eee3b715174a3cce04356b6e69506e"
+      }
+    },
+    {
+      "index": 33,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 1780,
+          "soldiers": 0,
+          "stats": {
+            "kills": 66
+          }
+        },
+        "n": 0,
+        "score": 1780,
+        "kills": 66,
+        "t": 17.250000000000302,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 174,
+        "simulationHash": "2aaddf322dc329013668216159ce8c665f8572a55c5b4e25f87f067621558bbb"
+      }
+    },
+    {
+      "index": 34,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 3730,
+          "soldiers": 0,
+          "stats": {
+            "kills": 160
+          }
+        },
+        "n": 0,
+        "score": 3730,
+        "kills": 160,
+        "t": 36.93333333333252,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 371,
+        "simulationHash": "095a52057a1e98bd3bb95adde96b977a7039552b3015df9eee06c852a6ca3970"
+      }
+    },
+    {
+      "index": 35,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 1840,
+          "soldiers": 0,
+          "stats": {
+            "kills": 78
+          }
+        },
+        "n": 0,
+        "score": 1840,
+        "kills": 78,
+        "t": 18.333333333333574,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 185,
+        "simulationHash": "8c6d6540a7d5b42d5706b8a9215efc6b7fc25050bffd2107a3e21bbc3dae386b"
+      }
+    },
+    {
+      "index": 36,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 175,
+          "soldiers": 0,
+          "stats": {
+            "kills": 5
+          }
+        },
+        "n": 0,
+        "score": 175,
+        "kills": 5,
+        "t": 5.433333333333319,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 56,
+        "simulationHash": "79b675f703cb490d3a8789ec8659b6e30de7ff73b6b56f9fbc90a15c341e54ce"
+      }
+    },
+    {
+      "index": 37,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 295,
+          "soldiers": 0,
+          "stats": {
+            "kills": 9
+          }
+        },
+        "n": 0,
+        "score": 295,
+        "kills": 9,
+        "t": 8.966666666666692,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 91,
+        "simulationHash": "f6a6acce0e973b3bd64e9a420b731e2af631f563680645c84acf94a5b0fd97eb"
+      }
+    },
+    {
+      "index": 38,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 2345,
+          "soldiers": 0,
+          "stats": {
+            "kills": 111
+          }
+        },
+        "n": 0,
+        "score": 2345,
+        "kills": 111,
+        "t": 26.866666666666422,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 270,
+        "simulationHash": "007c013a9264df8cf1bca2d7228021cd1a0f78bdbd2bfdd94acc121b15a8b563"
+      }
+    },
+    {
+      "index": 39,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 1550,
+          "soldiers": 0,
+          "stats": {
+            "kills": 61
+          }
+        },
+        "n": 0,
+        "score": 1550,
+        "kills": 61,
+        "t": 14.000000000000275,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 141,
+        "simulationHash": "ed9edb5e297d763baecfa0ea04002488670f55c996455eb690d72d01707e7d58"
+      }
+    },
+    {
+      "index": 40,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 480,
+          "soldiers": 0,
+          "stats": {
+            "kills": 13
+          }
+        },
+        "n": 0,
+        "score": 480,
+        "kills": 13,
+        "t": 8.833333333333352,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 90,
+        "simulationHash": "71067fd6a5c6ffa72ba0ae862e11f57a24f17ec584b034d53822889460ff5c8f"
+      }
+    },
+    {
+      "index": 41,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 1725,
+          "soldiers": 0,
+          "stats": {
+            "kills": 65
+          }
+        },
+        "n": 0,
+        "score": 1725,
+        "kills": 65,
+        "t": 18.4666666666669,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 186,
+        "simulationHash": "c656506a0d3775105e7c1a6d471ac6261209bb2b70697133e0fda65ad26339db"
+      }
+    },
+    {
+      "index": 42,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 2130,
+          "soldiers": 0,
+          "stats": {
+            "kills": 102
+          }
+        },
+        "n": 0,
+        "score": 2130,
+        "kills": 102,
+        "t": 21.800000000000043,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 219,
+        "simulationHash": "ef3185baa7265ebfe4d34a562363d18b76f388b046e3aa7ceeb12b447d4864de"
+      }
+    },
+    {
+      "index": 43,
+      "strategy": "idle",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 2920,
+          "soldiers": 0,
+          "stats": {
+            "kills": 109
+          }
+        },
+        "n": 0,
+        "score": 2920,
+        "kills": 109,
+        "t": 38.549999999999095,
+        "bossStart": 21.433333333333398,
+        "bossDown": null,
+        "attacks": 5,
+        "samples": 387,
+        "simulationHash": "3d3a959b594ca18caa67d0f507878446f3505f5a370188201ebb5e2eec4b7113"
+      }
+    },
+    {
+      "index": 0,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 410,
+          "soldiers": 0,
+          "stats": {
+            "kills": 41
+          }
+        },
+        "n": 0,
+        "score": 410,
+        "kills": 41,
+        "t": 38.71666666666575,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 388,
+        "simulationHash": "9f5d6b523766e0825343fdc46f3b33312821aa432f62c661109328dddc37f402"
+      }
+    },
+    {
+      "index": 1,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 220,
+          "soldiers": 0,
+          "stats": {
+            "kills": 22
+          }
+        },
+        "n": 0,
+        "score": 220,
+        "kills": 22,
+        "t": 17.550000000000285,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 177,
+        "simulationHash": "6de0fb468a615e53fa1ed6ab0df4a3490a520ad55c7de0718f31b815e4dd5090"
+      }
+    },
+    {
+      "index": 2,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 1880,
+          "soldiers": 0,
+          "stats": {
+            "kills": 99
+          }
+        },
+        "n": 0,
+        "score": 1880,
+        "kills": 99,
+        "t": 40.23333333333233,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 404,
+        "simulationHash": "b7b3535a5d47a60381efb85221ef8b0679c46988d7b23ace294a0f65ef9f58c1"
+      }
+    },
+    {
+      "index": 3,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 280,
+          "soldiers": 0,
+          "stats": {
+            "kills": 19
+          }
+        },
+        "n": 0,
+        "score": 280,
+        "kills": 19,
+        "t": 14.783333333333648,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 149,
+        "simulationHash": "467b285c09c03d7026053ef2e44f6c1035504a15244bcfaf9c446a5416c43121"
+      }
+    },
+    {
+      "index": 4,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 1100,
+          "soldiers": 0,
+          "stats": {
+            "kills": 80
+          }
+        },
+        "n": 0,
+        "score": 1100,
+        "kills": 80,
+        "t": 39.53333333333237,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 397,
+        "simulationHash": "f6d032fdc3cda1e917dd97c59fc8da3299e4429864813ab9aa4c536b25c2705d"
+      }
+    },
+    {
+      "index": 5,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 150,
+          "soldiers": 0,
+          "stats": {
+            "kills": 15
+          }
+        },
+        "n": 0,
+        "score": 150,
+        "kills": 15,
+        "t": 14.90000000000032,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 150,
+        "simulationHash": "81a2ecd68f1f44147e70191921df6b2e26473fafb9404ce3462745afc7b1ab18"
+      }
+    },
+    {
+      "index": 6,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 580,
+          "soldiers": 0,
+          "stats": {
+            "kills": 35
+          }
+        },
+        "n": 0,
+        "score": 580,
+        "kills": 35,
+        "t": 10.900000000000121,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 110,
+        "simulationHash": "2df4f70ba921a11a61c0063b45ac0871750c386bdd38046572b998366bc6a308"
+      }
+    },
+    {
+      "index": 7,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 550,
+          "soldiers": 0,
+          "stats": {
+            "kills": 35
+          }
+        },
+        "n": 0,
+        "score": 550,
+        "kills": 35,
+        "t": 15.183333333333668,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 153,
+        "simulationHash": "3ff65d79366e0631bcdad68b1aacab6822b20e47c5e7abb73fb2db0755e6a636"
+      }
+    },
+    {
+      "index": 8,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 1080,
+          "soldiers": 0,
+          "stats": {
+            "kills": 55
+          }
+        },
+        "n": 0,
+        "score": 1080,
+        "kills": 55,
+        "t": 24.61666666666655,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 247,
+        "simulationHash": "fd57796e9dc2f6a5b0914798ae7b4419823b28e7e2a6b800f46baee7c534ce2b"
+      }
+    },
+    {
+      "index": 9,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 2330,
+          "soldiers": 0,
+          "stats": {
+            "kills": 134
+          }
+        },
+        "n": 0,
+        "score": 2330,
+        "kills": 134,
+        "t": 34.68333333333265,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 348,
+        "simulationHash": "ce45e28163b21f7d90bfacbe1677e973e4bc13b68ba18d529f1ee7cc011d05af"
+      }
+    },
+    {
+      "index": 10,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 700,
+          "soldiers": 0,
+          "stats": {
+            "kills": 56
+          }
+        },
+        "n": 0,
+        "score": 700,
+        "kills": 56,
+        "t": 17.600000000000282,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 177,
+        "simulationHash": "667558964a360d083c1a95b525ef14b6bcbf30441cc1e6028d902fafaf875fe6"
+      }
+    },
+    {
+      "index": 11,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 460,
+          "soldiers": 0,
+          "stats": {
+            "kills": 28
+          }
+        },
+        "n": 0,
+        "score": 460,
+        "kills": 28,
+        "t": 16.48333333333368,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 166,
+        "simulationHash": "a5706e754d19dc31ad59e8fd5fe5d0082fa87317f3a66c2f586712ff2637c5f7"
+      }
+    },
+    {
+      "index": 12,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 1,
+          "score": 1955,
+          "soldiers": 6,
+          "stats": {
+            "kills": 93,
+            "rangers": 6
+          }
+        },
+        "n": 6,
+        "score": 1955,
+        "kills": 93,
+        "t": 39.29999999999905,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 394,
+        "simulationHash": "41fe65bdbef7b15dd63e6a23928ab49eb7e6ead2c1ac278c8ebc1f3543ea4352"
+      }
+    },
+    {
+      "index": 13,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 875,
+          "soldiers": 0,
+          "stats": {
+            "kills": 25
+          }
+        },
+        "n": 0,
+        "score": 875,
+        "kills": 25,
+        "t": 26.266666666666456,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 264,
+        "simulationHash": "581ad111c8fa180832e00aef7123c66dbd478a473ad7cd5a8d283117ef0ebb57"
+      }
+    },
+    {
+      "index": 14,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 615,
+          "soldiers": 0,
+          "stats": {
+            "kills": 28
+          }
+        },
+        "n": 0,
+        "score": 615,
+        "kills": 28,
+        "t": 14.666666666666975,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 148,
+        "simulationHash": "13b536eee133db1765c606b7e898fa7907758e1fe01ac17b3d5711f998e87db0"
+      }
+    },
+    {
+      "index": 15,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 185,
+          "soldiers": 0,
+          "stats": {
+            "kills": 7
+          }
+        },
+        "n": 0,
+        "score": 185,
+        "kills": 7,
+        "t": 8.483333333333334,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 86,
+        "simulationHash": "4e813dab78881bf9de967d394a46d576eeaab2ea6a2b6f9505e5061de3159b1f"
+      }
+    },
+    {
+      "index": 16,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 2120,
+          "soldiers": 0,
+          "stats": {
+            "kills": 119
+          }
+        },
+        "n": 0,
+        "score": 2120,
+        "kills": 119,
+        "t": 35.49999999999927,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 356,
+        "simulationHash": "e28645ea6d550861e045e50a4a995716d85c900a66a6e6ccdd60379661ced1ec"
+      }
+    },
+    {
+      "index": 17,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 540,
+          "soldiers": 0,
+          "stats": {
+            "kills": 20
+          }
+        },
+        "n": 0,
+        "score": 540,
+        "kills": 20,
+        "t": 18.216666666666914,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 183,
+        "simulationHash": "d5d9c77337badecec918b731e0d109d7bb20e9c15ae668b3edf6c1e2c58df752"
+      }
+    },
+    {
+      "index": 18,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 175,
+          "soldiers": 0,
+          "stats": {
+            "kills": 5
+          }
+        },
+        "n": 0,
+        "score": 175,
+        "kills": 5,
+        "t": 5.716666666666652,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 58,
+        "simulationHash": "ae66866c1bfc7e26ea91cdaa0271457d32666d6ff70aa642bde9821a1e5e3157"
+      }
+    },
+    {
+      "index": 19,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 2,
+          "score": 4995,
+          "soldiers": 82,
+          "stats": {
+            "kills": 217,
+            "rangers": 82
+          }
+        },
+        "n": 82,
+        "score": 4995,
+        "kills": 217,
+        "t": 42.78333333333219,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 429,
+        "simulationHash": "e26f5954bb34963f5b40fb4e17979c2765cc0c10b7315e9e198ffce3bbe9a4b2"
+      }
+    },
+    {
+      "index": 20,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 280,
+          "soldiers": 0,
+          "stats": {
+            "kills": 14
+          }
+        },
+        "n": 0,
+        "score": 280,
+        "kills": 14,
+        "t": 5.749999999999985,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 59,
+        "simulationHash": "38378f62e6579871fa1454966ae7e6c9924042d70c36c50f69bdf2bc86f19cce"
+      }
+    },
+    {
+      "index": 21,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 140,
+          "soldiers": 0,
+          "stats": {
+            "kills": 7
+          }
+        },
+        "n": 0,
+        "score": 140,
+        "kills": 7,
+        "t": 5.416666666666653,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 55,
+        "simulationHash": "b038b0c16f77578a573754976398dc84f814d5f99579451482cc276293c70467"
+      }
+    },
+    {
+      "index": 22,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 1280,
+          "soldiers": 0,
+          "stats": {
+            "kills": 48
+          }
+        },
+        "n": 0,
+        "score": 1280,
+        "kills": 48,
+        "t": 23.09999999999997,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 232,
+        "simulationHash": "af0f9a29adef29d74720fe1fa46c1c307dd72a891d07deff111d9d340c6fe1fe"
+      }
+    },
+    {
+      "index": 23,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 1290,
+          "soldiers": 0,
+          "stats": {
+            "kills": 57
+          }
+        },
+        "n": 0,
+        "score": 1290,
+        "kills": 57,
+        "t": 26.533333333333108,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 267,
+        "simulationHash": "fd2fe40b8ef10c354fd52aa3e67d34736b1f84cc3bae9fbbb9ea0848f8cb857d"
+      }
+    },
+    {
+      "index": 24,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 5455,
+          "soldiers": 98,
+          "stats": {
+            "kills": 149,
+            "rangers": 98
+          }
+        },
+        "n": 98,
+        "score": 5455,
+        "kills": 149,
+        "t": 39.0333333333324,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 392,
+        "simulationHash": "d72ca6d2667a51481f57a17a6c95c45d712996a20c8b930b287dd22be32b0e02"
+      }
+    },
+    {
+      "index": 25,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 1120,
+          "soldiers": 0,
+          "stats": {
+            "kills": 50
+          }
+        },
+        "n": 0,
+        "score": 1120,
+        "kills": 50,
+        "t": 25.249999999999847,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 254,
+        "simulationHash": "ef4b2811148f49723aca471397dd3ef723d94f83cd6a17233802f3ca8e552485"
+      }
+    },
+    {
+      "index": 26,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 2330,
+          "soldiers": 0,
+          "stats": {
+            "kills": 95
+          }
+        },
+        "n": 0,
+        "score": 2330,
+        "kills": 95,
+        "t": 40.94999999999896,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 411,
+        "simulationHash": "5838fd28873823795a0d34ad137379f344da65dd245c16d559510bdf6f7d3202"
+      }
+    },
+    {
+      "index": 27,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 2,
+          "score": 6665,
+          "soldiers": 178,
+          "stats": {
+            "kills": 126,
+            "rangers": 178
+          }
+        },
+        "n": 178,
+        "score": 6665,
+        "kills": 126,
+        "t": 43.566666666665476,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 437,
+        "simulationHash": "91de6f6c15145b7ca83d259e20af0723bced0168f5199137849f787fff6865d8"
+      }
+    },
+    {
+      "index": 28,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 2,
+          "score": 4795,
+          "soldiers": 79,
+          "stats": {
+            "kills": 137,
+            "rangers": 79
+          }
+        },
+        "n": 79,
+        "score": 4795,
+        "kills": 137,
+        "t": 43.39999999999882,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 435,
+        "simulationHash": "7e2312dfd822a4d7f9eb90b2c421c10e836df247ae8629a4a8283b2b6ea3ab09"
+      }
+    },
+    {
+      "index": 29,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 2160,
+          "soldiers": 0,
+          "stats": {
+            "kills": 72
+          }
+        },
+        "n": 0,
+        "score": 2160,
+        "kills": 72,
+        "t": 44.41666666666543,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 445,
+        "simulationHash": "669d0137b9035529312cbe05e4f9ae25b3fcceae9f232d25db3421227a7142e4"
+      }
+    },
+    {
+      "index": 30,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 320,
+          "soldiers": 0,
+          "stats": {
+            "kills": 12
+          }
+        },
+        "n": 0,
+        "score": 320,
+        "kills": 12,
+        "t": 4.949999999999988,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 51,
+        "simulationHash": "942ce8a1e745583a9b13c89ae23b31ff9dd59a5384ab4b997ad9df6eed6a5635"
+      }
+    },
+    {
+      "index": 31,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 440,
+          "soldiers": 0,
+          "stats": {
+            "kills": 15
+          }
+        },
+        "n": 0,
+        "score": 440,
+        "kills": 15,
+        "t": 8.85000000000002,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 90,
+        "simulationHash": "60b887fbbac58ebf1130c8b561becb924a58b623f863e544dbb4fc1186aff27e"
+      }
+    },
+    {
+      "index": 32,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 1,
+          "score": 3410,
+          "soldiers": 53,
+          "stats": {
+            "kills": 85,
+            "rangers": 53
+          }
+        },
+        "n": 53,
+        "score": 3410,
+        "kills": 85,
+        "t": 29.783333333332923,
+        "bossStart": 22.233333333333352,
+        "bossDown": 29.033333333332966,
+        "attacks": 1,
+        "samples": 299,
+        "simulationHash": "330257d788aa24e8a357ea3bc6c39e197531a302111558e44df37ee8cedd272b"
+      }
+    },
+    {
+      "index": 33,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 605,
+          "soldiers": 0,
+          "stats": {
+            "kills": 23
+          }
+        },
+        "n": 0,
+        "score": 605,
+        "kills": 23,
+        "t": 8.750000000000014,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 89,
+        "simulationHash": "712f557e23e5fe90e38f726833e490126ca63eaa1975b785a7f4ed6038a70149"
+      }
+    },
+    {
+      "index": 34,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 1,
+          "score": 4605,
+          "soldiers": 5,
+          "stats": {
+            "kills": 191,
+            "rangers": 5
+          }
+        },
+        "n": 5,
+        "score": 4605,
+        "kills": 191,
+        "t": 38.84999999999908,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 390,
+        "simulationHash": "a91ae72de09676c8ce730c740ecd2c5d7b13c92dce1848c22aed7bce1fa71d42"
+      }
+    },
+    {
+      "index": 35,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 490,
+          "soldiers": 0,
+          "stats": {
+            "kills": 21
+          }
+        },
+        "n": 0,
+        "score": 490,
+        "kills": 21,
+        "t": 5.066666666666654,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 52,
+        "simulationHash": "e2ca62fa222abab9fb3023dcdde68b461bf63f07d83e649122e468501cd3d7a3"
+      }
+    },
+    {
+      "index": 36,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 515,
+          "soldiers": 0,
+          "stats": {
+            "kills": 14
+          }
+        },
+        "n": 0,
+        "score": 515,
+        "kills": 14,
+        "t": 13.90000000000027,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 140,
+        "simulationHash": "137e5762589d480fd3e4817e3425022a36cb0bf90674deb1f6b5835c350df4a7"
+      }
+    },
+    {
+      "index": 37,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 7355,
+          "soldiers": 173,
+          "stats": {
+            "kills": 185,
+            "rangers": 173
+          }
+        },
+        "n": 173,
+        "score": 7355,
+        "kills": 185,
+        "t": 41.13333333333228,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 413,
+        "simulationHash": "674740d6d2029b7c2da60fbe887aa3ff0ec2427c94b7c599d9df2af68742e4f7"
+      }
+    },
+    {
+      "index": 38,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 380,
+          "soldiers": 0,
+          "stats": {
+            "kills": 19
+          }
+        },
+        "n": 0,
+        "score": 380,
+        "kills": 19,
+        "t": 5.599999999999985,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 57,
+        "simulationHash": "05bce5d4877b1cc0e403b2056315daed80a49742009686dee4b574f46d8cea54"
+      }
+    },
+    {
+      "index": 39,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": true,
+          "stars": 3,
+          "score": 13560,
+          "soldiers": 320,
+          "stats": {
+            "kills": 296,
+            "rangers": 320
+          }
+        },
+        "n": 320,
+        "score": 13560,
+        "kills": 296,
+        "t": 43.1166666666655,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 432,
+        "simulationHash": "4fa02123c8b450f7eb3e4abf56d89be502267a738b8914278a681cee173c3915"
+      }
+    },
+    {
+      "index": 40,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 1345,
+          "soldiers": 0,
+          "stats": {
+            "kills": 37
+          }
+        },
+        "n": 0,
+        "score": 1345,
+        "kills": 37,
+        "t": 17.53333333333362,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 177,
+        "simulationHash": "9e5e47742d023b46882369ec19564a249e46f03577ccd20ac5ce5f274817e72c"
+      }
+    },
+    {
+      "index": 41,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 575,
+          "soldiers": 0,
+          "stats": {
+            "kills": 23
+          }
+        },
+        "n": 0,
+        "score": 575,
+        "kills": 23,
+        "t": 5.049999999999987,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 52,
+        "simulationHash": "d58e73676d5266acdb5bdb53d38ba90ecf636c9fa4f663fa92310ad4c3178cb6"
+      }
+    },
+    {
+      "index": 42,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 1025,
+          "soldiers": 0,
+          "stats": {
+            "kills": 59
+          }
+        },
+        "n": 0,
+        "score": 1025,
+        "kills": 59,
+        "t": 12.70000000000021,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 128,
+        "simulationHash": "4a4f0f30eaef3f78b2404ff121589daa2a49d3b6911b6727999ecb88c0f122b3"
+      }
+    },
+    {
+      "index": 43,
+      "strategy": "sweep",
+      "expected": {
+        "result": {
+          "won": false,
+          "stars": 0,
+          "score": 625,
+          "soldiers": 0,
+          "stats": {
+            "kills": 25
+          }
+        },
+        "n": 0,
+        "score": 625,
+        "kills": 25,
+        "t": 4.9166666666666545,
+        "bossStart": null,
+        "bossDown": null,
+        "attacks": 0,
+        "samples": 50,
+        "simulationHash": "b8710949e6d1133219d4e1b27631e6d7f0542dccedb5afe47f02a53714d29f1d"
+      }
+    }
+  ]
+}

@@ -1,0 +1,318 @@
+--- a/core/fpdfapi/parser/cpdf_stream.h
++++ b/core/fpdfapi/parser/cpdf_stream.h
+@@ -64,6 +64,12 @@
+   }
+   bool HasFilter() const;
+ 
++  // Fernwork: serializer cache for the Flate encoding of this stream's
++  // unfiltered data at one compression level. Any data change drops it, so a
++  // save only re-encodes streams written since the previous save.
++  const DataVector<uint8_t>* GetCachedFlateEncoding(int level) const;
++  void SetCachedFlateEncoding(int level, DataVector<uint8_t> encoded) const;
++
+  private:
+   friend class CPDF_Dictionary;
+ 
+@@ -95,6 +101,9 @@
+ 
+   std::variant<RetainPtr<IFX_SeekableReadStream>, DataVector<uint8_t>> data_;
+   RetainPtr<CPDF_Dictionary> dict_;
++  mutable DataVector<uint8_t> flate_cache_;
++  mutable int flate_cache_level_ = kNoFlateCache;
++  static constexpr int kNoFlateCache = -2;
+ };
+ 
+ inline CPDF_Stream* ToStream(CPDF_Object* obj) {
+--- a/core/fpdfapi/parser/cpdf_stream.cpp
++++ b/core/fpdfapi/parser/cpdf_stream.cpp
+@@ -89,6 +89,8 @@
+ void CPDF_Stream::InitStreamFromFile(RetainPtr<IFX_SeekableReadStream> file) {
+   const int size = pdfium::checked_cast<int>(file->GetSize());
+   data_ = std::move(file);
++  flate_cache_ = DataVector<uint8_t>();
++  flate_cache_level_ = kNoFlateCache;
+   dict_ = pdfium::MakeRetain<CPDF_Dictionary>();
+   SetLengthInDict(size);
+ }
+@@ -138,9 +140,22 @@
+ void CPDF_Stream::TakeData(DataVector<uint8_t> data) {
+   const int size = pdfium::checked_cast<int>(data.size());
+   data_ = std::move(data);
++  flate_cache_ = DataVector<uint8_t>();
++  flate_cache_level_ = kNoFlateCache;
+   SetLengthInDict(size);
+ }
+ 
++const DataVector<uint8_t>* CPDF_Stream::GetCachedFlateEncoding(
++    int level) const {
++  return flate_cache_level_ == level ? &flate_cache_ : nullptr;
++}
++
++void CPDF_Stream::SetCachedFlateEncoding(int level,
++                                         DataVector<uint8_t> encoded) const {
++  flate_cache_ = std::move(encoded);
++  flate_cache_level_ = level;
++}
++
+ void CPDF_Stream::SetDataFromStringstream(fxcrt::ostringstream* stream) {
+   if (stream->tellp() <= 0) {
+     SetData({});
+--- a/core/fpdfapi/parser/cpdf_flateencoder.h
++++ b/core/fpdfapi/parser/cpdf_flateencoder.h
+@@ -32,7 +32,13 @@
+ 
+   pdfium::span<const uint8_t> GetSpan() const;
+ 
++  // Fernwork: zlib level (-1 = default) for streams this encoder compresses
++  // during a save. Returns the previous level. Not thread-safe (like saving).
++  static int SetSaveCompressionLevel(int level);
++
+  private:
++  static int save_compression_level_;
++
+   bool is_owned() const {
+     return std::holds_alternative<DataVector<uint8_t>>(data_);
+   }
+--- a/core/fpdfapi/parser/cpdf_flateencoder.cpp
++++ b/core/fpdfapi/parser/cpdf_flateencoder.cpp
+@@ -42,7 +42,17 @@
+     return;
+   }
+ 
+-  data_ = FlateModule::Encode(acc_->GetSpan());
++  // Streams that keep their data between saves (every unchanged generated
++  // content stream after an edit) reuse the previous encoding at this level.
++  const int level = save_compression_level_;
++  const DataVector<uint8_t>* cached = pStream->GetCachedFlateEncoding(level);
++  if (!cached || cached->empty()) {
++    DataVector<uint8_t> encoded = FlateModule::Encode(acc_->GetSpan(), level);
++    CHECK(!encoded.empty());
++    pStream->SetCachedFlateEncoding(level, std::move(encoded));
++    cached = pStream->GetCachedFlateEncoding(level);
++  }
++  data_ = pdfium::span<const uint8_t>(*cached);
+   CHECK(!GetSpan().empty());
+   cloned_dict_ = ToDictionary(pStream->GetDict()->Clone());
+   cloned_dict_->SetNewFor<CPDF_Number>(
+@@ -54,6 +64,15 @@
+ 
+ CPDF_FlateEncoder::~CPDF_FlateEncoder() = default;
+ 
++int CPDF_FlateEncoder::save_compression_level_ = -1;
++
++// static
++int CPDF_FlateEncoder::SetSaveCompressionLevel(int level) {
++  const int previous = save_compression_level_;
++  save_compression_level_ = level >= -1 && level <= 9 ? level : -1;
++  return previous;
++}
++
+ void CPDF_FlateEncoder::UpdateLength(size_t size) {
+   if (static_cast<size_t>(GetDict()->GetIntegerFor("Length")) == size) {
+     return;
+--- a/core/fxcodec/flate/flatemodule.h
++++ b/core/fxcodec/flate/flatemodule.h
+@@ -43,6 +43,9 @@
+       uint32_t estimated_size);
+ 
+   static DataVector<uint8_t> Encode(pdfium::span<const uint8_t> src_span);
++  // `level` is a zlib compression level (-1 = zlib default, 0..9).
++  static DataVector<uint8_t> Encode(pdfium::span<const uint8_t> src_span,
++                                    int level);
+ 
+   FlateModule() = delete;
+   FlateModule(const FlateModule&) = delete;
+--- a/core/fxcodec/flate/flatemodule.cpp
++++ b/core/fxcodec/flate/flatemodule.cpp
+@@ -67,11 +67,12 @@
+ }
+ 
+ size_t FlateCompress(pdfium::span<const uint8_t> src_span,
+-                     pdfium::span<uint8_t> dest_span) {
++                     pdfium::span<uint8_t> dest_span,
++                     int level = Z_DEFAULT_COMPRESSION) {
+   const auto src_size = pdfium::checked_cast<unsigned long>(src_span.size());
+   auto dest_size = pdfium::checked_cast<unsigned long>(dest_span.size());
+-  if (compress(dest_span.data(), &dest_size, src_span.data(), src_size) !=
+-      Z_OK) {
++  if (compress2(dest_span.data(), &dest_size, src_span.data(), src_size,
++                level) != Z_OK) {
+     return 0;
+   }
+   return pdfium::checked_cast<size_t>(dest_size);
+@@ -844,11 +845,22 @@
+ 
+ // static
+ DataVector<uint8_t> FlateModule::Encode(pdfium::span<const uint8_t> src_span) {
++  return Encode(src_span, Z_DEFAULT_COMPRESSION);
++}
++
++// static
++DataVector<uint8_t> FlateModule::Encode(pdfium::span<const uint8_t> src_span,
++                                        int level) {
++  if (level < Z_DEFAULT_COMPRESSION || level > Z_BEST_COMPRESSION) {
++    level = Z_DEFAULT_COMPRESSION;
++  }
+   FX_SAFE_SIZE_T safe_dest_size = src_span.size();
+   safe_dest_size += src_span.size() / 1000;
+-  safe_dest_size += 12;
+-  DataVector<uint8_t> dest_buf(safe_dest_size.ValueOrDie());
+-  size_t compressed_size = FlateCompress(src_span, dest_buf);
++  safe_dest_size += 64;
++  DataVector<uint8_t> dest_buf(std::max<size_t>(
++      safe_dest_size.ValueOrDie(),
++      compressBound(pdfium::checked_cast<unsigned long>(src_span.size()))));
++  size_t compressed_size = FlateCompress(src_span, dest_buf, level);
+   dest_buf.resize(compressed_size);
+   return dest_buf;
+ }
+--- a/public/fpdf_fernwork.h
++++ b/public/fpdf_fernwork.h
+@@ -100,6 +100,12 @@
+ // target tree needs backdrop-dependent blending. The bitmap may be a cropped tile while size_x
+ // and size_y describe the full page raster. All active/dirty states restore.
+ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV PDFiumExt_RenderPageObjectIsolation(FPDF_BITMAP bitmap,FPDF_PAGE page,FPDF_PAGEOBJECT object,int start_x,int start_y,int size_x,int size_y,int rotate,int flags,int mode);
++// Sets the zlib level (-1 = zlib default, 0..9) for streams that later saves
++// must compress (unfiltered data such as generated page content). Returns the
++// previous level. Each stream caches its encoding for one level until its data
++// changes, so a save re-encodes only streams written since the last save.
++// Affects serialization only, never the document.
++FPDF_EXPORT int FPDF_CALLCONV EPDF_SetSaveCompressionLevel(int level);
+ #ifdef __cplusplus
+ }  // extern "C"
+ #endif
+--- a/fpdfsdk/BUILD.gn
++++ b/fpdfsdk/BUILD.gn
+@@ -58,6 +58,7 @@
+     "fernwork_text_envelope_apply.h",
+     "fernwork_text_envelope_api.cpp",
+     "fernwork_text_isolation_api.cpp",
++    "fernwork_save_api.cpp",
+     "fpdf_ext.cpp",
+     "fpdf_flatten.cpp",
+     "fpdf_formfill.cpp",
+--- a/BUILD.gn
++++ b/BUILD.gn
+@@ -320,6 +320,7 @@
+     "fpdfsdk/fernwork_text_isolation_api_unittest.cpp",
+     "fpdfsdk/fernwork_object_state_unittest.cpp",
+     "fpdfsdk/fernwork_standard_font_cache_unittest.cpp",
++    "fpdfsdk/fernwork_save_api_unittest.cpp",
+   ]
+   deps = [
+     ":pdfium",
+--- /dev/null
++++ b/fpdfsdk/fernwork_save_api.cpp
+@@ -0,0 +1,9 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++
++#include "core/fpdfapi/parser/cpdf_flateencoder.h"
++#include "public/fpdf_fernwork.h"
++
++FPDF_EXPORT int FPDF_CALLCONV EPDF_SetSaveCompressionLevel(int level) {
++  return CPDF_FlateEncoder::SetSaveCompressionLevel(level);
++}
+--- /dev/null
++++ b/fpdfsdk/fernwork_save_api_unittest.cpp
+@@ -0,0 +1,100 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++
++#include <utility>
++#include <vector>
++
++#include "core/fpdfapi/parser/cpdf_dictionary.h"
++#include "core/fpdfapi/parser/cpdf_flateencoder.h"
++#include "core/fpdfapi/parser/cpdf_name.h"
++#include "core/fpdfapi/parser/cpdf_stream.h"
++#include "core/fxcodec/data_and_bytes_consumed.h"
++#include "core/fxcodec/flate/flatemodule.h"
++#include "core/fxcrt/data_vector.h"
++#include "core/fxcrt/fx_memory_wrappers.h"
++#include "core/fxcrt/span.h"
++#include "public/fpdf_fernwork.h"
++#include "testing/gtest/include/gtest/gtest.h"
++
++namespace {
++
++DataVector<uint8_t> SampleContent() {
++  DataVector<uint8_t> data;
++  for (int i = 0; i < 4000; ++i) {
++    const char line[] = "0.25 0.5 m 120.75 300.125 l S\n";
++    data.insert(data.end(), line, line + sizeof(line) - 1);
++  }
++  return data;
++}
++
++DataVector<uint8_t> Encoded(RetainPtr<const CPDF_Stream> stream) {
++  CPDF_FlateEncoder encoder(std::move(stream), true);
++  pdfium::span<const uint8_t> span = encoder.GetSpan();
++  return DataVector<uint8_t>(span.begin(), span.end());
++}
++
++DataVector<uint8_t> Decoded(pdfium::span<const uint8_t> encoded) {
++  DataAndBytesConsumed result =
++      FlateModule::FlateOrLZWDecode(false, encoded, false, 0, 0, 0, 0, 0);
++  return std::move(result.data);
++}
++
++class FernworkSaveApiTest : public testing::Test {
++ protected:
++  void TearDown() override { EPDF_SetSaveCompressionLevel(-1); }
++};
++
++TEST_F(FernworkSaveApiTest, DefaultLevelKeepsHistoricalBytes) {
++  const DataVector<uint8_t> data = SampleContent();
++  EXPECT_EQ(FlateModule::Encode(data), FlateModule::Encode(data, -1));
++  auto stream = pdfium::MakeRetain<CPDF_Stream>(pdfium::span<const uint8_t>(data));
++  EXPECT_EQ(FlateModule::Encode(data), Encoded(stream));
++}
++
++TEST_F(FernworkSaveApiTest, FastLevelRoundTripsAndRestores) {
++  const DataVector<uint8_t> data = SampleContent();
++  EXPECT_EQ(-1, EPDF_SetSaveCompressionLevel(1));
++  auto stream = pdfium::MakeRetain<CPDF_Stream>(pdfium::span<const uint8_t>(data));
++  const DataVector<uint8_t> fast = Encoded(stream);
++  EXPECT_EQ(FlateModule::Encode(data, 1), fast);
++  EXPECT_EQ(data, Decoded(fast));
++  EXPECT_EQ(1, EPDF_SetSaveCompressionLevel(-1));
++  EXPECT_EQ(FlateModule::Encode(data), Encoded(stream));
++  // Out-of-range levels fall back to the zlib default.
++  EXPECT_EQ(-1, EPDF_SetSaveCompressionLevel(42));
++  EXPECT_EQ(-1, EPDF_SetSaveCompressionLevel(-1));
++}
++
++TEST_F(FernworkSaveApiTest, CacheIsReusedUntilDataChanges) {
++  const DataVector<uint8_t> data = SampleContent();
++  auto stream = pdfium::MakeRetain<CPDF_Stream>(pdfium::span<const uint8_t>(data));
++  EXPECT_FALSE(stream->GetCachedFlateEncoding(-1));
++  const DataVector<uint8_t> first = Encoded(stream);
++  const DataVector<uint8_t>* cached = stream->GetCachedFlateEncoding(-1);
++  ASSERT_TRUE(cached);
++  EXPECT_EQ(first, *cached);
++  EXPECT_FALSE(stream->GetCachedFlateEncoding(1));
++  // A second save serves the identical cached bytes.
++  EXPECT_EQ(first, Encoded(stream));
++
++  DataVector<uint8_t> changed = data;
++  changed[0] = '1';
++  stream->SetData(changed);
++  EXPECT_FALSE(stream->GetCachedFlateEncoding(-1));
++  const DataVector<uint8_t> second = Encoded(stream);
++  EXPECT_NE(first, second);
++  EXPECT_EQ(changed, Decoded(second));
++}
++
++TEST_F(FernworkSaveApiTest, FilteredStreamsAreNeverReencoded) {
++  const DataVector<uint8_t> data = SampleContent();
++  const DataVector<uint8_t> encoded = FlateModule::Encode(data);
++  auto dict = pdfium::MakeRetain<CPDF_Dictionary>();
++  dict->SetNewFor<CPDF_Name>("Filter", "FlateDecode");
++  auto stream = pdfium::MakeRetain<CPDF_Stream>(DataVector<uint8_t>(encoded), dict);
++  EPDF_SetSaveCompressionLevel(1);
++  EXPECT_EQ(encoded, Encoded(stream));
++  EXPECT_FALSE(stream->GetCachedFlateEncoding(1));
++}
++
++}  // namespace

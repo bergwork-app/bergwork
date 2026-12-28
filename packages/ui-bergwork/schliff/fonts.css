@@ -1,0 +1,10 @@
+/* Schliff – Schrift der Marke: League Spartan 800 für Wortmarke und Überschriften (OFL, fonts/LeagueSpartan-OFL.txt).
+ * Auszug aus Version 2.002: ASCII, ä ö ü Ä Ö Ü ß, Anführungszeichen, Striche. Nur für feste Texte, nie für Projekt- oder
+ * Dateinamen: é oder ł fielen mitten im Wort auf Inter zurück. Inter bindet die App selbst ein. */
+@font-face {
+  font-family: "League Spartan";
+  src: url("./fonts/LeagueSpartan-800.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 800;
+  font-display: block;
+}

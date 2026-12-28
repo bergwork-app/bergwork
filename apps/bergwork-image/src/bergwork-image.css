@@ -1,0 +1,320 @@
+/* ── Schliff (Etappe e der berg:work-UI-Core), seit 19.12.2026 Tinte (Studie 8, Rückmeldung 18.12.2026; Entwurf i10):
+ * einfarbige Werkzeuge, aktiv = Tinte + Strich, keine Flächen hinter Knöpfen, Reitern, Zahlen; Exportieren fette
+ * Schrift ohne Fläche; Felder mit Haarlinie; Auswahl in Listen mit Strich links; 🖼️ am Dokument-Reiter.
+ * Farben, Radien und Titelleiste kommen aus @bergwork/ui/schliff/tinte.css (shell.tsx). ─────────────────────────
+ * Mockup: bergwork-pdf-schliff/mock/image.html (Florian hat die offenen Image-Entscheidungen am 15.11.2026 delegiert).
+ * Vorbild ist berg:work PDF (apps/bergwork-pdf/web/src/bergwork-pdf.css, Abschnitt 6): die Farben kommen über
+ * schliff/look.css (html[data-look='schliff']), hier steht nur, was dem Bildeditor eigen ist.
+ *
+ * Der Editor (packages/image-editor) ist mit Fernwork Image Pro geteilt und bleibt unverändert: diese Regeln zielen
+ * nur von außen auf seine vorhandenen Haken – data-testid, Rollen, die globalen bw-Klassen der Designbasis und die
+ * Namen seiner CSS-Module (Vite hängt an `_name_` nur einen Hash an; die Editor-Tests greifen genauso zu).
+ * Ohne html[data-look='schliff'] wirkt nichts davon (Fernwork lädt diese Datei nie). */
+
+/* Markenzeile der Desktop-App (brandLine.tsx), Größen und Abstände wie in der Titelleiste (bw.css, components.css) */
+.bw-brand-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bw-brand-line .bw-name { font-size: 18px; }
+.bw-brand-line .bw-brand-product { font-size: 14px; font-weight: 400; }
+
+/* Titelleiste: Dokumentname wie im Mockup in Text 1, Zustand und Größe ruhiger dahinter */
+html[data-look='schliff'] .bw-titlebar-document {
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 13px;
+  color: var(--ui-fg-primary);
+  white-space: nowrap;
+}
+html[data-look='schliff'] .bw-titlebar-document strong { font-weight: 500; }
+html[data-look='schliff'] .bw-titlebar-document-facts { color: var(--ui-fg-tertiary); font-variant-numeric: tabular-nums; }
+
+html[data-look='schliff'] .fw-image-editor {
+  /* Auf der Arbeitsfläche (Transformrahmen, Textrahmen, Pfade, Zeichenflächen) der Schliff-Akzent statt Systemblau */
+  --cmp-canvas-accent: var(--app-accent);
+
+  /* ── Schwebendes ohne feine Umrandung (Rückmeldung 15.11.2026, wie berg:work PDF): Inseln, Panels, Menüs, Leisten und
+   *    Felder zeigen sich nur über Fläche und weichen Schatten. Die Rahmen-Tokens des Editors werden durchsichtig;
+   *    innere Trennlinien und die Kanten von Bild- und Farbvorschauen stellen die Regeln unten wieder her. ── */
+  --cmp-border: transparent;
+  --cmp-border-strong: transparent;
+  :is(input, select, textarea, [class*='_select_'], .bw-select, .bw-field),
+  :is(input, select, textarea, [class*='_select_'], .bw-select, .bw-field):is(:hover, :focus) { border-color: transparent; }
+  .bw-field:focus-within { border-color: transparent; box-shadow: none; }
+
+  /* ── Reihe 1: Menüs, Projekt-Reiter, Datei/Verlauf/Panels ── */
+  [class*='_menuTitle_'] { font-size: 14px; font-weight: 400; color: var(--ui-fg-primary); }
+  [class*='_tab_'] { border: 0; }
+  /* Tinte: der aktive Reiter ohne Fläche, Tinte und Strich darunter */
+  [class*='_tabActive_'], [class*='_tabActive_']:hover { position: relative; background: transparent; }
+  [class*='_tabActive_']::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: 0; height: 1.5px; border-radius: 1px; background: var(--app-fg-strong); }
+  /* Das Dokument trägt sein OpenMoji 🖼️ (Studie 8: Farbe nur in den Emoji) */
+  [class*='_tabLabel_']::before { content: ''; display: inline-block; width: 18px; height: 18px; margin-right: 6px; vertical-align: -4px; background: var(--openmoji-framed-picture) center / 128.6% no-repeat; }
+  [class*='_tabLabel_'] { font-size: 14px; font-weight: 400; color: var(--ui-fg-secondary); }
+  [class*='_tabActive_'] [class*='_tabLabel_'] { font-weight: 600; color: var(--app-fg-strong); }
+  [class*='_tabDot_'] { color: var(--ui-fg-secondary); }
+  [class*='_tabClose_'] { color: var(--ui-fg-tertiary); }
+  [class*='_tabClose_']:hover:not(:disabled) { color: var(--ui-fg-primary); }
+  /* Symbole hell wie die Schrift (Rückmeldung 15.11.: hoher Kontrast im Dunkeln) */
+  [class*='_chromeButton_'] { color: var(--ui-fg-secondary); }
+  [class*='_chromeButton_']:disabled { color: var(--ui-fg-tertiary); }
+  [class*='_chromeButton_']:disabled > svg { opacity: 1; }
+  /* Innere Trennlinien bleiben: zwischen Gruppen einer Leiste, in Menüs, zwischen Abschnitten von Panels und Dialogen */
+  [class*='_chromeDivider_'] { height: 20px; background: var(--ui-line-separator); }
+  :is([class*='_menuSeparator_'], .bw-divider, .bw-menu-divider) { background: var(--ui-line-separator); }
+  :is([class*='_section_'], [class*='_footer_'], [class*='_fontFooter_'], [class*='_styleList_'], [class*='_commandSearch_']) { border-color: var(--ui-line-separator); }
+  :is(th, td) { border-color: var(--ui-line-separator); }
+  /* Kanten von Vorschauen bleiben: Ebenen-Miniaturen, Farbfelder */
+  .bw-list-thumb:not(.is-bare) { border-color: var(--ui-line-control); }
+  /* Exportieren ist die Hauptaktion: Tinte mit Beschriftung, vor Öffnen und Sichern (die bleiben Symbole) */
+  [class*='_topIslandEnd_'] [class*='_chromeGroup_'] { gap: 2px; }
+  [data-testid='toolbar-export'] {
+    order: -1;
+    gap: 6px;
+    padding: 0 12px;
+    margin-right: 2px;
+    background: transparent;
+    color: var(--app-fg-strong);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  [data-testid='toolbar-export']::after { content: 'Export'; }
+  &:lang(de) [data-testid='toolbar-export']::after { content: 'Exportieren'; }
+  [data-testid='toolbar-export']:hover:not(:disabled) { background: var(--ui-state-hover); color: var(--app-fg-strong); }
+  [data-testid='toolbar-export']:disabled { background: transparent; color: var(--ui-fg-tertiary); }
+  /* Eingeschaltet (Panels, Seitenverhältnis, Verzerren …) wie im Mockup: Akzent-Schrift auf zartem Akzent, ohne Rahmen */
+  :is([class*='_chromeButtonOn_'], [class*='_iconButtonOn_'], [class*='_pillOn_']),
+  :is([class*='_chromeButtonOn_'], [class*='_iconButtonOn_'], [class*='_pillOn_']):hover:not(:disabled) {
+    border-color: transparent;
+    background: transparent;
+    color: var(--app-fg-strong);
+    font-weight: 600;
+  }
+  [data-testid='toggle-panels'] { font-size: 14px; font-weight: 500; }
+
+  /* ── Reihe 2: Optionen des aktiven Werkzeugs ── */
+  [data-testid='context-bar'] { gap: 8px; padding: 0 10px 0 8px; }
+  [class*='_headerTitle_'] {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 4px 0 2px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ui-fg-primary);
+  }
+  /* Das Symbol des aktiven Werkzeugs in seiner Bereichsfarbe vor dem Namen (Masken unten) */
+  [class*='_headerTitle_']::before {
+    content: '';
+    width: 16px;
+    height: 16px;
+    flex: none;
+    background: var(--app-fg-strong);
+    -webkit-mask: var(--tool-icon, none) center / 16px 16px no-repeat;
+    mask: var(--tool-icon, none) center / 16px 16px no-repeat;
+  }
+  &:not(:has([data-testid^='tool-'][aria-pressed='true'])) [class*='_headerTitle_']::before { display: none; }
+  [class*='_field_'] { gap: 6px; font-size: 13px; font-weight: 400; color: var(--ui-fg-tertiary); }
+  [class*='_field_'] input {
+    height: 28px;
+    border-radius: var(--bw-radius-control);
+    background: transparent;
+    color: var(--ui-fg-primary);
+    font: 400 13px/1 var(--bw-font-ui);
+    font-variant-numeric: tabular-nums;
+  }
+  [class*='_field_'] input:not([type='range']) { box-shadow: var(--tinte-field-edge); }
+  [class*='_check_'] { font-size: 13px; color: var(--ui-fg-primary); }
+  /* Häkchen im Akzent wie im Mockup */
+  input[type='checkbox'] { border-color: var(--ui-fg-tertiary); }
+  input[type='checkbox']:checked {
+    border-color: var(--app-accent);
+    background-color: var(--app-accent);
+  }
+  [class*='_pill_'] {
+    height: 28px;
+    padding: 0 9px;
+    border-color: transparent;
+    background: transparent;
+    color: var(--ui-fg-secondary);
+    font-size: 13px;
+    font-weight: 400;
+  }
+  [class*='_pill_']:hover:not(:disabled) { border-color: transparent; background: var(--ui-state-hover); color: var(--app-fg-strong); }
+  :is(dialog, [role='dialog'], [role='alertdialog']) :is([class*='_pill_'], [class*='_button_']):not([class*='_pillPrimary_'], [class*='_primary_'], [class*='_pillOn_']) {
+    font-weight: var(--tinte-dialog-secondary);
+    border-color: var(--ui-line-control);
+  }
+  /* Auch Über und Lizenzen haben eine Hauptaktion, dort heißt die Modulklasse primary. */
+  :is([class*='_pillPrimary_'], [class*='_primary_']) { background: transparent; color: var(--app-fg-strong); font-weight: var(--tinte-dialog-primary, 600); }
+  :is([class*='_pillPrimary_'], [class*='_primary_']):hover:not(:disabled) { background: var(--ui-state-hover); color: var(--app-fg-strong); }
+  /* Breite und Höhe der neuen Leinwand: Rand wie die übrigen Felder, sonst sind sie in Hell nicht zu erkennen */
+  [class*='_dimensionInput_'] { box-shadow: var(--tinte-field-edge); }
+  [class*='_select_'] { height: 28px; border-radius: var(--bw-radius-control); background-color: transparent; box-shadow: var(--tinte-field-edge); color: var(--ui-fg-primary); font-size: 13px; }
+  [class*='_iconButton_'] { color: var(--ui-fg-secondary); }
+  [class*='_iconButton_']:disabled { color: var(--ui-fg-tertiary); }
+
+  /* ── Werkzeuge: zwei Spalten, Symbol in der Bereichsfarbe, das aktive getönt mit 2-px-Farbstrich darunter ── */
+  /* Zwei Spalten wie im Mockup (6 + 32 + 4 + 32 + 6); die Arbeitsfläche rechnet mit der Breite (--cmp-pane-left) */
+  &[data-layout='desktop'] { --cmp-rail-w: calc(var(--cmp-control-size) * 2 + 16px); }
+  &[data-layout='desktop'] [role='toolbar'][aria-orientation='vertical'] {
+    display: grid;
+    grid-template-columns: repeat(2, var(--cmp-control-size));
+    justify-content: center;
+    gap: 4px;
+    padding: 6px;
+    max-height: calc(100% - var(--cmp-pane-top) - var(--cmp-pane-bottom));
+  }
+  /* Tinte: einfarbige Werkzeuge, inaktiv grau, aktiv in Tinte mit Strich darunter, keine Fläche */
+  [data-testid^='tool-'] { position: relative; border-color: transparent; border-radius: var(--bw-radius-control); color: var(--ui-fg-secondary); }
+  [data-testid^='tool-'] > svg { color: inherit; }
+  [data-testid^='tool-']:hover:not(:disabled) { background: var(--ui-state-hover); color: var(--app-fg-strong); }
+  [data-testid^='tool-'][aria-pressed='true'],
+  [data-testid^='tool-'][aria-pressed='true']:hover:not(:disabled) {
+    background: transparent;
+    color: var(--app-fg-strong);
+  }
+  /* Der Strich unter dem aktiven Werkzeug kommt aus tinte.css (.bw-icon-button[aria-pressed='true']). */
+  [data-testid^='tool-']:disabled > svg { opacity: 0.45; }
+  /* Farbfelder: Ring in der Inselfarbe wie im Mockup, unter der Trennlinie über beide Spalten */
+  &[data-layout='desktop'] [class*='_palette_'] {
+    grid-column: 1 / -1;
+    justify-self: start;
+    width: 52px;
+    height: 52px;
+    margin: 4px 0 0 6px;
+    padding-top: 0;
+  }
+  &[data-layout='desktop'] [class*='_palette_']::before {
+    content: '';
+    position: absolute;
+    left: -6px;
+    right: -18px;
+    top: -6px;
+    height: 1px;
+    background: var(--ui-line-separator);
+  }
+  [class*='_swatch_'] {
+    width: 26px;
+    height: 26px;
+    border: 0;
+    border-radius: 6px;
+    box-shadow: 0 0 0 1px var(--ui-line-strong), 0 0 0 3px var(--ui-bg-chrome);
+  }
+  [class*='_swatchFront_'] { left: 4px; top: 4px; }
+  [class*='_swatchBack_'] { left: 20px; top: 20px; }
+  [class*='_paletteMini_'] { color: var(--ui-fg-tertiary); }
+
+  /* ── Panels: Seitenleiste mit Ebenen, Verlauf, Farbe; über der Statusleiste ── */
+  &[data-layout='desktop'] [data-testid='layers-panel'] { bottom: var(--cmp-pane-bottom); }
+  .bw-panel-rail { background: var(--ui-bg-chrome); border-left-color: var(--bw-hair); }
+  .bw-panel-tab, .bw-panel-rail-end .bw-icon-button { color: var(--ui-fg-secondary); }
+  .bw-panel-tab:is([aria-selected='true'], [aria-pressed='true']) { background: transparent; color: var(--app-fg-strong); }
+  .bw-panel-badge {
+    right: -2px;
+    bottom: -2px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 3px;
+    border-radius: 8px;
+    background: var(--ui-fg-tertiary);
+    color: var(--ui-bg-chrome);
+    font: 600 10px/15px var(--bw-font-ui);
+    box-shadow: 0 0 0 2px var(--ui-bg-chrome);
+  }
+  .bw-panel-tab[aria-selected='true'] .bw-panel-badge { background: var(--app-fg-strong); color: var(--ui-bg-chrome); }
+  /* Eigenschaften der Ebene: Beschriftung Text 3, Felder und Regler in der Kontrollfläche */
+  [data-testid='layers-panel'] :is(.bw-row-label, [class*='_appearanceRow_']) { font-size: 13px; color: var(--ui-fg-tertiary); }
+  [data-testid='layers-panel'] :is(.bw-select, .bw-field) { height: 28px; border-radius: var(--bw-radius-control); background: transparent; box-shadow: var(--tinte-field-edge); color: var(--ui-fg-primary); font-size: 13px; }
+  [data-testid='layers-panel'] .bw-field > input { font: 400 13px/1 var(--bw-font-ui); font-variant-numeric: tabular-nums; color: var(--ui-fg-primary); }
+  [data-testid='layers-panel'] .bw-field-unit { color: var(--ui-fg-tertiary); font: 400 13px/1 var(--bw-font-ui); }
+  [data-testid='layers-panel'] .bw-field:has(> input[type='search']) { color: var(--ui-fg-tertiary); }
+  [data-testid='layers-panel'] .bw-icon-button { color: var(--ui-fg-secondary); }
+  [class*='_lockButtons_'] .bw-icon-button > svg { width: 16px; height: 16px; }
+  [data-testid='layers-panel'] .bw-icon-button:disabled { color: var(--ui-fg-tertiary); }
+  /* Regler wie im Mockup: dünne Spur in der Kontrollfläche, gefüllt in Text 3, Knopf in Text 1 */
+  .bw-slider::-webkit-slider-runnable-track {
+    height: 3px;
+    background: linear-gradient(to right, var(--ui-fg-secondary) var(--bw-slider-fill), var(--ui-line-strong) var(--bw-slider-fill));
+  }
+  .bw-slider::-moz-range-track { height: 3px; background: var(--ui-line-strong); }
+  .bw-slider::-moz-range-progress { height: 3px; background: var(--ui-fg-secondary); }
+  .bw-slider::-webkit-slider-thumb { margin-top: -5.5px; border: 0; background: var(--ui-fg-primary); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); }
+  .bw-slider::-moz-range-thumb { width: 14px; height: 14px; border: 0; background: var(--ui-fg-primary); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); }
+  /* Ebenen: die gewählte im zarten Akzent mit feinem Akzentrand, Namen 13 px, Angaben ruhig in Inter */
+  [data-testid='layers-list'] .bw-list-row { border-radius: var(--bw-radius-row); }
+  /* Zwei gleich große Vorschauen lassen die Bildgröße auch neben dem eingeblendeten Menü lesbar.
+     Die Größen des Editors sind seitenrichtig und direkt am Knopf gesetzt. Die ganze Box verkleinern. */
+  [data-testid='layers-list'] .bw-list-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  &[data-layout='desktop'] [data-testid='layers-list'] [data-testid='layer-row']:has([data-mask-thumb]) {
+    gap: 3px;
+    [class*='_thumbSlot_'] { zoom: calc(24 / 36); }
+    [class*='_maskSlot_'] { zoom: calc(24 / 30); }
+    [class*='_layerMore_'] { width: 24px; margin-right: -3px; }
+  }
+  /* Tinte: die gewählte Ebene und der aktuelle Verlaufsschritt ohne Fläche, mit Strich links und gerader Kante */
+  [data-testid='layers-list'] .bw-list-row[aria-selected='true'],
+  [class*='_historyCurrent_'] { border-color: transparent; border-radius: 0; background: transparent; box-shadow: inset 1.5px 0 0 var(--app-fg-strong); }
+  [class*='_layerName_'] { font-size: 13px; font-weight: 500; color: var(--ui-fg-primary); }
+  [data-testid='layers-list'] :is(.bw-list-meta, [class*='_layerMeta_']) { font: 400 12px/1.2 var(--bw-font-ui); font-variant-numeric: tabular-nums; color: var(--ui-fg-tertiary); }
+  [class*='_eye_'] { color: var(--ui-fg-secondary); }
+  [class*='_thumb_'] { box-shadow: 0 0 0 1px var(--ui-line-control); }
+  [class*='_layersFooter_'] { margin: 0 4px; padding: 8px 0 6px; border-top-color: var(--ui-line-separator); color: var(--ui-fg-primary); }
+  [class*='_footerButton_'] { min-width: 30px; height: 30px; }
+
+  /* ── Statusleiste: Inseln unten über die ganze Breite, der Werkzeug-Hinweis rechts ── */
+  &[data-layout='desktop'] [class*='_statusDock_'] { left: max(var(--cmp-inset), env(safe-area-inset-left)); right: max(var(--cmp-inset), env(safe-area-inset-right)); justify-content: flex-start; padding: 0; }
+  [data-testid='status-bar'] { width: 100%; font-size: 13px; font-weight: 400; color: var(--ui-fg-secondary); }
+  [class*='_statusIsland_'] { padding: 0 4px; border-radius: var(--bw-radius-island); }
+  [class*='_statusZoom_'] {
+    height: 28px;
+    border-radius: var(--bw-radius-control);
+    background: transparent;
+    color: var(--ui-fg-primary);
+    font: 400 13px/1 var(--bw-font-ui);
+    font-variant-numeric: tabular-nums;
+  }
+  [data-testid='status-bar'] [class*='_iconButton_'] { height: 28px; font-size: 13px; font-weight: 400; }
+  [class*='_wheelMode_'] { gap: 6px; padding: 0 4px 0 10px; font-size: 13px; color: var(--ui-fg-tertiary); }
+  [class*='_wheelMode_']::after { content: ''; }
+  [class*='_wheelOption_'] { height: 28px; color: var(--ui-fg-secondary); font-size: 13px; }
+  [class*='_segmentOn_'], [class*='_segmentOn_']:hover { box-shadow: none; }
+  [class*='_wheelOption_'][aria-checked='true'] { background: transparent; box-shadow: none; color: var(--app-fg-strong); font-weight: 600; }
+  [class*='_statusFacts_'] { gap: 12px; padding: 0 12px; font: 400 13px/1 var(--bw-font-ui); font-variant-numeric: tabular-nums; color: var(--ui-fg-secondary); }
+  [class*='_statusHint_'] { margin-left: auto; max-width: none; flex: 0 1 auto; min-width: 0; font-size: 13px; }
+}
+
+/* Die --bw-Rahmen am Editor selbst, spezifischer als die Schliff-Zuordnung für Elemente mit data-theme (schliff/bw.css) */
+html:root[data-look='schliff'] .fw-image-editor[data-theme] {
+  --bw-border: transparent;
+  --bw-border-strong: transparent;
+  --bw-frame: transparent;
+}
+
+/* Schwebendes der Designbasis außerhalb des Editors (Darstellungsmenü der Titelleiste, Tooltips): ebenfalls ohne Rand */
+html[data-look='schliff'] :is(.bw-island, .bw-menu, .bw-tooltip, .bw-dialog) { border-color: transparent; }
+
+/* Das Symbol des aktiven Werkzeugs für die Optionsleiste (Pfade aus packages/image-editor/src/ui/icons.tsx). */
+html[data-look='schliff'] {
+  .fw-image-editor:has([data-testid='tool-move'][aria-pressed='true']) { --tool-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3' /%3E%3C/svg%3E"); }
+  .fw-image-editor:has([data-testid='tool-artboard'][aria-pressed='true']) { --tool-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='7' y='7' width='10' height='10' rx='0.5' /%3E%3Cpath d='M7 2.5V7H2.5M17 2.5V7h4.5M7 21.5V17H2.5M17 21.5V17h4.5' /%3E%3C/svg%3E"); }
+  .fw-image-editor:has([data-testid='tool-marquee'][aria-pressed='true']) { --tool-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='5' width='16' height='14' rx='1' stroke-dasharray='3 2.2' /%3E%3C/svg%3E"); }
+  .fw-image-editor:has([data-testid='tool-lasso'][aria-pressed='true']) { --tool-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 13.5C3.6 10.4 6.4 5.5 12.4 5.1c5.4-.3 8.6 2.6 7.9 5.7-.7 3.3-6 5.2-10.8 4.1' /%3E%3Cpath d='M9.6 14.9c-1.8.8-2.1 2.9-.4 3.6 1.2.5 2.6-.4 2.1-1.8' /%3E%3C/svg%3E"); }
+  .fw-image-editor:has([data-testid='tool-wand'][aria-pressed='true']) { --tool-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20 15 9' /%3E%3Cpath d='M16 3v3M16 12v-1.5M19 6h2M11 6h2M18.5 3.5 17.5 4.5M13.5 8.5l1-1M18.5 8.5l-1-1' /%3E%3C/svg%3E"); }
+  .fw-image-editor:has([data-testid='tool-objectSelect'][aria-pressed='true']) { --tool-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 3.5H4.5a1 1 0 0 0-1 1V14' stroke-dasharray='2.6 2' /%3E%3Cpath d='M9.5 9.5l10 4.2-4.3 1.5-1.5 4.3z' /%3E%3C/svg%3E"); }
+  .fw-image-editor:has([data-testid='tool-crop'][aria-pressed='true']) { --tool-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 2v16h16' /%3E%3Cpath d='M2 6h16v16' /%3E%3C/svg%3E"); }
+  .fw-image-editor:has([data-testid='tool-brush'][aria-pressed='true']) { --tool-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 3 10 13' /%3E%3Cpath d='M10 13c-2.6-.6-5.2 1-5.2 4.3 0 1.2-.7 2.1-1.8 2.7 3.7 1 7.8-.4 8.4-4.1z' /%3E%3C/svg%3E"); }
+  .fw-image-editor:has([data-testid='tool-spotHealing'][aria-pressed='true']) { --tool-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='8.5' width='18' height='7' rx='3.5' transform='rotate(-45 12 12)' /%3E%3Cpath d='M11 11h.01M13 13h.01M11 13h.01M13 11h.01' stroke-width='2.2' /%3E%3C/svg%3E"); }
+  .fw-image-editor:has([data-testid='tool-cloneStamp'][aria-pressed='true']) { --tool-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4h6v5l3 3H6l3-3z' /%3E%3Cpath d='M5 15h14v3H5zM7 21h10' /%3E%3C/svg%3E"); }
+  .fw-image-editor:has([data-testid='tool-blur'][aria-pressed='true']) { --tool-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5c3 4 6 7.2 6 10.5a6 6 0 0 1-12 0c0-3.3 3-6.5 6-10.5z' /%3E%3C/svg%3E"); }
+  .fw-image-editor:has([data-testid='tool-gradient'][aria-pressed='true']) { --tool-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='4' width='16' height='16' rx='2' /%3E%3Cpath d='M4 12h16v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z' fill='%23000' /%3E%3C/svg%3E"); }
+  .fw-image-editor:has([data-testid='tool-text'][aria-pressed='true']) { --tool-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7V4.5h14V7M12 4.5v15M9 19.5h6' /%3E%3C/svg%3E"); }
+  .fw-image-editor:has([data-testid='tool-pen'][aria-pressed='true']) { --tool-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5 17.5 13 14 20.5h-4L6.5 13z' /%3E%3Cpath d='M12 3.5V11' /%3E%3Ccircle cx='12' cy='12.6' r='1.4' /%3E%3Cpath d='M9.5 20.5h5' /%3E%3C/svg%3E"); }
+  .fw-image-editor:has([data-testid='tool-directSelect'][aria-pressed='true']) { --tool-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3.5v15.5l4.2-4.1 2.9 6.2 2.6-1.2-2.9-6.1 5.8-.3z' /%3E%3C/svg%3E"); }
+  .fw-image-editor:has([data-testid='tool-shape'][aria-pressed='true']) { --tool-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='11' height='11' rx='1' /%3E%3Ccircle cx='15' cy='15' r='6' /%3E%3C/svg%3E"); }
+  .fw-image-editor:has([data-testid='tool-eyedropper'][aria-pressed='true']) { --tool-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m14 4 6 6M12.5 6.5l5 5L9 20H4v-5z' /%3E%3C/svg%3E"); }
+  .fw-image-editor:has([data-testid='tool-hand'][aria-pressed='true']) { --tool-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10.5V4a1.5 1.5 0 0 1 3 0v6.5M14 10.5V5.5a1.5 1.5 0 0 1 3 0V13M17 11a1.5 1.5 0 0 1 3 0v3c0 4-3 7-7 7-3 0-4.4-1.3-6-4l-2.3-4.1a1.5 1.5 0 0 1 2.6-1.5L8 13' /%3E%3C/svg%3E"); }
+  .fw-image-editor:has([data-testid='tool-zoom'][aria-pressed='true']) { --tool-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5' /%3E%3Cpath d='m15.5 15.5 5 5' /%3E%3C/svg%3E"); }
+}

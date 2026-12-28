@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>PNG to WebP Converter - Convert PNG to WebP locally | Fernwork</title>
+  <meta name="description" content="Convert PNG images to WebP in your browser and adjust quality before download.">
+  <script src="../assets/theme.js?v=20260419p"></script>
+  <link rel="stylesheet" href="../assets/kit/tokens.css?v=20261023t">
+  <link rel="stylesheet" href="../assets/style.css?v=20261023t">
+  <link rel="stylesheet" href="../assets/kit/components.css?v=20261106a">
+  <link rel="stylesheet" href="./conversion-intent.css?v=20261023t">
+  <link rel="canonical" href="https://fernwork.net/tools/png-to-webp">
+  <meta property="og:site_name" content="Fernwork">
+  <meta property="og:title" content="PNG to WebP Converter - Convert PNG to WebP locally | Fernwork">
+  <meta property="og:description" content="Convert PNG images to WebP in your browser and adjust quality before download.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://fernwork.net/tools/png-to-webp">
+  <meta property="og:image" content="https://fernwork.net/assets/icons/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="PNG to WebP Converter - Convert PNG to WebP locally | Fernwork">
+  <meta name="twitter:description" content="Convert PNG images to WebP in your browser and adjust quality before download.">
+  <meta name="twitter:image" content="https://fernwork.net/assets/icons/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="color-scheme" content="dark light">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+</head>
+<body>
+  <main class="main-content conversion-intent-page">
+    <header class="fw-page-header cv-preset-head">
+      <div class="fw-page-header__titles">
+        <h1 class="fw-h1">PNG to WebP Converter</h1>
+        <p class="fw-lede">Convert PNG images to WebP, with a quality slider for smaller files.</p>
+      </div>
+    </header>
+
+    <section class="conversion-tool-shell" aria-label="PNG to WebP Converter">
+      <div class="tab-content active" id="tab-image"></div>
+    </section>
+
+    <nav class="conversion-related cv-related" aria-labelledby="related-conversions-title">
+      <h2 class="cv-related__h" id="related-conversions-title">Related</h2>
+      <div class="conversion-quick-link-row fw-chips">
+          <a class="fw-chip conversion-chip" href="./jpeg-to-png">JPEG to PNG</a>
+          <a class="fw-chip conversion-chip" href="./png-to-jpeg">PNG to JPEG</a>
+          <a class="fw-chip conversion-chip" href="./webp-to-png">WebP to PNG</a>
+          <a class="fw-chip conversion-chip" href="./heic-to-jpg">HEIC to JPG</a>
+          <a class="fw-chip conversion-chip" href="./avif-to-png">AVIF to PNG</a>
+          <a class="fw-chip conversion-chip" href="./mp4-to-mp3">MP4 to MP3</a>
+      </div>
+    </nav>
+
+    <noscript>
+      <section style="max-width:800px;margin:24px auto;padding:16px;border:1px solid #444;border-radius:8px;font-family:system-ui,sans-serif;line-height:1.5;">
+        <h2 style="margin-top:0;">JavaScript required</h2>
+        <p>PNG to WebP Converter runs locally in your browser, so JavaScript has to be enabled.</p>
+        <p>Export PNG files as WebP locally. Use the quality slider when you want smaller images for websites or documents.</p>
+        <ul>
+          <li>PNG input</li>
+          <li>WebP output preselected</li>
+          <li>Quality control included</li>
+        </ul>
+        <p><a href="./converters#image">All converters</a></p>
+      </section>
+    </noscript>
+  </main>
+
+  <script type="module">
+    window.__fernworkNavParent = 'converters';
+    window.__fernworkConversionIntent = {"slug":"png-to-webp","tab":"image","from":"png","to":"webp","output":"webp"};
+
+    import { injectSeo, registerServiceWorker } from '../assets/seo.js?v=20260628c';
+    import { initNav } from '../assets/nav.js?v=20261023t';
+
+    injectSeo({
+      pageTitle: "PNG to WebP Converter - Convert PNG to WebP locally | Fernwork",
+      pageDescription: "Convert PNG images to WebP in your browser and adjust quality before download.",
+      pagePath: "/tools/png-to-webp"
+    });
+    registerServiceWorker();
+    initNav();
+
+    const { init } = await import('./js/converters.js?v=20261023t');
+    init({ only: [window.__fernworkConversionIntent.tab], intent: window.__fernworkConversionIntent });
+  </script>
+</body>
+</html>

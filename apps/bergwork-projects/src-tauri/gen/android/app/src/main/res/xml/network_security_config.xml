@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nur HTTPS ins Netz. Klartext ausschließlich zur eigenen Schleife (127.0.0.1/localhost): Mock-Graph der Tests
+     (mock-graph/serve.ts über `adb reverse`) – wie am Desktop (CSP erlaubt http://127.0.0.1:*). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>

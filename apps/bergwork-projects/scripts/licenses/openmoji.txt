@@ -1,0 +1,9 @@
+OpenMoji – the open-source emoji and icon project
+https://openmoji.org/ · https://github.com/hfg-gmuend/openmoji
+
+All emoji designs are by OpenMoji (HfG Schwäbisch Gmünd and contributors), licensed under the
+Creative Commons Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0):
+https://creativecommons.org/licenses/by-sa/4.0/
+
+berg:work Projects uses the designs unchanged, from the Iconify set @iconify-json/openmoji. In dark themes the app
+draws the black outline in light grey so it stays visible on dark backgrounds; the files themselves are not changed.

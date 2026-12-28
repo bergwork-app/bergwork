@@ -1,0 +1,6 @@
+# Fernwork — fully static, client-side. Crawl everything.
+User-agent: *
+Allow: /
+
+# Help crawlers find all pages.
+Sitemap: https://fernwork.net/sitemap.xml

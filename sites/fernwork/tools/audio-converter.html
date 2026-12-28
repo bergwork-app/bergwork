@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Audio Converter - Convert audio locally | Fernwork</title>
+  <meta name="description" content="Convert audio files locally in your browser without uploading recordings.">
+  <script src="../assets/theme.js?v=20260419p"></script>
+  <link rel="stylesheet" href="../assets/kit/tokens.css?v=20261023t">
+  <link rel="stylesheet" href="../assets/style.css?v=20261023t">
+  <link rel="stylesheet" href="../assets/kit/components.css?v=20261106a">
+  <link rel="stylesheet" href="./conversion-intent.css?v=20261023t">
+  <link rel="canonical" href="https://fernwork.net/tools/audio-converter">
+  <meta property="og:site_name" content="Fernwork">
+  <meta property="og:title" content="Audio Converter - Convert audio locally | Fernwork">
+  <meta property="og:description" content="Convert audio files locally in your browser without uploading recordings.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://fernwork.net/tools/audio-converter">
+  <meta property="og:image" content="https://fernwork.net/assets/icons/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Audio Converter - Convert audio locally | Fernwork">
+  <meta name="twitter:description" content="Convert audio files locally in your browser without uploading recordings.">
+  <meta name="twitter:image" content="https://fernwork.net/assets/icons/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="color-scheme" content="dark light">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+</head>
+<body>
+  <main class="main-content conversion-intent-page">
+    <header class="fw-page-header cv-preset-head">
+      <div class="fw-page-header__titles">
+        <h1 class="fw-h1">Audio Converter</h1>
+        <p class="fw-lede">Convert and trim MP3, WAV, FLAC, OGG, M4A and more.</p>
+      </div>
+    </header>
+
+    <section class="conversion-tool-shell" aria-label="Audio Converter">
+      <div class="tab-content active" id="tab-audio"></div>
+    </section>
+
+    <nav class="conversion-related cv-related" aria-labelledby="related-conversions-title">
+      <h2 class="cv-related__h" id="related-conversions-title">Related</h2>
+      <div class="conversion-quick-link-row fw-chips">
+          <a class="fw-chip conversion-chip" href="./mp3-to-wav">MP3 to WAV</a>
+          <a class="fw-chip conversion-chip" href="./wav-to-mp3">WAV to MP3</a>
+          <a class="fw-chip conversion-chip" href="./m4a-to-mp3">M4A to MP3</a>
+          <a class="fw-chip conversion-chip" href="./flac-to-mp3">FLAC to MP3</a>
+          <a class="fw-chip conversion-chip" href="./mp3-to-ogg">MP3 to OGG</a>
+          <a class="fw-chip conversion-chip" href="./jpeg-to-png">JPEG to PNG</a>
+      </div>
+    </nav>
+
+    <noscript>
+      <section style="max-width:800px;margin:24px auto;padding:16px;border:1px solid #444;border-radius:8px;font-family:system-ui,sans-serif;line-height:1.5;">
+        <h2 style="margin-top:0;">JavaScript required</h2>
+        <p>Audio Converter runs locally in your browser, so JavaScript has to be enabled.</p>
+        <p>Convert audio files locally in your browser without uploading recordings.</p>
+        <ul>
+          <li>Convert common audio files locally.</li>
+          <li>Export to browser-supported audio formats.</li>
+          <li>No upload, account or tracking.</li>
+        </ul>
+        <p><a href="./converters#audio">All converters</a></p>
+      </section>
+    </noscript>
+  </main>
+
+  <script type="module">
+    window.__fernworkNavParent = 'converters';
+    window.__fernworkConversionIntent = {"slug":"audio-converter","tab":"audio"};
+
+    import { injectSeo, registerServiceWorker } from '../assets/seo.js?v=20260628c';
+    import { initNav } from '../assets/nav.js?v=20261023t';
+
+    injectSeo({
+      pageTitle: "Audio Converter - Convert audio locally | Fernwork",
+      pageDescription: "Convert audio files locally in your browser without uploading recordings.",
+      pagePath: "/tools/audio-converter"
+    });
+    registerServiceWorker();
+    initNav();
+
+    const { init } = await import('./js/converters.js?v=20261023t');
+    init({ only: [window.__fernworkConversionIntent.tab], intent: window.__fernworkConversionIntent });
+  </script>
+</body>
+</html>

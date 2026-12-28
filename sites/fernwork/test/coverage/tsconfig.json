@@ -1,0 +1,8 @@
+{
+  "//": "Coverage run only: npx playwright test --tsconfig=test/coverage/tsconfig.json (see test/coverage/README.md). Every spec's '@playwright/test' import resolves to the wrapper that records page JS coverage.",
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": "../..",
+    "paths": { "@playwright/test": ["test/coverage/playwright-coverage.ts"] }
+  }
+}

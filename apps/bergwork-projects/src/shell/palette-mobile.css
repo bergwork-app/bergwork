@@ -1,0 +1,128 @@
+/* Suche am Handy (Handy-Etappe 3): Vollbild statt Blatt unten (die Tastatur verdeckte die Treffer), Feld oben mit
+ * „Abbrechen“, darunter Bereichs-Chips (Dieses Projekt · Alles, Dateien · Mail · …), Treffer zweizeilig. Nachgeladen
+ * mit Palette.tsx; der Desktop nutzt die Klasse .is-mobile nie, die Chips aber auch (kompakt, #180). */
+
+.palette.is-mobile {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding-top: env(safe-area-inset-top, 0px);
+  border-radius: 0;
+  animation: none;
+}
+.palette.is-mobile .palette-input {
+  flex: none;
+  height: 56px;
+  padding: 0 4px 0 16px;
+}
+.palette.is-mobile .palette-input input {
+  min-width: 0;
+  font-size: var(--ui-text-body);
+}
+.palette-cancel {
+  flex: none;
+  min-height: var(--app-hit);
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--app-accent);
+  font: inherit;
+  font-size: var(--ui-text-body);
+}
+.palette-chips {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--ui-line-separator);
+}
+.palette-chips::-webkit-scrollbar {
+  display: none;
+}
+.palette-chips button {
+  flex: none;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--ui-line-control);
+  border-radius: 17px;
+  background: none;
+  color: var(--ui-fg-primary);
+  font: inherit;
+  font-size: var(--app-text-sub);
+}
+.palette-chips button.is-on {
+  border-color: var(--app-ink);
+  background: var(--app-ink);
+  color: var(--app-ink-fg);
+}
+/* Desktop (#180): dieselben Chips kompakt unter dem Feld – Art-Filter, Tab wechselt */
+.palette:not(.is-mobile) .palette-chips {
+  gap: 4px;
+  padding: 6px 10px;
+}
+.palette:not(.is-mobile) .palette-chips button {
+  min-height: 24px;
+  padding: 0 9px;
+  border-radius: 12px;
+  font-size: var(--ui-text-dense);
+}
+.palette:not(.is-mobile) .palette-chips button:not(.is-on):hover {
+  background: var(--ui-state-hover);
+}
+/* Anzahl mit Art-Filter („Dateien 137“) */
+.palette-group[data-count]::after {
+  content: attr(data-count);
+  margin-left: 6px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.palette-chips-sep {
+  flex: none;
+  width: 1px;
+  height: 22px;
+  margin: 0 2px;
+  background: var(--ui-line-separator);
+}
+.palette.is-mobile .palette-list {
+  flex: 1;
+  max-height: none;
+  padding: 4px 0 calc(12px + env(safe-area-inset-bottom, 0px));
+}
+.palette.is-mobile .palette-group {
+  padding: 14px 16px 4px;
+  font-size: var(--app-text-meta);
+  font-weight: 600;
+}
+.palette.is-mobile .palette-item {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  height: auto;
+  min-height: 56px;
+  padding: 6px 16px;
+  border-radius: 0;
+  font-size: var(--ui-text-body);
+}
+.palette.is-mobile .palette-icon {
+  grid-row: 1 / span 2;
+}
+.palette.is-mobile .palette-hint {
+  grid-column: 2;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--app-text-meta);
+}
+.palette.is-mobile .palette-item.is-on {
+  background: none;
+}
+.palette.is-mobile .palette-item:active {
+  background: var(--ui-state-hover);
+}

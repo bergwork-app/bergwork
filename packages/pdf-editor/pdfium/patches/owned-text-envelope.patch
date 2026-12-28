@@ -1,0 +1,4277 @@
+diff --git a/BUILD.gn b/BUILD.gn
+index fbdb13a..feb3c36 100644
+--- a/BUILD.gn
++++ b/BUILD.gn
+@@ -198,6 +198,7 @@ source_set("pdfium_public_headers_impl") {
+     "public/fpdf_doc.h",
+     "public/fpdf_edit.h",
+     "public/fpdf_ext.h",
++    "public/fpdf_fernwork.h",
+     "public/fpdf_flatten.h",
+     "public/fpdf_formfill.h",
+     "public/fpdf_fwlevent.h",
+@@ -300,6 +301,41 @@ group("pdfium_unittest_deps") {
+   ]
+ }
+ 
++# Focused native extensions can execute under the pinned WASM toolchain even
++# though unrelated upstream death-test sources require native subprocesses.
++# This does not change or disable any source in pdfium_unittests.
++test("fernwork_text_envelope_tests") {
++  testonly = true
++  sources = [
++    "fpdfsdk/fernwork_text_envelope_test_main.cpp",
++    "core/fpdfapi/page/test_with_page_module.cpp",
++    "fpdfsdk/fernwork_text_envelope_plan_unittest.cpp",
++    "fpdfsdk/fernwork_text_envelope_apply_unittest.cpp",
++    "fpdfsdk/fernwork_text_envelope_api_unittest.cpp",
++    "fpdfsdk/fernwork_text_isolation_api_unittest.cpp",
++    "fpdfsdk/fernwork_object_state_unittest.cpp",
++  ]
++  deps = [
++    ":pdfium",
++    "core/fpdfapi/parser:unit_test_support",
++    "core/fxcrt:test_support",
++    "//testing/gmock",
++    "//testing/gtest",
++  ]
++  configs += [ ":pdfium_core_config" ]
++  if (target_os == "wasm") {
++    # Test executable only: real pinned fonts and gtest result files live in
++    # the isolated build workspace. None of these flags affect the runtime.
++    ldflags = [
++      "-sALLOW_MEMORY_GROWTH=1",
++      "-sEXIT_RUNTIME=1",
++      "-sNODERAWFS=1",
++      "-g2",
++      "--emit-symbol-map",
++    ]
++  }
++}
++
+ test("pdfium_unittests") {
+   testonly = true
+   sources = [ "testing/unit_test_main.cpp" ]
+diff --git a/core/fpdfapi/edit/cpdf_pagecontentmanager.cpp b/core/fpdfapi/edit/cpdf_pagecontentmanager.cpp
+index c2135f8..ed9047f 100644
+--- a/core/fpdfapi/edit/cpdf_pagecontentmanager.cpp
++++ b/core/fpdfapi/edit/cpdf_pagecontentmanager.cpp
+@@ -111,6 +111,7 @@ RetainPtr<CPDF_Stream> CPDF_PageContentManager::GetStreamByIndex(
+ }
+ 
+ size_t CPDF_PageContentManager::AddStream(fxcrt::ostringstream* buf) {
++  page_obj_holder_->InvalidateTextShowProvenance();
+   // For Form XObjects, there's only one content stream (the XObject itself).
+   // We cannot add additional streams; instead, update the existing one.
+   if (is_form_xobject_) {
+@@ -159,6 +160,7 @@ size_t CPDF_PageContentManager::AddStream(fxcrt::ostringstream* buf) {
+ 
+ void CPDF_PageContentManager::UpdateStream(size_t stream_index,
+                                            fxcrt::ostringstream* buf) {
++  page_obj_holder_->InvalidateTextShowProvenance();
+   // If `buf` is now empty, remove the stream instead of setting the data.
+   // For Form XObjects, we can't remove the stream, just clear its content.
+   if (buf->tellp() <= 0) {
+@@ -216,6 +218,7 @@ void CPDF_PageContentManager::UpdateStream(size_t stream_index,
+ 
+ void CPDF_PageContentManager::ReplaceWithSingleStream(
+     fxcrt::ostringstream* buf) {
++  page_obj_holder_->InvalidateTextShowProvenance();
+   if (is_form_xobject_) {
+     RetainPtr<CPDF_Stream> form_stream = GetContentsStream();
+     if (form_stream) {
+diff --git a/core/fpdfapi/page/cpdf_allstates.h b/core/fpdfapi/page/cpdf_allstates.h
+index e5b438e..d444e07 100644
+--- a/core/fpdfapi/page/cpdf_allstates.h
++++ b/core/fpdfapi/page/cpdf_allstates.h
+@@ -51,6 +51,7 @@ class CPDF_AllStates {
+   void set_text_leading(float value) { text_leading_ = value; }
+ 
+   void set_text_rise(float value) { text_rise_ = value; }
++  float text_rise() const { return text_rise_; }
+ 
+   float text_horz_scale() const { return text_horz_scale_; }
+   void set_text_horz_scale(float value) { text_horz_scale_ = value; }
+diff --git a/core/fpdfapi/page/cpdf_contentparser.cpp b/core/fpdfapi/page/cpdf_contentparser.cpp
+index 1d6bd7b..6309e59 100644
+--- a/core/fpdfapi/page/cpdf_contentparser.cpp
++++ b/core/fpdfapi/page/cpdf_contentparser.cpp
+@@ -263,6 +263,7 @@ CPDF_ContentParser::Stage CPDF_ContentParser::CheckClip() {
+     CFX_PointF point2 = path.GetPoint(2);
+     CFX_FloatRect old_rect(point0.x, point0.y, point2.x, point2.y);
+     if (old_rect.Contains(pObj->GetRect())) {
++      page_object_holder_->MarkTextShowClipOptimizedAway(pObj.get());
+       clip_path.SetNull();
+     }
+   }
+diff --git a/core/fpdfapi/page/cpdf_pageobjectholder.cpp b/core/fpdfapi/page/cpdf_pageobjectholder.cpp
+index f05f01a..9c49291 100644
+--- a/core/fpdfapi/page/cpdf_pageobjectholder.cpp
++++ b/core/fpdfapi/page/cpdf_pageobjectholder.cpp
+@@ -64,6 +64,7 @@ RetainPtr<CPDF_Stream> CPDF_PageObjectHolder::GetMutableFormStream() {
+ void CPDF_PageObjectHolder::StartParse(
+     std::unique_ptr<CPDF_ContentParser> pParser) {
+   DCHECK_EQ(parse_state_, ParseState::kNotParsed);
++  parsed_page_object_order_.clear();
+   parser_ = std::move(pParser);
+   parse_state_ = ParseState::kParsing;
+ }
+@@ -82,9 +83,32 @@ void CPDF_PageObjectHolder::ContinueParse(PauseIndicatorIface* pPause) {
+   document_->IncrementParsedPageCount();
+   all_ctms_ = parser_->TakeAllCTMs();
+ 
++  parsed_page_object_order_.reserve(page_object_list_.size());
++  for (const auto& object : page_object_list_) {
++    parsed_page_object_order_.push_back(object.get());
++  }
++
+   parser_.reset();
+ }
+ 
++bool CPDF_PageObjectHolder::HasUnmodifiedParsedObjectList() const {
++  if (parse_state_ != ParseState::kParsed || HasDirtyStreams() ||
++      parsed_page_object_order_.size() != page_object_list_.size()) {
++    return false;
++  }
++  for (size_t index = 0; index < page_object_list_.size(); ++index) {
++    const CPDF_PageObject* object = page_object_list_[index].get();
++    // A fresh parse recreates active objects from the serialized stream.
++    // Never certify a clean-but-inactive in-memory graph whose hidden state
++    // would silently be lost during the envelope replacement reparse.
++    if (object != parsed_page_object_order_[index] || object->IsDirty() ||
++        !object->IsActive()) {
++      return false;
++    }
++  }
++  return true;
++}
++
+ void CPDF_PageObjectHolder::AddImageMaskBoundingBox(const CFX_FloatRect& box) {
+   mask_bounding_boxes_.push_back(box);
+ }
+@@ -220,6 +244,100 @@ void CPDF_PageObjectHolder::AppendPageObject(
+   page_object_list_.push_back(std::move(pPageObj));
+ }
+ 
++void CPDF_PageObjectHolder::RegisterTextShowProvenance(
++    const CPDF_PageObject* object,
++    const TextShowProvenance& provenance) {
++  CHECK(object);
++  CHECK_EQ(provenance.parse_generation, text_show_parse_generation_);
++  text_show_provenance_[object] = provenance;
++}
++
++const CPDF_PageObjectHolder::TextShowProvenance*
++CPDF_PageObjectHolder::GetTextShowProvenance(
++    const CPDF_PageObject* object) const {
++  if (!object || object->IsDirty()) {
++    return nullptr;
++  }
++  auto it = text_show_provenance_.find(object);
++  return it == text_show_provenance_.end() ? nullptr : &it->second;
++}
++
++void CPDF_PageObjectHolder::InvalidateTextShowProvenance() {
++  text_show_provenance_.clear();
++  ++text_show_parse_generation_;
++  if (text_show_parse_generation_ == 0) {
++    text_show_parse_generation_ = 1;
++  }
++}
++
++void CPDF_PageObjectHolder::MarkTextShowClipOptimizedAway(
++    const CPDF_PageObject* object) {
++  auto it = text_show_provenance_.find(object);
++  if (it != text_show_provenance_.end() &&
++      it->second.effective_clip_present &&
++      it->second.effective_clip_is_single_rectangle) {
++    it->second.effective_clip_optimized_away = true;
++  }
++}
++
++void CPDF_PageObjectHolder::SetTextShowScope(
++    const CPDF_PageObject* object,
++    uint32_t begin,
++    uint32_t end,
++    const CFX_Matrix& parent_to_user,
++    bool parent_clip_present,
++    bool parent_clip_is_single_rectangle,
++    const CFX_FloatRect& parent_clip_user_bounds) {
++  auto it = text_show_provenance_.find(object);
++  if (it == text_show_provenance_.end() || begin >= end) {
++    return;
++  }
++  it->second.q_scope_begin = begin;
++  it->second.q_scope_end = end;
++  it->second.scope_parent_to_user_matrix = {
++      parent_to_user.a, parent_to_user.b, parent_to_user.c,
++      parent_to_user.d, parent_to_user.e, parent_to_user.f};
++  it->second.parent_clip_present = parent_clip_present;
++  it->second.parent_clip_is_single_rectangle =
++      parent_clip_is_single_rectangle;
++  it->second.parent_clip_user_bounds = {
++      parent_clip_user_bounds.left, parent_clip_user_bounds.bottom,
++      parent_clip_user_bounds.right, parent_clip_user_bounds.top};
++}
++
++std::optional<uint32_t>
++CPDF_PageObjectHolder::ResolveEffectiveFontResourceObjectNumber(
++    ByteStringView resource_name) const {
++  RetainPtr<const CPDF_Dictionary> font_resources =
++      resources_ ? resources_->GetDictFor("Font") : nullptr;
++  if (!font_resources && resources_ != page_resources_ && page_resources_) {
++    font_resources = page_resources_->GetDictFor("Font");
++  }
++  RetainPtr<const CPDF_Object> font_object =
++      font_resources ? font_resources->GetDirectObjectFor(resource_name)
++                     : nullptr;
++  const CPDF_Dictionary* font =
++      font_object ? font_object->AsDictionary() : nullptr;
++  if (!font || font->GetObjNum() == 0) {
++    return std::nullopt;
++  }
++  return font->GetObjNum();
++}
++
++std::optional<uint32_t>
++CPDF_PageObjectHolder::GetSingleContentStreamObjectNumber() const {
++  if (!IsPage() || !dict_) {
++    return std::nullopt;
++  }
++  RetainPtr<const CPDF_Object> contents = dict_->GetObjectFor("Contents");
++  const CPDF_Object* direct = contents ? contents->GetDirect() : nullptr;
++  const CPDF_Stream* stream = direct ? direct->AsStream() : nullptr;
++  if (!stream || stream->GetObjNum() == 0) {
++    return std::nullopt;
++  }
++  return stream->GetObjNum();
++}
++
+ bool CPDF_PageObjectHolder::InsertPageObjectAtIndex(
+     size_t index,
+     std::unique_ptr<CPDF_PageObject> page_obj) {
+@@ -245,6 +363,7 @@ std::unique_ptr<CPDF_PageObject> CPDF_PageObjectHolder::RemovePageObject(
+ 
+   std::unique_ptr<CPDF_PageObject> result = std::move(*it);
+   page_object_list_.erase(it);
++  text_show_provenance_.erase(pPageObj);
+ 
+   int32_t content_stream = pPageObj->GetContentStream();
+   if (content_stream >= 0) {
+@@ -261,6 +380,8 @@ bool CPDF_PageObjectHolder::ErasePageObjectAtIndex(size_t index) {
+ 
+   // Unsafe, but the compiler will not complain, because
+   // std::deque::iterator::operator++() has not been marked as unsafe yet.
++  const CPDF_PageObject* object = page_object_list_[index].get();
+   page_object_list_.erase(UNSAFE_TODO(page_object_list_.begin() + index));
++  text_show_provenance_.erase(object);
+   return true;
+ }
+diff --git a/core/fpdfapi/page/cpdf_pageobjectholder.h b/core/fpdfapi/page/cpdf_pageobjectholder.h
+index 898a3d1..ce85528 100644
+--- a/core/fpdfapi/page/cpdf_pageobjectholder.h
++++ b/core/fpdfapi/page/cpdf_pageobjectholder.h
+@@ -10,6 +10,7 @@
+ #include <stddef.h>
+ #include <stdint.h>
+ 
++#include <array>
+ #include <deque>
+ #include <functional>
+ #include <map>
+@@ -52,6 +53,41 @@ struct FontData {
+ 
+ class CPDF_PageObjectHolder {
+  public:
++  // Parse-generation-only authority for a text-show token. This deliberately
++  // lives on the holder instead of CPDF_TextObject so Clone() cannot confer
++  // permission to rewrite the source content stream.
++  struct TextShowProvenance {
++    int32_t content_stream = -1;
++    uint32_t content_stream_object_number = 0;
++    uint32_t operand_begin = 0;
++    uint32_t operand_end = 0;
++    uint32_t operator_begin = 0;
++    uint32_t operator_end = 0;
++    uint32_t q_scope_begin = 0;
++    uint32_t q_scope_end = 0;
++    std::array<float, 6> scope_parent_to_user_matrix = {1, 0, 0, 1, 0, 0};
++    bool parent_clip_present = false;
++    bool parent_clip_is_single_rectangle = false;
++    std::array<float, 4> parent_clip_user_bounds = {0, 0, 0, 0};
++    bool effective_clip_present = false;
++    bool effective_clip_is_single_rectangle = false;
++    bool effective_clip_optimized_away = false;
++    std::array<float, 4> effective_clip_user_bounds = {0, 0, 0, 0};
++    uint64_t parse_generation = 0;
++    std::array<uint8_t, 32> decoded_stream_sha256 = {};
++    ByteString font_resource;
++    uint32_t font_object_number = 0;
++    float font_size = 0;
++    float char_space = 0;
++    float word_space = 0;
++    float horizontal_scale = 100;
++    float rise = 0;
++    int render_mode = 0;
++    bool vertical = false;
++    std::array<float, 6> raw_text_matrix = {1, 0, 0, 1, 0, 0};
++    std::array<float, 6> parsed_object_matrix = {1, 0, 0, 1, 0, 0};
++    std::array<float, 2> alpha = {1, 1};
++  };
+   enum class ParseState : uint8_t { kNotParsed, kParsing, kParsed };
+ 
+   // Key: The stream index.
+@@ -105,6 +141,26 @@ class CPDF_PageObjectHolder {
+   size_t GetActivePageObjectCount() const;
+   CPDF_PageObject* GetPageObjectByIndex(size_t index) const;
+   void AppendPageObject(std::unique_ptr<CPDF_PageObject> pPageObj);
++  void RegisterTextShowProvenance(
++      const CPDF_PageObject* object,
++      const TextShowProvenance& provenance);
++  const TextShowProvenance* GetTextShowProvenance(
++      const CPDF_PageObject* object) const;
++  void InvalidateTextShowProvenance();
++  void MarkTextShowClipOptimizedAway(const CPDF_PageObject* object);
++  void SetTextShowScope(const CPDF_PageObject* object,
++                        uint32_t begin,
++                        uint32_t end,
++                        const CFX_Matrix& parent_to_user,
++                        bool parent_clip_present,
++                        bool parent_clip_is_single_rectangle,
++                        const CFX_FloatRect& parent_clip_user_bounds);
++  uint64_t GetTextShowParseGeneration() const {
++    return text_show_parse_generation_;
++  }
++  std::optional<uint32_t> ResolveEffectiveFontResourceObjectNumber(
++      ByteStringView resource_name) const;
++  std::optional<uint32_t> GetSingleContentStreamObjectNumber() const;
+ 
+   bool InsertPageObjectAtIndex(size_t index,
+                                std::unique_ptr<CPDF_PageObject> page_obj);
+@@ -133,6 +189,11 @@ class CPDF_PageObjectHolder {
+   }
+   void AddImageMaskBoundingBox(const CFX_FloatRect& box);
+   bool HasDirtyStreams() const { return !dirty_streams_.empty(); }
++  // True only while the holder's object identities/order and native dirty
++  // state still exactly match the completed parse. This is a local check;
++  // callers admitting a stream-preserving rewrite must also validate nested
++  // Form holders.
++  bool HasUnmodifiedParsedObjectList() const;
+   std::set<int32_t> TakeDirtyStreams();
+ 
+   std::optional<ByteString> GraphicsMapSearch(const GraphicsData& gd);
+@@ -177,6 +238,10 @@ class CPDF_PageObjectHolder {
+   std::vector<CFX_FloatRect> mask_bounding_boxes_;
+   std::unique_ptr<CPDF_ContentParser> parser_;
+   std::deque<std::unique_ptr<CPDF_PageObject>> page_object_list_;
++  std::vector<const CPDF_PageObject*> parsed_page_object_order_;
++  std::map<const CPDF_PageObject*, TextShowProvenance>
++      text_show_provenance_;
++  uint64_t text_show_parse_generation_ = 1;
+ 
+   CTMMap all_ctms_;
+ 
+diff --git a/core/fpdfapi/page/cpdf_streamcontentparser.cpp b/core/fpdfapi/page/cpdf_streamcontentparser.cpp
+index d1090bc..f9c4ed2 100644
+--- a/core/fpdfapi/page/cpdf_streamcontentparser.cpp
++++ b/core/fpdfapi/page/cpdf_streamcontentparser.cpp
+@@ -27,6 +27,7 @@
+ #include "core/fpdfapi/page/cpdf_shadingobject.h"
+ #include "core/fpdfapi/page/cpdf_shadingpattern.h"
+ #include "core/fpdfapi/page/cpdf_streamparser.h"
++#include "core/fdrm/fx_crypt_sha.h"
+ #include "core/fpdfapi/page/cpdf_textobject.h"
+ #include "core/fpdfapi/parser/cpdf_array.h"
+ #include "core/fpdfapi/parser/cpdf_dictionary.h"
+@@ -481,6 +482,8 @@ void CPDF_StreamContentParser::ClearAllParams() {
+   }
+   param_start_pos_ = 0;
+   param_count_ = 0;
++  first_param_element_start_ = 0;
++  first_param_element_end_ = 0;
+ }
+ 
+ RetainPtr<CPDF_Object> CPDF_StreamContentParser::GetObject(uint32_t index) {
+@@ -594,6 +597,61 @@ void CPDF_StreamContentParser::SetGraphicStates(CPDF_PageObject* pObj,
+ }
+ 
+ void CPDF_StreamContentParser::OnOperator(ByteStringView op) {
++  const int32_t operator_stream = GetCurrentStreamIndex();
++  const uint32_t merged_begin =
++      syntax_->GetLastElementStart() + start_parse_offset_;
++  const uint32_t merged_end = syntax_->GetPos() + start_parse_offset_;
++  if (op == "q") {
++    if (q_scope_candidate_) {
++      ++q_scope_candidate_->depth;
++      q_scope_candidate_->invalid = true;
++    } else if (operator_stream >= 0 &&
++               static_cast<size_t>(operator_stream) <
++                   stream_start_offsets_.size() &&
++               merged_begin >= stream_start_offsets_[operator_stream]) {
++      const CPDF_ClipPath& parent_clip = cur_states_->clip_path();
++      const bool parent_clip_present = parent_clip.HasRef();
++      const bool parent_clip_is_single_rectangle =
++          parent_clip_present && parent_clip.GetPathCount() == 1 &&
++          parent_clip.GetTextCount() == 0 &&
++          parent_clip.GetPath(0).IsRect();
++      q_scope_candidate_ = QScopeCandidate{
++          operator_stream,
++          merged_begin - stream_start_offsets_[operator_stream],
++          1,
++          false,
++          cur_states_->current_transformation_matrix() * mt_content_to_user_,
++          parent_clip_present,
++          parent_clip_is_single_rectangle,
++          parent_clip_present ? parent_clip.GetClipBox() : CFX_FloatRect(),
++          {}};
++    }
++  } else if (op == "Q" && q_scope_candidate_) {
++    if (q_scope_candidate_->depth > 1) {
++      --q_scope_candidate_->depth;
++    } else {
++      const bool valid = !q_scope_candidate_->invalid &&
++                         operator_stream == q_scope_candidate_->stream_index &&
++                         merged_end >= stream_start_offsets_[operator_stream];
++      if (valid) {
++        const uint32_t end =
++            merged_end - stream_start_offsets_[operator_stream];
++        for (const CPDF_PageObject* object :
++             q_scope_candidate_->text_objects) {
++          object_holder_->SetTextShowScope(
++              object, q_scope_candidate_->begin, end,
++              q_scope_candidate_->parent_to_user,
++              q_scope_candidate_->parent_clip_present,
++              q_scope_candidate_->parent_clip_is_single_rectangle,
++              q_scope_candidate_->parent_clip_user_bounds);
++        }
++      }
++      q_scope_candidate_.reset();
++    }
++  } else if (q_scope_candidate_ &&
++             operator_stream != q_scope_candidate_->stream_index) {
++    q_scope_candidate_->invalid = true;
++  }
+   auto it = g_opcodes->find(op.GetID());
+   if (it != g_opcodes->end()) {
+     (this->*it->second)();
+@@ -1383,9 +1441,115 @@ int32_t CPDF_StreamContentParser::GetCurrentStreamIndex() {
+ }
+ 
+ void CPDF_StreamContentParser::Handle_ShowText() {
++  RetainPtr<CPDF_Object> operand = GetObject(0);
+   ByteString str = GetString(0);
+-  if (!str.IsEmpty()) {
+-    AddTextObject(pdfium::span_from_ref(str), pdfium::span<float>(), 0.0f);
++  if (str.IsEmpty()) {
++    return;
++  }
++  const size_t old_count = object_holder_->GetPageObjectCount();
++  std::optional<CPDF_PageObjectHolder::TextShowProvenance> provenance;
++  if (param_count_ == 1 && operand && operand->IsString()) {
++    const int32_t stream_index = GetCurrentStreamIndex();
++    if (stream_index < 0 ||
++        static_cast<size_t>(stream_index) >= stream_start_offsets_.size()) {
++      AddTextObject(pdfium::span_from_ref(str), pdfium::span<float>(), 0.0f);
++      return;
++    }
++    const uint32_t stream_start = stream_start_offsets_[stream_index];
++    const uint32_t stream_end =
++        static_cast<size_t>(stream_index + 1) < stream_start_offsets_.size()
++            ? stream_start_offsets_[stream_index + 1] - 1
++            : parse_data_size_;
++    auto digest_it = stream_digests_.find(stream_index);
++    if (digest_it == stream_digests_.end() && stream_end >= stream_start) {
++      const DataVector<uint8_t> digest = CRYPT_SHA256Generate(
++          parse_data_.subspan(stream_start, stream_end - stream_start));
++      std::array<uint8_t, 32> value = {};
++      if (digest.size() == value.size()) {
++        std::ranges::copy(digest, value.begin());
++        digest_it = stream_digests_.emplace(stream_index, value).first;
++      }
++    }
++    const uint32_t merged_operator_begin =
++        syntax_->GetLastElementStart() + start_parse_offset_;
++    const uint32_t merged_operator_end =
++        syntax_->GetPos() + start_parse_offset_;
++    const bool span_is_local =
++        first_param_element_start_ >= stream_start &&
++        first_param_element_end_ >= first_param_element_start_ &&
++        first_param_element_end_ <= stream_end &&
++        merged_operator_begin >= stream_start &&
++        merged_operator_end >= merged_operator_begin &&
++        merged_operator_end <= stream_end;
++    const uint32_t operator_begin =
++        span_is_local ? merged_operator_begin - stream_start : 0;
++    const uint32_t operator_end =
++        span_is_local ? merged_operator_end - stream_start : 0;
++    CPDF_PageObjectHolder::TextShowProvenance captured;
++    captured.content_stream = stream_index;
++    captured.content_stream_object_number =
++        object_holder_->GetSingleContentStreamObjectNumber().value_or(0);
++    captured.operand_begin =
++        span_is_local ? first_param_element_start_ - stream_start : 0;
++    captured.operand_end =
++        span_is_local ? first_param_element_end_ - stream_start : 0;
++    captured.operator_begin = operator_begin;
++    captured.operator_end = operator_end;
++    captured.parse_generation =
++        object_holder_->GetTextShowParseGeneration();
++    captured.decoded_stream_sha256 =
++        digest_it != stream_digests_.end()
++            ? digest_it->second
++            : std::array<uint8_t, 32>{};
++    RetainPtr<CPDF_Font> font = cur_states_->text_state().GetFont();
++    captured.font_resource = font ? font->GetResourceName() : ByteString();
++    captured.font_object_number = font ? font->GetFontDictObjNum() : 0;
++    captured.font_size = cur_states_->text_state().GetFontSize();
++    captured.char_space = cur_states_->text_state().GetCharSpace();
++    captured.word_space = cur_states_->text_state().GetWordSpace();
++    captured.horizontal_scale = cur_states_->text_horz_scale() * 100;
++    captured.rise = cur_states_->text_rise();
++    captured.render_mode =
++        static_cast<int>(cur_states_->text_state().GetTextMode());
++    captured.vertical = font && font->IsVertWriting();
++    const CFX_Matrix& raw_text_matrix = cur_states_->text_matrix();
++    captured.raw_text_matrix = {
++        raw_text_matrix.a, raw_text_matrix.b, raw_text_matrix.c,
++        raw_text_matrix.d, raw_text_matrix.e, raw_text_matrix.f};
++    captured.alpha = {cur_states_->general_state().GetFillAlpha(),
++                      cur_states_->general_state().GetStrokeAlpha()};
++    provenance = captured;
++    if (!span_is_local || captured.content_stream_object_number == 0) {
++      provenance.reset();
++    }
++  }
++  AddTextObject(pdfium::span_from_ref(str), pdfium::span<float>(), 0.0f);
++  if (provenance && object_holder_->GetPageObjectCount() == old_count + 1) {
++    const CPDF_PageObject* object =
++        object_holder_->GetPageObjectByIndex(old_count);
++    const CPDF_TextObject* text_object = object ? object->AsText() : nullptr;
++    if (!text_object) {
++      return;
++    }
++    const CFX_Matrix parsed_matrix = text_object->GetTextMatrix();
++    provenance->parsed_object_matrix = {
++        parsed_matrix.a, parsed_matrix.b, parsed_matrix.c,
++        parsed_matrix.d, parsed_matrix.e, parsed_matrix.f};
++    const CPDF_ClipPath& effective_clip = text_object->clip_path();
++    provenance->effective_clip_present = effective_clip.HasRef();
++    provenance->effective_clip_is_single_rectangle =
++        effective_clip.HasRef() && effective_clip.GetPathCount() == 1 &&
++        effective_clip.GetTextCount() == 0 &&
++        effective_clip.GetPath(0).IsRect();
++    if (effective_clip.HasRef()) {
++      const CFX_FloatRect bounds = effective_clip.GetClipBox();
++      provenance->effective_clip_user_bounds = {
++          bounds.left, bounds.bottom, bounds.right, bounds.top};
++    }
++    object_holder_->RegisterTextShowProvenance(object, *provenance);
++    if (q_scope_candidate_) {
++      q_scope_candidate_->text_objects.push_back(object);
++    }
+   }
+ }
+ 
+@@ -1641,6 +1805,8 @@ uint32_t CPDF_StreamContentParser::Parse(
+     uint32_t max_cost,
+     const std::vector<uint32_t>& stream_start_offsets) {
+   DCHECK(start_offset < pData.size());
++  parse_data_size_ = pdfium::checked_cast<uint32_t>(pData.size());
++  parse_data_ = pData;
+ 
+   // Parsing will be done from within |pDataStart|.
+   pdfium::span<const uint8_t> pDataStart = pData.subspan(start_offset);
+@@ -1673,6 +1839,11 @@ uint32_t CPDF_StreamContentParser::Parse(
+         ClearAllParams();
+         break;
+       case CPDF_StreamParser::ElementType::kNumber:
++        if (param_count_ == 0) {
++          first_param_element_start_ =
++              syntax_->GetLastElementStart() + start_parse_offset_;
++          first_param_element_end_ = syntax_->GetPos() + start_parse_offset_;
++        }
+         AddNumberParam(syntax_->GetWord());
+         break;
+       case CPDF_StreamParser::ElementType::kName: {
+@@ -1681,6 +1852,11 @@ uint32_t CPDF_StreamContentParser::Parse(
+         break;
+       }
+       default:
++        if (param_count_ == 0) {
++          first_param_element_start_ =
++              syntax_->GetLastElementStart() + start_parse_offset_;
++          first_param_element_end_ = syntax_->GetPos() + start_parse_offset_;
++        }
+         AddObjectParam(syntax_->GetObject());
+     }
+   }
+diff --git a/core/fpdfapi/page/cpdf_streamcontentparser.h b/core/fpdfapi/page/cpdf_streamcontentparser.h
+index 38e9977..3eb699a 100644
+--- a/core/fpdfapi/page/cpdf_streamcontentparser.h
++++ b/core/fpdfapi/page/cpdf_streamcontentparser.h
+@@ -20,6 +20,7 @@
+ #include "core/fxcrt/fx_coordinates.h"
+ #include "core/fxcrt/fx_number.h"
+ #include "core/fxcrt/retain_ptr.h"
++#include "core/fxcrt/raw_span.h"
+ #include "core/fxcrt/span.h"
+ #include "core/fxcrt/unowned_ptr.h"
+ #include "core/fxge/cfx_fillrenderoptions.h"
+@@ -219,6 +220,8 @@ class CPDF_StreamContentParser {
+   const CFX_FloatRect bbox_;
+   uint32_t param_start_pos_ = 0;
+   uint32_t param_count_ = 0;
++  uint32_t first_param_element_start_ = 0;
++  uint32_t first_param_element_end_ = 0;
+   std::unique_ptr<CPDF_StreamParser> syntax_;
+   std::unique_ptr<CPDF_AllStates> cur_states_;
+   std::stack<std::unique_ptr<CPDF_ContentMarks>> content_marks_stack_;
+@@ -242,6 +245,21 @@ class CPDF_StreamContentParser {
+ 
+   // The merged stream offset at which the last |syntax_| started parsing.
+   uint32_t start_parse_offset_ = 0;
++  uint32_t parse_data_size_ = 0;
++  pdfium::raw_span<const uint8_t> parse_data_;
++  std::map<int32_t, std::array<uint8_t, 32>> stream_digests_;
++  struct QScopeCandidate {
++    int32_t stream_index = -1;
++    uint32_t begin = 0;
++    uint32_t depth = 0;
++    bool invalid = false;
++    CFX_Matrix parent_to_user;
++    bool parent_clip_present = false;
++    bool parent_clip_is_single_rectangle = false;
++    CFX_FloatRect parent_clip_user_bounds;
++    std::vector<const CPDF_PageObject*> text_objects;
++  };
++  std::optional<QScopeCandidate> q_scope_candidate_;
+ };
+ 
+ #endif  // CORE_FPDFAPI_PAGE_CPDF_STREAMCONTENTPARSER_H_
+diff --git a/core/fpdfapi/page/cpdf_streamparser.cpp b/core/fpdfapi/page/cpdf_streamparser.cpp
+index 1441831..1dfa7c7 100644
+--- a/core/fpdfapi/page/cpdf_streamparser.cpp
++++ b/core/fpdfapi/page/cpdf_streamparser.cpp
+@@ -268,6 +268,10 @@ CPDF_StreamParser::ElementType CPDF_StreamParser::ParseNextElement() {
+     }
+   }
+ 
++  // Record the first non-whitespace, non-comment byte. Content provenance
++  // consumers need the exact decoded token span, not a reconstructed token.
++  last_element_start_ = pos_ - 1;
++
+   if (PDFCharIsDelimiter(ch) && ch != '/') {
+     pos_--;
+     last_obj_ = ReadNextObject(false, false, 0);
+diff --git a/core/fpdfapi/page/cpdf_streamparser.h b/core/fpdfapi/page/cpdf_streamparser.h
+index b50d2d0..5336336 100644
+--- a/core/fpdfapi/page/cpdf_streamparser.h
++++ b/core/fpdfapi/page/cpdf_streamparser.h
+@@ -37,6 +37,7 @@ class CPDF_StreamParser {
+     return ByteStringView(word_buffer_).First(word_size_);
+   }
+   uint32_t GetPos() const { return pos_; }
++  uint32_t GetLastElementStart() const { return last_element_start_; }
+   void SetPos(uint32_t pos) { pos_ = pos; }
+   const RetainPtr<CPDF_Object>& GetObject() const { return last_obj_; }
+   RetainPtr<CPDF_Object> ReadNextObject(bool bAllowNestedArray,
+@@ -56,6 +57,7 @@ class CPDF_StreamParser {
+   bool PositionIsInBounds() const;
+ 
+   uint32_t pos_ = 0;        // Current byte position within |buf_|.
++  uint32_t last_element_start_ = 0;
+   uint32_t word_size_ = 0;  // Current byte position within |word_buffer_|.
+   WeakPtr<ByteStringPool> pool_;
+   RetainPtr<CPDF_Object> last_obj_;
+diff --git a/fpdfsdk/BUILD.gn b/fpdfsdk/BUILD.gn
+index 708f66f..9d1a546 100644
+--- a/fpdfsdk/BUILD.gn
++++ b/fpdfsdk/BUILD.gn
+@@ -49,6 +49,12 @@ source_set("fpdfsdk") {
+     "fpdf_edittext.cpp",
+     "fernwork_object_state.cpp",
+     "fernwork_object_state.h",
++    "fernwork_text_envelope_plan.cpp",
++    "fernwork_text_envelope_plan.h",
++    "fernwork_text_envelope_apply.cpp",
++    "fernwork_text_envelope_apply.h",
++    "fernwork_text_envelope_api.cpp",
++    "fernwork_text_isolation_api.cpp",
+     "fpdf_ext.cpp",
+     "fpdf_flatten.cpp",
+     "fpdf_formfill.cpp",
+@@ -115,6 +121,10 @@ pdfium_unittest_source_set("unittests") {
+     "fpdf_doc_unittest.cpp",
+     "fpdf_edit_unittest.cpp",
+     "fernwork_object_state_unittest.cpp",
++    "fernwork_text_envelope_plan_unittest.cpp",
++    "fernwork_text_envelope_apply_unittest.cpp",
++    "fernwork_text_envelope_api_unittest.cpp",
++    "fernwork_text_isolation_api_unittest.cpp",
+     "fpdf_view_unittest.cpp",
+   ]
+   deps = [
+diff --git a/fpdfsdk/fernwork_object_state_unittest.cpp b/fpdfsdk/fernwork_object_state_unittest.cpp
+index bcaa4b7..61d0323 100644
+--- a/fpdfsdk/fernwork_object_state_unittest.cpp
++++ b/fpdfsdk/fernwork_object_state_unittest.cpp
+@@ -5,12 +5,15 @@
+ 
+ #include <limits>
+ 
++#include "core/fpdfapi/page/test_with_page_module.h"
+ #include "public/fpdf_edit.h"
+ #include "testing/gtest/include/gtest/gtest.h"
+ 
+ namespace {
+ 
+-TEST(FernworkObjectStateTest, AlphaPairRejectsAtomically) {
++class FernworkObjectStateTest : public TestWithPageModule {};
++
++TEST_F(FernworkObjectStateTest, AlphaPairRejectsAtomically) {
+   FPDF_PAGEOBJECT path = FPDFPageObj_CreateNewPath(0, 0);
+   ASSERT_TRUE(path);
+   ASSERT_TRUE(PDFiumExt_SetObjectAlphaChannels(path, 0.4f, 0.8f));
+@@ -30,7 +33,7 @@ TEST(FernworkObjectStateTest, AlphaPairRejectsAtomically) {
+   FPDFPageObj_Destroy(path);
+ }
+ 
+-TEST(FernworkObjectStateTest, ScalarOpacityDelegatesToBothChannels) {
++TEST_F(FernworkObjectStateTest, ScalarOpacityDelegatesToBothChannels) {
+   FPDF_PAGEOBJECT path = FPDFPageObj_CreateNewPath(0, 0);
+   ASSERT_TRUE(path);
+   ASSERT_TRUE(PDFiumExt_SetObjectOpacity(path, 0.7f));
+@@ -42,7 +45,7 @@ TEST(FernworkObjectStateTest, ScalarOpacityDelegatesToBothChannels) {
+   FPDFPageObj_Destroy(path);
+ }
+ 
+-TEST(FernworkObjectStateTest, CopiesGraphicsStateAndContentMarks) {
++TEST_F(FernworkObjectStateTest, CopiesGraphicsStateAndContentMarks) {
+   FPDF_PAGEOBJECT source = FPDFPageObj_CreateNewPath(0, 0);
+   FPDF_PAGEOBJECT target = FPDFPageObj_CreateNewPath(0, 0);
+   ASSERT_TRUE(source);
+@@ -67,7 +70,7 @@ TEST(FernworkObjectStateTest, CopiesGraphicsStateAndContentMarks) {
+   FPDFPageObj_Destroy(source);
+ }
+ 
+-TEST(FernworkObjectStateTest, RejectsInvalidHandlesAndMiter) {
++TEST_F(FernworkObjectStateTest, RejectsInvalidHandlesAndMiter) {
+   float value = 0;
+   EXPECT_FALSE(PDFiumExt_GetObjectOpacity(nullptr, &value, &value));
+   EXPECT_FALSE(PDFiumExt_SetObjectOpacity(nullptr, 0.5f));
+diff --git a/updated/fpdfsdk/fernwork_text_envelope_api.cpp b/fpdfsdk/fernwork_text_envelope_api.cpp
+new file mode 100644
+index 0000000..13e94a1
+--- /dev/null
++++ b/fpdfsdk/fernwork_text_envelope_api.cpp
+@@ -0,0 +1,213 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++
++#include "public/fpdf_fernwork.h"
++
++#include <algorithm>
++#include <cstdint>
++#include <limits>
++#include <optional>
++#include <vector>
++
++#if defined(__EMSCRIPTEN__)
++#include <emscripten.h>
++#define FERNWORK_KEEPALIVE EMSCRIPTEN_KEEPALIVE
++#else
++#define FERNWORK_KEEPALIVE
++#endif
++
++#include "core/fpdfapi/page/cpdf_page.h"
++#include "core/fpdfapi/page/cpdf_pageobject.h"
++#include "core/fpdfapi/page/cpdf_textobject.h"
++#include "core/fpdfapi/parser/cpdf_document.h"
++#include "core/fxcrt/check.h"
++#include "core/fxcrt/fx_string.h"
++#include "core/fxcrt/span.h"
++#include "fpdfsdk/cpdfsdk_helpers.h"
++#include "fpdfsdk/fernwork_text_envelope_apply.h"
++
++namespace {
++
++constexpr size_t kMaxSelectedObjects = 4096;
++constexpr size_t kMaxReplacementCodeUnits = 4096;
++constexpr size_t kMaxMappedPageObjects = 100'000;
++
++struct ApiInputs {
++  CPDF_Document* document = nullptr;
++  CPDF_Page* page = nullptr;
++  std::vector<CPDF_PageObject*> selected_objects;
++  WideString replacement;
++};
++
++bool IsWellFormedUtf16(pdfium::span<const FPDF_WCHAR> value) {
++  for (size_t index = 0; index < value.size(); ++index) {
++    const uint16_t unit = value[index];
++    if (unit == 0) {
++      return false;
++    }
++    if (unit >= 0xd800 && unit <= 0xdbff) {
++      if (++index >= value.size() || value[index] < 0xdc00 ||
++          value[index] > 0xdfff) {
++        return false;
++      }
++    } else if (unit >= 0xdc00 && unit <= 0xdfff) {
++      return false;
++    }
++  }
++  return true;
++}
++
++std::optional<ApiInputs> ConvertInputs(
++    FPDF_DOCUMENT document,
++    FPDF_PAGE page,
++    const FPDF_PAGEOBJECT* selected_objects,
++    unsigned long selected_count,
++    const FPDF_WCHAR* replacement,
++    unsigned long replacement_length) {
++  if (!document || !page || !selected_objects || !replacement ||
++      selected_count == 0 || selected_count > kMaxSelectedObjects ||
++      replacement_length == 0 ||
++      replacement_length > kMaxReplacementCodeUnits) {
++    return std::nullopt;
++  }
++  ApiInputs inputs;
++  inputs.document = CPDFDocumentFromFPDFDocument(document);
++  inputs.page = CPDFPageFromFPDFPage(page);
++  if (!inputs.document || !inputs.page) {
++    return std::nullopt;
++  }
++  const size_t page_object_count = inputs.page->GetPageObjectCount();
++  if (page_object_count == 0 || page_object_count > kMaxMappedPageObjects) {
++    return std::nullopt;
++  }
++  auto selected_span = UNSAFE_BUFFERS(pdfium::span(
++      selected_objects, static_cast<size_t>(selected_count)));
++  inputs.selected_objects.reserve(selected_span.size());
++  for (FPDF_PAGEOBJECT selected : selected_span) {
++    CPDF_PageObject* object = CPDFPageObjectFromFPDFPageObject(selected);
++    if (!object) {
++      return std::nullopt;
++    }
++    inputs.selected_objects.push_back(object);
++  }
++  auto replacement_span = UNSAFE_BUFFERS(
++      pdfium::span(replacement, static_cast<size_t>(replacement_length)));
++  if (!IsWellFormedUtf16(replacement_span)) {
++    return std::nullopt;
++  }
++  inputs.replacement =
++      WideString::FromUTF16LE(pdfium::as_byte_span(replacement_span));
++  if (inputs.replacement.IsEmpty()) {
++    return std::nullopt;
++  }
++  return inputs;
++}
++
++}  // namespace
++
++extern "C" {
++
++FERNWORK_KEEPALIVE FPDF_BOOL FPDF_CALLCONV
++PDFiumExt_PrepareOwnedTextEnvelopeReplacement(
++    FPDF_DOCUMENT document,
++    FPDF_PAGE page,
++    int page_index,
++    const FPDF_PAGEOBJECT* selected_objects,
++    unsigned long selected_count,
++    const FPDF_WCHAR* replacement,
++    unsigned long replacement_length,
++    unsigned long* out_old_object_count) {
++  if (out_old_object_count) {
++    *out_old_object_count = 0;
++  }
++  if (!out_old_object_count) {
++    return 0;
++  }
++  auto inputs = ConvertInputs(document, page, selected_objects, selected_count,
++                              replacement, replacement_length);
++  if (!inputs) {
++    return 0;
++  }
++  auto count = fernwork::PrepareOwnedTextEnvelopeReplacementAdmissionInternal(
++      inputs->document, inputs->page, page_index, inputs->selected_objects,
++      inputs->replacement.AsStringView());
++  if (!count || *count == 0 || *count > kMaxMappedPageObjects ||
++      *count > std::numeric_limits<unsigned long>::max()) {
++    return 0;
++  }
++  *out_old_object_count = static_cast<unsigned long>(*count);
++  return 1;
++}
++
++FERNWORK_KEEPALIVE FPDF_BOOL FPDF_CALLCONV
++PDFiumExt_ApplyOwnedTextEnvelopeReplacement(
++    FPDF_DOCUMENT document,
++    FPDF_PAGE page,
++    int page_index,
++    const FPDF_PAGEOBJECT* selected_objects,
++    unsigned long selected_count,
++    const FPDF_WCHAR* replacement,
++    unsigned long replacement_length,
++    int32_t* old_to_new,
++    unsigned long old_to_new_capacity,
++    FPDF_PAGE* out_fresh_page,
++    FPDF_PAGEOBJECT* out_fresh_target,
++    unsigned long* out_mapping_count) {
++  if (out_fresh_page) {
++    *out_fresh_page = nullptr;
++  }
++  if (out_fresh_target) {
++    *out_fresh_target = nullptr;
++  }
++  if (out_mapping_count) {
++    *out_mapping_count = 0;
++  }
++  if (old_to_new && old_to_new_capacity <= kMaxMappedPageObjects) {
++    std::fill_n(old_to_new, static_cast<size_t>(old_to_new_capacity), 0);
++  }
++  if (!old_to_new || !out_fresh_page || !out_fresh_target ||
++      !out_mapping_count || old_to_new_capacity == 0 ||
++      old_to_new_capacity > kMaxMappedPageObjects) {
++    return 0;
++  }
++  auto inputs = ConvertInputs(document, page, selected_objects, selected_count,
++                              replacement, replacement_length);
++  if (!inputs) {
++    return 0;
++  }
++  auto admitted_count =
++      fernwork::PrepareOwnedTextEnvelopeReplacementAdmissionInternal(
++          inputs->document, inputs->page, page_index, inputs->selected_objects,
++          inputs->replacement.AsStringView());
++  if (!admitted_count || *admitted_count != old_to_new_capacity) {
++    return 0;
++  }
++  auto applied = fernwork::ApplyOwnedTextEnvelopeReplacementInternal(
++      inputs->document, inputs->page, page_index, inputs->selected_objects,
++      inputs->replacement.AsStringView());
++  if (!applied) {
++    return 0;
++  }
++
++  // Every fallible allocation and capacity/range check occurred before the
++  // committed internal mutation. Violations below are implementation bugs,
++  // not recoverable caller failures.
++  CHECK_EQ(applied->old_to_new_object_index.size(), *admitted_count);
++  for (size_t index = 0; index < applied->old_to_new_object_index.size();
++       ++index) {
++    const size_t mapped = applied->old_to_new_object_index[index];
++    CHECK(mapped == static_cast<size_t>(-1) ||
++          mapped <= static_cast<size_t>(std::numeric_limits<int32_t>::max()));
++    old_to_new[index] =
++        mapped == static_cast<size_t>(-1) ? -1 : static_cast<int32_t>(mapped);
++  }
++  CHECK(applied->fresh_page);
++  CHECK(applied->fresh_target);
++  *out_mapping_count = static_cast<unsigned long>(*admitted_count);
++  *out_fresh_target =
++      FPDFPageObjectFromCPDFPageObject(applied->fresh_target);
++  *out_fresh_page = FPDFPageFromIPDFPage(applied->fresh_page.Leak());
++  return 1;
++}
++
++}  // extern "C"
+diff --git a/updated/fpdfsdk/fernwork_text_envelope_api_unittest.cpp b/fpdfsdk/fernwork_text_envelope_api_unittest.cpp
+new file mode 100644
+index 0000000..e354a79
+--- /dev/null
++++ b/fpdfsdk/fernwork_text_envelope_api_unittest.cpp
+@@ -0,0 +1,231 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++
++#include "public/fpdf_fernwork.h"
++
++#include <array>
++#include <cstdint>
++#include <vector>
++
++#include "core/fpdfapi/font/cpdf_font.h"
++#include "core/fpdfapi/page/cpdf_page.h"
++#include "core/fpdfapi/page/cpdf_textobject.h"
++#include "core/fpdfapi/page/test_with_page_module.h"
++#include "core/fpdfapi/parser/cpdf_dictionary.h"
++#include "core/fpdfapi/parser/cpdf_name.h"
++#include "core/fpdfapi/parser/cpdf_reference.h"
++#include "core/fpdfapi/parser/cpdf_stream.h"
++#include "core/fpdfapi/parser/cpdf_test_document.h"
++#include "fpdfsdk/cpdfsdk_helpers.h"
++#include "testing/gtest/include/gtest/gtest.h"
++
++namespace {
++
++class FernworkTextEnvelopeApiTest : public TestWithPageModule {};
++
++constexpr char kEnvelope[] =
++    "0 0 m 10 0 l S q 500.4 16.56 24.72 20.16 re W n BT /F0 8 Tf "
++    "1 0 0 1 500 20 Tm (5)Tj 4 0 Td (8)Tj 4 0 Td (2)Tj "
++    "4 0 Td (.)Tj 4 0 Td (6)Tj ET Q 20 0 m 30 0 l S";
++
++WideString DecodeText(const CPDF_TextObject* text) {
++  WideString decoded;
++  for (uint32_t charcode : text->GetCharCodes()) {
++    decoded += text->GetFont()->UnicodeFromCharCode(charcode);
++  }
++  return decoded;
++}
++
++struct ApiFixture {
++  ApiFixture() {
++    document.CreateNewDoc();
++    font = document.NewIndirect<CPDF_Dictionary>();
++    font->SetNewFor<CPDF_Name>("Type", "Font");
++    font->SetNewFor<CPDF_Name>("Subtype", "Type1");
++    font->SetNewFor<CPDF_Name>("BaseFont", "Helvetica");
++    font->SetNewFor<CPDF_Name>("Encoding", "WinAnsiEncoding");
++    contents = document.NewIndirect<CPDF_Stream>(
++        ByteStringView(kEnvelope).unsigned_span());
++    page_dict = document.CreateNewPage(0);
++    auto resources = page_dict->SetNewFor<CPDF_Dictionary>("Resources");
++    auto fonts = resources->SetNewFor<CPDF_Dictionary>("Font");
++    fonts->SetNewFor<CPDF_Reference>("F0", &document, font->GetObjNum());
++    page_dict->SetNewFor<CPDF_Reference>("Contents", &document,
++                                         contents->GetObjNum());
++    page = pdfium::MakeRetain<CPDF_Page>(&document, page_dict);
++    page->ParseContent();
++    for (const auto& object : *page) {
++      if (object->IsText()) {
++        selected.push_back(FPDFPageObjectFromCPDFPageObject(object.get()));
++      }
++    }
++  }
++
++  FPDF_DOCUMENT fdocument() {
++    return FPDFDocumentFromCPDFDocument(&document);
++  }
++  FPDF_PAGE fpage() { return FPDFPageFromIPDFPage(page.Get()); }
++
++  CPDF_TestDocument document;
++  RetainPtr<CPDF_Dictionary> font;
++  RetainPtr<CPDF_Stream> contents;
++  RetainPtr<CPDF_Dictionary> page_dict;
++  RetainPtr<CPDF_Page> page;
++  std::vector<FPDF_PAGEOBJECT> selected;
++};
++
++TEST_F(FernworkTextEnvelopeApiTest, PrepareIsReadOnlyAndRejectsInvalidInputs) {
++  ApiFixture fixture;
++  const uint32_t original_contents = fixture.contents->GetObjNum();
++  const uint32_t original_last_object = fixture.document.GetLastObjNum();
++  const std::array<FPDF_WCHAR, 5> replacement = {'I', 'I', 'I', 'I', 'I'};
++  const std::array<FPDF_WCHAR, 5> backward_growth = {
++      'X', 'X', 'X', 'X', 'X'};
++  unsigned long count = 99;
++  ASSERT_TRUE(PDFiumExt_PrepareOwnedTextEnvelopeReplacement(
++      fixture.fdocument(), fixture.fpage(), 0, fixture.selected.data(),
++      fixture.selected.size(), replacement.data(), replacement.size(),
++      &count));
++  EXPECT_EQ(7u, count);
++  EXPECT_EQ(original_contents, fixture.contents->GetObjNum());
++  EXPECT_EQ(original_last_object, fixture.document.GetLastObjNum());
++
++  count = 99;
++  EXPECT_FALSE(PDFiumExt_PrepareOwnedTextEnvelopeReplacement(
++      fixture.fdocument(), fixture.fpage(), 0, fixture.selected.data(),
++      fixture.selected.size(), backward_growth.data(), backward_growth.size(),
++      &count));
++  EXPECT_EQ(0u, count);
++  EXPECT_EQ(original_last_object, fixture.document.GetLastObjNum());
++
++  count = 99;
++  EXPECT_FALSE(PDFiumExt_PrepareOwnedTextEnvelopeReplacement(
++      fixture.fdocument(), fixture.fpage(), 1, fixture.selected.data(),
++      fixture.selected.size(), replacement.data(), replacement.size(),
++      &count));
++  EXPECT_EQ(0u, count);
++  EXPECT_FALSE(PDFiumExt_PrepareOwnedTextEnvelopeReplacement(
++      fixture.fdocument(), fixture.fpage(), 0, fixture.selected.data(), 0,
++      replacement.data(), replacement.size(), &count));
++  EXPECT_FALSE(PDFiumExt_PrepareOwnedTextEnvelopeReplacement(
++      fixture.fdocument(), fixture.fpage(), 0, fixture.selected.data(),
++      fixture.selected.size() - 1, replacement.data(), replacement.size(),
++      &count));
++  CPDF_TestDocument other_document;
++  other_document.CreateNewDoc();
++  EXPECT_FALSE(PDFiumExt_PrepareOwnedTextEnvelopeReplacement(
++      FPDFDocumentFromCPDFDocument(&other_document), fixture.fpage(), 0,
++      fixture.selected.data(), fixture.selected.size(), replacement.data(),
++      replacement.size(), &count));
++  EXPECT_FALSE(PDFiumExt_PrepareOwnedTextEnvelopeReplacement(
++      fixture.fdocument(), fixture.fpage(), 0, fixture.selected.data(),
++      fixture.selected.size(), replacement.data(), 0, &count));
++  std::vector<FPDF_WCHAR> too_long(4097, 'X');
++  EXPECT_FALSE(PDFiumExt_PrepareOwnedTextEnvelopeReplacement(
++      fixture.fdocument(), fixture.fpage(), 0, fixture.selected.data(),
++      fixture.selected.size(), too_long.data(), too_long.size(), &count));
++
++  const auto expect_utf16_rejected = [&](const auto& invalid) {
++    count = 99;
++    EXPECT_FALSE(PDFiumExt_PrepareOwnedTextEnvelopeReplacement(
++        fixture.fdocument(), fixture.fpage(), 0, fixture.selected.data(),
++        fixture.selected.size(), invalid.data(), invalid.size(), &count));
++    EXPECT_EQ(0u, count);
++    EXPECT_EQ(original_last_object, fixture.document.GetLastObjNum());
++  };
++  const std::array<FPDF_WCHAR, 3> embedded_nul = {'X', 0, 'Y'};
++  const std::array<FPDF_WCHAR, 1> lone_high = {0xd800};
++  const std::array<FPDF_WCHAR, 1> lone_low = {0xdc00};
++  const std::array<FPDF_WCHAR, 2> high_then_nonlow = {0xd800, 'X'};
++  const std::array<FPDF_WCHAR, 2> misordered_pair = {0xdc00, 0xd800};
++  // This is structurally valid UTF-16 for U+1F600, but the fixture's
++  // WinAnsi Helvetica cannot encode it. It must reject without substitution.
++  const std::array<FPDF_WCHAR, 2> unsupported_valid_pair = {0xd83d, 0xde00};
++  expect_utf16_rejected(embedded_nul);
++  expect_utf16_rejected(lone_high);
++  expect_utf16_rejected(lone_low);
++  expect_utf16_rejected(high_then_nonlow);
++  expect_utf16_rejected(misordered_pair);
++  expect_utf16_rejected(unsupported_valid_pair);
++  EXPECT_EQ(original_last_object, fixture.document.GetLastObjNum());
++}
++
++TEST_F(FernworkTextEnvelopeApiTest,
++       ApplyInitializesOutputsRejectsCapacityAndReturnsOwnedFreshPage) {
++  ApiFixture fixture;
++  const std::array<FPDF_WCHAR, 5> replacement = {'I', 'I', 'I', 'I', 'I'};
++  std::array<int32_t, 7> map;
++  map.fill(42);
++  FPDF_PAGE fresh_page = reinterpret_cast<FPDF_PAGE>(1);
++  FPDF_PAGEOBJECT fresh_target = reinterpret_cast<FPDF_PAGEOBJECT>(1);
++  unsigned long mapping_count = 99;
++  const uint32_t before_failure = fixture.document.GetLastObjNum();
++  const std::array<FPDF_WCHAR, 3> embedded_nul = {'X', 0, 'Y'};
++  EXPECT_FALSE(PDFiumExt_ApplyOwnedTextEnvelopeReplacement(
++      fixture.fdocument(), fixture.fpage(), 0, fixture.selected.data(),
++      fixture.selected.size(), embedded_nul.data(), embedded_nul.size(),
++      map.data(), map.size(), &fresh_page, &fresh_target, &mapping_count));
++  EXPECT_EQ(nullptr, fresh_page);
++  EXPECT_EQ(nullptr, fresh_target);
++  EXPECT_EQ(0u, mapping_count);
++  EXPECT_EQ((std::array<int32_t, 7>{0, 0, 0, 0, 0, 0, 0}), map);
++  EXPECT_EQ(before_failure, fixture.document.GetLastObjNum());
++
++  map.fill(42);
++  fresh_page = reinterpret_cast<FPDF_PAGE>(1);
++  fresh_target = reinterpret_cast<FPDF_PAGEOBJECT>(1);
++  mapping_count = 99;
++  EXPECT_FALSE(PDFiumExt_ApplyOwnedTextEnvelopeReplacement(
++      fixture.fdocument(), fixture.fpage(), 0, fixture.selected.data(),
++      fixture.selected.size(), replacement.data(), replacement.size(),
++      map.data(), map.size() - 1, &fresh_page, &fresh_target, &mapping_count));
++  EXPECT_EQ(nullptr, fresh_page);
++  EXPECT_EQ(nullptr, fresh_target);
++  EXPECT_EQ(0u, mapping_count);
++  for (size_t index = 0; index < map.size() - 1; ++index) {
++    EXPECT_EQ(0, map[index]);
++  }
++  EXPECT_EQ(42, map.back());
++  EXPECT_EQ(before_failure, fixture.document.GetLastObjNum());
++
++  ASSERT_TRUE(PDFiumExt_ApplyOwnedTextEnvelopeReplacement(
++      fixture.fdocument(), fixture.fpage(), 0, fixture.selected.data(),
++      fixture.selected.size(), replacement.data(), replacement.size(),
++      map.data(), map.size(), &fresh_page, &fresh_target, &mapping_count));
++  ASSERT_TRUE(fresh_page);
++  ASSERT_TRUE(fresh_target);
++  EXPECT_EQ(7u, mapping_count);
++  EXPECT_EQ((std::array<int32_t, 7>{0, 1, -1, -1, -1, -1, 2}), map);
++  CPDF_Page* fresh = CPDFPageFromFPDFPage(fresh_page);
++  ASSERT_TRUE(fresh);
++  EXPECT_EQ(fresh_target,
++            FPDFPageObjectFromCPDFPageObject(fresh->GetPageObjectByIndex(1)));
++  EXPECT_EQ(WideString(L"IIIII"),
++            DecodeText(CPDFPageObjectFromFPDFPageObject(fresh_target)->AsText()));
++  // The old page remains caller-owned but is stale; the fresh target is
++  // borrowed from the separately caller-owned fresh page.
++  EXPECT_EQ(fixture.page.Get(), CPDFPageFromFPDFPage(fixture.fpage()));
++
++  const std::array<FPDF_WCHAR, 6> second_text = {
++      'I', 'I', 'I', 'I', 'I', 'I'};
++  std::array<FPDF_PAGEOBJECT, 1> second_selected = {fresh_target};
++  unsigned long second_count = 0;
++  ASSERT_TRUE(PDFiumExt_PrepareOwnedTextEnvelopeReplacement(
++      fixture.fdocument(), fresh_page, 0, second_selected.data(), 1,
++      second_text.data(), second_text.size(), &second_count));
++  std::vector<int32_t> second_map(second_count);
++  FPDF_PAGE second_page = nullptr;
++  FPDF_PAGEOBJECT second_target = nullptr;
++  unsigned long second_mapping_count = 0;
++  ASSERT_TRUE(PDFiumExt_ApplyOwnedTextEnvelopeReplacement(
++      fixture.fdocument(), fresh_page, 0, second_selected.data(), 1,
++      second_text.data(), second_text.size(), second_map.data(),
++      second_map.size(), &second_page, &second_target, &second_mapping_count));
++  ASSERT_TRUE(second_page);
++  EXPECT_EQ(WideString(L"IIIIII"),
++            DecodeText(CPDFPageObjectFromFPDFPageObject(second_target)->AsText()));
++  FPDF_ClosePage(second_page);
++  FPDF_ClosePage(fresh_page);
++}
++
++}  // namespace
+diff --git a/updated/fpdfsdk/fernwork_text_envelope_apply.cpp b/fpdfsdk/fernwork_text_envelope_apply.cpp
+new file mode 100644
+index 0000000..c812588
+--- /dev/null
++++ b/fpdfsdk/fernwork_text_envelope_apply.cpp
+@@ -0,0 +1,510 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++
++#include "fpdfsdk/fernwork_text_envelope_apply.h"
++
++#include <algorithm>
++#include <array>
++#include <limits>
++#include <set>
++#include <utility>
++#include <vector>
++
++#include "core/fpdfapi/font/cpdf_font.h"
++#include "core/fpdfapi/page/cpdf_form.h"
++#include "core/fpdfapi/page/cpdf_formobject.h"
++#include "core/fpdfapi/page/cpdf_page.h"
++#include "core/fpdfapi/page/cpdf_pageobject.h"
++#include "core/fpdfapi/page/cpdf_textobject.h"
++#include "core/fpdfapi/parser/cpdf_array.h"
++#include "core/fpdfapi/parser/cpdf_dictionary.h"
++#include "core/fpdfapi/parser/cpdf_document.h"
++#include "core/fpdfapi/parser/cpdf_object.h"
++#include "core/fpdfapi/parser/cpdf_reference.h"
++#include "core/fpdfapi/parser/cpdf_stream.h"
++#include "core/fpdfapi/parser/cpdf_stream_acc.h"
++#include "core/fpdfapi/parser/object_tree_traversal_util.h"
++#include "core/fxcrt/data_vector.h"
++#include "fpdfsdk/fernwork_text_envelope_plan.h"
++
++namespace fernwork {
++namespace {
++
++struct ObjectSnapshot {
++  CPDF_PageObject::Type type;
++};
++
++struct ExpectedDraft {
++  DataVector<uint8_t> digest;
++  uint32_t stream_object_number = 0;
++  size_t old_object_count = 0;
++  size_t first_selected_index = 0;
++  size_t selected_count = 0;
++  CFX_Matrix text_matrix;
++  uint32_t font_object_number = 0;
++  WideString replacement;
++  DataVector<uint8_t> decoded_stream;
++  SourceSpan q_scope;
++  SourceSpan clip_rectangle_operands;
++  std::vector<SourceSpan> show_operands;
++  std::vector<ObjectSnapshot> old_objects;
++};
++
++constexpr size_t kMaxReferenceScanNodes = 1'000'000;
++constexpr size_t kMaxValidatedObjectHolders = 10'000;
++
++bool HasUnmodifiedParsedObjectGraph(CPDF_PageObjectHolder* root) {
++  std::set<const CPDF_PageObjectHolder*> visited;
++  std::vector<CPDF_PageObjectHolder*> pending = {root};
++  size_t object_count = 0;
++  while (!pending.empty()) {
++    CPDF_PageObjectHolder* holder = pending.back();
++    pending.pop_back();
++    if (!holder) {
++      return false;
++    }
++    if (!visited.insert(holder).second) {
++      continue;
++    }
++    if (visited.size() > kMaxValidatedObjectHolders ||
++        !holder->HasUnmodifiedParsedObjectList()) {
++      return false;
++    }
++    for (const auto& object : *holder) {
++      if (++object_count > kMaxReferenceScanNodes) {
++        return false;
++      }
++      CPDF_FormObject* form_object = object->AsForm();
++      if (form_object) {
++        if (pending.size() >= kMaxValidatedObjectHolders) {
++          return false;
++        }
++        pending.push_back(form_object->form());
++      }
++    }
++  }
++  return true;
++}
++// Parsed documents serialize root/trailer-reachable objects. New documents
++// also serialize every loaded new indirect object, including otherwise
++// unreachable ones. Check both sets. An incomplete bounded raw-object scan
++// preserves the old stream rather than performing unsafe garbage collection.
++bool IsReferencedByAnyIndirectObject(CPDF_Document* document,
++                                     uint32_t target) {
++  if (GetObjectsWithReferences(document).contains(target)) {
++    return true;
++  }
++  std::set<const CPDF_Object*> visited;
++  std::vector<const CPDF_Object*> pending;
++  size_t node_count = 0;
++  for (const auto& [object_number, object] : *document) {
++    if (object_number != target && object) {
++      if (pending.size() >= kMaxReferenceScanNodes) {
++        return true;
++      }
++      pending.push_back(object.Get());
++    }
++  }
++  while (!pending.empty()) {
++    const CPDF_Object* object = pending.back();
++    pending.pop_back();
++    if (!object) {
++      continue;
++    }
++    if (++node_count > kMaxReferenceScanNodes) {
++      return true;
++    }
++    if (const CPDF_Reference* reference = object->AsReference()) {
++      if (reference->GetRefObjNum() == target) {
++        return true;
++      }
++      continue;
++    }
++    if (!visited.insert(object).second) {
++      continue;
++    }
++    if (const CPDF_Array* array = object->AsArray()) {
++      for (size_t i = 0; i < array->size(); ++i) {
++        if (pending.size() >= kMaxReferenceScanNodes) {
++          return true;
++        }
++        pending.push_back(array->GetObjectAt(i).Get());
++      }
++    }
++    const CPDF_Dictionary* dictionary = object->AsDictionary();
++    if (const CPDF_Stream* stream = object->AsStream()) {
++      dictionary = stream->GetDict().Get();
++    }
++    if (dictionary) {
++      for (const ByteString& key : dictionary->GetKeys()) {
++        if (pending.size() >= kMaxReferenceScanNodes) {
++          return true;
++        }
++        pending.push_back(dictionary->GetObjectFor(key.AsStringView()).Get());
++      }
++    }
++  }
++  return false;
++}
++
++std::optional<uint32_t> TranslateOffset(
++    uint32_t offset,
++    pdfium::span<const PreparedTextEnvelopeReplacement::Rewrite> rewrites) {
++  int64_t translated = offset;
++  for (const auto& rewrite : rewrites) {
++    if (rewrite.original_span.end > offset) {
++      break;
++    }
++    translated += static_cast<int64_t>(rewrite.replacement.size()) -
++                  (rewrite.original_span.end - rewrite.original_span.begin);
++  }
++  if (translated < 0 || translated > std::numeric_limits<uint32_t>::max()) {
++    return std::nullopt;
++  }
++  return static_cast<uint32_t>(translated);
++}
++
++std::optional<SourceSpan> TranslateRewrittenSpan(
++    SourceSpan original,
++    pdfium::span<const PreparedTextEnvelopeReplacement::Rewrite> rewrites) {
++  auto found = std::ranges::find(rewrites, original, [](const auto& rewrite) {
++    return rewrite.original_span;
++  });
++  if (found == rewrites.end()) {
++    return std::nullopt;
++  }
++  auto begin = TranslateOffset(original.begin, rewrites);
++  if (!begin || found->replacement.size() >
++                    std::numeric_limits<uint32_t>::max() - *begin) {
++    return std::nullopt;
++  }
++  return SourceSpan{*begin,
++                    *begin + static_cast<uint32_t>(found->replacement.size())};
++}
++
++std::optional<SourceSpan> TranslatePreservedOrRewrittenSpan(
++    SourceSpan original,
++    pdfium::span<const PreparedTextEnvelopeReplacement::Rewrite> rewrites) {
++  auto rewritten = TranslateRewrittenSpan(original, rewrites);
++  if (rewritten) {
++    return rewritten;
++  }
++  auto begin = TranslateOffset(original.begin, rewrites);
++  auto end = TranslateOffset(original.end, rewrites);
++  if (!begin || !end || *begin > *end) {
++    return std::nullopt;
++  }
++  return SourceSpan{*begin, *end};
++}
++
++WideString DecodeText(const CPDF_TextObject* text) {
++  WideString result;
++  if (!text || !text->GetFont()) {
++    return result;
++  }
++  for (uint32_t charcode : text->GetCharCodes()) {
++    result += text->GetFont()->UnicodeFromCharCode(charcode);
++  }
++  return result;
++}
++
++std::optional<std::pair<RetainPtr<CPDF_Page>, CPDF_TextObject*>>
++ParseAndVerify(CPDF_Document* document,
++               RetainPtr<CPDF_Dictionary> page_dict,
++               const ExpectedDraft& expected) {
++  auto parsed = pdfium::MakeRetain<CPDF_Page>(document, std::move(page_dict));
++  parsed->AddPageImageCache();
++  parsed->ParseContent();
++  if (parsed->GetParseState() != CPDF_PageObjectHolder::ParseState::kParsed ||
++      parsed->GetPageObjectCount() !=
++          expected.old_object_count - expected.selected_count + 1 ||
++      parsed->GetSingleContentStreamObjectNumber() !=
++          expected.stream_object_number) {
++    return std::nullopt;
++  }
++  std::vector<CPDF_PageObject*> objects;
++  for (const auto& object : *parsed) {
++    objects.push_back(object.get());
++  }
++  if (expected.first_selected_index >= objects.size()) {
++    return std::nullopt;
++  }
++  CPDF_TextObject* target = objects[expected.first_selected_index]->AsText();
++  if (!target || !target->GetFont() ||
++      target->GetFont()->GetFontDictObjNum() != expected.font_object_number ||
++      target->GetTextMatrix() != expected.text_matrix ||
++      DecodeText(target).AsStringView() != expected.replacement.AsStringView()) {
++    return std::nullopt;
++  }
++  std::array<CPDF_PageObject*, 1> selected_target = {target};
++  auto authority = PrepareOwnedTextEnvelopeForPage(parsed.Get(),
++                                                    selected_target);
++  if (!authority || authority->q_scope != expected.q_scope ||
++      authority->clip_rectangle_operands !=
++          expected.clip_rectangle_operands ||
++      authority->show_operands != expected.show_operands) {
++    return std::nullopt;
++  }
++  RetainPtr<const CPDF_Object> contents =
++      parsed->GetDict()->GetObjectFor("Contents");
++  const CPDF_Stream* stream =
++      contents && contents->GetDirect() ? contents->GetDirect()->AsStream()
++                                        : nullptr;
++  if (!stream || stream->GetObjNum() != expected.stream_object_number) {
++    return std::nullopt;
++  }
++  auto acc = pdfium::MakeRetain<CPDF_StreamAcc>(pdfium::WrapRetain(stream));
++  acc->LoadAllDataFiltered();
++  if (acc->GetSpan().size() != expected.decoded_stream.size() ||
++      !std::ranges::equal(acc->GetSpan(), expected.decoded_stream) ||
++      TextEnvelopeStreamDigest(acc->GetSpan()) != expected.digest) {
++    return std::nullopt;
++  }
++  size_t new_index = 0;
++  for (size_t old_index = 0; old_index < expected.old_objects.size();
++       ++old_index) {
++    if (old_index >= expected.first_selected_index &&
++        old_index < expected.first_selected_index + expected.selected_count) {
++      continue;
++    }
++    if (new_index == expected.first_selected_index) {
++      ++new_index;
++    }
++    if (new_index >= objects.size() ||
++        objects[new_index]->GetType() != expected.old_objects[old_index].type) {
++      return std::nullopt;
++    }
++    ++new_index;
++  }
++  return std::make_pair(std::move(parsed), target);
++}
++
++class ScopedPageContentsSwap final {
++ public:
++  ScopedPageContentsSwap(CPDF_Document* document,
++                         RetainPtr<CPDF_Dictionary> page_dict,
++                         RetainPtr<CPDF_Object> old_contents,
++                         uint32_t candidate_object_number)
++      : document_(document),
++        page_dict_(std::move(page_dict)),
++        old_contents_(std::move(old_contents)),
++        candidate_object_number_(candidate_object_number) {}
++  ~ScopedPageContentsSwap() {
++    if (swapped_ && !committed_) {
++      page_dict_->SetFor("Contents", old_contents_);
++    }
++    if (!committed_ && candidate_object_number_ != 0) {
++      document_->DeleteIndirectObject(candidate_object_number_);
++    }
++  }
++  void Swap() {
++    page_dict_->SetNewFor<CPDF_Reference>("Contents", document_,
++                                          candidate_object_number_);
++    swapped_ = true;
++  }
++  void Commit() { committed_ = true; }
++
++ private:
++  CPDF_Document* const document_;
++  RetainPtr<CPDF_Dictionary> const page_dict_;
++  RetainPtr<CPDF_Object> const old_contents_;
++  const uint32_t candidate_object_number_;
++  bool swapped_ = false;
++  bool committed_ = false;
++};
++
++struct TextEnvelopeAdmission {
++  PreparedTextEnvelopeReplacement prepared;
++  std::vector<CPDF_PageObject*> old_objects;
++  std::vector<size_t> selected_indices;
++  CPDF_TextObject* primary = nullptr;
++};
++
++std::optional<TextEnvelopeAdmission> BuildTextEnvelopeAdmission(
++    CPDF_Document* document,
++    CPDF_Page* page,
++    int page_index,
++    pdfium::span<CPDF_PageObject* const> selected_objects,
++    WideStringView replacement) {
++  if (!document || !page || page->GetDocument() != document ||
++      page_index < 0 || !page->GetDict() ||
++      document->GetPageIndex(page->GetDict()->GetObjNum()) != page_index ||
++      selected_objects.empty() || !HasUnmodifiedParsedObjectGraph(page)) {
++    return std::nullopt;
++  }
++  auto prepared = PrepareOwnedTextEnvelopeReplacementForPage(
++      page, selected_objects, replacement);
++  if (!prepared) {
++    return std::nullopt;
++  }
++  TextEnvelopeAdmission admission;
++  admission.prepared = std::move(*prepared);
++  for (const auto& object : *page) {
++    admission.old_objects.push_back(object.get());
++  }
++  for (CPDF_PageObject* selected : selected_objects) {
++    auto found = std::ranges::find(admission.old_objects, selected);
++    if (found == admission.old_objects.end()) {
++      return std::nullopt;
++    }
++    admission.selected_indices.push_back(found - admission.old_objects.begin());
++  }
++  std::ranges::sort(admission.selected_indices);
++  if (std::adjacent_find(admission.selected_indices.begin(),
++                         admission.selected_indices.end()) !=
++          admission.selected_indices.end() ||
++      admission.selected_indices.back() - admission.selected_indices.front() +
++              1 !=
++          admission.selected_indices.size()) {
++    return std::nullopt;
++  }
++  admission.primary =
++      admission.old_objects[admission.selected_indices.front()]->AsText();
++  if (!admission.primary || !admission.primary->GetFont()) {
++    return std::nullopt;
++  }
++  return admission;
++}
++
++}  // namespace
++
++std::optional<size_t> PrepareOwnedTextEnvelopeReplacementAdmissionInternal(
++    CPDF_Document* document,
++    CPDF_Page* page,
++    int page_index,
++    pdfium::span<CPDF_PageObject* const> selected_objects,
++    WideStringView replacement) {
++  auto admission = BuildTextEnvelopeAdmission(
++      document, page, page_index, selected_objects, replacement);
++  return admission
++             ? std::optional<size_t>(admission->old_objects.size())
++             : std::nullopt;
++}
++
++std::optional<AppliedTextEnvelope> ApplyOwnedTextEnvelopeReplacementInternal(
++    CPDF_Document* document,
++    CPDF_Page* page,
++    int page_index,
++    pdfium::span<CPDF_PageObject* const> selected_objects,
++    WideStringView replacement,
++    TextEnvelopeApplyFailurePoint failure_point) {
++  auto admission = BuildTextEnvelopeAdmission(
++      document, page, page_index, selected_objects, replacement);
++  if (!admission) {
++    return std::nullopt;
++  }
++  PreparedTextEnvelopeReplacement& prepared = admission->prepared;
++  std::vector<CPDF_PageObject*>& old_objects = admission->old_objects;
++  std::vector<size_t>& selected_indices = admission->selected_indices;
++  CPDF_TextObject* primary = admission->primary;
++
++  RetainPtr<CPDF_Dictionary> page_dict = page->GetMutableDict();
++  RetainPtr<CPDF_Object> old_contents =
++      page_dict->GetMutableObjectFor("Contents");
++  CPDF_Stream* old_stream = old_contents && old_contents->GetDirect()
++                                ? old_contents->GetMutableDirect()->AsMutableStream()
++                                : nullptr;
++  if (!old_stream || old_stream->GetObjNum() == 0) {
++    return std::nullopt;
++  }
++  RetainPtr<CPDF_Object> candidate_object = old_stream->Clone();
++  CPDF_Stream* candidate =
++      candidate_object ? candidate_object->AsMutableStream() : nullptr;
++  if (!candidate) {
++    return std::nullopt;
++  }
++  candidate->SetDataAndRemoveFilter(
++      pdfium::span<const uint8_t>(prepared.decoded_stream));
++  if (document->GetLastObjNum() == std::numeric_limits<uint32_t>::max()) {
++    return std::nullopt;
++  }
++  const uint32_t candidate_number =
++      document->AddIndirectObject(candidate_object);
++  if (candidate_number == 0) {
++    return std::nullopt;
++  }
++  ScopedPageContentsSwap transaction(document, page_dict, old_contents,
++                                     candidate_number);
++  if (failure_point == TextEnvelopeApplyFailurePoint::kAfterCandidateObject) {
++    return std::nullopt;
++  }
++
++  ExpectedDraft expected;
++  expected.digest = prepared.replacement_stream_sha256;
++  expected.stream_object_number = candidate_number;
++  expected.old_object_count = old_objects.size();
++  expected.first_selected_index = selected_indices.front();
++  expected.selected_count = selected_indices.size();
++  expected.text_matrix = primary->GetTextMatrix();
++  expected.font_object_number = primary->GetFont()->GetFontDictObjNum();
++  expected.replacement = WideString(replacement);
++  expected.decoded_stream = prepared.decoded_stream;
++  auto q_begin = TranslateOffset(prepared.q_scope.begin, prepared.rewrites);
++  auto q_end = TranslateOffset(prepared.q_scope.end, prepared.rewrites);
++  auto clip = TranslatePreservedOrRewrittenSpan(
++      prepared.clip_rectangle_operands, prepared.rewrites);
++  if (!q_begin || !q_end || !clip) {
++    return std::nullopt;
++  }
++  expected.q_scope = {*q_begin, *q_end};
++  expected.clip_rectangle_operands = *clip;
++  for (SourceSpan show : prepared.original_show_operands) {
++    auto translated = TranslateRewrittenSpan(show, prepared.rewrites);
++    if (!translated) {
++      return std::nullopt;
++    }
++    expected.show_operands.push_back(*translated);
++  }
++  for (CPDF_PageObject* object : old_objects) {
++    expected.old_objects.push_back({object->GetType()});
++  }
++
++  RetainPtr<CPDF_Object> staged_object = page_dict->Clone();
++  RetainPtr<CPDF_Dictionary> staged_dict(
++      staged_object ? staged_object->AsMutableDictionary() : nullptr);
++  if (!staged_dict) {
++    return std::nullopt;
++  }
++  staged_dict->SetNewFor<CPDF_Reference>("Contents", document,
++                                         candidate_number);
++  if (!ParseAndVerify(document, staged_dict, expected) ||
++      failure_point ==
++          TextEnvelopeApplyFailurePoint::kAfterStagedPageVerification) {
++    return std::nullopt;
++  }
++
++  transaction.Swap();
++  auto fresh = ParseAndVerify(document, page_dict, expected);
++  if (!fresh || failure_point ==
++                    TextEnvelopeApplyFailurePoint::kAfterFreshPageVerification) {
++    return std::nullopt;
++  }
++  AppliedTextEnvelope result;
++  result.fresh_page = std::move(fresh->first);
++  result.fresh_target = fresh->second;
++  result.content_stream_object_number = candidate_number;
++  result.old_to_new_object_index.assign(old_objects.size(),
++                                        static_cast<size_t>(-1));
++  size_t new_index = 0;
++  for (size_t old_index = 0; old_index < old_objects.size(); ++old_index) {
++    if (old_index >= expected.first_selected_index &&
++        old_index < expected.first_selected_index + expected.selected_count) {
++      if (old_index == expected.first_selected_index) {
++        result.old_to_new_object_index[old_index] = new_index++;
++      }
++      continue;
++    }
++    result.old_to_new_object_index[old_index] = new_index++;
++  }
++  const uint32_t old_stream_number = old_stream->GetObjNum();
++  const bool old_stream_remains_referenced =
++      IsReferencedByAnyIndirectObject(document, old_stream_number);
++  page->InvalidateTextShowProvenance();
++  transaction.Commit();
++  if (!old_stream_remains_referenced) {
++    document->DeleteIndirectObject(old_stream_number);
++  }
++  return result;
++}
++
++}  // namespace fernwork
+diff --git a/updated/fpdfsdk/fernwork_text_envelope_apply.h b/fpdfsdk/fernwork_text_envelope_apply.h
+new file mode 100644
+index 0000000..6c28600
+--- /dev/null
++++ b/fpdfsdk/fernwork_text_envelope_apply.h
+@@ -0,0 +1,62 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++
++#ifndef FPDFSDK_FERNWORK_TEXT_ENVELOPE_APPLY_H_
++#define FPDFSDK_FERNWORK_TEXT_ENVELOPE_APPLY_H_
++
++#include <cstddef>
++#include <cstdint>
++#include <optional>
++#include <vector>
++
++#include "core/fxcrt/fx_string.h"
++#include "core/fxcrt/retain_ptr.h"
++#include "core/fxcrt/span.h"
++
++class CPDF_Document;
++class CPDF_Page;
++class CPDF_PageObject;
++class CPDF_TextObject;
++
++namespace fernwork {
++
++// Internal test seam only. No value is accepted from a public C API.
++enum class TextEnvelopeApplyFailurePoint {
++  kNone,
++  kAfterCandidateObject,
++  kAfterStagedPageVerification,
++  kAfterFreshPageVerification,
++};
++
++struct AppliedTextEnvelope {
++  RetainPtr<CPDF_Page> fresh_page;
++  CPDF_TextObject* fresh_target = nullptr;
++  uint32_t content_stream_object_number = 0;
++  std::vector<size_t> old_to_new_object_index;
++};
++
++// Runs the same complete admission used by Apply without retaining authority.
++// The returned count is the exact caller output-map capacity required by the
++// current parsed page.
++std::optional<size_t> PrepareOwnedTextEnvelopeReplacementAdmissionInternal(
++    CPDF_Document* document,
++    CPDF_Page* page,
++    int page_index,
++    pdfium::span<CPDF_PageObject* const> selected_objects,
++    WideStringView replacement);
++
++// Synchronous and atomic for all representable failures. The caller-owned
++// `page` is never freed. On success it is stale and must be closed exactly
++// once by the caller before installing `fresh_page`.
++std::optional<AppliedTextEnvelope> ApplyOwnedTextEnvelopeReplacementInternal(
++    CPDF_Document* document,
++    CPDF_Page* page,
++    int page_index,
++    pdfium::span<CPDF_PageObject* const> selected_objects,
++    WideStringView replacement,
++    TextEnvelopeApplyFailurePoint failure_point =
++        TextEnvelopeApplyFailurePoint::kNone);
++
++}  // namespace fernwork
++
++#endif  // FPDFSDK_FERNWORK_TEXT_ENVELOPE_APPLY_H_
+diff --git a/updated/fpdfsdk/fernwork_text_envelope_apply_unittest.cpp b/fpdfsdk/fernwork_text_envelope_apply_unittest.cpp
+new file mode 100644
+index 0000000..7fb5372
+--- /dev/null
++++ b/fpdfsdk/fernwork_text_envelope_apply_unittest.cpp
+@@ -0,0 +1,516 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++
++#include "fpdfsdk/fernwork_text_envelope_apply.h"
++
++#include <array>
++#include <memory>
++#include <vector>
++
++#include "core/fpdfapi/font/cpdf_font.h"
++#include "core/fpdfapi/page/cpdf_page.h"
++#include "core/fpdfapi/page/cpdf_pageobject.h"
++#include "core/fpdfapi/page/cpdf_form.h"
++#include "core/fpdfapi/page/cpdf_formobject.h"
++#include "core/fpdfapi/page/cpdf_pathobject.h"
++#include "core/fpdfapi/page/cpdf_textobject.h"
++#include "core/fpdfapi/page/test_with_page_module.h"
++#include "core/fpdfapi/parser/cpdf_dictionary.h"
++#include "core/fpdfapi/parser/cpdf_name.h"
++#include "core/fpdfapi/parser/cpdf_reference.h"
++#include "core/fpdfapi/parser/cpdf_string.h"
++#include "core/fpdfapi/parser/cpdf_stream.h"
++#include "core/fpdfapi/parser/cpdf_stream_acc.h"
++#include "core/fpdfapi/parser/cpdf_test_document.h"
++#include "core/fxcrt/bytestring.h"
++#include "core/fxcrt/retain_ptr.h"
++#include "testing/gtest/include/gtest/gtest.h"
++
++namespace fernwork {
++namespace {
++
++class FernworkTextEnvelopeApplyTest : public TestWithPageModule {};
++
++constexpr char kEnvelope[] =
++    // The two paths immediately outside the text are deliberately distinct;
++    // the first and last paths are deliberately identical twins. This proves
++    // both semantic preservation and the necessarily ordinal identity of
++    // indistinguishable same-type siblings.
++    "BT /F0 7 Tf 1 0 0 1 80 90 Tm (TWIN) Tj ET "
++    "BT /F0 9 Tf 1 0 0 1 120 130 Tm (LEFT) Tj ET "
++    "2 w 0 0 m 10 0 l S 3 w 20 1 m 35 4 l S "
++    "q 500.4 16.56 24.72 20.16 re W n BT /F0 8.1576 Tf "
++    "-.894154 .447759 -.447759 -.894154 523.2 24.48 Tm "
++    "(5)Tj 4.5079 .1101 Td (8)Tj 4.6153 -.1045 Td (2)Tj "
++    "4.5078 .1101 Td (.)Tj 2.2541 -.2133 Td (6)Tj ET Q "
++    "4 w 40 2 m 55 8 l S 2 w 0 0 m 10 0 l S "
++    "BT /F0 11 Tf 1 0 0 1 160 170 Tm (RIGHT) Tj ET "
++    "BT /F0 7 Tf 1 0 0 1 80 90 Tm (TWIN) Tj ET";
++
++constexpr char kEnvelopeWithForm[] =
++    "/Fm0 Do "
++    "BT /F0 7 Tf 1 0 0 1 80 90 Tm (TWIN) Tj ET "
++    "BT /F0 9 Tf 1 0 0 1 120 130 Tm (LEFT) Tj ET "
++    "2 w 0 0 m 10 0 l S 3 w 20 1 m 35 4 l S "
++    "q 500.4 16.56 24.72 20.16 re W n BT /F0 8.1576 Tf "
++    "-.894154 .447759 -.447759 -.894154 523.2 24.48 Tm "
++    "(5)Tj 4.5079 .1101 Td (8)Tj 4.6153 -.1045 Td (2)Tj "
++    "4.5078 .1101 Td (.)Tj 2.2541 -.2133 Td (6)Tj ET Q "
++    "4 w 40 2 m 55 8 l S 2 w 0 0 m 10 0 l S "
++    "BT /F0 11 Tf 1 0 0 1 160 170 Tm (RIGHT) Tj ET "
++    "BT /F0 7 Tf 1 0 0 1 80 90 Tm (TWIN) Tj ET";
++
++WideString DecodeText(const CPDF_TextObject* text) {
++  WideString decoded;
++  for (uint32_t charcode : text->GetCharCodes()) {
++    decoded += text->GetFont()->UnicodeFromCharCode(charcode);
++  }
++  return decoded;
++}
++
++void ExpectPathEquivalent(const CPDF_PageObject* expected_object,
++                          const CPDF_PageObject* actual_object) {
++  const CPDF_PathObject* expected = expected_object->AsPath();
++  const CPDF_PathObject* actual = actual_object->AsPath();
++  ASSERT_TRUE(expected);
++  ASSERT_TRUE(actual);
++  EXPECT_EQ(expected->matrix(), actual->matrix());
++  EXPECT_EQ(expected->stroke(), actual->stroke());
++  EXPECT_EQ(expected->filltype(), actual->filltype());
++  EXPECT_EQ(expected->graph_state().GetLineWidth(),
++            actual->graph_state().GetLineWidth());
++  const auto& expected_points = expected->path().GetPoints();
++  const auto& actual_points = actual->path().GetPoints();
++  ASSERT_EQ(expected_points.size(), actual_points.size());
++  for (size_t i = 0; i < expected_points.size(); ++i) {
++    EXPECT_EQ(expected_points[i].point_, actual_points[i].point_);
++    EXPECT_EQ(expected_points[i].type_, actual_points[i].type_);
++    EXPECT_EQ(expected_points[i].close_figure_,
++              actual_points[i].close_figure_);
++  }
++}
++
++void ExpectTextEquivalent(const CPDF_PageObject* expected_object,
++                          const CPDF_PageObject* actual_object) {
++  const CPDF_TextObject* expected = expected_object->AsText();
++  const CPDF_TextObject* actual = actual_object->AsText();
++  ASSERT_TRUE(expected);
++  ASSERT_TRUE(actual);
++  ASSERT_TRUE(expected->GetFont());
++  ASSERT_TRUE(actual->GetFont());
++  EXPECT_EQ(expected->GetFont()->GetFontDictObjNum(),
++            actual->GetFont()->GetFontDictObjNum());
++  EXPECT_EQ(expected->GetTextMatrix(), actual->GetTextMatrix());
++  EXPECT_EQ(expected->GetFontSize(), actual->GetFontSize());
++  EXPECT_EQ(expected->GetCharCodes(), actual->GetCharCodes());
++  EXPECT_EQ(expected->text_state().GetCharSpace(),
++            actual->text_state().GetCharSpace());
++  EXPECT_EQ(expected->text_state().GetWordSpace(),
++            actual->text_state().GetWordSpace());
++  EXPECT_EQ(expected->text_state().GetTextMode(),
++            actual->text_state().GetTextMode());
++}
++
++struct ApplyFixture {
++  explicit ApplyFixture(bool include_form = false) {
++    document.CreateNewDoc();
++    font = document.NewIndirect<CPDF_Dictionary>();
++    font->SetNewFor<CPDF_Name>("Type", "Font");
++    font->SetNewFor<CPDF_Name>("Subtype", "Type1");
++    font->SetNewFor<CPDF_Name>("BaseFont", "Helvetica");
++    font->SetNewFor<CPDF_Name>("Encoding", "WinAnsiEncoding");
++    if (include_form) {
++      form_stream = document.NewIndirect<CPDF_Stream>(
++          ByteStringView("q 1 0 0 1 3 4 cm 0 0 m 5 0 l S Q")
++              .unsigned_span());
++      form_stream->GetMutableDict()->SetNewFor<CPDF_Name>("Type", "XObject");
++      form_stream->GetMutableDict()->SetNewFor<CPDF_Name>("Subtype", "Form");
++      form_stream->GetMutableDict()->SetRectFor("BBox",
++                                                CFX_FloatRect(0, 0, 8, 8));
++      form_stream->GetMutableDict()->SetNewFor<CPDF_Dictionary>("Resources");
++    }
++    const ByteStringView envelope =
++        include_form ? ByteStringView(kEnvelopeWithForm)
++                     : ByteStringView(kEnvelope);
++    contents =
++        document.NewIndirect<CPDF_Stream>(envelope.unsigned_span());
++    contents->GetMutableDict()->SetNewFor<CPDF_String>("FernworkSentinel",
++                                                       "preserve-me");
++    first_dict = CreatePage(0);
++    second_dict = CreatePage(1);
++    first = pdfium::MakeRetain<CPDF_Page>(&document, first_dict);
++    second = pdfium::MakeRetain<CPDF_Page>(&document, second_dict);
++    first->ParseContent();
++    second->ParseContent();
++    for (const auto& object : *first) {
++      const auto* provenance = first->GetTextShowProvenance(object.get());
++      if (object->IsText() && provenance &&
++          provenance->q_scope_begin < provenance->q_scope_end) {
++        selected.push_back(object.get());
++      }
++    }
++  }
++
++  RetainPtr<CPDF_Dictionary> CreatePage(int index) {
++    RetainPtr<CPDF_Dictionary> page = document.CreateNewPage(index);
++    auto resources = page->SetNewFor<CPDF_Dictionary>("Resources");
++    auto fonts = resources->SetNewFor<CPDF_Dictionary>("Font");
++    fonts->SetNewFor<CPDF_Reference>("F0", &document, font->GetObjNum());
++    if (form_stream) {
++      auto xobjects = resources->SetNewFor<CPDF_Dictionary>("XObject");
++      xobjects->SetNewFor<CPDF_Reference>("Fm0", &document,
++                                          form_stream->GetObjNum());
++    }
++    page->SetNewFor<CPDF_Reference>("Contents", &document,
++                                    contents->GetObjNum());
++    return page;
++  }
++
++  uint32_t ContentsNumber(const CPDF_Dictionary* page) const {
++    const CPDF_Object* object = page->GetObjectFor("Contents").Get();
++    const CPDF_Stream* stream = object ? object->GetDirect()->AsStream() : nullptr;
++    return stream ? stream->GetObjNum() : 0;
++  }
++
++  DataVector<uint8_t> ContentsBytes(const CPDF_Dictionary* page) const {
++    RetainPtr<const CPDF_Object> object = page->GetObjectFor("Contents");
++    const CPDF_Stream* stream =
++        object && object->GetDirect() ? object->GetDirect()->AsStream()
++                                      : nullptr;
++    if (!stream) {
++      return {};
++    }
++    auto acc = pdfium::MakeRetain<CPDF_StreamAcc>(pdfium::WrapRetain(stream));
++    acc->LoadAllDataFiltered();
++    return DataVector<uint8_t>(acc->GetSpan().begin(), acc->GetSpan().end());
++  }
++
++  CPDF_TestDocument document;
++  RetainPtr<CPDF_Dictionary> font;
++  RetainPtr<CPDF_Stream> contents;
++  RetainPtr<CPDF_Stream> form_stream;
++  RetainPtr<CPDF_Dictionary> first_dict;
++  RetainPtr<CPDF_Dictionary> second_dict;
++  RetainPtr<CPDF_Page> first;
++  RetainPtr<CPDF_Page> second;
++  std::vector<CPDF_PageObject*> selected;
++};
++
++TEST_F(FernworkTextEnvelopeApplyTest,
++     AppliesVariableLengthWithCowSiblingAndSupportsSecondEdit) {
++  ApplyFixture fixture;
++  ASSERT_EQ(5u, fixture.selected.size());
++  const uint32_t original_number = fixture.contents->GetObjNum();
++  const DataVector<uint8_t> sibling_bytes =
++      fixture.ContentsBytes(fixture.second_dict.Get());
++  auto applied = ApplyOwnedTextEnvelopeReplacementInternal(
++      &fixture.document, fixture.first.Get(), 0, fixture.selected,
++      WideStringView(L"XXXXX"));
++  ASSERT_TRUE(applied);
++  ASSERT_TRUE(applied->fresh_page);
++  ASSERT_TRUE(applied->fresh_target);
++  EXPECT_NE(original_number, applied->content_stream_object_number);
++  EXPECT_EQ(original_number, fixture.ContentsNumber(fixture.second_dict.Get()));
++  EXPECT_EQ(original_number, fixture.contents->GetObjNum());
++  EXPECT_EQ(sibling_bytes, fixture.ContentsBytes(fixture.second_dict.Get()));
++  RetainPtr<const CPDF_Stream> applied_stream =
++      applied->fresh_page->GetDict()->GetStreamFor("Contents");
++  ASSERT_TRUE(applied_stream);
++  EXPECT_EQ(ByteString("preserve-me"),
++            applied_stream->GetDict()->GetByteStringFor("FernworkSentinel"));
++  ASSERT_EQ(13u, applied->old_to_new_object_index.size());
++  EXPECT_EQ(0u, applied->old_to_new_object_index[0]);
++  EXPECT_EQ(1u, applied->old_to_new_object_index[1]);
++  EXPECT_EQ(2u, applied->old_to_new_object_index[2]);
++  EXPECT_EQ(3u, applied->old_to_new_object_index[3]);
++  EXPECT_EQ(4u, applied->old_to_new_object_index[4]);
++  for (size_t old_index : {5u, 6u, 7u, 8u}) {
++    EXPECT_EQ(static_cast<size_t>(-1),
++              applied->old_to_new_object_index[old_index]);
++  }
++  EXPECT_EQ(5u, applied->old_to_new_object_index[9]);
++  EXPECT_EQ(6u, applied->old_to_new_object_index[10]);
++  EXPECT_EQ(7u, applied->old_to_new_object_index[11]);
++  EXPECT_EQ(8u, applied->old_to_new_object_index[12]);
++  for (size_t old_index : {2u, 3u, 9u, 10u}) {
++    ExpectPathEquivalent(
++        fixture.first->GetPageObjectByIndex(old_index),
++        applied->fresh_page->GetPageObjectByIndex(
++            applied->old_to_new_object_index[old_index]));
++  }
++  // The endpoints are byte-for-byte identical native Path twins. Their
++  // distinct old-to-new entries prove that replacement preserves stream order
++  // rather than selecting a same-type object by geometry or fingerprint.
++  ExpectPathEquivalent(fixture.first->GetPageObjectByIndex(2),
++                       fixture.first->GetPageObjectByIndex(10));
++  for (size_t old_index : {0u, 1u, 11u, 12u}) {
++    ExpectTextEquivalent(
++        fixture.first->GetPageObjectByIndex(old_index),
++        applied->fresh_page->GetPageObjectByIndex(
++            applied->old_to_new_object_index[old_index]));
++  }
++  ExpectTextEquivalent(fixture.first->GetPageObjectByIndex(0),
++                       fixture.first->GetPageObjectByIndex(12));
++
++  std::array<CPDF_PageObject*, 1> second_selection = {
++      applied->fresh_target};
++  auto second = ApplyOwnedTextEnvelopeReplacementInternal(
++      &fixture.document, applied->fresh_page.Get(), 0, second_selection,
++      WideStringView(L"SECOND"));
++  ASSERT_TRUE(second);
++  EXPECT_NE(applied->content_stream_object_number,
++            second->content_stream_object_number);
++  EXPECT_EQ(nullptr,
++            fixture.document
++                .GetIndirectObject(applied->content_stream_object_number)
++                .Get());
++  EXPECT_EQ(WideString(L"SECOND"), DecodeText(second->fresh_target));
++
++  std::array<CPDF_PageObject*, 1> third_selection = {second->fresh_target};
++  const uint32_t second_stream = second->content_stream_object_number;
++  auto third = ApplyOwnedTextEnvelopeReplacementInternal(
++      &fixture.document, second->fresh_page.Get(), 0, third_selection,
++      WideStringView(L"THIRD"));
++  ASSERT_TRUE(third);
++  EXPECT_EQ(nullptr,
++            fixture.document.GetIndirectObject(second_stream).Get());
++  EXPECT_EQ(original_number, fixture.ContentsNumber(fixture.second_dict.Get()));
++}
++
++TEST_F(FernworkTextEnvelopeApplyTest, RejectsWrongDocumentPageAndMembers) {
++  ApplyFixture fixture;
++  CPDF_TestDocument other;
++  other.CreateNewDoc();
++  EXPECT_FALSE(ApplyOwnedTextEnvelopeReplacementInternal(
++      &other, fixture.first.Get(), 0, fixture.selected,
++      WideStringView(L"XXXXX")));
++  EXPECT_FALSE(ApplyOwnedTextEnvelopeReplacementInternal(
++      &fixture.document, fixture.first.Get(), 1, fixture.selected,
++      WideStringView(L"XXXXX")));
++  auto duplicate = fixture.selected;
++  duplicate[1] = duplicate[0];
++  EXPECT_FALSE(ApplyOwnedTextEnvelopeReplacementInternal(
++      &fixture.document, fixture.first.Get(), 0, duplicate,
++      WideStringView(L"XXXXX")));
++  std::vector<CPDF_PageObject*> missing(fixture.selected.begin(),
++                                        fixture.selected.end() - 1);
++  EXPECT_FALSE(ApplyOwnedTextEnvelopeReplacementInternal(
++      &fixture.document, fixture.first.Get(), 0, missing,
++      WideStringView(L"XXXXX")));
++  std::array<CPDF_PageObject*, 2> noncontiguous = {fixture.selected.front(),
++                                                   fixture.selected.back()};
++  EXPECT_FALSE(ApplyOwnedTextEnvelopeReplacementInternal(
++      &fixture.document, fixture.first.Get(), 0, noncontiguous,
++      WideStringView(L"XXXXX")));
++}
++
++TEST_F(FernworkTextEnvelopeApplyTest,
++       RejectsPendingNativeMutationOnUnselectedSibling) {
++  for (size_t sibling_index : {1u, 9u}) {
++    ApplyFixture fixture;
++    ASSERT_EQ(13u, fixture.first->GetPageObjectCount());
++    CPDF_PageObject* sibling =
++        fixture.first->GetPageObjectByIndex(sibling_index);
++    ASSERT_TRUE(sibling);
++    sibling->Transform(CFX_Matrix(1, 0, 0, 1, 100, 0));
++    ASSERT_TRUE(sibling->IsDirty());
++    RetainPtr<const CPDF_Object> original_contents =
++        fixture.first_dict->GetObjectFor("Contents");
++    const DataVector<uint8_t> original_bytes =
++        fixture.ContentsBytes(fixture.first_dict.Get());
++    EXPECT_FALSE(ApplyOwnedTextEnvelopeReplacementInternal(
++        &fixture.document, fixture.first.Get(), 0, fixture.selected,
++        WideStringView(L"XXXXX")));
++    EXPECT_EQ(original_contents.Get(),
++              fixture.first_dict->GetObjectFor("Contents").Get());
++    EXPECT_EQ(original_bytes,
++              fixture.ContentsBytes(fixture.first_dict.Get()));
++    EXPECT_TRUE(sibling->IsDirty());
++  }
++}
++
++TEST_F(FernworkTextEnvelopeApplyTest,
++       RejectsCleanInactiveUnselectedSiblingBeforeCow) {
++  ApplyFixture fixture;
++  CPDF_PageObject* sibling = fixture.first->GetPageObjectByIndex(1);
++  ASSERT_TRUE(sibling);
++  sibling->SetIsActive(false);
++  sibling->SetDirty(false);
++  ASSERT_FALSE(sibling->IsActive());
++  ASSERT_FALSE(sibling->IsDirty());
++
++  RetainPtr<const CPDF_Object> original_contents =
++      fixture.first_dict->GetObjectFor("Contents");
++  const DataVector<uint8_t> original_bytes =
++      fixture.ContentsBytes(fixture.first_dict.Get());
++  const uint32_t last_object_number = fixture.document.GetLastObjNum();
++
++  EXPECT_FALSE(ApplyOwnedTextEnvelopeReplacementInternal(
++      &fixture.document, fixture.first.Get(), 0, fixture.selected,
++      WideStringView(L"IIIII")));
++  EXPECT_EQ(original_contents.Get(),
++            fixture.first_dict->GetObjectFor("Contents").Get());
++  EXPECT_EQ(original_bytes, fixture.ContentsBytes(fixture.first_dict.Get()));
++  EXPECT_EQ(last_object_number, fixture.document.GetLastObjNum());
++  EXPECT_FALSE(sibling->IsActive());
++  EXPECT_FALSE(sibling->IsDirty());
++}
++
++TEST_F(FernworkTextEnvelopeApplyTest,
++       RejectsCleanSameTypeSiblingReorderAndInsertedObject) {
++  {
++    ApplyFixture fixture;
++    CPDF_PageObject* first_twin = fixture.first->GetPageObjectByIndex(0);
++    ASSERT_TRUE(first_twin);
++    std::unique_ptr<CPDF_PageObject> moved =
++        fixture.first->RemovePageObject(first_twin);
++    ASSERT_TRUE(moved);
++    ASSERT_TRUE(fixture.first->InsertPageObjectAtIndex(1, std::move(moved)));
++    // Clear the independent dirty-stream signal so this specifically proves
++    // that a clean, same-type pointer-order change is rejected.
++    EXPECT_FALSE(fixture.first->TakeDirtyStreams().empty());
++    EXPECT_FALSE(ApplyOwnedTextEnvelopeReplacementInternal(
++        &fixture.document, fixture.first.Get(), 0, fixture.selected,
++        WideStringView(L"XXXXX")));
++  }
++  {
++    ApplyFixture fixture;
++    std::unique_ptr<CPDF_PageObject> inserted =
++        std::make_unique<CPDF_PathObject>();
++    inserted->SetDirty(false);
++    ASSERT_TRUE(inserted);
++    ASSERT_TRUE(fixture.first->InsertPageObjectAtIndex(
++        fixture.first->GetPageObjectCount(), std::move(inserted)));
++    EXPECT_FALSE(ApplyOwnedTextEnvelopeReplacementInternal(
++        &fixture.document, fixture.first.Get(), 0, fixture.selected,
++        WideStringView(L"XXXXX")));
++  }
++}
++
++TEST_F(FernworkTextEnvelopeApplyTest,
++       PreservesCleanNestedFormAndRejectsDirtyDescendantBeforeCow) {
++  {
++    ApplyFixture fixture(/*include_form=*/true);
++    CPDF_FormObject* original_form =
++        fixture.first->GetPageObjectByIndex(0)->AsForm();
++    ASSERT_TRUE(original_form);
++    ASSERT_TRUE(original_form->form());
++    ASSERT_EQ(1u, original_form->form()->GetPageObjectCount());
++    const uint32_t resource_object_number =
++        original_form->form()->GetStream()->GetObjNum();
++    const CFX_Matrix original_matrix = original_form->form_matrix();
++    auto applied = ApplyOwnedTextEnvelopeReplacementInternal(
++        &fixture.document, fixture.first.Get(), 0, fixture.selected,
++        WideStringView(L"XXXXX"));
++    ASSERT_TRUE(applied);
++    ASSERT_EQ(14u, applied->old_to_new_object_index.size());
++    EXPECT_EQ(0u, applied->old_to_new_object_index[0]);
++    CPDF_FormObject* fresh_form =
++        applied->fresh_page
++            ->GetPageObjectByIndex(applied->old_to_new_object_index[0])
++            ->AsForm();
++    ASSERT_TRUE(fresh_form);
++    ASSERT_TRUE(fresh_form->form());
++    EXPECT_EQ(resource_object_number,
++              fresh_form->form()->GetStream()->GetObjNum());
++    EXPECT_EQ(original_matrix, fresh_form->form_matrix());
++    ASSERT_EQ(1u, fresh_form->form()->GetPageObjectCount());
++    ExpectPathEquivalent(original_form->form()->GetPageObjectByIndex(0),
++                         fresh_form->form()->GetPageObjectByIndex(0));
++  }
++  {
++    ApplyFixture fixture(/*include_form=*/true);
++    CPDF_FormObject* form = fixture.first->GetPageObjectByIndex(0)->AsForm();
++    ASSERT_TRUE(form);
++    ASSERT_TRUE(form->form());
++    CPDF_PageObject* child = form->form()->GetPageObjectByIndex(0);
++    ASSERT_TRUE(child);
++    const CFX_Matrix original_form_matrix = form->form_matrix();
++    child->Transform(CFX_Matrix(1, 0, 0, 1, 7, 0));
++    ASSERT_TRUE(child->IsDirty());
++    const CFX_Matrix pending_child_matrix = child->AsPath()->matrix();
++    RetainPtr<const CPDF_Object> original_contents =
++        fixture.first_dict->GetObjectFor("Contents");
++    const DataVector<uint8_t> original_bytes =
++        fixture.ContentsBytes(fixture.first_dict.Get());
++    const uint32_t last_object_number = fixture.document.GetLastObjNum();
++
++    EXPECT_FALSE(ApplyOwnedTextEnvelopeReplacementInternal(
++        &fixture.document, fixture.first.Get(), 0, fixture.selected,
++        WideStringView(L"XXXXX")));
++    EXPECT_EQ(last_object_number, fixture.document.GetLastObjNum());
++    EXPECT_EQ(original_contents.Get(),
++              fixture.first_dict->GetObjectFor("Contents").Get());
++    EXPECT_EQ(original_bytes,
++              fixture.ContentsBytes(fixture.first_dict.Get()));
++    EXPECT_EQ(original_form_matrix, form->form_matrix());
++    EXPECT_EQ(pending_child_matrix, child->AsPath()->matrix());
++    EXPECT_TRUE(child->IsDirty());
++  }
++}
++
++TEST_F(FernworkTextEnvelopeApplyTest, FailurePointsRestoreExactContents) {
++  for (TextEnvelopeApplyFailurePoint point : {
++           TextEnvelopeApplyFailurePoint::kAfterCandidateObject,
++           TextEnvelopeApplyFailurePoint::kAfterStagedPageVerification,
++           TextEnvelopeApplyFailurePoint::kAfterFreshPageVerification}) {
++    ApplyFixture fixture;
++    RetainPtr<const CPDF_Object> original_contents =
++        fixture.first_dict->GetObjectFor("Contents");
++    const uint32_t original_number = fixture.ContentsNumber(fixture.first_dict.Get());
++    EXPECT_FALSE(ApplyOwnedTextEnvelopeReplacementInternal(
++        &fixture.document, fixture.first.Get(), 0, fixture.selected,
++        WideStringView(L"XXXXX"), point));
++    EXPECT_EQ(original_number, fixture.ContentsNumber(fixture.first_dict.Get()));
++    EXPECT_EQ(original_contents.Get(),
++              fixture.first_dict->GetObjectFor("Contents").Get());
++    EXPECT_EQ(original_number, fixture.ContentsNumber(fixture.second_dict.Get()));
++    EXPECT_EQ(nullptr,
++              fixture.document.GetIndirectObject(
++                  fixture.document.GetLastObjNum()).Get());
++  }
++}
++
++TEST_F(FernworkTextEnvelopeApplyTest,
++     RetainsOldStreamReferencedByUnreachableSerializableObject) {
++  ApplyFixture fixture;
++  RetainPtr<CPDF_Stream> independent = fixture.document.NewIndirect<CPDF_Stream>(
++      ByteStringView("q Q").unsigned_span());
++  fixture.second_dict->SetNewFor<CPDF_Reference>(
++      "Contents", &fixture.document, independent->GetObjNum());
++  RetainPtr<CPDF_Dictionary> otherwise_unreachable =
++      fixture.document.NewIndirect<CPDF_Dictionary>();
++  otherwise_unreachable->SetNewFor<CPDF_Reference>(
++      "RetainedStream", &fixture.document, fixture.contents->GetObjNum());
++
++  auto applied = ApplyOwnedTextEnvelopeReplacementInternal(
++      &fixture.document, fixture.first.Get(), 0, fixture.selected,
++      WideStringView(L"XXXXX"));
++  ASSERT_TRUE(applied);
++  EXPECT_NE(nullptr,
++            fixture.document.GetIndirectObject(fixture.contents->GetObjNum())
++                .Get());
++}
++
++TEST_F(FernworkTextEnvelopeApplyTest,
++     RetainsOldStreamReferencedByCatalogExtension) {
++  ApplyFixture fixture;
++  RetainPtr<CPDF_Stream> independent = fixture.document.NewIndirect<CPDF_Stream>(
++      ByteStringView("q Q").unsigned_span());
++  fixture.second_dict->SetNewFor<CPDF_Reference>(
++      "Contents", &fixture.document, independent->GetObjNum());
++  fixture.document.GetMutableRoot()->SetNewFor<CPDF_Reference>(
++      "FernworkRetainedStream", &fixture.document,
++      fixture.contents->GetObjNum());
++
++  auto applied = ApplyOwnedTextEnvelopeReplacementInternal(
++      &fixture.document, fixture.first.Get(), 0, fixture.selected,
++      WideStringView(L"XXXXX"));
++  ASSERT_TRUE(applied);
++  EXPECT_NE(nullptr,
++            fixture.document.GetIndirectObject(fixture.contents->GetObjNum())
++                .Get());
++}
++
++}  // namespace
++}  // namespace fernwork
+diff --git a/updated/fpdfsdk/fernwork_text_envelope_plan.cpp b/fpdfsdk/fernwork_text_envelope_plan.cpp
+new file mode 100644
+index 0000000..01e86e6
+--- /dev/null
++++ b/fpdfsdk/fernwork_text_envelope_plan.cpp
+@@ -0,0 +1,777 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++
++#include "fpdfsdk/fernwork_text_envelope_plan.h"
++
++#include <algorithm>
++#include <cmath>
++#include <functional>
++#include <map>
++#include <sstream>
++#include <string>
++#include <string_view>
++
++#include "core/fdrm/fx_crypt_sha.h"
++#include "core/fpdfapi/edit/cpdf_contentstream_write_utils.h"
++#include "core/fpdfapi/font/cpdf_font.h"
++#include "core/fpdfapi/page/cpdf_clippath.h"
++#include "core/fpdfapi/page/cpdf_path.h"
++#include "core/fpdfapi/page/cpdf_pageobject.h"
++#include "core/fpdfapi/page/cpdf_pageobjectholder.h"
++#include "core/fpdfapi/page/cpdf_textobject.h"
++#include "core/fpdfapi/parser/cpdf_dictionary.h"
++#include "core/fpdfapi/parser/cpdf_object.h"
++#include "core/fpdfapi/parser/cpdf_stream.h"
++#include "core/fpdfapi/parser/cpdf_stream_acc.h"
++#include "core/fxcrt/retain_ptr.h"
++#include "core/fxcrt/fx_string_wrappers.h"
++
++namespace fernwork {
++namespace {
++
++constexpr size_t kMaxStreamBytes = 16 * 1024 * 1024;
++constexpr size_t kMaxScopeBytes = 64 * 1024;
++constexpr size_t kMaxTokens = 1024;
++constexpr size_t kMaxShows = 256;
++// This planner is intentionally single-line. Keep encoding, native measuring,
++// and hex-token growth bounded independently of the enclosing stream limit.
++constexpr size_t kMaxReplacementCodeUnits = 4096;
++constexpr float kMaxClipGrowth = 4096.0f;
++
++enum class Kind { kNumber, kName, kString, kWord };
++struct Token { Kind kind; SourceSpan span; std::string_view text; };
++struct Operation { std::string_view name; SourceSpan span; SourceSpan operator_span; std::vector<Token> params; };
++
++bool White(uint8_t c) { return c == 0 || c == 9 || c == 10 || c == 12 || c == 13 || c == 32; }
++bool Delim(uint8_t c) { return White(c) || c == '(' || c == ')' || c == '<' || c == '>' || c == '[' || c == ']' || c == '{' || c == '}' || c == '/' || c == '%'; }
++
++std::optional<std::vector<Token>> Lex(pdfium::span<const uint8_t> bytes,
++                                     SourceSpan scope) {
++  if (scope.begin >= scope.end || scope.end > bytes.size() ||
++      scope.end - scope.begin > kMaxScopeBytes) return std::nullopt;
++  std::vector<Token> out;
++  uint32_t p = scope.begin;
++  while (p < scope.end) {
++    while (p < scope.end && White(bytes[p])) ++p;
++    if (p < scope.end && bytes[p] == '%') {
++      while (p < scope.end && bytes[p] != '\n' && bytes[p] != '\r') ++p;
++      continue;
++    }
++    if (p == scope.end) break;
++    if (out.size() == kMaxTokens) return std::nullopt;
++    const uint32_t begin = p;
++    Kind kind = Kind::kWord;
++    if (bytes[p] == '(') {
++      kind = Kind::kString;
++      int depth = 1;
++      bool escaped = false;
++      ++p;
++      while (p < scope.end && depth) {
++        const uint8_t c = bytes[p++];
++        if (escaped) { escaped = false; continue; }
++        if (c == '\\') { escaped = true; continue; }
++        if (c == '(') ++depth;
++        if (c == ')') --depth;
++      }
++      if (depth) return std::nullopt;
++    } else if (bytes[p] == '<' && p + 1 < scope.end && bytes[p + 1] != '<') {
++      kind = Kind::kString;
++      ++p;
++      while (p < scope.end && bytes[p] != '>') ++p;
++      if (p == scope.end) return std::nullopt;
++      ++p;
++    } else {
++      if (bytes[p] == '/') { kind = Kind::kName; ++p; }
++      while (p < scope.end && !Delim(bytes[p])) ++p;
++      if (p == begin || (kind == Kind::kName && p == begin + 1)) return std::nullopt;
++      if (kind == Kind::kWord) {
++        const char first = static_cast<char>(bytes[begin]);
++        if ((first >= '0' && first <= '9') || first == '+' || first == '-' || first == '.') kind = Kind::kNumber;
++      }
++    }
++    out.push_back({kind, {begin, p}, std::string_view(reinterpret_cast<const char*>(bytes.data() + begin), p - begin)});
++  }
++  return out;
++}
++
++bool Number(const Token& token, float* value) {
++  if (token.kind != Kind::kNumber) return false;
++  size_t position = 0;
++  if (token.text[position] == '+' || token.text[position] == '-') {
++    ++position;
++  }
++  bool saw_digit = false;
++  bool saw_decimal = false;
++  for (; position < token.text.size(); ++position) {
++    const char character = token.text[position];
++    if (character >= '0' && character <= '9') {
++      saw_digit = true;
++      continue;
++    }
++    if (character == '.' && !saw_decimal) {
++      saw_decimal = true;
++      continue;
++    }
++    return false;
++  }
++  if (!saw_digit) {
++    return false;
++  }
++  *value = StringToFloat(
++      ByteStringView(token.text.data(), token.text.size()));
++  return std::isfinite(*value);
++}
++
++std::optional<std::vector<Operation>> Operations(const std::vector<Token>& tokens) {
++  std::vector<Operation> out;
++  std::vector<Token> params;
++  for (const Token& token : tokens) {
++    if (token.kind != Kind::kWord) { params.push_back(token); continue; }
++    if (token.text == "BI" || token.text == "ID" || token.text == "EI" ||
++        token.text == "BMC" || token.text == "BDC" || token.text == "EMC") return std::nullopt;
++    SourceSpan span = token.span;
++    if (!params.empty()) span.begin = params.front().span.begin;
++    out.push_back({token.text, span, token.span, std::move(params)});
++    params.clear();
++  }
++  if (!params.empty()) return std::nullopt;
++  return out;
++}
++
++bool Named(const Operation& op, std::string_view name, size_t params) {
++  return op.name == name && op.params.size() == params;
++}
++bool Matrix(const Operation& op, std::array<float, 6>* matrix) {
++  if (!Named(op, "cm", 6)) return false;
++  for (size_t i = 0; i < 6; ++i) if (!Number(op.params[i], &(*matrix)[i])) return false;
++  const float determinant =
++      (*matrix)[0] * (*matrix)[3] - (*matrix)[1] * (*matrix)[2];
++  return std::isfinite(determinant) && std::abs(determinant) > 1e-8f;
++}
++bool EncodedStringIsValid(const Token& token) {
++  if (token.kind != Kind::kString || token.text.size() < 2) return false;
++  if (token.text.front() == '(') return true;
++  for (size_t i = 1; i + 1 < token.text.size(); ++i) {
++    const char c = token.text[i];
++    if (White(static_cast<uint8_t>(c))) continue;
++    if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') ||
++          (c >= 'A' && c <= 'F'))) return false;
++  }
++  return true;
++}
++bool EncodedStringHasData(const Token& token) {
++  if (!EncodedStringIsValid(token)) return false;
++  if (token.text.front() == '(') return token.text.size() > 2;
++  for (size_t i = 1; i + 1 < token.text.size(); ++i) {
++    if (!White(static_cast<uint8_t>(token.text[i]))) return true;
++  }
++  return false;
++}
++bool InversePair(const std::array<float, 6>& a,
++                 const std::array<float, 6>& b) {
++  const std::array<float, 6> product = {
++      a[0] * b[0] + a[1] * b[2],
++      a[0] * b[1] + a[1] * b[3],
++      a[2] * b[0] + a[3] * b[2],
++      a[2] * b[1] + a[3] * b[3],
++      a[4] * b[0] + a[5] * b[2] + b[4],
++      a[4] * b[1] + a[5] * b[3] + b[5],
++  };
++  const std::array<float, 6> identity = {1, 0, 0, 1, 0, 0};
++  for (size_t i = 0; i < product.size(); ++i) {
++    if (!std::isfinite(product[i]) ||
++        std::abs(product[i] - identity[i]) > 1e-5f) return false;
++  }
++  return true;
++}
++bool SameState(const TextStateProof& a, const TextStateProof& b) {
++  return a.font_resource == b.font_resource && a.font_object_number == b.font_object_number &&
++         a.font_size == b.font_size && a.char_space == b.char_space && a.word_space == b.word_space &&
++         a.horizontal_scale == b.horizontal_scale && a.rise == b.rise && a.render_mode == b.render_mode &&
++         a.vertical == b.vertical && a.linear_matrix == b.linear_matrix && a.alpha == b.alpha;
++}
++
++std::optional<ByteString> EncodeUniqueSimpleFontText(
++    const CPDF_Font* font,
++    WideStringView replacement) {
++  if (!font || font->IsType3Font() || font->IsCIDFont() ||
++      font->IsVertWriting() || replacement.IsEmpty() ||
++      replacement.GetLength() > kMaxReplacementCodeUnits) {
++    return std::nullopt;
++  }
++  struct ReverseEntry {
++    uint32_t charcode = 0;
++    size_t count = 0;
++  };
++  std::map<wchar_t, ReverseEntry> reverse;
++  for (uint32_t candidate = 0; candidate <= 0xff; ++candidate) {
++    const WideString decoded = font->UnicodeFromCharCode(candidate);
++    if (decoded.GetLength() == 1) {
++      ReverseEntry& entry = reverse[decoded[0]];
++      entry.charcode = candidate;
++      ++entry.count;
++    }
++  }
++  ByteString encoded;
++  for (size_t i = 0; i < replacement.GetLength(); ++i) {
++    const wchar_t unicode = replacement[i];
++    if (unicode < 0x20 || unicode == 0x7f) {
++      return std::nullopt;
++    }
++    const uint32_t charcode = font->CharCodeFromUnicode(unicode);
++    if (charcode == CPDF_Font::kInvalidCharCode || charcode > 0xff) {
++      return std::nullopt;
++    }
++    const WideString roundtrip = font->UnicodeFromCharCode(charcode);
++    if (roundtrip.GetLength() != 1 || roundtrip[0] != unicode) {
++      return std::nullopt;
++    }
++    const auto reverse_it = reverse.find(unicode);
++    if (reverse_it == reverse.end() || reverse_it->second.count != 1 ||
++        reverse_it->second.charcode != charcode) {
++      return std::nullopt;
++    }
++    font->AppendChar(&encoded, charcode);
++  }
++  if (font->CountChar(encoded.AsStringView()) != replacement.GetLength()) {
++    return std::nullopt;
++  }
++  return encoded;
++}
++
++std::string HexOperand(ByteStringView bytes) {
++  constexpr char kHex[] = "0123456789ABCDEF";
++  std::string result;
++  result.reserve(bytes.GetLength() * 2 + 2);
++  result.push_back('<');
++  for (uint8_t byte : bytes.unsigned_span()) {
++    result.push_back(kHex[byte >> 4]);
++    result.push_back(kHex[byte & 0x0f]);
++  }
++  result.push_back('>');
++  return result;
++}
++
++std::optional<std::string> FloatToken(float value) {
++  if (!std::isfinite(value)) {
++    return std::nullopt;
++  }
++  fxcrt::ostringstream stream;
++  WriteFloat(stream, value);
++  const auto formatted = stream.str();
++  if (formatted.empty()) {
++    return std::nullopt;
++  }
++  return std::string(formatted.data(), formatted.size());
++}
++
++CFX_Matrix MatrixFromArray(const std::array<float, 6>& value) {
++  return CFX_Matrix(value[0], value[1], value[2], value[3], value[4],
++                    value[5]);
++}
++
++}  // namespace
++
++DataVector<uint8_t> TextEnvelopeStreamDigest(pdfium::span<const uint8_t> bytes) {
++  return CRYPT_SHA256Generate(bytes);
++}
++
++std::optional<PreparedTextEnvelope> PrepareOwnedTextEnvelope(const TextEnvelopeRequest& r) {
++  if (r.decoded_stream.empty() || r.decoded_stream.size() > kMaxStreamBytes ||
++      r.expected_parse_generation == 0 || r.expected_parse_generation != r.current_parse_generation ||
++      r.expected_stream_sha256.size() != 32 || TextEnvelopeStreamDigest(r.decoded_stream) != r.expected_stream_sha256 ||
++      r.selected_shows.empty() || r.selected_shows.size() > kMaxShows ||
++      r.selected_states.size() != r.selected_shows.size()) return std::nullopt;
++  for (size_t i = 0; i < r.selected_states.size(); ++i) {
++    const auto& state = r.selected_states[i];
++    if (state.vertical || state.render_mode != 0 || state.font_object_number == 0 || state.font_resource.empty() ||
++        !std::isfinite(state.font_size) || state.font_size <= 0 || state.char_space != 0 || state.word_space != 0 ||
++        state.horizontal_scale != 100 || state.rise != 0 || state.alpha != std::array<float, 2>{1, 1} ||
++        (i && !SameState(r.selected_states[0], state))) return std::nullopt;
++  }
++  auto tokens = Lex(r.decoded_stream, r.registered_q_scope);
++  if (!tokens) return std::nullopt;
++  auto operations = Operations(*tokens);
++  if (!operations) return std::nullopt;
++  const auto& ops = *operations;
++  size_t p = 0;
++  if (p >= ops.size() || !Named(ops[p++], "q", 0)) return std::nullopt;
++  std::array<float, 6> clip_ctm = {1, 0, 0, 1, 0, 0};
++  if (p < ops.size() && ops[p].name == "cm" && !Matrix(ops[p++], &clip_ctm)) return std::nullopt;
++  if (p >= ops.size() || !Named(ops[p], "re", 4)) return std::nullopt;
++  SourceSpan clip = {ops[p].params.front().span.begin, ops[p].params.back().span.end};
++  std::array<float, 4> clip_values;
++  for (size_t i = 0; i < 4; ++i) if (!Number(ops[p].params[i], &clip_values[i])) return std::nullopt;
++  if (clip_values[2] <= 0 || clip_values[3] <= 0) return std::nullopt;
++  ++p;
++  if (p >= ops.size() || !Named(ops[p++], "W", 0) || p >= ops.size() || !Named(ops[p++], "n", 0)) return std::nullopt;
++  if (p < ops.size() && ops[p].name == "cm") {
++    std::array<float, 6> inverse;
++    if (!Matrix(ops[p++], &inverse) || !InversePair(clip_ctm, inverse)) return std::nullopt;
++  } else if (clip_ctm != std::array<float, 6>{1, 0, 0, 1, 0, 0}) {
++    return std::nullopt;
++  }
++  if (p >= ops.size() || !Named(ops[p++], "BT", 0) || p >= ops.size() || !Named(ops[p], "Tf", 2) ||
++      ops[p].params[0].kind != Kind::kName) return std::nullopt;
++  float font_size;
++  if (!Number(ops[p].params[1], &font_size) || font_size != r.selected_states[0].font_size ||
++      ops[p].params[0].text.substr(1) != r.selected_states[0].font_resource) return std::nullopt;
++  ++p;
++  if (p >= ops.size() || !Named(ops[p], "Tm", 6)) return std::nullopt;
++  std::array<float, 6> text_matrix;
++  for (size_t i = 0; i < 6; ++i) if (!Number(ops[p].params[i], &text_matrix[i])) return std::nullopt;
++  if (std::array<float, 4>{text_matrix[0], text_matrix[1], text_matrix[2], text_matrix[3]} !=
++          r.selected_states[0].linear_matrix ||
++      std::array<float, 2>{text_matrix[4], text_matrix[5]} !=
++          r.selected_states[0].origin) return std::nullopt;
++  ++p;
++  std::vector<SourceSpan> shows;
++  std::vector<SourceSpan> painting_shows;
++  std::vector<SourceSpan> painting_show_operators;
++  while (p < ops.size() && ops[p].name == "Tj") {
++    if (!Named(ops[p], "Tj", 1) ||
++        !EncodedStringIsValid(ops[p].params[0])) return std::nullopt;
++    const bool paints = EncodedStringHasData(ops[p].params[0]);
++    shows.push_back(ops[p].params[0].span);
++    if (paints) {
++      painting_shows.push_back(ops[p].params[0].span);
++      painting_show_operators.push_back(ops[p].operator_span);
++    }
++    ++p;
++    if (p < ops.size() && ops[p].name == "Td") {
++      if (!Named(ops[p], "Td", 2)) return std::nullopt;
++      for (const Token& token : ops[p++].params) { float value; if (!Number(token, &value)) return std::nullopt; }
++      if (p >= ops.size() || ops[p].name != "Tj") return std::nullopt;
++    }
++  }
++  if (p >= ops.size() || !Named(ops[p++], "ET", 0) || p >= ops.size() || !Named(ops[p++], "Q", 0) || p != ops.size() ||
++      painting_shows.size() != r.selected_shows.size()) return std::nullopt;
++  for (size_t i = 0; i < painting_shows.size(); ++i) {
++    const auto& selected = r.selected_shows[i];
++    if (!(painting_shows[i] == selected.operand) ||
++        !(painting_show_operators[i] == selected.operator_span) ||
++        selected.operand.begin >= selected.operand.end ||
++        selected.operator_span.begin < selected.operand.end || selected.operator_span.end > r.registered_q_scope.end ||
++        selected.original_operand != std::string(reinterpret_cast<const char*>(r.decoded_stream.data() + selected.operand.begin), selected.operand.end - selected.operand.begin)) return std::nullopt;
++    if (i && selected.operand.begin < r.selected_shows[i - 1].operator_span.end) return std::nullopt;
++  }
++  return PreparedTextEnvelope{r.registered_q_scope, clip, clip_values,
++                              clip_ctm, {1, 0, 0, 1, 0, 0},
++                              std::move(shows)};
++}
++
++std::optional<PreparedTextEnvelope> PrepareOwnedTextEnvelopeForPage(
++    CPDF_PageObjectHolder* holder,
++    pdfium::span<CPDF_PageObject* const> selected_objects) {
++  if (!holder || !holder->IsPage() || selected_objects.empty()) {
++    return std::nullopt;
++  }
++  // Authority is derived from the holder's current, single page stream. A
++  // caller cannot substitute bytes that merely have a matching token shape.
++  RetainPtr<const CPDF_Dictionary> page_dict = holder->GetDict();
++  RetainPtr<const CPDF_Object> contents =
++      page_dict ? page_dict->GetObjectFor("Contents") : nullptr;
++  const CPDF_Object* direct_contents = contents ? contents->GetDirect() : nullptr;
++  const auto content_stream_object_number =
++      holder->GetSingleContentStreamObjectNumber();
++  if (!direct_contents || !direct_contents->IsStream() ||
++      !content_stream_object_number) {
++    return std::nullopt;
++  }
++  auto stream_acc = pdfium::MakeRetain<CPDF_StreamAcc>(
++      pdfium::WrapRetain(direct_contents->AsStream()));
++  stream_acc->LoadAllDataFiltered();
++  const pdfium::span<const uint8_t> decoded_stream = stream_acc->GetSpan();
++  if (decoded_stream.empty()) {
++    return std::nullopt;
++  }
++  std::vector<const CPDF_PageObject*> membership;
++  membership.reserve(holder->GetPageObjectCount());
++  for (const auto& object : *holder) membership.push_back(object.get());
++
++  struct BoundShow {
++    CPDF_PageObject* object;
++    const CPDF_PageObjectHolder::TextShowProvenance* provenance;
++  };
++  std::vector<BoundShow> shows;
++  shows.reserve(selected_objects.size());
++  for (CPDF_PageObject* object : selected_objects) {
++    if (!object || !object->IsActive() || object->IsDirty() ||
++        std::ranges::find(membership, object) == membership.end()) {
++      return std::nullopt;
++    }
++    const auto* provenance = holder->GetTextShowProvenance(object);
++    if (!provenance || provenance->content_stream != 0 ||
++        provenance->content_stream_object_number !=
++            *content_stream_object_number ||
++        provenance->parse_generation != holder->GetTextShowParseGeneration() ||
++        provenance->q_scope_begin >= provenance->q_scope_end) {
++      return std::nullopt;
++    }
++    shows.push_back({object, provenance});
++  }
++  std::ranges::sort(shows, {}, [](const BoundShow& show) {
++    return show.provenance->operand_begin;
++  });
++  for (size_t i = 1; i < shows.size(); ++i) {
++    if (shows[i - 1].object == shows[i].object ||
++        shows[i - 1].provenance->operand_end >
++            shows[i].provenance->operand_begin) {
++      return std::nullopt;
++    }
++  }
++
++  const auto* first = shows.front().provenance;
++  const DataVector<uint8_t> current_digest =
++      TextEnvelopeStreamDigest(decoded_stream);
++  if (current_digest.size() != first->decoded_stream_sha256.size() ||
++      !std::ranges::equal(current_digest, first->decoded_stream_sha256)) {
++    return std::nullopt;
++  }
++  TextEnvelopeRequest request;
++  request.decoded_stream = decoded_stream;
++  request.expected_stream_sha256 = current_digest;
++  request.expected_parse_generation = first->parse_generation;
++  request.current_parse_generation = holder->GetTextShowParseGeneration();
++  request.registered_q_scope = {first->q_scope_begin, first->q_scope_end};
++  for (const BoundShow& show : shows) {
++    const auto& source = *show.provenance;
++    if (source.content_stream != first->content_stream ||
++        source.parse_generation != first->parse_generation ||
++        source.decoded_stream_sha256 != first->decoded_stream_sha256 ||
++        source.q_scope_begin != first->q_scope_begin ||
++        source.q_scope_end != first->q_scope_end ||
++        source.scope_parent_to_user_matrix !=
++            first->scope_parent_to_user_matrix ||
++        source.parent_clip_present != first->parent_clip_present ||
++        source.parent_clip_is_single_rectangle !=
++            first->parent_clip_is_single_rectangle ||
++        source.parent_clip_user_bounds != first->parent_clip_user_bounds ||
++        source.effective_clip_present != first->effective_clip_present ||
++        source.effective_clip_is_single_rectangle !=
++            first->effective_clip_is_single_rectangle ||
++        source.effective_clip_user_bounds !=
++            first->effective_clip_user_bounds ||
++        source.operand_begin >= source.operand_end ||
++        source.operand_end > decoded_stream.size()) {
++      return std::nullopt;
++    }
++    const CPDF_TextObject* text = show.object->AsText();
++    RetainPtr<CPDF_Font> font = text ? text->GetFont() : nullptr;
++    if (!text || !font || font->GetFontDictObjNum() == 0 ||
++        font->GetFontDictObjNum() != source.font_object_number ||
++        text->GetResourceName() != source.font_resource ||
++        text->GetFontSize() != source.font_size ||
++        text->text_state().GetCharSpace() != source.char_space ||
++        text->text_state().GetWordSpace() != source.word_space ||
++        static_cast<int>(text->text_state().GetTextMode()) !=
++            source.render_mode) {
++      return std::nullopt;
++    }
++    const CPDF_ClipPath& live_clip = text->clip_path();
++    if (live_clip.HasRef()) {
++      const bool live_is_single_rectangle =
++          live_clip.GetPathCount() == 1 && live_clip.GetTextCount() == 0 &&
++          live_clip.GetPath(0).IsRect();
++      const CFX_FloatRect live_bounds = live_clip.GetClipBox();
++      if (!source.effective_clip_present ||
++          source.effective_clip_optimized_away ||
++          live_is_single_rectangle !=
++              source.effective_clip_is_single_rectangle ||
++          std::array<float, 4>{live_bounds.left, live_bounds.bottom,
++                               live_bounds.right, live_bounds.top} !=
++              source.effective_clip_user_bounds) {
++        return std::nullopt;
++      }
++    } else if (source.effective_clip_present) {
++      if (!source.effective_clip_is_single_rectangle ||
++          !source.effective_clip_optimized_away) {
++        return std::nullopt;
++      }
++    } else if (source.effective_clip_optimized_away) {
++      return std::nullopt;
++    }
++    const auto resource_object =
++        holder->ResolveEffectiveFontResourceObjectNumber(
++            source.font_resource.AsStringView());
++    if (!resource_object || *resource_object != source.font_object_number) {
++      return std::nullopt;
++    }
++    const CFX_Matrix matrix = text->GetTextMatrix();
++    if (std::array<float, 6>{matrix.a, matrix.b, matrix.c, matrix.d,
++                             matrix.e, matrix.f} !=
++        source.parsed_object_matrix) {
++      return std::nullopt;
++    }
++    request.selected_shows.push_back({
++        {source.operand_begin, source.operand_end},
++        {source.operator_begin, source.operator_end},
++        std::string(reinterpret_cast<const char*>(
++                        decoded_stream.data() + source.operand_begin),
++                    source.operand_end - source.operand_begin),
++    });
++    request.selected_states.push_back({
++        source.font_resource.c_str(),
++        source.font_object_number,
++        source.font_size,
++        source.char_space,
++        source.word_space,
++        source.horizontal_scale,
++        source.rise,
++        source.render_mode,
++        source.vertical,
++        {source.raw_text_matrix[0], source.raw_text_matrix[1],
++         source.raw_text_matrix[2], source.raw_text_matrix[3]},
++        {source.raw_text_matrix[4], source.raw_text_matrix[5]},
++        source.alpha,
++    });
++  }
++  auto prepared = PrepareOwnedTextEnvelope(request);
++  if (prepared) {
++    prepared->scope_parent_to_user = first->scope_parent_to_user_matrix;
++  }
++  return prepared;
++}
++
++std::optional<PreparedTextEnvelopeReplacement>
++PrepareOwnedTextEnvelopeReplacementForPage(
++    CPDF_PageObjectHolder* holder,
++    pdfium::span<CPDF_PageObject* const> selected_objects,
++    WideStringView replacement) {
++  auto envelope =
++      PrepareOwnedTextEnvelopeForPage(holder, selected_objects);
++  if (!envelope || selected_objects.empty()) {
++    return std::nullopt;
++  }
++  const CPDF_TextObject* primary = nullptr;
++  for (CPDF_PageObject* object : selected_objects) {
++    const auto* provenance = holder->GetTextShowProvenance(object);
++    if (provenance && provenance->operand_begin ==
++                          envelope->show_operands.front().begin) {
++      primary = object->AsText();
++      break;
++    }
++  }
++  RetainPtr<CPDF_Font> font = primary ? primary->GetFont() : nullptr;
++  auto encoded = EncodeUniqueSimpleFontText(font.Get(), replacement);
++  if (!primary || !encoded) {
++    return std::nullopt;
++  }
++
++  RetainPtr<const CPDF_Object> contents = holder->GetDict()->GetObjectFor("Contents");
++  const CPDF_Stream* stream =
++      contents && contents->GetDirect() ? contents->GetDirect()->AsStream()
++                                        : nullptr;
++  if (!stream || stream->GetObjNum() == 0) {
++    return std::nullopt;
++  }
++  auto stream_acc = pdfium::MakeRetain<CPDF_StreamAcc>(
++      pdfium::WrapRetain(stream));
++  stream_acc->LoadAllDataFiltered();
++  const auto original_bytes = stream_acc->GetSpan();
++
++  const CFX_Matrix clip_to_user =
++      MatrixFromArray(envelope->clip_ctm) *
++      MatrixFromArray(envelope->scope_parent_to_user);
++  const float determinant =
++      clip_to_user.a * clip_to_user.d - clip_to_user.b * clip_to_user.c;
++  if (!std::isfinite(determinant) || std::abs(determinant) <= 1e-8f) {
++    return std::nullopt;
++  }
++  const auto& clip = envelope->clip_rectangle;
++  CFX_FloatRect original_local_clip(clip[0], clip[1], clip[0] + clip[2],
++                                    clip[1] + clip[3]);
++  const CFX_FloatRect expected_user_clip =
++      clip_to_user.TransformRect(original_local_clip);
++  const CPDF_ClipPath& native_clip = primary->clip_path();
++  const auto* primary_provenance = holder->GetTextShowProvenance(primary);
++  if (!primary_provenance) {
++    return std::nullopt;
++  }
++  CFX_FloatRect actual_user_clip;
++  if (native_clip.HasRef()) {
++    if (native_clip.GetPathCount() != 1 || native_clip.GetTextCount() != 0 ||
++        !native_clip.GetPath(0).IsRect()) {
++      return std::nullopt;
++    }
++    actual_user_clip = native_clip.GetClipBox();
++  } else if (primary_provenance->effective_clip_present &&
++             primary_provenance->effective_clip_is_single_rectangle &&
++             primary_provenance->effective_clip_optimized_away) {
++    actual_user_clip = CFX_FloatRect(
++        primary_provenance->effective_clip_user_bounds[0],
++        primary_provenance->effective_clip_user_bounds[1],
++        primary_provenance->effective_clip_user_bounds[2],
++        primary_provenance->effective_clip_user_bounds[3]);
++  } else {
++    return std::nullopt;
++  }
++  if (actual_user_clip.left != expected_user_clip.left ||
++      actual_user_clip.bottom != expected_user_clip.bottom ||
++      actual_user_clip.right != expected_user_clip.right ||
++      actual_user_clip.top != expected_user_clip.top) {
++    return std::nullopt;
++  }
++
++  std::unique_ptr<CPDF_TextObject> measured = primary->Clone();
++  measured->SetText(*encoded);
++  const CFX_FloatRect new_local_ink =
++      clip_to_user.GetInverse().TransformRect(measured->GetRect());
++  if (!std::isfinite(new_local_ink.left) ||
++      !std::isfinite(new_local_ink.bottom) ||
++      !std::isfinite(new_local_ink.right) ||
++      !std::isfinite(new_local_ink.top)) {
++    return std::nullopt;
++  }
++  const CFX_Matrix text_to_user = primary->GetTextMatrix();
++  const CFX_Matrix user_to_clip = clip_to_user.GetInverse();
++  const CFX_PointF clip_origin = user_to_clip.Transform(CFX_PointF(0, 0));
++  const CFX_PointF clip_inline =
++      user_to_clip.Transform(CFX_PointF(text_to_user.a, text_to_user.b));
++  CFX_PointF inline_direction = clip_inline - clip_origin;
++  if (!std::isfinite(inline_direction.x) ||
++      !std::isfinite(inline_direction.y)) {
++    return std::nullopt;
++  }
++  const float inline_scale =
++      std::max(std::abs(inline_direction.x), std::abs(inline_direction.y));
++  if (!std::isfinite(inline_scale) || inline_scale <= 0) {
++    return std::nullopt;
++  }
++  const float axis_epsilon = inline_scale * 1e-6f;
++  if (std::abs(inline_direction.x) <= axis_epsilon) {
++    inline_direction.x = 0;
++  }
++  if (std::abs(inline_direction.y) <= axis_epsilon) {
++    inline_direction.y = 0;
++  }
++  if ((inline_direction.x == 0 && inline_direction.y == 0) ||
++      (new_local_ink.left < original_local_clip.left &&
++       inline_direction.x >= 0) ||
++      (new_local_ink.right > original_local_clip.right &&
++       inline_direction.x <= 0) ||
++      (new_local_ink.bottom < original_local_clip.bottom &&
++       inline_direction.y >= 0) ||
++      (new_local_ink.top > original_local_clip.top &&
++       inline_direction.y <= 0)) {
++    return std::nullopt;
++  }
++  CFX_FloatRect enlarged = original_local_clip;
++  enlarged.Union(new_local_ink);
++  if (!std::isfinite(enlarged.left) || !std::isfinite(enlarged.bottom) ||
++      !std::isfinite(enlarged.right) || !std::isfinite(enlarged.top) ||
++      enlarged.Width() <= 0 || enlarged.Height() <= 0) {
++    return std::nullopt;
++  }
++  if (original_local_clip.left - enlarged.left > kMaxClipGrowth ||
++      enlarged.right - original_local_clip.right > kMaxClipGrowth ||
++      original_local_clip.bottom - enlarged.bottom > kMaxClipGrowth ||
++      enlarged.top - original_local_clip.top > kMaxClipGrowth) {
++    return std::nullopt;
++  }
++  if (primary) {
++    const auto* provenance = holder->GetTextShowProvenance(primary);
++    if (!provenance) {
++      return std::nullopt;
++    }
++    if (provenance->parent_clip_present) {
++      if (!provenance->parent_clip_is_single_rectangle) {
++        return std::nullopt;
++      }
++      const CFX_FloatRect parent_clip(
++          provenance->parent_clip_user_bounds[0],
++          provenance->parent_clip_user_bounds[1],
++          provenance->parent_clip_user_bounds[2],
++          provenance->parent_clip_user_bounds[3]);
++      const CFX_FloatRect enlarged_user =
++          clip_to_user.TransformRect(enlarged);
++      if (enlarged_user.left < parent_clip.left ||
++          enlarged_user.bottom < parent_clip.bottom ||
++          enlarged_user.right > parent_clip.right ||
++          enlarged_user.top > parent_clip.top) {
++        return std::nullopt;
++      }
++    }
++  }
++
++  struct Replacement {
++    SourceSpan span;
++    std::string value;
++  };
++  std::vector<Replacement> replacements;
++  replacements.reserve(envelope->show_operands.size() + 1);
++  replacements.push_back({envelope->show_operands.front(),
++                          HexOperand(encoded->AsStringView())});
++  for (size_t i = 1; i < envelope->show_operands.size(); ++i) {
++    replacements.push_back({envelope->show_operands[i], "<>"});
++  }
++  if (enlarged != original_local_clip) {
++    const std::array<float, 4> values = {
++        enlarged.left, enlarged.bottom, enlarged.Width(), enlarged.Height()};
++    std::string clip_text;
++    for (float value : values) {
++      auto token = FloatToken(value);
++      if (!token) {
++        return std::nullopt;
++      }
++      if (!clip_text.empty()) {
++        clip_text.push_back(' ');
++      }
++      clip_text += *token;
++    }
++    replacements.push_back({envelope->clip_rectangle_operands,
++                            std::move(clip_text)});
++  }
++  std::ranges::sort(replacements, std::greater<>(),
++                    [](const Replacement& item) { return item.span.begin; });
++  size_t draft_size = original_bytes.size();
++  if (draft_size > kMaxStreamBytes) {
++    return std::nullopt;
++  }
++  size_t previous_begin = original_bytes.size();
++  for (const Replacement& item : replacements) {
++    if (item.span.begin >= item.span.end ||
++        item.span.end > previous_begin) {
++      return std::nullopt;
++    }
++    previous_begin = item.span.begin;
++    const size_t removed = item.span.end - item.span.begin;
++    if (removed > draft_size) {
++      return std::nullopt;
++    }
++    draft_size -= removed;
++    if (item.value.size() > kMaxStreamBytes - draft_size) {
++      return std::nullopt;
++    }
++    draft_size += item.value.size();
++  }
++  std::string draft(reinterpret_cast<const char*>(original_bytes.data()),
++                    original_bytes.size());
++  for (const Replacement& item : replacements) {
++    if (item.span.begin >= item.span.end || item.span.end > draft.size()) {
++      return std::nullopt;
++    }
++    draft.replace(item.span.begin, item.span.end - item.span.begin, item.value);
++  }
++  DataVector<uint8_t> result_bytes(draft.begin(), draft.end());
++  PreparedTextEnvelopeReplacement result;
++  result.original_stream_sha256 = TextEnvelopeStreamDigest(original_bytes);
++  result.replacement_stream_sha256 = TextEnvelopeStreamDigest(result_bytes);
++  result.decoded_stream = std::move(result_bytes);
++  result.q_scope = envelope->q_scope;
++  result.clip_rectangle_operands = envelope->clip_rectangle_operands;
++  result.original_clip = {original_local_clip.left, original_local_clip.bottom,
++                          original_local_clip.right, original_local_clip.top};
++  result.enlarged_clip = {enlarged.left, enlarged.bottom, enlarged.right,
++                          enlarged.top};
++  result.original_show_operands = envelope->show_operands;
++  for (const Replacement& item : replacements) {
++    result.rewrites.push_back({item.span, item.value});
++  }
++  std::ranges::sort(result.rewrites, {}, [](const auto& item) {
++    return item.original_span.begin;
++  });
++  return result;
++}
++
++}  // namespace fernwork
+diff --git a/updated/fpdfsdk/fernwork_text_envelope_plan.h b/fpdfsdk/fernwork_text_envelope_plan.h
+new file mode 100644
+index 0000000..04fabbc
+--- /dev/null
++++ b/fpdfsdk/fernwork_text_envelope_plan.h
+@@ -0,0 +1,109 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++
++#ifndef FPDFSDK_FERNWORK_TEXT_ENVELOPE_PLAN_H_
++#define FPDFSDK_FERNWORK_TEXT_ENVELOPE_PLAN_H_
++
++#include <array>
++#include <cstdint>
++#include <optional>
++#include <string>
++#include <vector>
++
++#include "core/fxcrt/data_vector.h"
++#include "core/fxcrt/fx_string.h"
++#include "core/fxcrt/span.h"
++
++class CPDF_PageObject;
++class CPDF_PageObjectHolder;
++
++namespace fernwork {
++
++struct SourceSpan {
++  uint32_t begin = 0;
++  uint32_t end = 0;
++  bool operator==(const SourceSpan&) const = default;
++};
++
++struct RegisteredTextShow {
++  SourceSpan operand;
++  SourceSpan operator_span;
++  std::string original_operand;
++};
++
++struct TextStateProof {
++  std::string font_resource;
++  uint32_t font_object_number = 0;
++  float font_size = 0;
++  float char_space = 0;
++  float word_space = 0;
++  float horizontal_scale = 100;
++  float rise = 0;
++  int render_mode = 0;
++  bool vertical = false;
++  std::array<float, 4> linear_matrix = {1, 0, 0, 1};
++  std::array<float, 2> origin = {0, 0};
++  std::array<float, 2> alpha = {1, 1};
++};
++
++struct TextEnvelopeRequest {
++  pdfium::span<const uint8_t> decoded_stream;
++  DataVector<uint8_t> expected_stream_sha256;
++  uint64_t expected_parse_generation = 0;
++  uint64_t current_parse_generation = 0;
++  SourceSpan registered_q_scope;
++  std::vector<RegisteredTextShow> selected_shows;
++  std::vector<TextStateProof> selected_states;
++};
++
++struct PreparedTextEnvelope {
++  SourceSpan q_scope;
++  SourceSpan clip_rectangle_operands;
++  std::array<float, 4> clip_rectangle = {0, 0, 0, 0};
++  std::array<float, 6> clip_ctm = {1, 0, 0, 1, 0, 0};
++  std::array<float, 6> scope_parent_to_user = {1, 0, 0, 1, 0, 0};
++  std::vector<SourceSpan> show_operands;
++};
++
++// Pure structural validation/planning only. This never mutates a stream. The
++// eventual extension must construct this request internally from one live Page
++// holder's registry and objects; this function alone does not grant authority.
++std::optional<PreparedTextEnvelope> PrepareOwnedTextEnvelope(
++    const TextEnvelopeRequest& request);
++
++DataVector<uint8_t> TextEnvelopeStreamDigest(
++    pdfium::span<const uint8_t> decoded_stream);
++
++// Authority-bearing entry point for a future extension. All proof fields are
++// derived from one current Page holder and its live parser registry.
++std::optional<PreparedTextEnvelope> PrepareOwnedTextEnvelopeForPage(
++    CPDF_PageObjectHolder* holder,
++    pdfium::span<CPDF_PageObject* const> selected_objects);
++
++struct PreparedTextEnvelopeReplacement {
++  struct Rewrite {
++    SourceSpan original_span;
++    std::string replacement;
++  };
++  DataVector<uint8_t> original_stream_sha256;
++  DataVector<uint8_t> replacement_stream_sha256;
++  DataVector<uint8_t> decoded_stream;
++  SourceSpan q_scope;
++  SourceSpan clip_rectangle_operands;
++  std::array<float, 4> original_clip = {0, 0, 0, 0};
++  std::array<float, 4> enlarged_clip = {0, 0, 0, 0};
++  std::vector<SourceSpan> original_show_operands;
++  std::vector<Rewrite> rewrites;
++};
++
++// Prepare-only: derives all authority from the live Page and returns detached
++// replacement bytes. It never mutates the Page, stream, objects, or resources.
++std::optional<PreparedTextEnvelopeReplacement>
++PrepareOwnedTextEnvelopeReplacementForPage(
++    CPDF_PageObjectHolder* holder,
++    pdfium::span<CPDF_PageObject* const> selected_objects,
++    WideStringView replacement);
++
++}  // namespace fernwork
++
++#endif  // FPDFSDK_FERNWORK_TEXT_ENVELOPE_PLAN_H_
+diff --git a/updated/fpdfsdk/fernwork_text_envelope_plan_unittest.cpp b/fpdfsdk/fernwork_text_envelope_plan_unittest.cpp
+new file mode 100644
+index 0000000..f0df531
+--- /dev/null
++++ b/fpdfsdk/fernwork_text_envelope_plan_unittest.cpp
+@@ -0,0 +1,686 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++
++#include "fpdfsdk/fernwork_text_envelope_plan.h"
++
++#include <algorithm>
++#include <memory>
++#include <string>
++#include <vector>
++
++#include "core/fpdfapi/font/cpdf_font.h"
++#include "core/fpdfapi/page/cpdf_page.h"
++#include "core/fpdfapi/page/cpdf_pageobject.h"
++#include "core/fpdfapi/page/cpdf_pageobjectholder.h"
++#include "core/fpdfapi/page/cpdf_textobject.h"
++#include "core/fpdfapi/page/test_with_page_module.h"
++#include "core/fpdfapi/parser/cpdf_dictionary.h"
++#include "core/fpdfapi/parser/cpdf_document.h"
++#include "core/fpdfapi/parser/cpdf_name.h"
++#include "core/fpdfapi/parser/cpdf_reference.h"
++#include "core/fpdfapi/parser/cpdf_stream.h"
++#include "core/fpdfapi/parser/cpdf_test_document.h"
++#include "core/fxcrt/bytestring.h"
++#include "core/fxcrt/check.h"
++#include "core/fxcrt/data_vector.h"
++#include "core/fxcrt/retain_ptr.h"
++#include "core/fxcrt/span.h"
++#include "testing/gtest/include/gtest/gtest.h"
++
++namespace fernwork {
++namespace {
++
++class FernworkTextEnvelopePlanTest : public TestWithPageModule {};
++
++struct Fixture {
++  explicit Fixture(std::string value) : source(std::move(value)) {}
++  TextEnvelopeRequest Request() {
++    TextEnvelopeRequest request;
++    request.decoded_stream = ByteStringView(source).unsigned_span();
++    request.expected_stream_sha256 = TextEnvelopeStreamDigest(request.decoded_stream);
++    request.expected_parse_generation = 7;
++    request.current_parse_generation = 7;
++    request.registered_q_scope = {0, static_cast<uint32_t>(source.size())};
++    size_t pos = 0;
++    while ((pos = source.find("Tj", pos)) != std::string::npos) {
++      const size_t literal_close = source.rfind(')', pos);
++      const size_t hex_close = source.rfind('>', pos);
++      const bool use_literal =
++          literal_close != std::string::npos &&
++          (hex_close == std::string::npos || literal_close > hex_close);
++      const size_t close = use_literal ? literal_close : hex_close;
++      if (close == std::string::npos) {
++        break;
++      }
++      const char open_character = use_literal ? '(' : '<';
++      const size_t open = source.rfind(open_character, close);
++      request.selected_shows.push_back({
++          {static_cast<uint32_t>(open), static_cast<uint32_t>(close + 1)},
++          {static_cast<uint32_t>(pos), static_cast<uint32_t>(pos + 2)},
++          source.substr(open, close + 1 - open),
++      });
++      TextStateProof state;
++      state.font_resource = "F0";
++      state.font_object_number = 12;
++      state.font_size = 8.1576f;
++      state.linear_matrix = {-0.894154f, 0.447759f, -0.447759f, -0.894154f};
++      state.origin = {523.2f, 24.48f};
++      request.selected_states.push_back(state);
++      pos += 2;
++    }
++    return request;
++  }
++  std::string source;
++};
++
++constexpr char kPositive[] =
++    "q\n1 0 0 1 .000000144531 .000000234375 cm\n"
++    "500.4 16.56 24.72 20.16 re W n\n"
++    "1 0 0 1 -.000000144531 -.000000234375 cm BT\n"
++    "/F0 8.1576 Tf -.894154 .447759 -.447759 -.894154 523.2 24.48 Tm\n"
++    "(5)Tj 4.5079 .1101 Td (8)Tj 4.6153 -.1045 Td (2)Tj "
++    "4.5078 .1101 Td (.)Tj 2.2541 -.2133 Td (6)Tj\nET\nQ";
++
++struct ParsedPageFixture {
++  explicit ParsedPageFixture(bool inherited_resources = false,
++                             std::string envelope = kPositive) {
++    document.CreateNewDoc();
++    page_dict = document.CreateNewPage(0);
++    RetainPtr<CPDF_Dictionary> resource_owner = page_dict;
++    if (inherited_resources) {
++      resource_owner = page_dict->GetMutableDictFor("Parent");
++      CHECK(resource_owner);
++    }
++    auto resources =
++        resource_owner->SetNewFor<CPDF_Dictionary>("Resources");
++    fonts = resources->SetNewFor<CPDF_Dictionary>("Font");
++    font = document.NewIndirect<CPDF_Dictionary>();
++    font->SetNewFor<CPDF_Name>("Type", "Font");
++    font->SetNewFor<CPDF_Name>("Subtype", "Type1");
++    font->SetNewFor<CPDF_Name>("BaseFont", "Helvetica");
++    font->SetNewFor<CPDF_Name>("Encoding", "WinAnsiEncoding");
++    fonts->SetNewFor<CPDF_Reference>("F0", &document, font->GetObjNum());
++
++    // More than CPDF_ContentParser's 100-object step limit ensures that the
++    // target Tj provenance survives parser resume rather than relying on one
++    // monolithic Parse() call.
++    for (int i = 0; i < 110; ++i) {
++      source += "0 0 1 1 re S\n";
++    }
++    source += envelope;
++    contents = document.NewIndirect<CPDF_Stream>(
++        ByteStringView(source).unsigned_span());
++    page_dict->SetNewFor<CPDF_Reference>("Contents", &document,
++                                         contents->GetObjNum());
++    page = pdfium::MakeRetain<CPDF_Page>(&document, page_dict);
++    page->ParseContent();
++    EXPECT_EQ(CPDF_PageObjectHolder::ParseState::kParsed,
++              page->GetParseState());
++    for (const auto& object : *page) {
++      if (object->IsText()) {
++        text_objects.push_back(object.get());
++      }
++    }
++  }
++
++  CPDF_TestDocument document;
++  RetainPtr<CPDF_Dictionary> page_dict;
++  RetainPtr<CPDF_Dictionary> fonts;
++  RetainPtr<CPDF_Dictionary> font;
++  RetainPtr<CPDF_Stream> contents;
++  RetainPtr<CPDF_Page> page;
++  std::string source;
++  std::vector<CPDF_PageObject*> text_objects;
++};
++
++void ExpectOnlyPreparedSpansChanged(
++    const std::string& original,
++    const PreparedTextEnvelopeReplacement& prepared) {
++  size_t original_cursor = 0;
++  size_t draft_cursor = 0;
++  for (const auto& rewrite : prepared.rewrites) {
++    ASSERT_GE(rewrite.original_span.begin, original_cursor);
++    const size_t gap = rewrite.original_span.begin - original_cursor;
++    EXPECT_EQ(original.substr(original_cursor, gap),
++              std::string(reinterpret_cast<const char*>(
++                              prepared.decoded_stream.data() + draft_cursor),
++                          gap));
++    original_cursor = rewrite.original_span.end;
++    draft_cursor += gap + rewrite.replacement.size();
++  }
++  EXPECT_EQ(original.substr(original_cursor),
++            std::string(reinterpret_cast<const char*>(
++                            prepared.decoded_stream.data() + draft_cursor),
++                        prepared.decoded_stream.size() - draft_cursor));
++}
++
++TEST_F(FernworkTextEnvelopePlanTest, AcceptsExactFiveShowOwnedEnvelope) {
++  Fixture fixture(kPositive);
++  auto request = fixture.Request();
++  auto result = PrepareOwnedTextEnvelope(request);
++  ASSERT_TRUE(result);
++  EXPECT_EQ(5u, result->show_operands.size());
++  EXPECT_EQ("500.4 16.56 24.72 20.16",
++            fixture.source.substr(result->clip_rectangle_operands.begin,
++                                  result->clip_rectangle_operands.end -
++                                      result->clip_rectangle_operands.begin));
++}
++
++TEST_F(FernworkTextEnvelopePlanTest, FixtureAndPlannerAcceptMixedLiteralHexShows) {
++  Fixture fixture(
++      "q 0 0 20 20 re W n BT /F0 8.1576 Tf "
++      "1 0 0 1 0 0 Tm (X)Tj 4 0 Td <59>Tj ET Q");
++  auto request = fixture.Request();
++  ASSERT_EQ(2u, request.selected_shows.size());
++  request.selected_states[0].linear_matrix = {1, 0, 0, 1};
++  request.selected_states[0].origin = {0, 0};
++  request.selected_states[1] = request.selected_states[0];
++  EXPECT_TRUE(PrepareOwnedTextEnvelope(request));
++}
++
++TEST_F(FernworkTextEnvelopePlanTest,
++     PageAuthoritySurvivesChunkedParseAndRejectsCloneAndDirtyObject) {
++  ParsedPageFixture fixture;
++  ASSERT_EQ(5u, fixture.text_objects.size());
++  EXPECT_TRUE(
++      PrepareOwnedTextEnvelopeForPage(fixture.page.Get(), fixture.text_objects));
++
++  std::unique_ptr<CPDF_PageObject> clone =
++      fixture.text_objects[0]->AsText()->Clone();
++  ASSERT_TRUE(clone);
++  std::vector<CPDF_PageObject*> cloned_selection = fixture.text_objects;
++  cloned_selection[0] = clone.get();
++  EXPECT_FALSE(PrepareOwnedTextEnvelopeForPage(fixture.page.Get(),
++                                               cloned_selection));
++
++  fixture.text_objects[0]->SetDirty(true);
++  EXPECT_FALSE(
++      PrepareOwnedTextEnvelopeForPage(fixture.page.Get(), fixture.text_objects));
++}
++
++TEST_F(FernworkTextEnvelopePlanTest,
++     PageAuthorityRejectsDirectStreamMutationAndFontResourceReplacement) {
++  ParsedPageFixture fixture;
++  ASSERT_EQ(5u, fixture.text_objects.size());
++  ASSERT_TRUE(
++      PrepareOwnedTextEnvelopeForPage(fixture.page.Get(), fixture.text_objects));
++
++  std::string changed = fixture.source;
++  changed[0] = '1';  // Outside the registered q scope.
++  fixture.contents->SetData(ByteStringView(changed).unsigned_span());
++  EXPECT_FALSE(
++      PrepareOwnedTextEnvelopeForPage(fixture.page.Get(), fixture.text_objects));
++
++  fixture.contents->SetData(ByteStringView(fixture.source).unsigned_span());
++  auto other_font = fixture.document.NewIndirect<CPDF_Dictionary>();
++  other_font->SetNewFor<CPDF_Name>("Type", "Font");
++  other_font->SetNewFor<CPDF_Name>("Subtype", "Type1");
++  other_font->SetNewFor<CPDF_Name>("BaseFont", "Helvetica");
++  fixture.fonts->SetNewFor<CPDF_Reference>("F0", &fixture.document,
++                                           other_font->GetObjNum());
++  EXPECT_FALSE(
++      PrepareOwnedTextEnvelopeForPage(fixture.page.Get(), fixture.text_objects));
++}
++
++TEST_F(FernworkTextEnvelopePlanTest,
++     PageAuthorityRejectsDirectOrMissingFontResource) {
++  ParsedPageFixture fixture;
++  ASSERT_EQ(5u, fixture.text_objects.size());
++  auto direct_font = pdfium::MakeRetain<CPDF_Dictionary>();
++  direct_font->SetNewFor<CPDF_Name>("Type", "Font");
++  direct_font->SetNewFor<CPDF_Name>("Subtype", "Type1");
++  direct_font->SetNewFor<CPDF_Name>("BaseFont", "Helvetica");
++  fixture.fonts->SetFor("F0", direct_font);
++  EXPECT_FALSE(
++      PrepareOwnedTextEnvelopeForPage(fixture.page.Get(), fixture.text_objects));
++
++  fixture.fonts->RemoveFor("F0");
++  EXPECT_FALSE(
++      PrepareOwnedTextEnvelopeForPage(fixture.page.Get(), fixture.text_objects));
++}
++
++TEST_F(FernworkTextEnvelopePlanTest,
++     PageAuthorityResolvesInheritedIndirectFontIdentity) {
++  ParsedPageFixture fixture(/*inherited_resources=*/true);
++  ASSERT_EQ(5u, fixture.text_objects.size());
++  EXPECT_TRUE(
++      PrepareOwnedTextEnvelopeForPage(fixture.page.Get(), fixture.text_objects));
++
++  auto wrong_font = fixture.document.NewIndirect<CPDF_Dictionary>();
++  wrong_font->SetNewFor<CPDF_Name>("Type", "Font");
++  wrong_font->SetNewFor<CPDF_Name>("Subtype", "Type1");
++  wrong_font->SetNewFor<CPDF_Name>("BaseFont", "Helvetica");
++  fixture.fonts->SetNewFor<CPDF_Reference>("F0", &fixture.document,
++                                           wrong_font->GetObjNum());
++  EXPECT_FALSE(
++      PrepareOwnedTextEnvelopeForPage(fixture.page.Get(), fixture.text_objects));
++}
++
++TEST_F(FernworkTextEnvelopePlanTest,
++     PreparesArbitraryLengthSameFontDraftWithoutMutatingPage) {
++  ParsedPageFixture fixture;
++  ASSERT_EQ(5u, fixture.text_objects.size());
++  for (CPDF_PageObject* object : fixture.text_objects) {
++    EXPECT_FALSE(object->clip_path().HasRef());
++    const auto* provenance = fixture.page->GetTextShowProvenance(object);
++    ASSERT_TRUE(provenance);
++    EXPECT_TRUE(provenance->effective_clip_present);
++    EXPECT_TRUE(provenance->effective_clip_is_single_rectangle);
++    EXPECT_TRUE(provenance->effective_clip_optimized_away);
++  }
++  const DataVector<uint8_t> before_digest =
++      TextEnvelopeStreamDigest(ByteStringView(fixture.source).unsigned_span());
++  auto prepared = PrepareOwnedTextEnvelopeReplacementForPage(
++      fixture.page.Get(), fixture.text_objects, WideStringView(L"XXXXX"));
++  ASSERT_TRUE(prepared);
++  EXPECT_EQ(before_digest, prepared->original_stream_sha256);
++  EXPECT_NE(prepared->original_stream_sha256,
++            prepared->replacement_stream_sha256);
++  EXPECT_EQ(5u, prepared->original_show_operands.size());
++  EXPECT_NE(std::string::npos,
++            std::string(prepared->decoded_stream.begin(),
++                        prepared->decoded_stream.end())
++                .find("<5858585858>Tj"));
++  EXPECT_EQ(4u, std::ranges::count(prepared->rewrites, std::string("<>"),
++                                  &PreparedTextEnvelopeReplacement::Rewrite::replacement));
++  ExpectOnlyPreparedSpansChanged(fixture.source, *prepared);
++  EXPECT_EQ(before_digest,
++            TextEnvelopeStreamDigest(ByteStringView(fixture.source).unsigned_span()));
++  for (CPDF_PageObject* object : fixture.text_objects) {
++    EXPECT_FALSE(object->IsDirty());
++  }
++}
++
++TEST_F(FernworkTextEnvelopePlanTest,
++       OptimizedClipEvidenceIsHolderOwnedAndExact) {
++  ParsedPageFixture fixture;
++  ASSERT_EQ(5u, fixture.text_objects.size());
++  auto* first = const_cast<CPDF_PageObjectHolder::TextShowProvenance*>(
++      fixture.page->GetTextShowProvenance(fixture.text_objects.front()));
++  ASSERT_TRUE(first);
++  ASSERT_TRUE(first->effective_clip_optimized_away);
++
++  first->effective_clip_optimized_away = false;
++  EXPECT_FALSE(PrepareOwnedTextEnvelopeReplacementForPage(
++      fixture.page.Get(), fixture.text_objects, WideStringView(L"XXXXX")));
++  first->effective_clip_optimized_away = true;
++  first->effective_clip_user_bounds[0] += 1;
++  EXPECT_FALSE(PrepareOwnedTextEnvelopeReplacementForPage(
++      fixture.page.Get(), fixture.text_objects, WideStringView(L"XXXXX")));
++  first->effective_clip_user_bounds[0] -= 1;
++  first->effective_clip_is_single_rectangle = false;
++  EXPECT_FALSE(PrepareOwnedTextEnvelopeReplacementForPage(
++      fixture.page.Get(), fixture.text_objects, WideStringView(L"XXXXX")));
++}
++
++TEST_F(FernworkTextEnvelopePlanTest,
++       RetainedNativeClipUsesStrictExistingPath) {
++  constexpr char kClippedSingleShow[] =
++      "q 0 -10 1 30 re W n BT /F0 8 Tf "
++      "1 0 0 1 0 0 Tm (X)Tj ET Q";
++  ParsedPageFixture fixture(/*inherited_resources=*/false,
++                            kClippedSingleShow);
++  ASSERT_EQ(1u, fixture.text_objects.size());
++  EXPECT_TRUE(fixture.text_objects.front()->clip_path().HasRef());
++  const auto* provenance =
++      fixture.page->GetTextShowProvenance(fixture.text_objects.front());
++  ASSERT_TRUE(provenance);
++  EXPECT_FALSE(provenance->effective_clip_optimized_away);
++  EXPECT_TRUE(PrepareOwnedTextEnvelopeReplacementForPage(
++      fixture.page.Get(), fixture.text_objects, WideStringView(L"XX")));
++}
++
++TEST_F(FernworkTextEnvelopePlanTest,
++       MixedRetainedAndOptimizedClipEvidenceIsValidatedPerObject) {
++  constexpr char kMixedClipEnvelope[] =
++      "q 500.4 16.56 24.72 20.16 re W n BT /F0 8 Tf "
++      "1 0 0 1 500 20 Tm (5)Tj 4 0 Td (8)Tj 4 0 Td (2)Tj "
++      "4 0 Td (.)Tj 4 0 Td (6)Tj ET Q";
++  ParsedPageFixture fixture(/*inherited_resources=*/false,
++                            kMixedClipEnvelope);
++  ASSERT_EQ(5u, fixture.text_objects.size());
++  auto envelope = PrepareOwnedTextEnvelopeForPage(fixture.page.Get(),
++                                                   fixture.text_objects);
++  ASSERT_TRUE(envelope);
++  CPDF_TextObject* primary = fixture.text_objects.front()->AsText();
++  ASSERT_TRUE(primary);
++  ASSERT_TRUE(primary->GetFont());
++  EXPECT_EQ(0x58u, primary->GetFont()->CharCodeFromUnicode(L'X'));
++  EXPECT_EQ(WideString(L"X"),
++            primary->GetFont()->UnicodeFromCharCode(0x58));
++  std::unique_ptr<CPDF_TextObject> backward_growth = primary->Clone();
++  backward_growth->SetText(ByteString("XXXXX"));
++  std::unique_ptr<CPDF_TextObject> admissible = primary->Clone();
++  admissible->SetText(ByteString("IIIII"));
++  const CFX_FloatRect clip_box = primary->clip_path().GetClipBox();
++  EXPECT_LT(backward_growth->GetRect().left, clip_box.left);
++  EXPECT_GE(admissible->GetRect().left, clip_box.left);
++  EXPECT_TRUE(fixture.text_objects.front()->clip_path().HasRef());
++  const auto* retained =
++      fixture.page->GetTextShowProvenance(fixture.text_objects.front());
++  ASSERT_TRUE(retained);
++  EXPECT_FALSE(retained->effective_clip_optimized_away);
++  CPDF_PageObjectHolder::TextShowProvenance* optimized = nullptr;
++  for (CPDF_PageObject* object : fixture.text_objects) {
++    const auto* provenance = fixture.page->GetTextShowProvenance(object);
++    ASSERT_TRUE(provenance);
++    if (!object->clip_path().HasRef()) {
++      EXPECT_TRUE(provenance->effective_clip_optimized_away);
++      optimized = const_cast<CPDF_PageObjectHolder::TextShowProvenance*>(
++          provenance);
++    }
++  }
++  ASSERT_TRUE(optimized);
++  EXPECT_FALSE(PrepareOwnedTextEnvelopeReplacementForPage(
++      fixture.page.Get(), fixture.text_objects, WideStringView(L"XXXXX")));
++  EXPECT_TRUE(PrepareOwnedTextEnvelopeReplacementForPage(
++      fixture.page.Get(), fixture.text_objects, WideStringView(L"IIIII")));
++
++  auto* mutable_retained =
++      const_cast<CPDF_PageObjectHolder::TextShowProvenance*>(retained);
++  mutable_retained->effective_clip_optimized_away = true;
++  EXPECT_FALSE(PrepareOwnedTextEnvelopeReplacementForPage(
++      fixture.page.Get(), fixture.text_objects, WideStringView(L"IIIII")));
++  mutable_retained->effective_clip_optimized_away = false;
++  optimized->effective_clip_optimized_away = false;
++  EXPECT_FALSE(PrepareOwnedTextEnvelopeReplacementForPage(
++      fixture.page.Get(), fixture.text_objects, WideStringView(L"IIIII")));
++}
++
++TEST_F(FernworkTextEnvelopePlanTest,
++     ReparsedDraftRetainsAuthorityForSecondReplacement) {
++  ParsedPageFixture fixture;
++  auto first = PrepareOwnedTextEnvelopeReplacementForPage(
++      fixture.page.Get(), fixture.text_objects, WideStringView(L"XXXXX"));
++  ASSERT_TRUE(first);
++  fixture.contents->SetData(
++      pdfium::span<const uint8_t>(first->decoded_stream));
++
++  RetainPtr<CPDF_Page> reparsed =
++      pdfium::MakeRetain<CPDF_Page>(&fixture.document, fixture.page_dict);
++  reparsed->ParseContent();
++  ASSERT_EQ(CPDF_PageObjectHolder::ParseState::kParsed,
++            reparsed->GetParseState());
++  std::vector<CPDF_PageObject*> reparsed_text;
++  for (const auto& object : *reparsed) {
++    if (object->IsText()) {
++      reparsed_text.push_back(object.get());
++    }
++  }
++  ASSERT_EQ(1u, reparsed_text.size());
++  auto second = PrepareOwnedTextEnvelopeReplacementForPage(
++      reparsed.Get(), reparsed_text, WideStringView(L"SECOND"));
++  ASSERT_TRUE(second);
++  const std::string first_stream(first->decoded_stream.begin(),
++                                 first->decoded_stream.end());
++  const std::string second_stream(second->decoded_stream.begin(),
++                                  second->decoded_stream.end());
++  EXPECT_NE(std::string::npos,
++            second_stream.find("<5345434F4E44>Tj"));
++  EXPECT_EQ(5u, second->original_show_operands.size());
++  EXPECT_EQ(4u, std::ranges::count(
++                    second->rewrites, std::string("<>"),
++                    &PreparedTextEnvelopeReplacement::Rewrite::replacement));
++  ExpectOnlyPreparedSpansChanged(first_stream, *second);
++}
++
++TEST_F(FernworkTextEnvelopePlanTest,
++     PreparesDraftThroughRotatedOwnedClipTransform) {
++  constexpr char kRotatedEnvelope[] =
++      "q 0 1 -1 0 100 0 cm 500.4 16.56 24.72 20.16 re W n "
++      "0 -1 1 0 0 100 cm BT /F0 8.1576 Tf "
++      "-.447759 -.894154 .894154 -.447759 75.52 523.2 Tm "
++      "(5)Tj 4.5079 .1101 Td (8)Tj 4.6153 -.1045 Td (2)Tj "
++      "4.5078 .1101 Td (.)Tj 2.2541 -.2133 Td (6)Tj ET Q";
++  ParsedPageFixture fixture(/*inherited_resources=*/false,
++                            kRotatedEnvelope);
++  ASSERT_EQ(5u, fixture.text_objects.size());
++  auto prepared = PrepareOwnedTextEnvelopeReplacementForPage(
++      fixture.page.Get(), fixture.text_objects, WideStringView(L"XXXXX"));
++  ASSERT_TRUE(prepared);
++  ExpectOnlyPreparedSpansChanged(fixture.source, *prepared);
++
++  constexpr char kDisjointEnvelope[] =
++      "q 0 1 -1 0 100 0 cm 500.4 16.56 24.72 20.16 re W n "
++      "0 -1 1 0 0 100 cm BT /F0 8.1576 Tf "
++      "-.894154 .447759 -.447759 -.894154 523.2 24.48 Tm "
++      "(5)Tj 4.5079 .1101 Td (8)Tj 4.6153 -.1045 Td (2)Tj "
++      "4.5078 .1101 Td (.)Tj 2.2541 -.2133 Td (6)Tj ET Q";
++  ParsedPageFixture disjoint(/*inherited_resources=*/false,
++                             kDisjointEnvelope);
++  ASSERT_EQ(5u, disjoint.text_objects.size());
++  EXPECT_FALSE(PrepareOwnedTextEnvelopeReplacementForPage(
++      disjoint.page.Get(), disjoint.text_objects, WideStringView(L"XXXXX")));
++}
++
++TEST_F(FernworkTextEnvelopePlanTest,
++     ReplacementDraftRejectsUnsupportedUnicodeWithoutMutation) {
++  ParsedPageFixture fixture;
++  ASSERT_EQ(5u, fixture.text_objects.size());
++  const DataVector<uint8_t> before_digest =
++      TextEnvelopeStreamDigest(ByteStringView(fixture.source).unsigned_span());
++  EXPECT_FALSE(PrepareOwnedTextEnvelopeReplacementForPage(
++      fixture.page.Get(), fixture.text_objects, WideStringView(L"\u7de8\u96c6")));
++  EXPECT_FALSE(PrepareOwnedTextEnvelopeReplacementForPage(
++      fixture.page.Get(), fixture.text_objects, WideStringView(L"bad\nline")));
++  const std::wstring oversized(4097, L'X');
++  EXPECT_FALSE(PrepareOwnedTextEnvelopeReplacementForPage(
++      fixture.page.Get(), fixture.text_objects,
++      WideStringView(oversized.data(), oversized.size())));
++  EXPECT_EQ(before_digest,
++            TextEnvelopeStreamDigest(ByteStringView(fixture.source).unsigned_span()));
++  for (CPDF_PageObject* object : fixture.text_objects) {
++    EXPECT_FALSE(object->IsDirty());
++  }
++}
++
++TEST_F(FernworkTextEnvelopePlanTest,
++     ReplacementDraftProvesParentClipContainsNaturalGrowth) {
++  ParsedPageFixture containing(
++      /*inherited_resources=*/false,
++      std::string("0 0 1000 1000 re W n ") + kPositive);
++  ASSERT_EQ(5u, containing.text_objects.size());
++  EXPECT_TRUE(PrepareOwnedTextEnvelopeReplacementForPage(
++      containing.page.Get(), containing.text_objects, WideStringView(L"XXXXX")));
++
++  ParsedPageFixture truncating(
++      /*inherited_resources=*/false,
++      std::string("501 0 499 1000 re W n ") + kPositive);
++  ASSERT_EQ(5u, truncating.text_objects.size());
++  EXPECT_FALSE(PrepareOwnedTextEnvelopeReplacementForPage(
++      truncating.page.Get(), truncating.text_objects, WideStringView(L"XXXXX")));
++}
++
++TEST_F(FernworkTextEnvelopePlanTest,
++     ReplacementDraftDoesNotTreatRoundoffAsPerpendicularDirection) {
++  constexpr char kNearlyHorizontal[] =
++      "q 0 -20 100 25 re W n BT /F0 8.1576 Tf "
++      "1 .00000001 0 1 0 0 Tm (5)Tj ET Q";
++  ParsedPageFixture fixture(/*inherited_resources=*/false,
++                            kNearlyHorizontal);
++  ASSERT_EQ(1u, fixture.text_objects.size());
++  EXPECT_FALSE(PrepareOwnedTextEnvelopeReplacementForPage(
++      fixture.page.Get(), fixture.text_objects, WideStringView(L"X")));
++}
++
++TEST_F(FernworkTextEnvelopePlanTest, RejectsUnselectedExtraShow) {
++  Fixture fixture(kPositive);
++  auto request = fixture.Request();
++  request.selected_shows.pop_back();
++  request.selected_states.pop_back();
++  EXPECT_FALSE(PrepareOwnedTextEnvelope(request));
++}
++
++TEST_F(FernworkTextEnvelopePlanTest, RejectsMissingOwnedRectangleClip) {
++  Fixture fixture("q 500.4 16.56 24.72 20.16 re n BT /F0 8.1576 Tf 1 0 0 1 0 0 Tm (5)Tj ET Q");
++  EXPECT_FALSE(PrepareOwnedTextEnvelope(fixture.Request()));
++}
++
++TEST_F(FernworkTextEnvelopePlanTest, RejectsInlineImageOrMarkedContent) {
++  for (const char* source : {
++           "q 0 0 20 20 re W n BI /W 1 /H 1 ID x EI BT /F0 8.1576 Tf 1 0 0 1 0 0 Tm (5)Tj ET Q",
++           "q 0 0 20 20 re W n /Span BMC BT /F0 8.1576 Tf 1 0 0 1 0 0 Tm (5)Tj ET EMC Q"}) {
++    Fixture fixture(source);
++    EXPECT_FALSE(PrepareOwnedTextEnvelope(fixture.Request()));
++  }
++}
++
++TEST_F(FernworkTextEnvelopePlanTest, RejectsMalformedNestedOrSiblingPaint) {
++  for (const char* source : {
++           "q q 0 0 20 20 re W n BT /F0 8.1576 Tf 1 0 0 1 0 0 Tm (5)Tj ET Q Q",
++           "q 0 0 20 20 re W n BT /F0 8.1576 Tf 1 0 0 1 0 0 Tm (5)Tj ET 0 0 m 1 1 l S Q",
++           "q 0 0 20 20 re W n BT /F0 8.1576 Tf 1 0 0 1 0 0 Tm [(5)] TJ ET Q"}) {
++    Fixture fixture(source);
++    EXPECT_FALSE(PrepareOwnedTextEnvelope(fixture.Request()));
++  }
++}
++
++TEST_F(FernworkTextEnvelopePlanTest, RejectsTrailingMoveAndEmptyOrInvalidShow) {
++  for (const char* source : {
++           "q 0 0 20 20 re W n BT /F0 8.1576 Tf 1 0 0 1 0 0 Tm (5)Tj 1 0 Td ET Q",
++           "q 0 0 20 20 re W n BT /F0 8.1576 Tf 1 0 0 1 0 0 Tm ()Tj ET Q",
++           "q 0 0 20 20 re W n BT /F0 8.1576 Tf 1 0 0 1 0 0 Tm < >Tj ET Q",
++           "q 0 0 20 20 re W n BT /F0 8.1576 Tf 1 0 0 1 0 0 Tm <gg>Tj ET Q"}) {
++    Fixture fixture(source);
++    EXPECT_FALSE(PrepareOwnedTextEnvelope(fixture.Request()));
++  }
++}
++
++TEST_F(FernworkTextEnvelopePlanTest, LiteralContentsAndCommentsCannotInventOps) {
++  Fixture fixture(
++      "q % q BI BMC\n0 0 20 20 re W n BT /F0 8.1576 Tf "
++      "-.894154 .447759 -.447759 -.894154 0 0 Tm "
++      "(literal Tj \\(ok\\) \\\n+Q % still text)Tj ET Q");
++  Fixture seed(kPositive);
++  auto request = seed.Request();
++  request.decoded_stream = ByteStringView(fixture.source).unsigned_span();
++  request.expected_stream_sha256 = TextEnvelopeStreamDigest(request.decoded_stream);
++  request.registered_q_scope = {0, static_cast<uint32_t>(fixture.source.size())};
++  const TextStateProof state = request.selected_states.back();
++  const size_t operand_begin = fixture.source.find("(literal");
++  const size_t operator_begin = fixture.source.rfind("Tj");
++  const size_t operand_end = operator_begin;
++  request.selected_shows = {{{static_cast<uint32_t>(operand_begin),
++                              static_cast<uint32_t>(operand_end)},
++                             {static_cast<uint32_t>(operator_begin),
++                              static_cast<uint32_t>(operator_begin + 2)},
++                             fixture.source.substr(operand_begin,
++                                                   operand_end - operand_begin)}};
++  request.selected_states = {state};
++  request.selected_states[0].origin = {0, 0};
++  ASSERT_TRUE(PrepareOwnedTextEnvelope(request));
++  EXPECT_EQ(1u, request.selected_shows.size());
++}
++
++TEST_F(FernworkTextEnvelopePlanTest, AcceptsOddHexAndRejectsNonInverseOrExtremeMatrix) {
++  Fixture odd_hex("q 0 0 20 20 re W n BT /F0 8.1576 Tf -.894154 .447759 -.447759 -.894154 0 0 Tm <5>Tj ET Q");
++  auto odd_request = odd_hex.Request();
++  odd_request.selected_states[0].origin = {0, 0};
++  EXPECT_TRUE(PrepareOwnedTextEnvelope(odd_request));
++  for (const char* source : {
++           "q 2 0 0 2 0 0 cm 0 0 20 20 re W n 1 0 0 1 0 0 cm BT /F0 8.1576 Tf -.894154 .447759 -.447759 -.894154 0 0 Tm (5)Tj ET Q",
++           "q 1e38 0 0 1e38 0 0 cm 0 0 20 20 re W n 1e-38 0 0 1e-38 0 0 cm BT /F0 8.1576 Tf -.894154 .447759 -.447759 -.894154 0 0 Tm (5)Tj ET Q",
++           "q 1 0 0 1 3e38 3e38 cm 0 0 20 20 re W n 2 0 0 2 -3e38 -3e38 cm BT /F0 8.1576 Tf -.894154 .447759 -.447759 -.894154 0 0 Tm (5)Tj ET Q"}) {
++    Fixture fixture(source);
++    EXPECT_FALSE(PrepareOwnedTextEnvelope(fixture.Request()));
++  }
++}
++
++TEST_F(FernworkTextEnvelopePlanTest,
++     AcceptsPdfDecimalFormsAndRejectsExponentOrJunkNumbers) {
++  Fixture decimals(
++      "q +.5 -.5 20. 20. re W n BT /F0 +8.1576 Tf "
++      "1 .0 +.0 1 5. 6. Tm <58>Tj ET Q");
++  auto accepted = decimals.Request();
++  accepted.selected_states[0].linear_matrix = {1, 0, 0, 1};
++  accepted.selected_states[0].origin = {5, 6};
++  EXPECT_TRUE(PrepareOwnedTextEnvelope(accepted));
++
++  for (const char* invalid : {
++           "q 0 0 2e1 20 re W n BT /F0 8.1576 Tf 1 0 0 1 0 0 Tm (X)Tj ET Q",
++           "q 0 0 20foo 20 re W n BT /F0 8.1576 Tf 1 0 0 1 0 0 Tm (X)Tj ET Q",
++           "q 0 0 NaN 20 re W n BT /F0 8.1576 Tf 1 0 0 1 0 0 Tm (X)Tj ET Q",
++           "q 0 0 Inf 20 re W n BT /F0 8.1576 Tf 1 0 0 1 0 0 Tm (X)Tj ET Q"}) {
++    Fixture fixture(invalid);
++    auto request = fixture.Request();
++    request.selected_states[0].linear_matrix = {1, 0, 0, 1};
++    request.selected_states[0].origin = {0, 0};
++    EXPECT_FALSE(PrepareOwnedTextEnvelope(request));
++  }
++}
++
++TEST_F(FernworkTextEnvelopePlanTest, RejectsFirstOriginMismatch) {
++  Fixture fixture(kPositive);
++  auto request = fixture.Request();
++  request.selected_states[0].origin[0] += 1;
++  EXPECT_FALSE(PrepareOwnedTextEnvelope(request));
++}
++
++TEST_F(FernworkTextEnvelopePlanTest, RejectsOverlapCrossScopeAndStaleBytes) {
++  Fixture fixture(kPositive);
++  auto overlap = fixture.Request();
++  overlap.selected_shows[1].operand.begin = overlap.selected_shows[0].operand.begin;
++  EXPECT_FALSE(PrepareOwnedTextEnvelope(overlap));
++  auto cross_scope = fixture.Request();
++  cross_scope.registered_q_scope.end = cross_scope.selected_shows.back().operand.begin;
++  EXPECT_FALSE(PrepareOwnedTextEnvelope(cross_scope));
++  auto stale = fixture.Request();
++  stale.expected_stream_sha256[0] ^= 1;
++  EXPECT_FALSE(PrepareOwnedTextEnvelope(stale));
++  auto stale_operand = fixture.Request();
++  stale_operand.selected_shows[0].original_operand = "(8)";
++  EXPECT_FALSE(PrepareOwnedTextEnvelope(stale_operand));
++
++  // The digest covers the entire decoded stream, not merely the owned q
++  // interval. A direct stream writer changing a sibling byte cannot retain
++  // authority merely because the registered operand spans still match.
++  Fixture prefixed(std::string("% sibling\n") + kPositive);
++  auto changed_outside_scope = prefixed.Request();
++  changed_outside_scope.registered_q_scope.begin = 10;
++  changed_outside_scope.expected_stream_sha256 =
++      TextEnvelopeStreamDigest(changed_outside_scope.decoded_stream);
++  prefixed.source[2] = 'S';
++  changed_outside_scope.decoded_stream =
++      ByteStringView(prefixed.source).unsigned_span();
++  EXPECT_FALSE(PrepareOwnedTextEnvelope(changed_outside_scope));
++}
++
++TEST_F(FernworkTextEnvelopePlanTest, RejectsDuplicateOrReversedShowBindings) {
++  Fixture fixture(kPositive);
++  auto duplicate = fixture.Request();
++  duplicate.selected_shows[1] = duplicate.selected_shows[0];
++  EXPECT_FALSE(PrepareOwnedTextEnvelope(duplicate));
++
++  auto reversed = fixture.Request();
++  std::reverse(reversed.selected_shows.begin(), reversed.selected_shows.end());
++  std::reverse(reversed.selected_states.begin(), reversed.selected_states.end());
++  EXPECT_FALSE(PrepareOwnedTextEnvelope(reversed));
++}
++
++TEST_F(FernworkTextEnvelopePlanTest, RejectsGenerationOrTextStateMismatch) {
++  Fixture fixture(kPositive);
++  auto generation = fixture.Request();
++  generation.current_parse_generation++;
++  EXPECT_FALSE(PrepareOwnedTextEnvelope(generation));
++  auto state = fixture.Request();
++  state.selected_states[2].word_space = 1;
++  EXPECT_FALSE(PrepareOwnedTextEnvelope(state));
++  for (int property = 0; property < 8; ++property) {
++    auto mismatch = fixture.Request();
++    auto& changed = mismatch.selected_states[2];
++    switch (property) {
++      case 0: changed.font_object_number++; break;
++      case 1: changed.font_resource = "F1"; break;
++      case 2: changed.alpha[0] = .5f; break;
++      case 3: changed.render_mode = 1; break;
++      case 4: changed.horizontal_scale = 90; break;
++      case 5: changed.char_space = 1; break;
++      case 6: changed.rise = 1; break;
++      case 7: changed.vertical = true; break;
++    }
++    EXPECT_FALSE(PrepareOwnedTextEnvelope(mismatch));
++  }
++}
++
++}  // namespace
++}  // namespace fernwork
+diff --git a/updated/fpdfsdk/fernwork_text_envelope_test_main.cpp b/fpdfsdk/fernwork_text_envelope_test_main.cpp
+new file mode 100644
+index 0000000..00955f1
+--- /dev/null
++++ b/fpdfsdk/fernwork_text_envelope_test_main.cpp
+@@ -0,0 +1,28 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++
++#include <cstdio>
++
++#include "core/fxcrt/fx_memory.h"
++#include "core/fxge/cfx_gemodule.h"
++#include "testing/gmock/include/gmock/gmock.h"
++#include "testing/gtest/include/gtest/gtest.h"
++
++int main(int argc, char** argv) {
++  // Run from out/wasm. Fail clearly rather than silently replacing the pinned
++  // native test-font fixture set with whatever is installed on the host.
++  FILE* font_probe = std::fopen("test_fonts/Ahem.ttf", "rb");
++  if (!font_probe) {
++    std::fputs("Run from the build output containing pinned test_fonts.\n", stderr);
++    return 2;
++  }
++  std::fclose(font_probe);
++  FX_InitializeMemoryAllocators();
++  const char* font_paths[] = {"test_fonts", nullptr};
++  CFX_GEModule::Create(font_paths);
++  testing::InitGoogleTest(&argc, argv);
++  testing::InitGoogleMock(&argc, argv);
++  const int result = RUN_ALL_TESTS();
++  CFX_GEModule::Destroy();
++  return result;
++}
+diff --git a/updated/fpdfsdk/fernwork_text_isolation_api.cpp b/fpdfsdk/fernwork_text_isolation_api.cpp
+new file mode 100644
+index 0000000..6a4d03f
+--- /dev/null
++++ b/fpdfsdk/fernwork_text_isolation_api.cpp
+@@ -0,0 +1,95 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++
++#include "public/fpdf_fernwork.h"
++
++#include <vector>
++#include <utility>
++
++#if defined(__EMSCRIPTEN__)
++#include <emscripten.h>
++#define FERNWORK_KEEPALIVE EMSCRIPTEN_KEEPALIVE
++#else
++#define FERNWORK_KEEPALIVE
++#endif
++
++#include "core/fpdfapi/page/cpdf_page.h"
++#include "core/fpdfapi/page/cpdf_pageobject.h"
++#include "core/fpdfapi/page/cpdf_textobject.h"
++#include "fpdfsdk/cpdfsdk_helpers.h"
++#include "public/fpdf_edit.h"
++#include "public/fpdf_text.h"
++
++namespace {
++
++constexpr size_t kMaxIsolationPageObjects = 100'000;
++constexpr unsigned long kMaxIsolationTextBytes = 16 * 1024 * 1024;
++
++struct ObjectState {
++  CPDF_PageObject* object = nullptr;
++  bool active = false;
++  bool dirty = false;
++};
++
++class ScopedObjectStateRestore final {
++ public:
++  explicit ScopedObjectStateRestore(std::vector<ObjectState> states)
++      : states_(std::move(states)) {}
++  ~ScopedObjectStateRestore() {
++    for (const ObjectState& state : states_) {
++      state.object->SetIsActive(state.active);
++      state.object->SetDirty(state.dirty);
++    }
++  }
++
++ private:
++  std::vector<ObjectState> states_;
++};
++
++}  // namespace
++
++extern "C" {
++
++FERNWORK_KEEPALIVE unsigned long FPDF_CALLCONV
++PDFiumExt_GetTextObjectTextInIsolation(FPDF_PAGE page,
++                                       FPDF_PAGEOBJECT object,
++                                       FPDF_WCHAR* buffer,
++                                       unsigned long length) {
++  CPDF_Page* native_page = CPDFPageFromFPDFPage(page);
++  CPDF_PageObject* target = CPDFPageObjectFromFPDFPageObject(object);
++  if (!native_page || !target || !target->AsText() || !target->IsActive()) {
++    return 0;
++  }
++  const size_t object_count = native_page->GetPageObjectCount();
++  if (object_count == 0 || object_count > kMaxIsolationPageObjects ||
++      length > kMaxIsolationTextBytes) {
++    return 0;
++  }
++  std::vector<ObjectState> states;
++  states.reserve(object_count);
++  bool found = false;
++  for (const auto& page_object : *native_page) {
++    CPDF_PageObject* current = page_object.get();
++    states.push_back({current, current->IsActive(), current->IsDirty()});
++    found = found || current == target;
++  }
++  if (!found) {
++    return 0;
++  }
++
++  ScopedObjectStateRestore restore(std::move(states));
++  for (const auto& page_object : *native_page) {
++    CPDF_PageObject* current = page_object.get();
++    current->SetIsActive(current == target);
++  }
++  FPDF_TEXTPAGE text_page = FPDFText_LoadPage(page);
++  if (!text_page) {
++    return 0;
++  }
++  const unsigned long result =
++      FPDFTextObj_GetText(object, text_page, buffer, length);
++  FPDFText_ClosePage(text_page);
++  return result;
++}
++
++}  // extern "C"
+diff --git a/updated/fpdfsdk/fernwork_text_isolation_api_unittest.cpp b/fpdfsdk/fernwork_text_isolation_api_unittest.cpp
+new file mode 100644
+index 0000000..2f9b096
+--- /dev/null
++++ b/fpdfsdk/fernwork_text_isolation_api_unittest.cpp
+@@ -0,0 +1,150 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++
++#include "public/fpdf_fernwork.h"
++
++#include <array>
++#include <utility>
++#include <vector>
++
++#include "core/fpdfapi/page/cpdf_page.h"
++#include "core/fpdfapi/page/cpdf_pageobject.h"
++#include "core/fpdfapi/page/cpdf_textobject.h"
++#include "core/fpdfapi/page/test_with_page_module.h"
++#include "core/fpdfapi/parser/cpdf_dictionary.h"
++#include "core/fpdfapi/parser/cpdf_name.h"
++#include "core/fpdfapi/parser/cpdf_reference.h"
++#include "core/fpdfapi/parser/cpdf_stream.h"
++#include "core/fpdfapi/parser/cpdf_test_document.h"
++#include "fpdfsdk/cpdfsdk_helpers.h"
++#include "testing/gtest/include/gtest/gtest.h"
++
++namespace {
++
++class FernworkTextIsolationApiTest : public TestWithPageModule {};
++
++struct IsolationFixture {
++  IsolationFixture() {
++    document.CreateNewDoc();
++    auto font = document.NewIndirect<CPDF_Dictionary>();
++    font->SetNewFor<CPDF_Name>("Type", "Font");
++    font->SetNewFor<CPDF_Name>("Subtype", "Type1");
++    font->SetNewFor<CPDF_Name>("BaseFont", "Helvetica");
++    font->SetNewFor<CPDF_Name>("Encoding", "WinAnsiEncoding");
++    contents = document.NewIndirect<CPDF_Stream>(ByteStringView(
++        "0 0 m 5 0 l S BT /F0 12 Tf 1 0 0 1 10 10 Tm (OVERLAP) Tj ET "
++        "q 0 0 100 30 re W n BT /F0 12 Tf 1 0 0 1 10 10 Tm "
++        "(TARGET) Tj ET Q").unsigned_span());
++    page_dict = document.CreateNewPage(0);
++    auto resources = page_dict->SetNewFor<CPDF_Dictionary>("Resources");
++    auto fonts = resources->SetNewFor<CPDF_Dictionary>("Font");
++    fonts->SetNewFor<CPDF_Reference>("F0", &document, font->GetObjNum());
++    page_dict->SetNewFor<CPDF_Reference>("Contents", &document,
++                                         contents->GetObjNum());
++    page = pdfium::MakeRetain<CPDF_Page>(&document, page_dict);
++    page->ParseContent();
++    for (const auto& object : *page) {
++      if (object->IsText()) text.push_back(object.get());
++    }
++  }
++
++  FPDF_PAGE fpage() { return FPDFPageFromIPDFPage(page.Get()); }
++  CPDF_TestDocument document;
++  RetainPtr<CPDF_Stream> contents;
++  RetainPtr<CPDF_Dictionary> page_dict;
++  RetainPtr<CPDF_Page> page;
++  std::vector<CPDF_PageObject*> text;
++};
++
++TEST_F(FernworkTextIsolationApiTest,
++       ExtractsOnlyTargetAndRestoresExactActiveDirtyStates) {
++  IsolationFixture fixture;
++  ASSERT_EQ(2u, fixture.text.size());
++  CPDF_PageObject* path = fixture.page->GetPageObjectByIndex(0);
++  path->SetIsActive(false);
++  path->SetDirty(false);
++  fixture.text[0]->SetDirty(true);
++  const std::vector<std::pair<bool, bool>> before = {
++      {path->IsActive(), path->IsDirty()},
++      {fixture.text[0]->IsActive(), fixture.text[0]->IsDirty()},
++      {fixture.text[1]->IsActive(), fixture.text[1]->IsDirty()},
++  };
++  FPDF_PAGEOBJECT target =
++      FPDFPageObjectFromCPDFPageObject(fixture.text[1]);
++  const unsigned long required = PDFiumExt_GetTextObjectTextInIsolation(
++      fixture.fpage(), target, nullptr, 0);
++  ASSERT_EQ(14u, required);
++  std::array<FPDF_WCHAR, 7> buffer = {};
++  EXPECT_EQ(required, PDFiumExt_GetTextObjectTextInIsolation(
++                          fixture.fpage(), target, buffer.data(),
++                          sizeof(buffer)));
++  EXPECT_EQ((std::array<FPDF_WCHAR, 7>{'T', 'A', 'R', 'G', 'E', 'T', 0}),
++            buffer);
++  EXPECT_EQ(before[0], std::pair(path->IsActive(), path->IsDirty()));
++  EXPECT_EQ(before[1],
++            std::pair(fixture.text[0]->IsActive(), fixture.text[0]->IsDirty()));
++  EXPECT_EQ(before[2],
++            std::pair(fixture.text[1]->IsActive(), fixture.text[1]->IsDirty()));
++
++  std::array<FPDF_WCHAR, 2> small = {77, 88};
++  EXPECT_EQ(required, PDFiumExt_GetTextObjectTextInIsolation(
++                          fixture.fpage(), target, small.data(), sizeof(small)));
++  EXPECT_EQ((std::array<FPDF_WCHAR, 2>{77, 88}), small);
++  EXPECT_EQ(before[0], std::pair(path->IsActive(), path->IsDirty()));
++  EXPECT_EQ(before[1],
++            std::pair(fixture.text[0]->IsActive(), fixture.text[0]->IsDirty()));
++  EXPECT_EQ(before[2],
++            std::pair(fixture.text[1]->IsActive(), fixture.text[1]->IsDirty()));
++
++}
++
++TEST_F(FernworkTextIsolationApiTest,
++       PristineIsolationReadPreservesEnvelopeAdmission) {
++  IsolationFixture fixture;
++  ASSERT_EQ(2u, fixture.text.size());
++  ASSERT_TRUE(fixture.page->HasUnmodifiedParsedObjectList());
++  FPDF_PAGEOBJECT target =
++      FPDFPageObjectFromCPDFPageObject(fixture.text[1]);
++  ASSERT_EQ(14u, PDFiumExt_GetTextObjectTextInIsolation(
++                     fixture.fpage(), target, nullptr, 0));
++  EXPECT_TRUE(fixture.page->HasUnmodifiedParsedObjectList());
++  std::array<FPDF_PAGEOBJECT, 1> selected = {target};
++  const std::array<FPDF_WCHAR, 1> replacement = {'X'};
++  unsigned long object_count = 0;
++  EXPECT_TRUE(PDFiumExt_PrepareOwnedTextEnvelopeReplacement(
++      FPDFDocumentFromCPDFDocument(&fixture.document), fixture.fpage(), 0,
++      selected.data(), selected.size(), replacement.data(), replacement.size(),
++      &object_count));
++  EXPECT_EQ(3u, object_count);
++}
++
++TEST_F(FernworkTextIsolationApiTest, RejectsNullInactiveMissingAndForeignObjects) {
++  IsolationFixture fixture;
++  ASSERT_EQ(2u, fixture.text.size());
++  FPDF_PAGEOBJECT target =
++      FPDFPageObjectFromCPDFPageObject(fixture.text[1]);
++  EXPECT_EQ(0u, PDFiumExt_GetTextObjectTextInIsolation(nullptr, target,
++                                                        nullptr, 0));
++  EXPECT_EQ(0u, PDFiumExt_GetTextObjectTextInIsolation(fixture.fpage(), nullptr,
++                                                        nullptr, 0));
++  fixture.text[1]->SetIsActive(false);
++  fixture.text[1]->SetDirty(false);
++  EXPECT_EQ(0u, PDFiumExt_GetTextObjectTextInIsolation(fixture.fpage(), target,
++                                                        nullptr, 0));
++  EXPECT_FALSE(fixture.text[1]->IsActive());
++  EXPECT_FALSE(fixture.text[1]->IsDirty());
++
++  IsolationFixture foreign;
++  FPDF_PAGEOBJECT foreign_target =
++      FPDFPageObjectFromCPDFPageObject(foreign.text[1]);
++  EXPECT_EQ(0u, PDFiumExt_GetTextObjectTextInIsolation(
++                    fixture.fpage(), foreign_target, nullptr, 0));
++  auto missing = fixture.text[1]->AsText()->Clone();
++  missing->SetIsActive(true);
++  missing->SetDirty(false);
++  EXPECT_EQ(0u, PDFiumExt_GetTextObjectTextInIsolation(
++                    fixture.fpage(),
++                    FPDFPageObjectFromCPDFPageObject(missing.get()), nullptr, 0));
++}
++
++}  // namespace
+diff --git a/updated/public/fpdf_fernwork.h b/public/fpdf_fernwork.h
+new file mode 100644
+index 0000000..8758fe4
+--- /dev/null
++++ b/public/fpdf_fernwork.h
+@@ -0,0 +1,67 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++
++#ifndef PUBLIC_FPDF_FERNWORK_H_
++#define PUBLIC_FPDF_FERNWORK_H_
++
++#include <stdint.h>
++
++// NOLINTNEXTLINE(build/include_directory)
++#include "fpdfview.h"
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++// Performs the complete read-only admission check for an owned text envelope.
++// On success, writes the exact old-page object count required by Apply.
++// `replacement_length` is a UTF-16 code-unit count and excludes a terminator.
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++PDFiumExt_PrepareOwnedTextEnvelopeReplacement(
++    FPDF_DOCUMENT document,
++    FPDF_PAGE page,
++    int page_index,
++    const FPDF_PAGEOBJECT* selected_objects,
++    unsigned long selected_count,
++    const FPDF_WCHAR* replacement,
++    unsigned long replacement_length,
++    unsigned long* out_old_object_count);
++
++// Atomically applies a previously admissible replacement after independently
++// repeating admission. `old_to_new_capacity` must exactly equal the current
++// old-page object count. Each entry maps an old physical paint index to its
++// fresh-page index; -1 denotes a selected show collapsed into the surviving
++// first selected object. The returned page is owned by the caller and must be
++// closed with FPDF_ClosePage(). `out_fresh_target` is borrowed from that page.
++// The caller-owned old `page` is never closed and is stale after success.
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++PDFiumExt_ApplyOwnedTextEnvelopeReplacement(
++    FPDF_DOCUMENT document,
++    FPDF_PAGE page,
++    int page_index,
++    const FPDF_PAGEOBJECT* selected_objects,
++    unsigned long selected_count,
++    const FPDF_WCHAR* replacement,
++    unsigned long replacement_length,
++    int32_t* old_to_new,
++    unsigned long old_to_new_capacity,
++    FPDF_PAGE* out_fresh_page,
++    FPDF_PAGEOBJECT* out_fresh_target,
++    unsigned long* out_mapping_count);
++
++// Gets one active page Text object's text while temporarily excluding every
++// other page object from text-page extraction. `length` is the buffer size in
++// bytes, matching FPDFTextObj_GetText. A null buffer with zero length queries
++// the required UTF-16LE byte count. All page-object active and dirty states are
++// restored exactly before return.
++FPDF_EXPORT unsigned long FPDF_CALLCONV
++PDFiumExt_GetTextObjectTextInIsolation(FPDF_PAGE page,
++                                       FPDF_PAGEOBJECT object,
++                                       FPDF_WCHAR* buffer,
++                                       unsigned long length);
++
++#ifdef __cplusplus
++}  // extern "C"
++#endif
++
++#endif  // PUBLIC_FPDF_FERNWORK_H_

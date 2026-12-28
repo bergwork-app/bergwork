@@ -1,0 +1,131 @@
+/* Gemeinsame Projektwahl (ui/projectPick.tsx): Liste im Popover bzw. Fenster wie Strg K */
+.pp {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.pp-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--ui-line-separator);
+  color: var(--ui-fg-tertiary);
+}
+.pp-search input {
+  flex: 1;
+  min-width: 0;
+  color: var(--ui-fg-primary);
+}
+.pp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: min(380px, 60vh);
+  overflow-y: auto;
+  padding: 4px;
+  scroll-padding-block: 4px;
+}
+/* Zeilen nicht stauchen, wenn die Liste ihre Höhengrenze erreicht (Spalten-Flexbox) */
+.pp-list > * {
+  flex: none;
+}
+.pp-head {
+  padding: 8px 8px 2px;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--ui-text-dense);
+  font-weight: 500;
+}
+.pp-head:first-child {
+  padding-top: 2px;
+}
+.pp-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+  color: var(--ui-fg-primary);
+  text-align: left;
+}
+.pp-row.is-cursor {
+  background: var(--ui-state-hover);
+}
+.pp-row.is-suggest {
+  padding-block: 6px;
+}
+.pp-row.is-suggest .pp-text {
+  gap: 2px;
+}
+.pp-row.is-extra {
+  color: var(--ui-fg-secondary);
+}
+.pp-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--ui-fg-tertiary);
+}
+.pp-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+.pp-row.is-extra .pp-name {
+  flex: 1;
+}
+.pp-why {
+  color: var(--ui-fg-tertiary);
+  font-size: var(--ui-text-dense);
+}
+.pp-num {
+  flex: none;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--ui-text-dense);
+}
+.pp-check {
+  flex: none;
+  color: var(--ui-fg-secondary);
+}
+.pp-none {
+  padding: 8px;
+  color: var(--ui-fg-tertiary);
+}
+/* eigenes Fenster (store/projectPick.ts): Breite und Kopf wie Strg K, schmaler */
+.pp-dialog {
+  width: min(520px, calc(100vw - 24px));
+}
+.pp-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px 6px;
+}
+.pp-title strong {
+  flex: none;
+  max-width: 60%;
+  font-weight: 600;
+}
+.pp-dialog .pp-search {
+  height: 40px;
+  padding: 0 14px;
+}
+.pp-dialog .pp-list {
+  max-height: min(420px, 60vh);
+  padding: 6px;
+}
+@media (--phone) {
+  .pp-row {
+    min-height: 44px;
+  }
+}

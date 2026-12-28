@@ -1,0 +1,38 @@
+// Texte von „KI-Assistent verbinden“ (ConnectDialog.tsx) ohne React, für Menüs im Startpfad der Apps.
+
+export const CONNECT_TEXT = {
+  de: {
+    button: "KI-Assistent verbinden…",
+    title: "KI-Assistent verbinden",
+    connect: "Verbinden",
+    disconnect: "Trennen",
+    reconnect: "Neu verbinden",
+    connected: "Verbunden",
+    stale: "Zeigt auf eine alte Programmdatei",
+    other: "Eintrag von früher",
+    manual: "Von Hand eintragen",
+    written: "Was geschrieben wird",
+    copy: "Kopieren",
+    copied: "Kopiert",
+    none: "Kein KI-Assistent gefunden (Claude Code, Codex, Claude Desktop, VS Code).",
+    backup: "Sicherung",
+    close: "Schließen",
+  },
+  en: {
+    button: "Connect AI assistant…",
+    title: "Connect AI assistant",
+    connect: "Connect",
+    disconnect: "Disconnect",
+    reconnect: "Reconnect",
+    connected: "Connected",
+    stale: "Points to an old program file",
+    other: "Earlier entry",
+    manual: "Add by hand",
+    written: "What is written",
+    copy: "Copy",
+    copied: "Copied",
+    none: "No AI assistant found (Claude Code, Codex, Claude Desktop, VS Code).",
+    backup: "Backup",
+    close: "Close",
+  },
+} as const;

@@ -1,0 +1,8 @@
+{
+  "name": "@shared/ocr-tesseract",
+  "version": "0.0.0",
+  "private": true,
+  "license": "BUSL-1.1",
+  "description": "Vendored Tesseract.js 5.0.4 with its language data, served unmodified by the products (PDF OCR, image tools) at tools/vendor/tesseract-5.0.4/. Recreate with scripts/vendor-tesseract-ocr.mjs.",
+  "type": "module"
+}

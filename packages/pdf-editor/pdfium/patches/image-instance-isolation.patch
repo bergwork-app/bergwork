@@ -1,0 +1,48 @@
+diff --git a/fpdfsdk/fpdf_editimg.cpp b/fpdfsdk/fpdf_editimg.cpp
+--- a/fpdfsdk/fpdf_editimg.cpp
++++ b/fpdfsdk/fpdf_editimg.cpp
+@@ -173,14 +173,19 @@ FPDFImageObj_SetMatrix(FPDF_PAGEOBJECT image_object,
+ 
+ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
+ FPDFImageObj_SetBitmap(FPDF_PAGE* pages,
+-                       int count,
+-                       FPDF_PAGEOBJECT image_object,
+-                       FPDF_BITMAP bitmap) {
++                      int count,
++                      FPDF_PAGEOBJECT image_object,
++                      FPDF_BITMAP bitmap) {
+   CPDF_ImageObject* pImgObj = CPDFImageObjectFromFPDFPageObject(image_object);
+   if (!pImgObj) {
+     return false;
+   }
+ 
++  RetainPtr<CPDF_Image> source_image = pImgObj->GetImage();
++  if (!source_image) {
++    return false;
++  }
++
+   RetainPtr<CFX_DIBitmap> holder(CFXDIBitmapFromFPDFBitmap(bitmap));
+   if (!holder) {
+     return false;
+@@ -191,12 +196,19 @@ FPDFImageObj_SetBitmap(FPDF_PAGE* pages,
+     for (int index = 0; index < count; index++) {
+       CPDF_Page* pPage = CPDFPageFromFPDFPage(UNSAFE_TODO(pages[index]));
+       if (pPage) {
+-        pImgObj->GetImage()->ResetCache(pPage);
++        source_image->ResetCache(pPage);
+       }
+     }
+   }
+ 
+-  pImgObj->GetImage()->SetImage(holder);
++  // Parsed image objects may share the same document-owned CPDF_Image when
++  // their content streams invoke one image XObject more than once. Mutating
++  // that CPDF_Image would replace every sibling invocation. Bitmap replacement
++  // is object-local, so detach this object onto a fresh image while retaining
++  // its page-object matrix, graphics state, clip path, content marks and handle.
++  auto replacement = pdfium::MakeRetain<CPDF_Image>(source_image->GetDocument());
++  replacement->SetImage(holder);
++  pImgObj->SetImage(std::move(replacement));
+   pImgObj->CalcBoundingBox();
+   pImgObj->SetDirty(true);
+   return true;

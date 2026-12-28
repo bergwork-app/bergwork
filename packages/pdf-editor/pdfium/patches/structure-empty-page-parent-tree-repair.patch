@@ -1,0 +1,295 @@
+--- a/fpdfsdk/fernwork_page_ops.cpp
++++ b/fpdfsdk/fernwork_page_ops.cpp
+@@ -6,11 +6,15 @@
+ #include <algorithm>
+ #include <cstring>
+ #include <map>
++#include <limits>
+ #include <set>
+ #include <string>
+ #include <utility>
+ #include <vector>
+ 
++#include "core/fpdfapi/page/cpdf_streamparser.h"
++#include "core/fpdfapi/parser/cpdf_stream.h"
++#include "core/fpdfapi/parser/cpdf_stream_acc.h"
+ #include "core/fpdfapi/parser/cpdf_array.h"
+ #include "core/fpdfapi/parser/cpdf_dictionary.h"
+ #include "core/fpdfapi/parser/cpdf_document.h"
+@@ -419,6 +423,163 @@
+   }
+   budget->active.erase(direct.Get());
+   return valid;
++}
++
++// Repair only empty page mappings and the unambiguous scalar spelling of a
++// single MCID-0 mapping. Never invent a structure element or discard a claim.
++struct PageParentClaims {
++  std::map<int, const CPDF_Dictionary*> owners;
++  bool referenced = false;
++};
++
++bool CollectPageParentClaims(RetainPtr<CPDF_Object> object,
++                             const CPDF_Object* inherited_page,
++                             const CPDF_Dictionary* owner,
++                             const CPDF_Dictionary* target,
++                             PageParentClaims* claims,
++                             WalkBudget* budget,
++                             size_t depth) {
++  if (!object || depth > kMaxDepth || ++budget->nodes > kMaxNodes) return false;
++  auto direct = object->GetMutableDirect();
++  if (!direct || !budget->active.insert(direct.Get()).second) return false;
++  bool ok = true;
++  if (auto* array = direct->AsMutableArray()) {
++    for (size_t i = 0; ok && i < array->size(); ++i)
++      ok = CollectPageParentClaims(array->GetMutableObjectAt(i), inherited_page,
++                                   owner, target, claims, budget, depth + 1);
++  } else if (auto* dictionary = direct->AsMutableDictionary()) {
++    auto pg = dictionary->GetObjectFor("Pg");
++    const CPDF_Object* page = pg ? pg.Get() : inherited_page;
++    if (SameObject(page, target)) claims->referenced = true;
++    const ByteString type = dictionary->GetNameFor("Type");
++    if (type == "StructElem" || dictionary->KeyExist("S")) {
++      auto kids = dictionary->GetMutableObjectFor("K");
++      if (kids) ok = CollectPageParentClaims(kids, page, dictionary, target,
++                                             claims, budget, depth + 1);
++    } else if (type == "MCR" && !dictionary->KeyExist("Stm")) {
++      auto mcid = dictionary->GetMutableObjectFor("MCID");
++      ok = mcid && CollectPageParentClaims(mcid, page, owner, target, claims,
++                                           budget, depth + 1);
++    } else if (SameObject(page, target)) {
++      ok = false;  // OBJR/stream-local content needs a separate repair.
++    }
++  } else if (SameObject(inherited_page, target)) {
++    claims->referenced = true;
++    auto number = ToNumber(direct);
++    ok = number && number->IsInteger() && number->GetInteger() >= 0 && owner;
++    if (ok) {
++      const int mcid = number->GetInteger();
++      auto [it, inserted] = claims->owners.emplace(mcid, owner);
++      ok = inserted || it->second == owner;
++    }
++  }
++  budget->active.erase(direct.Get());
++  return ok;
++}
++
++bool PageContentIsUnmarked(CPDF_Dictionary* page) {
++  auto contents = page->GetMutableDirectObjectFor("Contents");
++  if (!contents) return true;
++  std::vector<RetainPtr<CPDF_Stream>> streams;
++  if (auto stream = ToStream(contents)) streams.push_back(stream);
++  else if (auto array = MutableArray(contents)) {
++    for (size_t i = 0; i < array->size(); ++i) {
++      auto stream = ToStream(array->GetMutableDirectObjectAt(i));
++      if (!stream) return false;
++      streams.push_back(stream);
++    }
++  } else return false;
++  std::vector<uint8_t> bytes;
++  constexpr size_t kRepairContentLimit = 16 * 1024 * 1024;
++  for (const auto& stream : streams) {
++    auto data = pdfium::MakeRetain<CPDF_StreamAcc>(stream);
++    data->LoadAllDataFiltered();
++    auto span = data->GetSpan();
++    if (span.size() >= kRepairContentLimit - bytes.size()) return false;
++    bytes.insert(bytes.end(), span.begin(), span.end());
++    bytes.push_back('\n');
++  }
++  CPDF_StreamParser parser(bytes);
++  size_t tokens = 0;
++  for (;;) {
++    auto type = parser.ParseNextElement();
++    if (type == CPDF_StreamParser::kEndOfData) return true;
++    if (++tokens > kMaxNodes) return false;
++    if (type != CPDF_StreamParser::kKeyword) continue;
++    const auto word = parser.GetWord();
++    // Do and inline images require resource/inline-data interpretation; keep
++    // these outside this deliberately narrow, fail-closed input repair.
++    if (word == "BDC" || word == "DP" || word == "Do" || word == "BI")
++      return false;
++  }
++}
++
++bool PlanPageParentTreeRepairs(CPDF_Document* document,
++                               CPDF_Dictionary* struct_root,
++                               NumberEntries* entries,
++                               bool* changed) {
++  std::set<int> page_keys;
++  for (int i = 0; i < document->GetPageCount(); ++i) {
++    auto page = document->GetMutablePageDictionary(i);
++    if (!page || !page->KeyExist("StructParents")) continue;
++    auto key_object = page->GetDirectObjectFor("StructParents");
++    auto key_number = ToNumber(key_object);
++    if (!key_number || !key_number->IsInteger()) return false;
++    const int key = key_number->GetInteger();
++    if (key < 0 || key == std::numeric_limits<int>::max() ||
++        !page_keys.insert(key).second) return false;
++    auto entry = entries->find(key);
++    if (entry != entries->end() && MutableArray(entry->second)) continue;
++    // A page key cannot double as an annotation's StructParent key.
++    for (int j = 0; j < document->GetPageCount(); ++j) {
++      auto other_page = document->GetMutablePageDictionary(j);
++      if (!other_page) return false;
++      auto annots = other_page->GetArrayFor("Annots");
++      if (!annots) continue;
++      for (size_t n = 0; n < annots->size(); ++n) {
++        auto annot = annots->GetDictAt(n);
++        if (annot && annot->KeyExist("StructParent") &&
++            annot->GetIntegerFor("StructParent") == key) return false;
++      }
++    }
++    PageParentClaims claims;
++    WalkBudget budget;
++    auto kids = struct_root->GetMutableObjectFor("K");
++    if (kids && !CollectPageParentClaims(kids, nullptr, nullptr, page.Get(),
++                                         &claims, &budget, 0)) return false;
++    auto replacement = pdfium::MakeRetain<CPDF_Array>();
++    if (entry == entries->end()) {
++      if (claims.referenced || !PageContentIsUnmarked(page.Get())) return false;
++    } else {
++      auto scalar = MutableDict(entry->second);
++      if (!scalar || claims.owners.size() != 1 ||
++          !claims.owners.contains(0) ||
++          !SameObject(scalar.Get(), claims.owners.at(0))) return false;
++      replacement->Append(ReferenceOrClone(document, scalar.Get()));
++    }
++    (*entries)[key] = std::move(replacement);
++    *changed = true;
++  }
++  return !*changed || entries->rbegin()->first < std::numeric_limits<int>::max();
++}
++
++bool RepairPageParentTree(CPDF_Document* document) {
++  auto root = document->GetMutableRoot()->GetMutableDictFor("StructTreeRoot");
++  if (!root) return true;
++  NumberEntries entries;
++  WalkBudget budget;
++  bool changed = false;
++  if (!FlattenNumberTree(root->GetMutableObjectFor("ParentTree"), &entries,
++                          &budget, 0) ||
++      !PlanPageParentTreeRepairs(document, root.Get(), &entries, &changed))
++    return false;
++  if (changed) {
++    WriteNumberTree(document, root->GetMutableDictFor("ParentTree").Get(), entries);
++    root->SetNewFor<CPDF_Number>("ParentTreeNextKey",
++        std::max(root->GetIntegerFor("ParentTreeNextKey"), entries.rbegin()->first + 1));
++    return MutationCheckpoint();
++  }
++  return true;
+ }
+ 
+ ByteString JoinFieldName(const ByteString& parent, const ByteString& partial) {
+@@ -792,20 +953,13 @@
+         analysis.status = EPDF_PAGE_OP_MALFORMED_INPUT;
+         AddDiagnostic(&analysis, limit, "malformed:parent-tree");
+       } else {
+-        // Validate the existing page-to-ParentTree relation before taking a
+-        // mutation snapshot. Missing/duplicate keys are malformed input, not
+-        // an internal failure of an otherwise valid page operation.
+-        std::set<int> page_keys;
+-        for (int page_index = 0; page_index < document->GetPageCount();
+-             ++page_index) {
+-          auto page = document->GetMutablePageDictionary(page_index);
+-          if (!page || !page->KeyExist("StructParents")) continue;
+-          const int key = page->GetIntegerFor("StructParents");
+-          if (!page_keys.insert(key).second || !parent_entries.contains(key)) {
+-            analysis.status = EPDF_PAGE_OP_MALFORMED_INPUT;
+-            AddDiagnostic(&analysis, limit,
+-                          "malformed:page-parent-tree-key");
+-          }
++        bool repaired = false;
++        if (!PlanPageParentTreeRepairs(document, struct_root.Get(),
++                                       &parent_entries, &repaired)) {
++          analysis.status = EPDF_PAGE_OP_MALFORMED_INPUT;
++          AddDiagnostic(&analysis, limit, "malformed:page-parent-tree-key");
++        } else if (repaired) {
++          AddDiagnostic(&analysis, limit, "repair:page-parent-tree");
+         }
+       }
+     }
+@@ -1862,7 +2016,7 @@
+   CPDF_Document::PageOperationSnapshot snapshot =
+       document->TakePageOperationSnapshot();
+   BeginMutationSequence();
+-  bool ok = !malformed_labels;
++  bool ok = !malformed_labels && RepairPageParentTree(document);
+   for (uint32_t index = 0; ok && index < operation_count; ++index) {
+     const EPDF_PAGE_OP& operation = operations[index];
+     if (operation.kind == EPDF_PAGE_OP_DELETE) {
+--- a/fpdfsdk/fernwork_page_ops_unittest.cpp
++++ b/fpdfsdk/fernwork_page_ops_unittest.cpp
+@@ -820,3 +820,73 @@
+ }
+ 
+ }  // namespace
++
++TEST_F(FernworkPageOpsTest, EmptyPageParentTreeRepairIsReadOnlyAndRollsBack) {
++  auto page = AddPage();
++  page->SetNewFor<CPDF_Number>("StructParents", 7);
++  auto root = document_->GetMutableRoot()->SetNewFor<CPDF_Dictionary>("StructTreeRoot");
++  auto tree = root->SetNewFor<CPDF_Dictionary>("ParentTree");
++  tree->SetNewFor<CPDF_Array>("Nums");
++  int32_t index = 0;
++  auto operation = Operation(EPDF_PAGE_OP_DUPLICATE, &index, 1, 1);
++  const std::string before = CanonicalDocument(document_);
++  EXPECT_EQ(EPDF_PAGE_OP_OK, Analyze(operation));
++  EXPECT_EQ(before, CanonicalDocument(document_));
++  auto pristine = document_->TakePageOperationSnapshot();
++  ASSERT_EQ(EPDF_PAGE_OP_OK, Apply(operation));
++  const int steps = EPDFPageOps_GetLastMutationStepForTesting();
++  ASSERT_GT(steps, 1);
++  auto nums = root->GetDictFor("ParentTree")->GetArrayFor("Nums");
++  ASSERT_EQ(4u, nums->size());
++  EXPECT_EQ(7, nums->GetIntegerAt(0));
++  EXPECT_EQ(0u, nums->GetArrayAt(1)->size());
++  EXPECT_EQ(8, nums->GetIntegerAt(2));
++  EXPECT_EQ(0u, nums->GetArrayAt(3)->size());
++  EXPECT_EQ(9, root->GetIntegerFor("ParentTreeNextKey"));
++  ExpectSaveAndReopen(handle_, 2);
++  document_->RestorePageOperationSnapshot(std::move(pristine));
++  ASSERT_EQ(before, CanonicalDocument(document_));
++  for (int fail = 1; fail <= steps; ++fail) {
++    EPDFPageOps_SetMutationFailureForTesting(fail);
++    EXPECT_EQ(EPDF_PAGE_OP_VALIDATION_FAILED, Apply(operation)) << fail;
++    EXPECT_EQ(before, CanonicalDocument(document_)) << fail;
++    ExpectSaveAndReopen(handle_, 1);
++  }
++  EPDFPageOps_SetMutationFailureForTesting(0);
++}
++
++TEST_F(FernworkPageOpsTest, MissingParentTreeWithLogicalClaimIsNotEmpty) {
++  auto page = AddPage();
++  page->SetNewFor<CPDF_Number>("StructParents", 0);
++  auto root = document_->GetMutableRoot()->SetNewFor<CPDF_Dictionary>("StructTreeRoot");
++  root->SetNewFor<CPDF_Dictionary>("ParentTree")->SetNewFor<CPDF_Array>("Nums");
++  auto element = document_->NewIndirect<CPDF_Dictionary>();
++  element->SetNewFor<CPDF_Name>("Type", "StructElem");
++  element->SetNewFor<CPDF_Name>("S", "P");
++  element->SetNewFor<CPDF_Reference>("Pg", document_, page->GetObjNum());
++  element->SetNewFor<CPDF_Number>("K", 0);
++  root->SetNewFor<CPDF_Reference>("K", document_, element->GetObjNum());
++  const std::string before = CanonicalDocument(document_);
++  int32_t index = 0;
++  auto operation = Operation(EPDF_PAGE_OP_DUPLICATE, &index, 1, 1);
++  EXPECT_EQ(EPDF_PAGE_OP_MALFORMED_INPUT, Analyze(operation));
++  EXPECT_EQ(EPDF_PAGE_OP_MALFORMED_INPUT, Apply(operation));
++  EXPECT_EQ(before, CanonicalDocument(document_));
++}
++
++TEST_F(FernworkPageOpsTest, ParentTreeRepairRejectsMissingOtherPage) {
++  auto page = AddPage();
++  AddPage();
++  page->SetNewFor<CPDF_Number>("StructParents", 0);
++  auto root = document_->GetMutableRoot()->SetNewFor<CPDF_Dictionary>("StructTreeRoot");
++  root->SetNewFor<CPDF_Dictionary>("ParentTree")->SetNewFor<CPDF_Array>("Nums");
++  document_->GetMutableRoot()->GetMutableDictFor("Pages")->GetMutableArrayFor("Kids")->RemoveAt(1);
++  document_->SetPageObjNum(1, 999999);
++  ASSERT_FALSE(document_->GetMutablePageDictionary(1));
++  int32_t index = 0;
++  auto operation = Operation(EPDF_PAGE_OP_DUPLICATE, &index, 1, 1);
++  const std::string before = CanonicalDocument(document_);
++  EXPECT_EQ(EPDF_PAGE_OP_MALFORMED_INPUT, Analyze(operation));
++  EXPECT_EQ(EPDF_PAGE_OP_MALFORMED_INPUT, Apply(operation));
++  EXPECT_EQ(before, CanonicalDocument(document_));
++}

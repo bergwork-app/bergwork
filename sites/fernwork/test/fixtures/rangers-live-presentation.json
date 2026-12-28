@@ -1,0 +1,747 @@
+{
+  "source": "https://fernwork.net/tools/js/games/fern-rangers-3d.js",
+  "verified": "2026-10-29",
+  "sha256": "347d6f34f81b434240fc75c9ecb53db42b33684f65f7372052efe926b4f1f5cc",
+  "modelScale": 1.1,
+  "models": {
+    "RANGER_BUNNY": {
+      "min": [
+        -0.41338205337524414,
+        -0.007338047493249178,
+        -0.3110496997833252
+      ],
+      "max": [
+        0.29950112104415894,
+        1.4243377447128296,
+        0.5216206908226013
+      ],
+      "channels": [
+        "body",
+        "legL",
+        "legR",
+        "recoil"
+      ]
+    },
+    "RANGER_FOX": {
+      "min": [
+        -0.3227371573448181,
+        -0.009867614135146141,
+        -0.42238494753837585
+      ],
+      "max": [
+        0.3739784359931946,
+        1.2906635999679565,
+        0.5269318222999573
+      ],
+      "channels": [
+        "body",
+        "legL",
+        "legR",
+        "recoil"
+      ]
+    },
+    "RANGER_HEDGEHOG": {
+      "min": [
+        -0.3764515519142151,
+        -0.010193250142037868,
+        -0.3949183225631714
+      ],
+      "max": [
+        0.4216462969779968,
+        1.177653431892395,
+        0.5287764668464661
+      ],
+      "channels": [
+        "body",
+        "legL",
+        "legR",
+        "recoil"
+      ]
+    },
+    "RANGER_RACCOON": {
+      "min": [
+        -0.3678372800350189,
+        -0.012016348540782928,
+        -0.4131599962711334
+      ],
+      "max": [
+        0.3733527660369873,
+        1.1879829168319702,
+        0.518724799156189
+      ],
+      "channels": [
+        "body",
+        "legL",
+        "legR",
+        "recoil"
+      ]
+    }
+  },
+  "walk": {
+    "angularSpeed": 11,
+    "legAmplitude": 0.7,
+    "armAmplitude": 0,
+    "bodyBobWorld": 0.044,
+    "idleSwing": 0.15,
+    "phasePerSlot": 1.7,
+    "unusedRendererArmAmplitude": 0.5
+  },
+  "silhouettes": [
+    {
+      "kind": "friend",
+      "id": "RANGER_BUNNY",
+      "i": 0,
+      "time": 0,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 180
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_BUNNY",
+      "i": 0,
+      "time": 0.14279966607226333,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 187
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_BUNNY",
+      "i": 0,
+      "time": 0.28559933214452665,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 180
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_RACCOON",
+      "i": 1,
+      "time": 0,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 160
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_RACCOON",
+      "i": 1,
+      "time": 0.14279966607226333,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 155
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_RACCOON",
+      "i": 1,
+      "time": 0.28559933214452665,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 162
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_FOX",
+      "i": 2,
+      "time": 0,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 160
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_FOX",
+      "i": 2,
+      "time": 0.14279966607226333,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 165
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_FOX",
+      "i": 2,
+      "time": 0.28559933214452665,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 162
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_HEDGEHOG",
+      "i": 3,
+      "time": 0,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 163
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_HEDGEHOG",
+      "i": 3,
+      "time": 0.14279966607226333,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 158
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_HEDGEHOG",
+      "i": 3,
+      "time": 0.28559933214452665,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 162
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_BUNNY",
+      "i": 17,
+      "time": 0,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 185
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_BUNNY",
+      "i": 17,
+      "time": 0.14279966607226333,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 186
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_BUNNY",
+      "i": 17,
+      "time": 0.28559933214452665,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 185
+    },
+    {
+      "kind": "enemy",
+      "id": "zorbling",
+      "type": "zorbling",
+      "time": 0,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 51
+    },
+    {
+      "kind": "enemy",
+      "id": "zorbling",
+      "type": "zorbling",
+      "time": 0.14279966607226333,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 61
+    },
+    {
+      "kind": "enemy",
+      "id": "zorbling",
+      "type": "zorbling",
+      "time": 0.28559933214452665,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 54
+    },
+    {
+      "kind": "enemy",
+      "id": "zipper",
+      "type": "zipper",
+      "time": 0,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 55
+    },
+    {
+      "kind": "enemy",
+      "id": "zipper",
+      "type": "zipper",
+      "time": 0.14279966607226333,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 56
+    },
+    {
+      "kind": "enemy",
+      "id": "zipper",
+      "type": "zipper",
+      "time": 0.28559933214452665,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 56
+    },
+    {
+      "kind": "enemy",
+      "id": "klonk",
+      "type": "klonk",
+      "time": 0,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 52
+    },
+    {
+      "kind": "enemy",
+      "id": "klonk",
+      "type": "klonk",
+      "time": 0.14279966607226333,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 52
+    },
+    {
+      "kind": "enemy",
+      "id": "klonk",
+      "type": "klonk",
+      "time": 0.28559933214452665,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 52
+    },
+    {
+      "kind": "enemy",
+      "id": "shield",
+      "type": "shield",
+      "time": 0,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 60
+    },
+    {
+      "kind": "enemy",
+      "id": "shield",
+      "type": "shield",
+      "time": 0.14279966607226333,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 61
+    },
+    {
+      "kind": "enemy",
+      "id": "shield",
+      "type": "shield",
+      "time": 0.28559933214452665,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 61
+    },
+    {
+      "kind": "enemy",
+      "id": "spitter",
+      "type": "spitter",
+      "time": 0,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 50
+    },
+    {
+      "kind": "enemy",
+      "id": "spitter",
+      "type": "spitter",
+      "time": 0.14279966607226333,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 59
+    },
+    {
+      "kind": "enemy",
+      "id": "spitter",
+      "type": "spitter",
+      "time": 0.28559933214452665,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 54
+    },
+    {
+      "kind": "enemy",
+      "id": "blorb",
+      "type": "blorb",
+      "time": 0,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 46
+    },
+    {
+      "kind": "enemy",
+      "id": "blorb",
+      "type": "blorb",
+      "time": 0.14279966607226333,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 45
+    },
+    {
+      "kind": "enemy",
+      "id": "blorb",
+      "type": "blorb",
+      "time": 0.28559933214452665,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 46
+    },
+    {
+      "kind": "enemy",
+      "id": "buzz",
+      "type": "buzz",
+      "time": 0,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 30
+    },
+    {
+      "kind": "enemy",
+      "id": "buzz",
+      "type": "buzz",
+      "time": 0.14279966607226333,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 31
+    },
+    {
+      "kind": "enemy",
+      "id": "buzz",
+      "type": "buzz",
+      "time": 0.28559933214452665,
+      "width": 430,
+      "height": 800,
+      "pixelHeight": 30
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_BUNNY",
+      "i": 0,
+      "time": 0,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 161
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_BUNNY",
+      "i": 0,
+      "time": 0.14279966607226333,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 168
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_BUNNY",
+      "i": 0,
+      "time": 0.28559933214452665,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 161
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_RACCOON",
+      "i": 1,
+      "time": 0,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 144
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_RACCOON",
+      "i": 1,
+      "time": 0.14279966607226333,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 139
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_RACCOON",
+      "i": 1,
+      "time": 0.28559933214452665,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 146
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_FOX",
+      "i": 2,
+      "time": 0,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 143
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_FOX",
+      "i": 2,
+      "time": 0.14279966607226333,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 149
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_FOX",
+      "i": 2,
+      "time": 0.28559933214452665,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 145
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_HEDGEHOG",
+      "i": 3,
+      "time": 0,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 147
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_HEDGEHOG",
+      "i": 3,
+      "time": 0.14279966607226333,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 142
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_HEDGEHOG",
+      "i": 3,
+      "time": 0.28559933214452665,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 146
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_BUNNY",
+      "i": 17,
+      "time": 0,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 166
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_BUNNY",
+      "i": 17,
+      "time": 0.14279966607226333,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 167
+    },
+    {
+      "kind": "friend",
+      "id": "RANGER_BUNNY",
+      "i": 17,
+      "time": 0.28559933214452665,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 166
+    },
+    {
+      "kind": "enemy",
+      "id": "zorbling",
+      "type": "zorbling",
+      "time": 0,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 47
+    },
+    {
+      "kind": "enemy",
+      "id": "zorbling",
+      "type": "zorbling",
+      "time": 0.14279966607226333,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 55
+    },
+    {
+      "kind": "enemy",
+      "id": "zorbling",
+      "type": "zorbling",
+      "time": 0.28559933214452665,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 48
+    },
+    {
+      "kind": "enemy",
+      "id": "zipper",
+      "type": "zipper",
+      "time": 0,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 50
+    },
+    {
+      "kind": "enemy",
+      "id": "zipper",
+      "type": "zipper",
+      "time": 0.14279966607226333,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 49
+    },
+    {
+      "kind": "enemy",
+      "id": "zipper",
+      "type": "zipper",
+      "time": 0.28559933214452665,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 51
+    },
+    {
+      "kind": "enemy",
+      "id": "klonk",
+      "type": "klonk",
+      "time": 0,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 47
+    },
+    {
+      "kind": "enemy",
+      "id": "klonk",
+      "type": "klonk",
+      "time": 0.14279966607226333,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 47
+    },
+    {
+      "kind": "enemy",
+      "id": "klonk",
+      "type": "klonk",
+      "time": 0.28559933214452665,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 47
+    },
+    {
+      "kind": "enemy",
+      "id": "shield",
+      "type": "shield",
+      "time": 0,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 54
+    },
+    {
+      "kind": "enemy",
+      "id": "shield",
+      "type": "shield",
+      "time": 0.14279966607226333,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 55
+    },
+    {
+      "kind": "enemy",
+      "id": "shield",
+      "type": "shield",
+      "time": 0.28559933214452665,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 55
+    },
+    {
+      "kind": "enemy",
+      "id": "spitter",
+      "type": "spitter",
+      "time": 0,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 45
+    },
+    {
+      "kind": "enemy",
+      "id": "spitter",
+      "type": "spitter",
+      "time": 0.14279966607226333,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 53
+    },
+    {
+      "kind": "enemy",
+      "id": "spitter",
+      "type": "spitter",
+      "time": 0.28559933214452665,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 49
+    },
+    {
+      "kind": "enemy",
+      "id": "blorb",
+      "type": "blorb",
+      "time": 0,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 42
+    },
+    {
+      "kind": "enemy",
+      "id": "blorb",
+      "type": "blorb",
+      "time": 0.14279966607226333,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 41
+    },
+    {
+      "kind": "enemy",
+      "id": "blorb",
+      "type": "blorb",
+      "time": 0.28559933214452665,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 41
+    },
+    {
+      "kind": "enemy",
+      "id": "buzz",
+      "type": "buzz",
+      "time": 0,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 27
+    },
+    {
+      "kind": "enemy",
+      "id": "buzz",
+      "type": "buzz",
+      "time": 0.14279966607226333,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 28
+    },
+    {
+      "kind": "enemy",
+      "id": "buzz",
+      "type": "buzz",
+      "time": 0.28559933214452665,
+      "width": 1280,
+      "height": 720,
+      "pixelHeight": 27
+    }
+  ],
+  "captive": {
+    "species": "RANGER_FOX",
+    "sourceScale": 0.8,
+    "liveStandingHeight": 1.0404249712824822,
+    "minerHumanStandingHeight": 1.6475969474995509,
+    "nativeCageWidth": 2.799999952316284,
+    "roadHalfWidth": 3
+  }
+}

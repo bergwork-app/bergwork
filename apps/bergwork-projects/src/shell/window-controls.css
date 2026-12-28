@@ -1,0 +1,40 @@
+/* Fensterknöpfe der App (Tauri, Fenster ohne Systemleiste): wie Windows 11, in den Farben der Shell */
+.winctl {
+  display: flex;
+  align-self: stretch;
+  margin-right: -10px; /* bis an den Fensterrand (Titelleiste hat rechts 10px Abstand) */
+  margin-left: 6px;
+}
+.winctl.is-floating {
+  position: fixed;
+  top: 0;
+  right: 0;
+  height: var(--app-titlebar-h);
+  margin: 0;
+  z-index: 10;
+}
+.winctl-btn {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--ui-fg-secondary);
+  cursor: default;
+}
+.winctl-btn:hover {
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-primary);
+}
+.winctl-btn:active {
+  background: var(--ui-state-selected);
+}
+.winctl-btn.is-close:hover {
+  background: #c42b1c;
+  color: #fff;
+}
+.winctl-btn:focus-visible {
+  outline: 2px solid var(--ui-fg-secondary);
+  outline-offset: -2px;
+}

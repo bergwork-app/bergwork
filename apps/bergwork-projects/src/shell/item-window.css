@@ -1,0 +1,48 @@
+/* Aufgabe bzw. Termin in eigenem Fenster (shell/ItemWindow.tsx, #298): der Inhalt füllt das Fenster, sein Kopf ist die
+   Titelleiste (Fensterknöpfe rechts bis an den Rand), der Text steht wie im Popup in einer lesbaren Spalte */
+.item-window {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--ui-bg-view);
+}
+.item-window-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.item-window-body > .app-peek {
+  flex: 1;
+  min-height: 0;
+}
+.item-window-body > .app-empty {
+  flex: 1;
+}
+.app-peek-winhead {
+  display: flex;
+  align-items: stretch;
+  flex: none;
+  height: var(--app-titlebar-h);
+  background: var(--ui-bg-chrome);
+}
+.app-peek-winhead > .app-peek-head {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  padding: 0 4px 0 12px;
+}
+.app-peek-winhead > .winctl {
+  margin-right: 0;
+}
+.item-window .app-peek-body {
+  padding: 8px max(28px, calc((100% - 820px) / 2)) 48px;
+}
+/* links im Kopf: Projekt des Objekts (wie die Titelleiste der Projektfenster); kein Tooltip auf der Ziehfläche */
+.app-peek-winplace {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--ui-fg-secondary);
+}

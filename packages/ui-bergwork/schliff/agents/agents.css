@@ -1,0 +1,87 @@
+/* Inhalt der Fenster „Fehlerbericht“ und „KI-Assistent verbinden“ (Fenster: dialog/modal.css). */
+
+.bw-agents {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  line-height: 1.45;
+}
+.bw-agents-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--ui-fg-secondary);
+  font-size: var(--ui-text-dense);
+  font-weight: 600;
+}
+.bw-agents-details > summary {
+  color: var(--ui-fg-secondary);
+  font-size: var(--ui-text-dense);
+  cursor: pointer;
+}
+.bw-agents-details > summary:focus-visible {
+  outline: 1px solid var(--ui-fg-secondary);
+  outline-offset: 2px;
+}
+.bw-agents-details[open] > summary {
+  margin-bottom: 6px;
+}
+.bw-agents-note {
+  margin: 0;
+  color: var(--ui-fg-secondary);
+  font-size: var(--ui-text-dense);
+}
+
+/* Liste der Assistenten (Verbinden) */
+.bw-agents-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bw-agents-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 44px;
+  padding: 6px 0;
+  border-top: 1px solid var(--ui-line-subtle, var(--ui-line-control));
+}
+.bw-agents-item:first-child {
+  border-top: 0;
+}
+.bw-agents-name {
+  font-weight: 600;
+}
+.bw-agents-state {
+  grid-column: 1;
+  overflow: hidden;
+  color: var(--ui-fg-secondary);
+  font-size: var(--ui-text-dense);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bw-agents-state.is-on {
+  color: var(--ui-fg-primary);
+}
+.bw-agents-actions {
+  display: flex;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  gap: 6px;
+}
+.bw-agents-item .bw-modal-preview {
+  grid-column: 1 / -1;
+}
+
+.bw-modal-sheet .bw-agents {
+  padding: 0 20px 12px;
+}
+.bw-agents-written {
+  grid-column: 1 / -1;
+}
+.bw-agents-item .bw-modal-preview {
+  max-height: 180px;
+}

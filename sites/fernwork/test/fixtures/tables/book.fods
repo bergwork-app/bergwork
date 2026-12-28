@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:number="urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:of="urn:oasis:names:tc:opendocument:xmlns:of:1.2" office:version="1.2" office:mimetype="application/vnd.oasis.opendocument.spreadsheet">
+ <office:automatic-styles>
+  <number:date-style style:name="N37"><number:day number:style="long"/><number:text>.</number:text><number:month number:style="long"/><number:text>.</number:text><number:year number:style="long"/></number:date-style>
+  <number:number-style style:name="N4"><number:number number:decimal-places="2" number:min-integer-digits="1" number:grouping="true"/></number:number-style>
+  <style:style style:name="ce1" style:family="table-cell" style:data-style-name="N37"/>
+  <style:style style:name="ce2" style:family="table-cell" style:data-style-name="N4"/>
+  <style:style style:name="ce3" style:family="table-cell"><style:text-properties fo:font-weight="bold"/></style:style>
+ </office:automatic-styles>
+ <office:body><office:spreadsheet>
+  <table:table table:name="Umsatz">
+   <table:table-row>
+    <table:table-cell table:style-name="ce3" table:number-columns-spanned="5" table:number-rows-spanned="1" office:value-type="string"><text:p>Umsatz Quartal 3 – Bäckerei Müller</text:p></table:table-cell>
+    <table:covered-table-cell table:number-columns-repeated="4"/>
+   </table:table-row>
+   <table:table-row>
+    <table:table-cell office:value-type="string"><text:p>Datum</text:p></table:table-cell>
+    <table:table-cell office:value-type="string"><text:p>Artikel</text:p></table:table-cell>
+    <table:table-cell office:value-type="string"><text:p>Menge</text:p></table:table-cell>
+    <table:table-cell office:value-type="string"><text:p>Preis</text:p></table:table-cell>
+    <table:table-cell office:value-type="string"><text:p>Summe</text:p></table:table-cell>
+   </table:table-row>
+   <table:table-row>
+    <table:table-cell table:style-name="ce1" office:value-type="date" office:date-value="2026-07-03"><text:p>03.07.2026</text:p></table:table-cell>
+    <table:table-cell office:value-type="string"><text:p>Brötchen</text:p></table:table-cell>
+    <table:table-cell office:value-type="float" office:value="120"><text:p>120</text:p></table:table-cell>
+    <table:table-cell table:style-name="ce2" office:value-type="float" office:value="0.45"><text:p>0,45</text:p></table:table-cell>
+    <table:table-cell table:style-name="ce2" table:formula="of:=[.C3]*[.D3]" office:value-type="float" office:value="54"><text:p>54,00</text:p></table:table-cell>
+   </table:table-row>
+   <table:table-row>
+    <table:table-cell table:style-name="ce1" office:value-type="date" office:date-value="2026-08-14"><text:p>14.08.2026</text:p></table:table-cell>
+    <table:table-cell office:value-type="string"><text:p>Laugenbrezel</text:p></table:table-cell>
+    <table:table-cell office:value-type="float" office:value="80"><text:p>80</text:p></table:table-cell>
+    <table:table-cell table:style-name="ce2" office:value-type="float" office:value="0.9"><text:p>0,90</text:p></table:table-cell>
+    <table:table-cell table:style-name="ce2" table:formula="of:=[.C4]*[.D4]" office:value-type="float" office:value="72"><text:p>72,00</text:p></table:table-cell>
+   </table:table-row>
+   <table:table-row>
+    <table:table-cell table:style-name="ce1" office:value-type="date" office:date-value="2026-09-30"><text:p>30.09.2026</text:p></table:table-cell>
+    <table:table-cell office:value-type="string"><text:p>Käsekuchen (Stück)</text:p></table:table-cell>
+    <table:table-cell office:value-type="float" office:value="15"><text:p>15</text:p></table:table-cell>
+    <table:table-cell table:style-name="ce2" office:value-type="float" office:value="2.8"><text:p>2,80</text:p></table:table-cell>
+    <table:table-cell table:style-name="ce2" table:formula="of:=[.C5]*[.D5]" office:value-type="float" office:value="42"><text:p>42,00</text:p></table:table-cell>
+   </table:table-row>
+   <table:table-row>
+    <table:table-cell/>
+    <table:table-cell office:value-type="string"><text:p>Gesamt</text:p></table:table-cell>
+    <table:table-cell table:formula="of:=SUM([.C3:.C5])" office:value-type="float" office:value="215"><text:p>215</text:p></table:table-cell>
+    <table:table-cell/>
+    <table:table-cell table:style-name="ce2" table:formula="of:=SUM([.E3:.E5])" office:value-type="float" office:value="168"><text:p>168,00</text:p></table:table-cell>
+   </table:table-row>
+  </table:table>
+  <table:table table:name="Kunden">
+   <table:table-row>
+    <table:table-cell office:value-type="string"><text:p>Name</text:p></table:table-cell>
+    <table:table-cell office:value-type="string"><text:p>Ort</text:p></table:table-cell>
+    <table:table-cell office:value-type="string"><text:p>PLZ</text:p></table:table-cell>
+    <table:table-cell office:value-type="string"><text:p>Bemerkung</text:p></table:table-cell>
+   </table:table-row>
+   <table:table-row>
+    <table:table-cell office:value-type="string"><text:p>Jürgen Weiß</text:p></table:table-cell>
+    <table:table-cell office:value-type="string"><text:p>Köln</text:p></table:table-cell>
+    <table:table-cell office:value-type="string"><text:p>01067</text:p></table:table-cell>
+    <table:table-cell office:value-type="string"><text:p>Liefert nur dienstags; Rechnung per Post an die Zentrale in der Hauptstraße 12, bitte immer mit Bestellnummer.</text:p></table:table-cell>
+   </table:table-row>
+   <table:table-row>
+    <table:table-cell office:value-type="string"><text:p>Anaïs Dupré</text:p></table:table-cell>
+    <table:table-cell office:value-type="string"><text:p>München</text:p></table:table-cell>
+    <table:table-cell office:value-type="string"><text:p>80331</text:p></table:table-cell>
+    <table:table-cell/>
+   </table:table-row>
+  </table:table>
+ </office:spreadsheet></office:body>
+</office:document>

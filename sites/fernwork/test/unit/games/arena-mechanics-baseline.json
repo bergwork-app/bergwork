@@ -1,0 +1,1124 @@
+{
+  "commit": "efd2beab7f654ee500aae48aa0334447f020700e",
+  "policy": "botMove at 60Hz, pick first card; bot and idle, clean workshop",
+  "levels": [
+    {
+      "level": 1,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 2664,
+        "t": 105.01666666666199,
+        "hp": 100,
+        "level": 6,
+        "kills": 159,
+        "spawned": 169,
+        "loadout": "blaster4 wrench1 drones1 | "
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 445,
+        "t": 51.41666666666503,
+        "hp": 0,
+        "level": 1,
+        "kills": 44,
+        "spawned": 68,
+        "loadout": "blaster1 | "
+      }
+    },
+    {
+      "level": 2,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 3000,
+        "t": 120.01666666666114,
+        "hp": 100,
+        "level": 8,
+        "kills": 189,
+        "spawned": 207,
+        "loadout": "blaster4 mines3 wrench1 | "
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 457,
+        "t": 51.316666666665036,
+        "hp": 0,
+        "level": 2,
+        "kills": 45,
+        "spawned": 68,
+        "loadout": "blaster2 | "
+      }
+    },
+    {
+      "level": 3,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 3548,
+        "t": 130.01666666666227,
+        "hp": 100,
+        "level": 11,
+        "kills": 208,
+        "spawned": 225,
+        "loadout": "blaster5 wrench3 zap2 | armour1"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 406,
+        "t": 46.63333333333197,
+        "hp": 0,
+        "level": 1,
+        "kills": 34,
+        "spawned": 61,
+        "loadout": "blaster1 | "
+      }
+    },
+    {
+      "level": 4,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 3723,
+        "t": 130.01666666666227,
+        "hp": 100,
+        "level": 6,
+        "kills": 219,
+        "spawned": 232,
+        "gen": 97.2514,
+        "loadout": "blaster4 drones1 zap1 | "
+      },
+      "idle": {
+        "won": true,
+        "stars": 2,
+        "score": 3367,
+        "t": 130.01666666666227,
+        "hp": 20.713999999999984,
+        "level": 6,
+        "kills": 217,
+        "spawned": 232,
+        "gen": 100,
+        "loadout": "blaster2 wrench3 drones1 | "
+      }
+    },
+    {
+      "level": 5,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 2775,
+        "t": 74.19999999999708,
+        "hp": 100,
+        "level": 6,
+        "kills": 91,
+        "spawned": 125,
+        "loadout": "blaster3 wrench3 zap1 | overclock1"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 996,
+        "t": 51.3833333333317,
+        "hp": 0,
+        "level": 3,
+        "kills": 62,
+        "spawned": 75,
+        "loadout": "blaster2 zap2 | "
+      }
+    },
+    {
+      "level": 6,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 4287,
+        "t": 150.0000000000115,
+        "hp": 100,
+        "level": 12,
+        "kills": 268,
+        "spawned": 287,
+        "loadout": "blaster3 mines3 zap5 | snacks1"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 333,
+        "t": 39.96666666666568,
+        "hp": 0,
+        "level": 2,
+        "kills": 28,
+        "spawned": 56,
+        "loadout": "blaster2 | "
+      }
+    },
+    {
+      "level": 7,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 4447,
+        "t": 150.0000000000115,
+        "hp": 100,
+        "level": 9,
+        "kills": 267,
+        "spawned": 291,
+        "gen": 94.50333333333184,
+        "loadout": "blaster5 wrench2 drones2 | "
+      },
+      "idle": {
+        "won": true,
+        "stars": 3,
+        "score": 3978,
+        "t": 150.0000000000115,
+        "hp": 43.15600000000001,
+        "level": 5,
+        "kills": 265,
+        "spawned": 291,
+        "gen": 100,
+        "loadout": "blaster3 wrench1 mines1 | "
+      }
+    },
+    {
+      "level": 8,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 4584,
+        "t": 160.00000000001947,
+        "hp": 100,
+        "level": 10,
+        "kills": 300,
+        "spawned": 315,
+        "loadout": "blaster5 zap4 wrench1 | "
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 351,
+        "t": 39.683333333332364,
+        "hp": 0,
+        "level": 2,
+        "kills": 30,
+        "spawned": 57,
+        "loadout": "blaster2 | "
+      }
+    },
+    {
+      "level": 9,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 3957,
+        "t": 106.19999999999526,
+        "hp": 100,
+        "level": 9,
+        "kills": 175,
+        "spawned": 189,
+        "loadout": "blaster3 mines5 zap2 | overclock1"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 146,
+        "t": 28.766666666666314,
+        "hp": 0,
+        "level": 1,
+        "kills": 12,
+        "spawned": 32,
+        "loadout": "blaster1 | "
+      }
+    },
+    {
+      "level": 10,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 5259,
+        "t": 170.00000000002743,
+        "hp": 100,
+        "level": 13,
+        "kills": 328,
+        "spawned": 345,
+        "gen": 97.78659999999999,
+        "loadout": "blaster2 drones5 zap5 | boots1"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 2248,
+        "t": 112.24999999999491,
+        "hp": 0,
+        "level": 5,
+        "kills": 189,
+        "spawned": 206,
+        "gen": 95.88159999999965,
+        "loadout": "blaster3 drones1 zap1 | "
+      }
+    },
+    {
+      "level": 11,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 4201,
+        "t": 115.19999999999474,
+        "hp": 100,
+        "level": 9,
+        "kills": 124,
+        "spawned": 127,
+        "loadout": "blaster5 zap5 | "
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 458,
+        "t": 45.34999999999871,
+        "hp": 0,
+        "level": 1,
+        "kills": 38,
+        "spawned": 48,
+        "loadout": "blaster1 zap1 | "
+      }
+    },
+    {
+      "level": 12,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 4406,
+        "t": 140.00000000000355,
+        "hp": 100,
+        "level": 9,
+        "kills": 276,
+        "spawned": 307,
+        "loadout": "blaster4 mines2 zap4 | "
+      },
+      "idle": {
+        "won": true,
+        "stars": 3,
+        "score": 4257,
+        "t": 140.00000000000355,
+        "hp": 100,
+        "level": 7,
+        "kills": 273,
+        "spawned": 307,
+        "loadout": "blaster3 mines2 drones3 | "
+      }
+    },
+    {
+      "level": 13,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 5414,
+        "t": 150.0000000000115,
+        "hp": 100,
+        "level": 14,
+        "kills": 314,
+        "spawned": 329,
+        "loadout": "blaster5 mines5 wrench5 | "
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 757,
+        "t": 46.183333333331994,
+        "hp": 0,
+        "level": 4,
+        "kills": 61,
+        "spawned": 72,
+        "loadout": "blaster5 | "
+      }
+    },
+    {
+      "level": 14,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 5593,
+        "t": 150.0000000000115,
+        "hp": 100,
+        "level": 11,
+        "kills": 320,
+        "spawned": 337,
+        "gen": 94.4668666666661,
+        "loadout": "blaster5 mines4 zap2 | snacks1"
+      },
+      "idle": {
+        "won": true,
+        "stars": 2,
+        "score": 4904,
+        "t": 150.0000000000115,
+        "hp": 6.213999999999967,
+        "level": 7,
+        "kills": 318,
+        "spawned": 337,
+        "gen": 100,
+        "loadout": "blaster4 zap3 mines1 | "
+      }
+    },
+    {
+      "level": 15,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 5576,
+        "t": 160.00000000001947,
+        "hp": 100,
+        "level": 13,
+        "kills": 341,
+        "spawned": 359,
+        "loadout": "blaster5 drones5 wrench4 | "
+      },
+      "idle": {
+        "won": true,
+        "stars": 3,
+        "score": 5466,
+        "t": 160.00000000001947,
+        "hp": 100,
+        "level": 13,
+        "kills": 345,
+        "spawned": 359,
+        "loadout": "blaster5 drones5 mines1 | magnet3"
+      }
+    },
+    {
+      "level": 16,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 5360,
+        "t": 112.88333333332821,
+        "hp": 100,
+        "level": 12,
+        "kills": 228,
+        "spawned": 249,
+        "loadout": "blaster5 wrench5 drones5 | armour1"
+      },
+      "idle": {
+        "won": true,
+        "stars": 1,
+        "score": 3884,
+        "t": 106.24999999999525,
+        "hp": 5.169999999999984,
+        "level": 7,
+        "kills": 208,
+        "spawned": 233,
+        "loadout": "blaster4 wrench2 zap3 | "
+      }
+    },
+    {
+      "level": 17,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 6136,
+        "t": 170.00000000002743,
+        "hp": 100,
+        "level": 14,
+        "kills": 372,
+        "spawned": 409,
+        "loadout": "blaster4 drones4 mines4 | magnet1 overclock2"
+      },
+      "idle": {
+        "won": true,
+        "stars": 3,
+        "score": 5950,
+        "t": 170.00000000002743,
+        "hp": 72.6,
+        "level": 9,
+        "kills": 390,
+        "spawned": 409,
+        "loadout": "blaster5 mines2 drones3 | "
+      }
+    },
+    {
+      "level": 18,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 6627,
+        "t": 170.00000000002743,
+        "hp": 100,
+        "level": 13,
+        "kills": 401,
+        "spawned": 419,
+        "gen": 92.06560000000002,
+        "loadout": "blaster5 mines2 wrench5 | armour1 overclock1"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 2544,
+        "t": 104.89999999999533,
+        "hp": 0,
+        "level": 5,
+        "kills": 200,
+        "spawned": 222,
+        "gen": 99.93579999999987,
+        "loadout": "blaster4 zap1 wrench1 | "
+      }
+    },
+    {
+      "level": 19,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 6931,
+        "t": 180.00000000003539,
+        "hp": 100,
+        "level": 17,
+        "kills": 427,
+        "spawned": 443,
+        "loadout": "blaster5 zap5 mines5 | boots1 overclock2"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 341,
+        "t": 28.566666666666325,
+        "hp": 0,
+        "level": 3,
+        "kills": 24,
+        "spawned": 34,
+        "loadout": "blaster3 wrench1 | "
+      }
+    },
+    {
+      "level": 20,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 6065,
+        "t": 131.59999999999687,
+        "hp": 100,
+        "level": 11,
+        "kills": 289,
+        "spawned": 320,
+        "loadout": "blaster5 zap3 drones5 | overclock2"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 1025,
+        "t": 42.833333333332185,
+        "hp": 0,
+        "level": 3,
+        "kills": 62,
+        "spawned": 77,
+        "loadout": "blaster4 zap1 | "
+      }
+    },
+    {
+      "level": 21,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 7440,
+        "t": 190.00000000004334,
+        "hp": 100,
+        "level": 16,
+        "kills": 461,
+        "spawned": 479,
+        "loadout": "blaster5 wrench4 mines5 | snacks1 overclock2"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 1540,
+        "t": 70.53333333333062,
+        "hp": 0,
+        "level": 5,
+        "kills": 119,
+        "spawned": 140,
+        "loadout": "blaster4 wrench1 | overclock1"
+      }
+    },
+    {
+      "level": 22,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 4179,
+        "t": 61.133333333331144,
+        "hp": 100,
+        "level": 7,
+        "kills": 87,
+        "spawned": 90,
+        "loadout": "blaster5 wrench3 drones1 | "
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 724,
+        "t": 41.64999999999892,
+        "hp": 0,
+        "level": 4,
+        "kills": 60,
+        "spawned": 68,
+        "loadout": "blaster3 wrench3 | "
+      }
+    },
+    {
+      "level": 23,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 6302,
+        "t": 150.0000000000115,
+        "hp": 100,
+        "level": 16,
+        "kills": 372,
+        "spawned": 391,
+        "loadout": "blaster5 zap5 wrench5 | boots1 armour2"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 1685,
+        "t": 70.54999999999728,
+        "hp": 0,
+        "level": 6,
+        "kills": 137,
+        "spawned": 151,
+        "loadout": "blaster1 zap3 wrench3 | armour1"
+      }
+    },
+    {
+      "level": 24,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 5634,
+        "t": 160.00000000001947,
+        "hp": 100,
+        "level": 9,
+        "kills": 349,
+        "spawned": 440,
+        "loadout": "blaster5 drones4 mines1 | overclock1"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 176,
+        "t": 19.98333333333348,
+        "hp": 0,
+        "level": 2,
+        "kills": 12,
+        "spawned": 24,
+        "loadout": "blaster2 drones2 | "
+      }
+    },
+    {
+      "level": 25,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 8828,
+        "t": 170.00000000002743,
+        "hp": 93.136,
+        "level": 19,
+        "kills": 502,
+        "spawned": 524,
+        "loadout": "blaster5 drones5 zap5 | boots3 magnet1 overclock2"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 496,
+        "t": 31.599999999999486,
+        "hp": 0,
+        "level": 4,
+        "kills": 32,
+        "spawned": 67,
+        "loadout": "blaster3 drones2 zap1 | "
+      }
+    },
+    {
+      "level": 26,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 9589,
+        "t": 170.00000000002743,
+        "hp": 100,
+        "level": 20,
+        "kills": 507,
+        "spawned": 532,
+        "gen": 100,
+        "loadout": "blaster5 drones5 zap5 | boots1 magnet4 overclock2"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 445,
+        "t": 29.383333333332946,
+        "hp": 0,
+        "level": 2,
+        "kills": 27,
+        "spawned": 42,
+        "gen": 98.08499999999997,
+        "loadout": "blaster3 zap1 | "
+      }
+    },
+    {
+      "level": 27,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 10165,
+        "t": 180.00000000003539,
+        "hp": 100,
+        "level": 20,
+        "kills": 562,
+        "spawned": 584,
+        "loadout": "blaster5 mines5 wrench5 | armour3 snacks1 overclock3"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 542,
+        "t": 30.233333333332897,
+        "hp": 0,
+        "level": 4,
+        "kills": 30,
+        "spawned": 75,
+        "loadout": "blaster1 mines4 drones1 | "
+      }
+    },
+    {
+      "level": 28,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 8743,
+        "t": 132.04999999999723,
+        "hp": 100,
+        "level": 15,
+        "kills": 388,
+        "spawned": 407,
+        "loadout": "blaster5 wrench5 mines5 | armour2 snacks1 overclock3"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 1143,
+        "t": 33.98333333333269,
+        "hp": 0,
+        "level": 5,
+        "kills": 47,
+        "spawned": 82,
+        "loadout": "blaster3 wrench2 mines3 | "
+      }
+    },
+    {
+      "level": 29,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 10690,
+        "t": 190.00000000004334,
+        "hp": 100,
+        "level": 19,
+        "kills": 609,
+        "spawned": 636,
+        "loadout": "blaster5 wrench5 mines5 | armour3 snacks1 overclock2"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 277,
+        "t": 22.066666666666695,
+        "hp": 0,
+        "level": 3,
+        "kills": 17,
+        "spawned": 32,
+        "loadout": "blaster2 wrench2 zap1 | "
+      }
+    },
+    {
+      "level": 30,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 11117,
+        "t": 190.00000000004334,
+        "hp": 100,
+        "level": 20,
+        "kills": 620,
+        "spawned": 641,
+        "gen": 100,
+        "loadout": "blaster5 wrench5 mines5 | armour2 snacks3 overclock2"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 668,
+        "t": 33.96666666666602,
+        "hp": 0,
+        "level": 3,
+        "kills": 41,
+        "spawned": 80,
+        "gen": 42.94360000000002,
+        "loadout": "blaster3 wrench2 | "
+      }
+    },
+    {
+      "level": 31,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 11444,
+        "t": 200.0000000000513,
+        "hp": 100,
+        "level": 22,
+        "kills": 656,
+        "spawned": 684,
+        "loadout": "blaster5 drones5 zap5 | boots4 magnet5"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 201,
+        "t": 24.76666666666654,
+        "hp": 0,
+        "level": 2,
+        "kills": 13,
+        "spawned": 35,
+        "loadout": "blaster2 drones2 | "
+      }
+    },
+    {
+      "level": 32,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 10768,
+        "t": 149.98333333334483,
+        "hp": 100,
+        "level": 19,
+        "kills": 505,
+        "spawned": 523,
+        "loadout": "blaster5* mines5 zap5 | boots2 snacks3 overclock5"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 576,
+        "t": 27.399999999999725,
+        "hp": 0,
+        "level": 5,
+        "kills": 32,
+        "spawned": 46,
+        "loadout": "blaster3 mines3 zap1 | "
+      }
+    },
+    {
+      "level": 33,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 5224,
+        "t": 57.64999999999801,
+        "hp": 100,
+        "level": 9,
+        "kills": 105,
+        "spawned": 111,
+        "loadout": "blaster5 zap3 wrench4 | "
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 534,
+        "t": 29.13333333333296,
+        "hp": 0,
+        "level": 4,
+        "kills": 33,
+        "spawned": 74,
+        "loadout": "blaster2 zap4 wrench1 | "
+      }
+    },
+    {
+      "level": 34,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 9732,
+        "t": 170.00000000002743,
+        "hp": 100,
+        "level": 20,
+        "kills": 559,
+        "spawned": 614,
+        "loadout": "blaster5 drones5 wrench5 | magnet2 armour3 overclock3"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 194,
+        "t": 19.700000000000163,
+        "hp": 0,
+        "level": 1,
+        "kills": 11,
+        "spawned": 31,
+        "loadout": "blaster3 drones1 | "
+      }
+    },
+    {
+      "level": 35,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 11641,
+        "t": 180.00000000003539,
+        "hp": 100,
+        "level": 21,
+        "kills": 663,
+        "spawned": 688,
+        "loadout": "blaster5 zap5 mines5 | boots4 snacks2 overclock3"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 835,
+        "t": 35.73333333333259,
+        "hp": 0,
+        "level": 3,
+        "kills": 62,
+        "spawned": 82,
+        "loadout": "blaster4 zap1 | overclock1"
+      }
+    },
+    {
+      "level": 36,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 12085,
+        "t": 190.00000000004334,
+        "hp": 100,
+        "level": 21,
+        "kills": 687,
+        "spawned": 712,
+        "loadout": "blaster5 wrench5 zap5 | boots2 armour4 overclock3"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 639,
+        "t": 28.58333333333299,
+        "hp": 0,
+        "level": 4,
+        "kills": 38,
+        "spawned": 77,
+        "loadout": "blaster3 wrench2 zap2 | "
+      }
+    },
+    {
+      "level": 37,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 11998,
+        "t": 190.00000000004334,
+        "hp": 100,
+        "level": 21,
+        "kills": 677,
+        "spawned": 703,
+        "gen": 100,
+        "loadout": "blaster5 drones5 wrench5 | magnet3 armour3 overclock3"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 565,
+        "t": 31.799999999999475,
+        "hp": 0,
+        "level": 3,
+        "kills": 39,
+        "spawned": 78,
+        "gen": 100,
+        "loadout": "blaster3 drones3 | "
+      }
+    },
+    {
+      "level": 38,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 10451,
+        "t": 154.55000000001513,
+        "hp": 100,
+        "level": 18,
+        "kills": 504,
+        "spawned": 534,
+        "loadout": "blaster5 drones5 zap5 | boots3 magnet5 overclock3"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 855,
+        "t": 29.883333333332917,
+        "hp": 0,
+        "level": 2,
+        "kills": 35,
+        "spawned": 76,
+        "loadout": "blaster3 drones1 mines2 | "
+      }
+    },
+    {
+      "level": 39,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 12403,
+        "t": 200.0000000000513,
+        "hp": 100,
+        "level": 22,
+        "kills": 743,
+        "spawned": 768,
+        "loadout": "blaster5 wrench5* mines5 | armour5 snacks2 overclock2"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 1013,
+        "t": 36.54999999999921,
+        "hp": 0,
+        "level": 4,
+        "kills": 76,
+        "spawned": 90,
+        "loadout": "blaster3 wrench2 mines2 | "
+      }
+    },
+    {
+      "level": 40,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 13271,
+        "t": 210.00000000005926,
+        "hp": 100,
+        "level": 22,
+        "kills": 786,
+        "spawned": 806,
+        "gen": 100,
+        "loadout": "blaster5 zap5* mines5 | boots5 snacks1 overclock3"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 2201,
+        "t": 57.71666666666467,
+        "hp": 0,
+        "level": 7,
+        "kills": 153,
+        "spawned": 167,
+        "gen": 95.70159999999939,
+        "loadout": "blaster4 zap3 wrench3 | "
+      }
+    },
+    {
+      "level": 41,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 13826,
+        "t": 220.00000000006722,
+        "hp": 100,
+        "level": 23,
+        "kills": 846,
+        "spawned": 876,
+        "loadout": "blaster5 zap5 drones5* | boots2 magnet5 snacks1 overclock2"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 349,
+        "t": 22.98333333333331,
+        "hp": 0,
+        "level": 2,
+        "kills": 22,
+        "spawned": 37,
+        "loadout": "blaster4 zap1 | "
+      }
+    },
+    {
+      "level": 42,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 12943,
+        "t": 176.10000000003228,
+        "hp": 100,
+        "level": 20,
+        "kills": 636,
+        "spawned": 658,
+        "loadout": "blaster5* zap5 drones5 | boots3 magnet5 overclock5"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 352,
+        "t": 26.649999999999768,
+        "hp": 0,
+        "level": 2,
+        "kills": 25,
+        "spawned": 71,
+        "loadout": "blaster2 zap2 drones1 | "
+      }
+    },
+    {
+      "level": 43,
+      "bot": {
+        "won": true,
+        "stars": 3,
+        "score": 15181,
+        "t": 240.00000000008313,
+        "hp": 100,
+        "level": 24,
+        "kills": 943,
+        "spawned": 972,
+        "loadout": "blaster5* mines5 drones5 | magnet4 snacks2 overclock5"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 358,
+        "t": 23.01666666666664,
+        "hp": 0,
+        "level": 3,
+        "kills": 21,
+        "spawned": 35,
+        "loadout": "blaster1 mines3 drones2 | "
+      }
+    },
+    {
+      "level": 44,
+      "bot": {
+        "won": true,
+        "stars": 1,
+        "score": 7732,
+        "t": 125.88333333332747,
+        "hp": 23.262000000000004,
+        "level": 9,
+        "kills": 241,
+        "spawned": 250,
+        "loadout": "blaster5 zap5 mines2 | overclock1"
+      },
+      "idle": {
+        "won": false,
+        "stars": 0,
+        "score": 534,
+        "t": 27.633333333333045,
+        "hp": 0,
+        "level": 3,
+        "kills": 34,
+        "spawned": 78,
+        "loadout": "blaster1 zap4 mines1 | boots1"
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+blank_issues_enabled: true
+# GitHub accepts only web addresses here, no mailto links.
+contact_links:
+  - name: Security problem
+    url: https://github.com/bergwork-app/bergwork/security/policy
+    about: Please report it by mail to info@bergwork.app, not as a public issue.
+  - name: Licence for more than 3 people
+    url: https://bergwork.app/pricing/
+    about: Prices on request, info@bergwork.app.

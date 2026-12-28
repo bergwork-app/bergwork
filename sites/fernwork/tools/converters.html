@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>File Converter | Fernwork</title>
+  <meta name="description" content="Convert images, video, audio, documents, spreadsheets and data files between formats — all locally in your browser.">
+  <script src="../assets/theme.js?v=20260419p"></script>
+  <link rel="stylesheet" href="../assets/kit/tokens.css?v=20261023t">
+  <link rel="stylesheet" href="../assets/style.css?v=20261023t">
+  <link rel="stylesheet" href="../assets/kit/components.css?v=20261106a">
+  <link rel="stylesheet" href="./conversion-intent.css?v=20261023t">
+  <!-- oo:seo-block -->
+  <!-- ─── SEO + PWA — see assets/seo.js ─────────────────────────────
+       Static OG/Twitter tags below are the source of truth for crawlers
+       that don't execute JavaScript (WhatsApp, Telegram, Twitterbot,
+       Facebook external hit, LinkedIn). seo.js adds the per-runtime
+       extras (canonical normalization, JSON-LD, icons, PWA meta) once
+       the page mounts in a real browser. -->
+  <link rel="canonical" href="https://fernwork.net/tools/converters">
+
+  <!-- Open Graph (Facebook, LinkedIn, WhatsApp, Discord, Slack, Telegram, …) -->
+  <meta property="og:site_name" content="Fernwork">
+  <meta property="og:title" content="File Converter | Fernwork">
+  <meta property="og:description" content="Convert images, video, audio, documents, spreadsheets and data files between formats — all locally in your browser.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://fernwork.net/tools/converters">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://fernwork.net/assets/icons/og-image.png">
+  <meta property="og:image:secure_url" content="https://fernwork.net/assets/icons/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Fernwork — Private browser tools for remote work.">
+
+  <!-- Twitter / X -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="File Converter | Fernwork">
+  <meta name="twitter:description" content="Convert images, video, audio, documents, spreadsheets and data files between formats — all locally in your browser.">
+  <meta name="twitter:image" content="https://fernwork.net/assets/icons/og-image.png">
+  <meta name="twitter:image:alt" content="Fernwork — Private browser tools for remote work.">
+
+  <!-- Favicons (SVG preferred, PNG fallback, ICO for legacy browsers) -->
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/icon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../assets/icons/icon-192.png">
+  <link rel="shortcut icon" href="../assets/icons/favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/icons/apple-touch-icon.png">
+  <link rel="mask-icon" href="../assets/icons/favicon.svg" color="#15803d">
+
+  <!-- PWA: install to home screen, run as standalone app on iOS/Android -->
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="color-scheme" content="dark light">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Fernwork">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="msapplication-TileColor" content="#0a0a0a">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="author" content="Fernwork">
+  <meta name="application-name" content="Fernwork">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+
+  <!-- JSON-LD + service-worker registration. Inert if JS is disabled. -->
+  <script type="module">
+    import { injectSeo, registerServiceWorker } from '../assets/seo.js?v=20260628c';
+    injectSeo();
+    registerServiceWorker();
+  </script>
+</head>
+<body>
+  <main class="main-content cv-main">
+    <!-- oo:seo-content -->
+    <!-- ─── Crawler-friendly content ────────────────────────────────────
+         The visible UI is JavaScript-rendered, which most modern crawlers
+         (Googlebot, Bingbot) can read but slowly and with extra cost.
+         The two blocks below give them — and screen-reader users — the
+         essential page summary up front, indexable on first crawl pass.
+           - The .sr-only block is hidden visually but is real semantic
+             content (Google's John Mueller: "use sr-only for legitimate
+             accessibility content; that's not cloaking"). It mirrors
+             what the visible UI already conveys via icons / labels.
+           - The <noscript> block is a friendly fallback for crawlers
+             that don't run JS at all (some social-media bots) and for
+             the rare visitor with JS disabled. -->
+    <h1 class="sr-only">File Converter — Convert Images, Video, Audio, Documents, Tables and Data Formats</h1>
+    <p class="sr-only">Fernwork converters turn images, videos, audio, documents, spreadsheets and structured data between dozens of formats — JPEG, PNG, WebP, AVIF, GIF, MP4, MOV, MP3, WAV, FLAC, OGG, PDF, DOCX, ODT, RTF, EPUB, HTML, Markdown, XLSX, ODS, CSV, JSON, YAML, XML and more. Everything runs locally in your browser — no upload, no waiting in queue.</p>
+    <noscript>
+      <div style="max-width:800px;margin:24px auto;padding:16px;border:1px solid #444;border-radius:8px;font-family:system-ui,sans-serif;line-height:1.5;">
+        <h2 style="margin-top:0;">JavaScript required</h2>
+        <p>Fernwork runs entirely in your browser, which means it needs JavaScript enabled to work. Please enable JavaScript and reload the page.</p>
+        <p><strong>What this page does:</strong> Fernwork converters turn images, videos, audio, documents, spreadsheets and structured data between dozens of formats — JPEG, PNG, WebP, AVIF, GIF, MP4, MOV, MP3, WAV, FLAC, OGG, PDF, DOCX, ODT, RTF, EPUB, HTML, Markdown, XLSX, ODS, CSV, JSON, YAML, XML and more. Everything runs locally in your browser — no upload, no waiting in queue.</p>
+        <ul>
+      <li>Image converter — JPEG, PNG, WebP, AVIF, GIF, BMP, TIFF, ICO.</li>
+      <li>Video converter — MP4, MOV, WebM, AVI, MKV, GIF (browser WebCodecs encoder, FFmpeg.wasm for everything else).</li>
+      <li>Audio converter — MP3, WAV, FLAC, OGG, AAC, M4A.</li>
+      <li>Document converter — DOCX, ODT, RTF, EPUB, PDF, HTML, Markdown, plain text.</li>
+      <li>Table converter — XLSX, XLS, ODS, CSV, TSV, JSON, NDJSON and HTML tables.</li>
+      <li>Data converter — JSON, YAML, XML, CSV, TOML.</li>
+      <li>Batch processing with quality and resize controls.</li>
+        </ul>
+        <p><a href="../">← Back to Fernwork home</a></p>
+      </div>
+    </noscript>
+    <div class="page-header">
+      <div class="breadcrumb" id="breadcrumb"></div>
+    </div>
+    <div class="tab-bar" id="converter-tabs"></div>
+    <div class="tab-content" id="tab-image"></div>
+    <div class="tab-content" id="tab-video"></div>
+    <div class="tab-content" id="tab-audio"></div>
+    <div class="tab-content" id="tab-data"></div>
+    <div class="tab-content" id="tab-table-convert"></div>
+    <div class="tab-content" id="tab-documents"></div>
+  </main>
+
+  <script type="module">
+    import { initNav, setupTabs } from '../assets/nav.js?v=20261023t';
+    initNav();
+    setupTabs({
+      containerId: 'converter-tabs',
+      pageTitle: 'File Converter',
+      tabs: [
+        { id: 'image', label: 'Images' },
+        { id: 'video', label: 'Video' },
+        { id: 'audio', label: 'Audio' },
+        { id: 'data', label: 'Data (JSON/YAML/TOML/XML/CSV)' },
+        { id: 'table-convert', label: 'Tables (XLSX/ODS/CSV)' },
+        { id: 'documents', label: 'Documents (DOCX/ODT/RTF/PDF)' }
+      ]
+    });
+    try {
+      await window.__ooServiceWorkerReady;
+    } catch (_) {}
+
+    import('./js/converters.js?v=20261023t').then(m => m.init());
+  </script>
+</body>
+</html>

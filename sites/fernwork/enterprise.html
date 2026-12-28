@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Fernwork for Enterprise</title>
+  <meta name="description" content="Fernwork's browser tools under your own subdomain, in your company's design. Files are processed in the browser.">
+  <script src="assets/theme.js?v=20261113e"></script>
+  <link rel="stylesheet" href="assets/kit/tokens.css?v=20261113e">
+  <link rel="stylesheet" href="assets/style.css?v=20261113e">
+  <link rel="stylesheet" href="assets/kit/components.css?v=20261113e">
+
+  <link rel="canonical" href="https://fernwork.net/enterprise">
+  <meta name="robots" content="index, follow">
+  <meta property="og:site_name" content="Fernwork">
+  <meta property="og:title" content="Fernwork for Enterprise">
+  <meta property="og:description" content="Fernwork's browser tools under your own subdomain, in your company's design.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://fernwork.net/enterprise">
+
+  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/icon-32.png">
+  <link rel="shortcut icon" href="assets/icons/favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="color-scheme" content="dark light">
+
+  <script type="module">
+    import { injectSeo, registerServiceWorker } from './assets/seo.js?v=20260628c';
+    injectSeo();
+    registerServiceWorker();
+  </script>
+</head>
+<body>
+  <main class="main-content">
+    <!-- Fernwork's own offer: its texts keep the product name during a company-design preview (tenant.js). -->
+    <article class="legal-doc fw-enterprise-page" data-tenant-keep>
+      <h1>Fernwork for Enterprise</h1>
+      <p class="legal-meta">Your company's tools, in your company's design.</p>
+
+      <div class="fw-card fw-enterprise-page__design" id="ent-design" hidden>
+        <div class="fw-enterprise-page__mock" aria-hidden="true">
+          <div class="fw-enterprise-page__mock-bar" id="ent-bar"><img id="ent-logo" alt="" hidden><span id="ent-name"></span></div>
+          <div class="fw-enterprise-page__mock-body"><span class="fw-enterprise-page__mock-rail" id="ent-rail"><i></i><i></i><i></i></span>
+            <span class="fw-enterprise-page__mock-page"><i></i><i></i><i></i></span></div>
+        </div>
+        <div class="fw-enterprise-page__swatches"><span class="fw-enterprise-page__swatch" id="ent-primary"></span><span class="fw-enterprise-page__swatch" id="ent-secondary"></span><code id="ent-colours"></code></div>
+      </div>
+
+      <h2>Files stay in the browser</h2>
+      <p>Every tool runs on your employees' own devices: PDFs, images, spreadsheets and other files are opened, edited and
+        converted in the browser. They are not uploaded to a Fernwork server, so there is no processing of your files
+        on our side.</p>
+      <p>Some tools load program libraries or AI models from public content networks the first time they are used. Your
+        files are never part of these requests. On request we serve them from your subdomain as well.</p>
+
+      <h2>Your subdomain, your design</h2>
+      <p>You get <strong><span id="ent-slug">yourcompany</span>.fernwork.net</strong> with your logo, your colours and your
+        name in the title bar, on the start page, in dialogs and in the browser tab. Colours are checked for readability
+        (WCAG AA) in light and dark mode. Only the legal notice still names Fernwork.</p>
+
+      <h2>Get in touch</h2>
+      <p>Send us your company name, colours and logo; the email below already holds the design you put together.</p>
+      <p class="fw-enterprise-page__actions">
+        <a class="fw-btn fw-btn--primary" id="ent-mail" href="mailto:info@fernwork.net?subject=Fernwork%20for%20Enterprise"><span data-icon="mail"></span>Email us</a>
+        <button class="fw-btn" type="button" id="ent-edit"><span data-icon="palette"></span>Preview your design</button>
+      </p>
+    </article>
+  </main>
+  <script type="module">
+    import { initNav } from './assets/nav.js?v=20261113e';
+    import { openEnterprise } from './assets/kit/tenant.js';
+    import { readRequest, requestMail, slugOf } from './assets/kit/enterprise.js';
+    import { deriveColors } from './assets/kit/tenant-color.js';
+    import { enhance } from './assets/kit/shell.js';
+    initNav();
+    enhance(document.querySelector('.fw-enterprise-page'));
+    const $ = (id) => document.getElementById(id);
+    // The design from the "For enterprise" dialog (form data in this tab, never applied to the page).
+    function render() {
+      const t = readRequest();
+      const name = t?.name || '';
+      const slug = slugOf(name) || 'yourcompany';
+      $('ent-slug').textContent = slug;
+      const colors = t && deriveColors(t);
+      $('ent-design').hidden = !colors;
+      if (colors) {
+        const { bar, rail } = colors.light;
+        $('ent-name').textContent = name || 'Your company';
+        $('ent-logo').hidden = !t.logo; if (t.logo) $('ent-logo').src = t.logo;
+        Object.assign($('ent-bar').style, { background: bar.fill, color: bar.on });
+        $('ent-rail').style.background = rail.fill; $('ent-rail').style.color = rail.on;
+        $('ent-primary').style.background = t.primary; $('ent-secondary').style.background = t.secondary;
+        $('ent-colours').textContent = `${t.primary} · ${t.secondary}`;
+      }
+      $('ent-mail').href = requestMail(t || {});
+    }
+    render();
+    $('ent-edit').addEventListener('click', () => openEnterprise());
+  </script>
+</body>
+</html>

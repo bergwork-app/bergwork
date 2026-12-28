@@ -1,0 +1,75 @@
+/* Schliff für @bergwork/ui: belegt die --bw-* Tokens der bisherigen Designbasis (HimmelCAD-Builder-Labor) mit den
+ * Schliff-Rollen aus tokens.css. Nur Farben, Schatten und Schriften; Maße und Abstände der Bausteine bleiben.
+ * Wirkt erst, wenn eine App sich dafür entscheidet: html[data-look="schliff"] und die Schliff-Dateien geladen
+ * (look.css). Ohne das Attribut sehen berg:work PDF und Image unverändert aus.
+ *
+ * Zuordnung: die schwebenden Inseln (--bw-surface) liegen im Rahmen-Grau --ui-bg-chrome wie die Titelleiste
+ * (abgenommenes PDF-Mockup „Farbsymbole“, 14.11.2026), der Grund dahinter (--bw-void) das Arbeitsgrau des Mockups.
+ * Hauptaktion in Tinte, Fokus im Stahlblau, Status in den Schliff-Bedeutungsfarben, Wortmarke und Zeichen aus brand/.
+ * Ein Element mit eigenem data-theme (der Bildeditor in berg:work Image) bekäme sonst die alten --bw-Werte aus
+ * tokens.css zurück; es trägt dieselbe Zuordnung. */
+html:root[data-look='schliff'],
+html:root[data-look='schliff'] [data-theme] {
+  /* Der Arbeitsgrund hinter der Seite: eigenes Grau wie im Mockup (dunkel #141412, hell #e4e2dd), nicht die Seite. */
+  --bw-void: #141412;
+  --bw-surface: var(--ui-bg-chrome);
+  --bw-surface-sunken: color-mix(in oklab, var(--ui-bg-chrome), #000 8%);
+  --bw-surface-raised: var(--ui-bg-popover);
+  --bw-overlay: var(--app-backdrop);
+  --bw-field: var(--ui-bg-control);
+  --bw-field-hover: color-mix(in oklab, var(--ui-bg-control), var(--ui-fg-primary) 6%);
+  --bw-control: var(--ui-bg-button);
+  --bw-control-active: var(--ui-bg-on);
+
+  --bw-fg: var(--ui-fg-primary);
+  --bw-fg-strong: var(--app-fg-strong);
+  --bw-fg-muted: var(--ui-fg-secondary);
+  --bw-fg-subtle: var(--ui-fg-tertiary);
+  --bw-fg-inverse: var(--app-ink-fg);
+
+  --bw-border-subtle: var(--ui-line-separator);
+  --bw-border: var(--ui-line-control);
+  --bw-border-strong: var(--ui-line-strong);
+  --bw-frame: var(--ui-line-active);
+
+  --bw-hover: var(--ui-state-hover);
+  --bw-press: var(--ui-state-selected);
+  --bw-selection: var(--ui-state-selected);
+  --bw-text-selection: var(--ui-text-selection);
+  --bw-focus: var(--app-accent);
+
+  --bw-accent: var(--app-ink);
+  --bw-accent-hover: var(--app-ink-hover);
+  --bw-accent-on: var(--app-ink-fg);
+  --bw-accent-track: var(--ui-line-strong);
+
+  --bw-success: var(--app-ok);
+  --bw-warning: var(--app-warn);
+  --bw-error: var(--app-danger);
+
+  /* Schwebendes ohne feine Umrandung (Rückmeldung 15.11.2026): nur Fläche und weicher Schatten, kein 1-px-Ring */
+  --bw-shadow-island: 0 3px 6px rgba(10, 10, 9, 0.2), 0 9px 24px rgba(10, 10, 9, 0.4);
+  --bw-shadow-popover: 0 3px 6px rgba(10, 10, 9, 0.24), 0 12px 32px rgba(10, 10, 9, 0.45);
+}
+
+html:root.hc-theme-light[data-look='schliff'],
+html:root.hc-theme-light[data-look='schliff'] [data-theme] {
+  --bw-void: #e4e2dd;
+  --bw-shadow-island: 0 3px 6px rgba(21, 20, 19, 0.08), 0 9px 24px rgba(21, 20, 19, 0.14);
+  --bw-shadow-popover: 0 3px 6px rgba(21, 20, 19, 0.1), 0 12px 32px rgba(21, 20, 19, 0.18);
+}
+
+html:root[data-look='schliff'] .bw-wordmark {
+  font-size: 18px;
+}
+
+/* Produktname neben der Wortmarke wie in Projects und im PDF-Mockup: ohne Trennstrich und Versalien, ruhig in Text 3. */
+html:root[data-look='schliff'] .bw-titlebar-product {
+  padding-left: 0;
+  border-left: 0;
+  color: var(--ui-fg-tertiary);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}

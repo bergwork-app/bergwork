@@ -1,0 +1,9 @@
+solutions = [{
+  "name": "packages/pdfium/pdfium-src",
+  "url": "https://github.com/embedpdf/pdfium.git@cb29e78f2ba00c9298714d5f4a8bf7765f1e802f",
+  "deps_file": "DEPS",
+  "managed": False,
+  "custom_deps": {},
+  "custom_vars": {"checkout_configuration": "minimal"},
+}]
+target_os = ["linux"]

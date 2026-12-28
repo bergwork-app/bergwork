@@ -1,0 +1,7 @@
+/* Schliff-Look für Apps auf @bergwork/ui (berg:work PDF, Image): nach '@bergwork/ui/styles.css' einbinden und
+ * html[data-look="schliff"] setzen. Die Schliff-Rollen folgen dem Thema über html.hc-theme-light/-dark, die
+ * applyAppearance() aus @bergwork/ui mitsetzt. */
+@import './library/tokens.css';
+@import './fonts.css';
+@import './tokens.css';
+@import './bw.css';

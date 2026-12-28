@@ -1,0 +1,1101 @@
+diff --git a/BUILD.gn b/BUILD.gn
+index 32d80f9..b137f67 100644
+--- a/BUILD.gn
++++ b/BUILD.gn
+@@ -311,6 +311,7 @@ test("fernwork_text_envelope_tests") {
+     "core/fpdfapi/page/test_with_page_module.cpp",
+     "core/fpdfapi/edit/cpdf_pagecontentgenerator_unittest.cpp",
+     "fpdfsdk/fernwork_content_stream_unittest.cpp",
++    "fpdfsdk/fernwork_form_content_writer_unittest.cpp",
+     "fpdfsdk/fernwork_page_ops_unittest.cpp",
+     "fpdfsdk/fernwork_annot_appearance_import_unittest.cpp",
+     "fpdfsdk/fernwork_text_envelope_plan_unittest.cpp",
+diff --git a/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp b/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
+index 7153326..95620ca 100644
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
+@@ -472,6 +472,26 @@ void CloneResourcesDictEntries(CPDF_Document* doc,
+   }
+ }
+
++bool ResourceNameDenotesObject(const CPDF_PageObjectHolder* holder,
++                               ByteStringView type,
++                               ByteStringView name,
++                               const CPDF_Object* expected) {
++  if (name.IsEmpty() || !expected) {
++    return false;
++  }
++  RetainPtr<const CPDF_Dictionary> resources = holder->GetResources();
++  RetainPtr<const CPDF_Dictionary> typed_resources =
++      resources ? resources->GetDictFor(type) : nullptr;
++  RetainPtr<const CPDF_Object> declared =
++      typed_resources ? typed_resources->GetDirectObjectFor(name) : nullptr;
++  if (!declared) {
++    return false;
++  }
++  return declared.Get() == expected ||
++         (declared->GetObjNum() &&
++          declared->GetObjNum() == expected->GetObjNum());
++}
++
+ }  // namespace
+
+ CPDF_PageContentGenerator::CPDF_PageContentGenerator(
+@@ -1139,7 +1159,11 @@ void CPDF_PageContentGenerator::ProcessForm(fxcrt::ostringstream* buf,
+
+   RetainPtr<const CPDF_Stream> pStream = pFormObj->form()->GetStream();
+   CHECK(pStream);
+-  ByteString name = RealizeResource(pStream.Get(), "XObject");
++  ByteString name = pFormObj->GetResourceName();
++  if (!ResourceNameDenotesObject(obj_holder_, "XObject", name.AsStringView(),
++                                 pStream.Get())) {
++    name = RealizeResource(pStream.Get(), "XObject");
++  }
+   pFormObj->SetResourceName(name);
+
+   ProcessGraphics(buf, pFormObj);
+diff --git a/core/fpdfapi/page/cpdf_form.cpp b/core/fpdfapi/page/cpdf_form.cpp
+index 2f55ac3..f379e73 100644
+--- a/core/fpdfapi/page/cpdf_form.cpp
++++ b/core/fpdfapi/page/cpdf_form.cpp
+@@ -125,6 +125,15 @@ RetainPtr<const CPDF_Stream> CPDF_Form::GetStream() const {
+   return form_stream_;
+ }
+
++void CPDF_Form::ReplaceFormStream(RetainPtr<CPDF_Stream> stream,
++                                  RetainPtr<CPDF_Dictionary> resources) {
++  CHECK(stream);
++  RetainPtr<CPDF_Dictionary> stream_dict = stream->GetMutableDict();
++  CHECK(stream_dict);
++  form_stream_ = std::move(stream);
++  ReplaceDictAndResources(std::move(stream_dict), std::move(resources));
++}
++
+ std::optional<std::pair<RetainPtr<CFX_DIBitmap>, CFX_Matrix>>
+ CPDF_Form::GetBitmapAndMatrixFromSoleImageOfForm() const {
+   // TODO(crbug.com/377660088): Determine if there is a case where only a single
+diff --git a/core/fpdfapi/page/cpdf_form.h b/core/fpdfapi/page/cpdf_form.h
+index 354c50d..0c9548e 100644
+--- a/core/fpdfapi/page/cpdf_form.h
++++ b/core/fpdfapi/page/cpdf_form.h
+@@ -62,6 +62,8 @@ class CPDF_Form final : public CPDF_PageObjectHolder,
+
+   // Never returns nullptr.
+   RetainPtr<const CPDF_Stream> GetStream() const;
++  void ReplaceFormStream(RetainPtr<CPDF_Stream> stream,
++                         RetainPtr<CPDF_Dictionary> resources);
+
+  private:
+   void ParseContentInternal(const CPDF_AllStates* pGraphicStates,
+@@ -70,7 +72,7 @@ class CPDF_Form final : public CPDF_PageObjectHolder,
+                             RecursionState* recursion_state);
+
+   RecursionState recursion_state_;
+-  RetainPtr<CPDF_Stream> const form_stream_;
++  RetainPtr<CPDF_Stream> form_stream_;
+ };
+
+ #endif  // CORE_FPDFAPI_PAGE_CPDF_FORM_H_
+diff --git a/core/fpdfapi/page/cpdf_formobject.cpp b/core/fpdfapi/page/cpdf_formobject.cpp
+index 7af69c4..8e03a05 100644
+--- a/core/fpdfapi/page/cpdf_formobject.cpp
++++ b/core/fpdfapi/page/cpdf_formobject.cpp
+@@ -7,17 +7,57 @@
+ #include "core/fpdfapi/page/cpdf_formobject.h"
+
+ #include <utility>
++#include <map>
++#include <mutex>
+
+ #include "core/fpdfapi/page/cpdf_form.h"
++#include "core/fxcrt/check.h"
++
++namespace {
++
++struct FormOwnerRegistry {
++  std::mutex lock;
++  std::map<const CPDF_Form*, CPDF_FormObject*> owners;
++};
++
++FormOwnerRegistry& OwnerRegistry() {
++  static auto* registry = new FormOwnerRegistry;
++  return *registry;
++}
++
++void RegisterFormOwner(const CPDF_Form* form, CPDF_FormObject* owner) {
++  FormOwnerRegistry& registry = OwnerRegistry();
++  std::scoped_lock guard(registry.lock);
++  CHECK(registry.owners.emplace(form, owner).second);
++}
++
++void UnregisterFormOwner(const CPDF_Form* form) {
++  FormOwnerRegistry& registry = OwnerRegistry();
++  std::scoped_lock guard(registry.lock);
++  registry.owners.erase(form);
++}
++
++}  // namespace
++
++CPDF_FormObject* CPDFFormOwnerObject(const CPDF_Form* form) {
++  FormOwnerRegistry& registry = OwnerRegistry();
++  std::scoped_lock guard(registry.lock);
++  auto it = registry.owners.find(form);
++  return it == registry.owners.end() ? nullptr : it->second;
++}
+
+ CPDF_FormObject::CPDF_FormObject(int32_t content_stream,
+                                  std::unique_ptr<CPDF_Form> pForm,
+                                  const CFX_Matrix& matrix)
+     : CPDF_PageObject(content_stream),
+       form_(std::move(pForm)),
+-      form_matrix_(matrix) {}
++      form_matrix_(matrix) {
++  RegisterFormOwner(form_.get(), this);
++}
+
+-CPDF_FormObject::~CPDF_FormObject() = default;
++CPDF_FormObject::~CPDF_FormObject() {
++  UnregisterFormOwner(form_.get());
++}
+
+ void CPDF_FormObject::Transform(const CFX_Matrix& matrix) {
+   form_matrix_.Concat(matrix);
+@@ -49,3 +89,11 @@ void CPDF_FormObject::SetFormMatrix(const CFX_Matrix& matrix) {
+   form_matrix_ = matrix;
+   CalcBoundingBox();
+ }
++
++void CPDF_FormObject::SetForm(std::unique_ptr<CPDF_Form> form) {
++  UnregisterFormOwner(form_.get());
++  form_ = std::move(form);
++  RegisterFormOwner(form_.get(), this);
++  CalcBoundingBox();
++  SetDirty(true);
++}
+diff --git a/core/fpdfapi/page/cpdf_formobject.h b/core/fpdfapi/page/cpdf_formobject.h
+index 49c76c2..4a66ec7 100644
+--- a/core/fpdfapi/page/cpdf_formobject.h
++++ b/core/fpdfapi/page/cpdf_formobject.h
+@@ -31,12 +31,16 @@ class CPDF_FormObject final : public CPDF_PageObject {
+   void CalcBoundingBox();
+   const CPDF_Form* form() const { return form_.get(); }
+   CPDF_Form* form() { return form_.get(); }
++  void SetForm(std::unique_ptr<CPDF_Form> form);
+   const CFX_Matrix& form_matrix() const { return form_matrix_; }
+   void SetFormMatrix(const CFX_Matrix& matrix);
+
+  private:
+-  std::unique_ptr<CPDF_Form> const form_;
++  std::unique_ptr<CPDF_Form> form_;
+   CFX_Matrix form_matrix_;
+ };
+
++// Returns the invocation object that owns `form`, or nullptr if detached.
++CPDF_FormObject* CPDFFormOwnerObject(const CPDF_Form* form);
++
+ #endif  // CORE_FPDFAPI_PAGE_CPDF_FORMOBJECT_H_
+diff --git a/core/fpdfapi/page/cpdf_pageobjectholder.cpp b/core/fpdfapi/page/cpdf_pageobjectholder.cpp
+index 9c49291..3fb1e18 100644
+--- a/core/fpdfapi/page/cpdf_pageobjectholder.cpp
++++ b/core/fpdfapi/page/cpdf_pageobjectholder.cpp
+@@ -7,6 +7,8 @@
+ #include "core/fpdfapi/page/cpdf_pageobjectholder.h"
+
+ #include <algorithm>
++#include <map>
++#include <mutex>
+ #include <utility>
+
+ #include "constants/transparency.h"
+@@ -22,6 +24,40 @@
+ #include "core/fxcrt/fx_extension.h"
+ #include "core/fxcrt/stl_util.h"
+
++namespace {
++
++struct PageObjectOwnerRegistry {
++  std::mutex lock;
++  std::map<const CPDF_PageObject*, CPDF_PageObjectHolder*> owners;
++};
++
++PageObjectOwnerRegistry& OwnerRegistry() {
++  static auto* registry = new PageObjectOwnerRegistry;
++  return *registry;
++}
++
++void RegisterPageObjectOwner(const CPDF_PageObject* object,
++                             CPDF_PageObjectHolder* owner) {
++  PageObjectOwnerRegistry& registry = OwnerRegistry();
++  std::scoped_lock guard(registry.lock);
++  CHECK(registry.owners.emplace(object, owner).second);
++}
++
++void UnregisterPageObjectOwner(const CPDF_PageObject* object) {
++  PageObjectOwnerRegistry& registry = OwnerRegistry();
++  std::scoped_lock guard(registry.lock);
++  registry.owners.erase(object);
++}
++
++}  // namespace
++
++CPDF_PageObjectHolder* CPDFPageObjectOwner(const CPDF_PageObject* object) {
++  PageObjectOwnerRegistry& registry = OwnerRegistry();
++  std::scoped_lock guard(registry.lock);
++  auto it = registry.owners.find(object);
++  return it == registry.owners.end() ? nullptr : it->second;
++}
++
+ bool GraphicsData::operator<(const GraphicsData& other) const {
+   if (!FXSYS_SafeEQ(fillAlpha, other.fillAlpha)) {
+     return FXSYS_SafeLT(fillAlpha, other.fillAlpha);
+@@ -51,7 +87,11 @@ CPDF_PageObjectHolder::CPDF_PageObjectHolder(
+   DCHECK(dict_);
+ }
+
+-CPDF_PageObjectHolder::~CPDF_PageObjectHolder() = default;
++CPDF_PageObjectHolder::~CPDF_PageObjectHolder() {
++  for (const auto& object : page_object_list_) {
++    UnregisterPageObjectOwner(object.get());
++  }
++}
+
+ bool CPDF_PageObjectHolder::IsPage() const {
+   return false;
+@@ -241,6 +281,7 @@ CPDF_PageObject* CPDF_PageObjectHolder::GetPageObjectByIndex(
+ void CPDF_PageObjectHolder::AppendPageObject(
+     std::unique_ptr<CPDF_PageObject> pPageObj) {
+   CHECK(pPageObj);
++  RegisterPageObjectOwner(pPageObj.get(), this);
+   page_object_list_.push_back(std::move(pPageObj));
+ }
+
+@@ -345,6 +386,7 @@ bool CPDF_PageObjectHolder::InsertPageObjectAtIndex(
+   if (index > page_object_list_.size()) {
+     return false;
+   }
++  RegisterPageObjectOwner(page_obj.get(), this);
+
+   // Unsafe, but the compiler will not complain, because
+   // std::deque::iterator::operator++() has not been marked as unsafe yet.
+@@ -364,6 +406,7 @@ std::unique_ptr<CPDF_PageObject> CPDF_PageObjectHolder::RemovePageObject(
+   std::unique_ptr<CPDF_PageObject> result = std::move(*it);
+   page_object_list_.erase(it);
+   text_show_provenance_.erase(pPageObj);
++  UnregisterPageObjectOwner(pPageObj);
+
+   int32_t content_stream = pPageObj->GetContentStream();
+   if (content_stream >= 0) {
+@@ -381,6 +424,7 @@ bool CPDF_PageObjectHolder::ErasePageObjectAtIndex(size_t index) {
+   // Unsafe, but the compiler will not complain, because
+   // std::deque::iterator::operator++() has not been marked as unsafe yet.
+   const CPDF_PageObject* object = page_object_list_[index].get();
++  UnregisterPageObjectOwner(object);
+   page_object_list_.erase(UNSAFE_TODO(page_object_list_.begin() + index));
+   text_show_provenance_.erase(object);
+   return true;
+diff --git a/core/fpdfapi/page/cpdf_pageobjectholder.h b/core/fpdfapi/page/cpdf_pageobjectholder.h
+index ce85528..1340235 100644
+--- a/core/fpdfapi/page/cpdf_pageobjectholder.h
++++ b/core/fpdfapi/page/cpdf_pageobjectholder.h
+@@ -221,6 +221,12 @@ class CPDF_PageObjectHolder {
+  protected:
+   void LoadTransparencyInfo();
+
++  void ReplaceDictAndResources(RetainPtr<CPDF_Dictionary> dict,
++                               RetainPtr<CPDF_Dictionary> resources) {
++    dict_ = std::move(dict);
++    resources_ = std::move(resources);
++  }
++
+   RetainPtr<CPDF_Dictionary> page_resources_;
+   RetainPtr<CPDF_Dictionary> resources_;
+   std::map<GraphicsData, ByteString> graphics_map_;
+@@ -233,7 +239,7 @@ class CPDF_PageObjectHolder {
+  private:
+   bool background_alpha_needed_ = false;
+   ParseState parse_state_ = ParseState::kNotParsed;
+-  RetainPtr<CPDF_Dictionary> const dict_;
++  RetainPtr<CPDF_Dictionary> dict_;
+   UnownedPtr<CPDF_Document> document_;
+   std::vector<CFX_FloatRect> mask_bounding_boxes_;
+   std::unique_ptr<CPDF_ContentParser> parser_;
+@@ -253,4 +259,9 @@ class CPDF_PageObjectHolder {
+   AllRemovedResourcesMap all_removed_resources_map_;
+ };
+
++// Returns the holder that currently owns `object`, or nullptr when the object
++// is detached. Ownership is registered by Append/Insert and cleared by
++// Remove/Erase/destruction without changing the public page-object layout.
++CPDF_PageObjectHolder* CPDFPageObjectOwner(const CPDF_PageObject* object);
++
+ #endif  // CORE_FPDFAPI_PAGE_CPDF_PAGEOBJECTHOLDER_H_
+diff --git a/core/fpdfapi/parser/object_tree_traversal_util.cpp b/core/fpdfapi/parser/object_tree_traversal_util.cpp
+index eebcff1..3980a49 100644
+--- a/core/fpdfapi/parser/object_tree_traversal_util.cpp
++++ b/core/fpdfapi/parser/object_tree_traversal_util.cpp
+@@ -207,6 +207,18 @@ std::set<uint32_t> GetObjectsWithReferences(const CPDF_Document* document) {
+   return results;
+ }
+
++std::map<uint32_t, uint32_t> GetObjectReferenceCounts(
++    const CPDF_Document* document) {
++  ObjectTreeTraverser traverser(document);
++  traverser.Traverse();
++
++  std::map<uint32_t, uint32_t> results;
++  for (const auto& it : traverser.referenced_objects()) {
++    results[it.first] = static_cast<uint32_t>(it.second);
++  }
++  return results;
++}
++
+ std::set<uint32_t> GetObjectsWithMultipleReferences(
+     const CPDF_Document* document) {
+   ObjectTreeTraverser traverser(document);
+diff --git a/core/fpdfapi/parser/object_tree_traversal_util.h b/core/fpdfapi/parser/object_tree_traversal_util.h
+index e9db96d..d69b460 100644
+--- a/core/fpdfapi/parser/object_tree_traversal_util.h
++++ b/core/fpdfapi/parser/object_tree_traversal_util.h
+@@ -7,6 +7,7 @@
+
+ #include <stdint.h>
+
++#include <map>
+ #include <set>
+
+ class CPDF_Document;
+@@ -18,6 +19,11 @@ class CPDF_Document;
+ // of object numbers.
+ std::set<uint32_t> GetObjectsWithReferences(const CPDF_Document* document);
+
++// Returns the number of non-cyclic references to each reachable indirect
++// object. The root object itself has a count of 1.
++std::map<uint32_t, uint32_t> GetObjectReferenceCounts(
++    const CPDF_Document* document);
++
+ // Same as GetObjectsWithReferences(), but only returns the objects with
+ // multiple references. References that would create a cycle are ignored.
+ //
+diff --git a/fpdfsdk/BUILD.gn b/fpdfsdk/BUILD.gn
+index f75cf17..16bd75c 100644
+--- a/fpdfsdk/BUILD.gn
++++ b/fpdfsdk/BUILD.gn
+@@ -49,6 +49,7 @@ source_set("fpdfsdk") {
+     "fpdf_edittext.cpp",
+     "fernwork_object_state.cpp",
+     "fernwork_object_state.h",
++    "fernwork_form_content_writer.cpp",
+     "fernwork_page_ops.cpp",
+     "fernwork_page_ops.h",
+     "fernwork_text_envelope_plan.cpp",
+diff --git a/fpdfsdk/fernwork_form_content_writer.cpp b/fpdfsdk/fernwork_form_content_writer.cpp
+new file mode 100644
+index 0000000..e30fb91
+--- /dev/null
++++ b/fpdfsdk/fernwork_form_content_writer.cpp
+@@ -0,0 +1,319 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++
++#include "public/fpdf_fernwork.h"
++
++#include <algorithm>
++#include <cstdint>
++#include <limits>
++#include <map>
++#include <set>
++#include <utility>
++#include <vector>
++
++#include "constants/page_object.h"
++#include "core/fpdfapi/edit/cpdf_pagecontentgenerator.h"
++#include "core/fpdfapi/page/cpdf_form.h"
++#include "core/fpdfapi/page/cpdf_formobject.h"
++#include "core/fpdfapi/page/cpdf_pageobject.h"
++#include "core/fpdfapi/page/cpdf_pageobjectholder.h"
++#include "core/fpdfapi/parser/cpdf_dictionary.h"
++#include "core/fpdfapi/parser/cpdf_document.h"
++#include "core/fpdfapi/parser/cpdf_reference.h"
++#include "core/fpdfapi/parser/cpdf_stream.h"
++#include "core/fpdfapi/parser/object_tree_traversal_util.h"
++#include "core/fxcrt/bytestring.h"
++#include "core/fxcrt/retain_ptr.h"
++#include "fpdfsdk/cpdfsdk_helpers.h"
++
++namespace {
++
++struct SharingInfo {
++  uint32_t reference_count = 0;
++  uint32_t stream_object_number = 0;
++};
++
++uint32_t SaturatingIncrement(uint32_t value) {
++  return value == std::numeric_limits<uint32_t>::max() ? value : value + 1;
++}
++
++uint32_t CountLoadedInvocations(
++    const CPDF_PageObjectHolder* holder,
++    uint32_t stream_object_number,
++    std::set<const CPDF_PageObjectHolder*>& visited) {
++  if (!holder || !visited.insert(holder).second) {
++    return 0;
++  }
++
++  uint32_t count = 0;
++  for (const auto& object : *holder) {
++    const CPDF_FormObject* form_object = object->AsForm();
++    if (!form_object) {
++      continue;
++    }
++    const CPDF_Form* form = form_object->form();
++    if (form->GetStream()->GetObjNum() == stream_object_number) {
++      count = SaturatingIncrement(count);
++    }
++    const uint32_t nested =
++        CountLoadedInvocations(form, stream_object_number, visited);
++    if (std::numeric_limits<uint32_t>::max() - count < nested) {
++      count = std::numeric_limits<uint32_t>::max();
++    } else {
++      count += nested;
++    }
++  }
++  return count;
++}
++
++CPDF_PageObjectHolder* FindTopLoadedHolder(CPDF_FormObject* form_object) {
++  CPDF_PageObjectHolder* holder =
++      form_object ? CPDFPageObjectOwner(form_object) : nullptr;
++  while (holder && !holder->IsPage()) {
++    auto* form = static_cast<CPDF_Form*>(holder);
++    CPDF_FormObject* owner = CPDFFormOwnerObject(form);
++    if (!owner || !CPDFPageObjectOwner(owner)) {
++      break;
++    }
++    holder = CPDFPageObjectOwner(owner);
++  }
++  return holder;
++}
++
++uint32_t ReferenceCountFor(const std::map<uint32_t, uint32_t>& reference_counts,
++                           uint32_t object_number) {
++  auto it = reference_counts.find(object_number);
++  return it == reference_counts.end() ? 0 : it->second;
++}
++
++SharingInfo GetSharingInfo(CPDF_FormObject* form_object) {
++  SharingInfo result;
++  if (!form_object || !CPDFPageObjectOwner(form_object)) {
++    return result;
++  }
++
++  CPDF_Document* document = form_object->form()->GetDocument();
++  if (!document) {
++    return result;
++  }
++  const std::map<uint32_t, uint32_t> reference_counts =
++      GetObjectReferenceCounts(document);
++  const uint32_t stream_number = form_object->form()->GetStream()->GetObjNum();
++  result.stream_object_number = stream_number;
++  result.reference_count = ReferenceCountFor(reference_counts, stream_number);
++
++  CPDF_PageObjectHolder* top = FindTopLoadedHolder(form_object);
++  std::set<const CPDF_PageObjectHolder*> visited;
++  result.reference_count =
++      std::max(result.reference_count,
++               CountLoadedInvocations(top, stream_number, visited));
++
++  // A shared containing Form implies that every nested invocation in that
++  // Form is shared too, even when the nested stream has only one resource
++  // reference. The same applies to a page's shared resource dictionary.
++  CPDF_PageObjectHolder* holder = CPDFPageObjectOwner(form_object);
++  while (holder) {
++    RetainPtr<const CPDF_Dictionary> resources = holder->GetResources();
++    if (resources && resources->GetObjNum()) {
++      result.reference_count =
++          std::max(result.reference_count,
++                   ReferenceCountFor(reference_counts, resources->GetObjNum()));
++    }
++    if (holder->IsPage()) {
++      break;
++    }
++    auto* containing_form = static_cast<CPDF_Form*>(holder);
++    CPDF_FormObject* owner = CPDFFormOwnerObject(containing_form);
++    if (!owner) {
++      break;
++    }
++    const uint32_t owner_stream_number =
++        owner->form()->GetStream()->GetObjNum();
++    uint32_t owner_count =
++        ReferenceCountFor(reference_counts, owner_stream_number);
++    visited.clear();
++    owner_count = std::max(
++        owner_count, CountLoadedInvocations(top, owner_stream_number, visited));
++    result.reference_count = std::max(result.reference_count, owner_count);
++    holder = CPDFPageObjectOwner(owner);
++  }
++
++  // A reachable invocation always counts at least once.
++  result.reference_count = std::max(result.reference_count, 1u);
++  return result;
++}
++
++RetainPtr<CPDF_Dictionary> CloneDictionary(
++    RetainPtr<const CPDF_Dictionary> source) {
++  return source ? ToDictionary(source->Clone())
++                : pdfium::MakeRetain<CPDF_Dictionary>();
++}
++
++bool EnsureOwnFormResources(CPDF_Form* form) {
++  if (!form) {
++    return false;
++  }
++  RetainPtr<CPDF_Stream> stream = form->GetMutableFormStream();
++  RetainPtr<CPDF_Dictionary> stream_dict = stream->GetMutableDict();
++  RetainPtr<const CPDF_Dictionary> declared =
++      stream_dict->GetDictFor(pdfium::page_object::kResources);
++  RetainPtr<CPDF_Dictionary> current = form->GetMutableResources();
++  if (declared && declared == current) {
++    const uint32_t object_number = declared->GetObjNum();
++    if (!object_number ||
++        GetObjectReferenceCounts(form->GetDocument())[object_number] <= 1) {
++      return true;
++    }
++  }
++
++  RetainPtr<CPDF_Dictionary> resources = CloneDictionary(current);
++  stream_dict->SetFor(pdfium::page_object::kResources, resources);
++  form->SetResources(std::move(resources));
++  return true;
++}
++
++ByteString FreshFormResourceName(const CPDF_Dictionary* xobjects) {
++  for (uint32_t suffix = 1; suffix != 0; ++suffix) {
++    ByteString name = ByteString::Format("FWF%u", suffix);
++    if (!xobjects || !xobjects->KeyExist(name.AsStringView())) {
++      return name;
++    }
++  }
++  return ByteString();
++}
++
++bool DetachFormInvocation(CPDF_FormObject* form_object) {
++  CPDF_PageObjectHolder* owner =
++      form_object ? CPDFPageObjectOwner(form_object) : nullptr;
++  CPDF_Form* form = form_object ? form_object->form() : nullptr;
++  CPDF_Document* document = form ? form->GetDocument() : nullptr;
++  if (!owner || !form || !document ||
++      document->GetLastObjNum() == std::numeric_limits<uint32_t>::max()) {
++    return false;
++  }
++
++  RetainPtr<CPDF_Stream> stream = form->GetMutableFormStream();
++  RetainPtr<CPDF_Stream> stream_clone = ToStream(stream->Clone());
++  if (!stream_clone) {
++    return false;
++  }
++  RetainPtr<CPDF_Dictionary> form_resources =
++      CloneDictionary(form->GetResources());
++  stream_clone->GetMutableDict()->SetFor(pdfium::page_object::kResources,
++                                         form_resources);
++  const uint32_t stream_number = document->AddIndirectObject(stream_clone);
++  if (!stream_number) {
++    return false;
++  }
++
++  RetainPtr<CPDF_Dictionary> owner_resources =
++      CloneDictionary(owner->GetResources());
++  RetainPtr<const CPDF_Dictionary> old_xobjects =
++      owner->GetResources() ? owner->GetResources()->GetDictFor("XObject")
++                            : nullptr;
++  RetainPtr<CPDF_Dictionary> xobjects = CloneDictionary(old_xobjects);
++  const ByteString name = FreshFormResourceName(xobjects.Get());
++  if (name.IsEmpty()) {
++    document->DeleteIndirectObject(stream_number);
++    return false;
++  }
++  xobjects->SetNewFor<CPDF_Reference>(name, document, stream_number);
++  owner_resources->SetFor("XObject", xobjects);
++
++  owner->GetMutableDict()->SetFor(pdfium::page_object::kResources,
++                                  owner_resources);
++  owner->SetResources(std::move(owner_resources));
++  form->ReplaceFormStream(std::move(stream_clone), std::move(form_resources));
++  form_object->SetResourceName(name);
++  form_object->SetDirty(true);
++  return true;
++}
++
++bool EnsureUniqueInvocation(CPDF_FormObject* form_object,
++                            std::set<CPDF_FormObject*>& detached) {
++  if (GetSharingInfo(form_object).reference_count <= 1) {
++    return true;
++  }
++
++  CPDF_PageObjectHolder* owner = CPDFPageObjectOwner(form_object);
++  if (!owner) {
++    return false;
++  }
++  if (!owner->IsPage()) {
++    auto* parent_form = static_cast<CPDF_Form*>(owner);
++    CPDF_FormObject* parent_object = CPDFFormOwnerObject(parent_form);
++    if (!parent_object || !EnsureUniqueInvocation(parent_object, detached)) {
++      return false;
++    }
++  }
++
++  // Ancestor detachment can change the effective count, but a count greater
++  // than one still requires this occurrence to be detached.
++  if (GetSharingInfo(form_object).reference_count <= 1) {
++    return true;
++  }
++  if (!DetachFormInvocation(form_object)) {
++    return false;
++  }
++  detached.insert(form_object);
++  return true;
++}
++
++}  // namespace
++
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++EPDFFormObj_GetSharingInfo(FPDF_PAGEOBJECT form_object,
++                           EPDF_FORM_SHARING_INFO* info) {
++  if (!info || info->struct_size < sizeof(EPDF_FORM_SHARING_INFO)) {
++    return false;
++  }
++  CPDF_PageObject* page_object = CPDFPageObjectFromFPDFPageObject(form_object);
++  CPDF_FormObject* form = page_object ? page_object->AsForm() : nullptr;
++  if (!form || !CPDFPageObjectOwner(form)) {
++    return false;
++  }
++
++  const SharingInfo sharing = GetSharingInfo(form);
++  info->reference_count = sharing.reference_count;
++  info->is_shared = sharing.reference_count > 1;
++  info->stream_object_number = sharing.stream_object_number;
++  for (uint32_t& value : info->reserved) {
++    value = 0;
++  }
++  return true;
++}
++
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++EPDFFormObj_GenerateContent(FPDF_PAGEOBJECT form_object, uint32_t flags) {
++  if (flags != EPDF_FORM_GENERATE_DEFAULT) {
++    return false;
++  }
++  CPDF_PageObject* page_object = CPDFPageObjectFromFPDFPageObject(form_object);
++  CPDF_FormObject* target = page_object ? page_object->AsForm() : nullptr;
++  if (!target || !CPDFPageObjectOwner(target)) {
++    return false;
++  }
++
++  std::set<CPDF_FormObject*> detached;
++  if (!EnsureUniqueInvocation(target, detached) ||
++      !EnsureOwnFormResources(target->form())) {
++    return false;
++  }
++
++  CPDF_PageContentGenerator(target->form()).GenerateContent();
++  CPDF_FormObject* child = target;
++  CPDF_PageObjectHolder* owner = CPDFPageObjectOwner(child);
++  while (owner && detached.find(child) != detached.end()) {
++    if (!owner->IsPage() &&
++        !EnsureOwnFormResources(static_cast<CPDF_Form*>(owner))) {
++      return false;
++    }
++    CPDF_PageContentGenerator(owner).GenerateContent();
++    if (owner->IsPage()) {
++      break;
++    }
++    child = CPDFFormOwnerObject(static_cast<CPDF_Form*>(owner));
++    owner = child ? CPDFPageObjectOwner(child) : nullptr;
++  }
++  return true;
++}
+diff --git a/fpdfsdk/fernwork_form_content_writer_unittest.cpp b/fpdfsdk/fernwork_form_content_writer_unittest.cpp
+new file mode 100644
+index 0000000..db09088
+--- /dev/null
++++ b/fpdfsdk/fernwork_form_content_writer_unittest.cpp
+@@ -0,0 +1,351 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++
++#include "public/fpdf_fernwork.h"
++
++#include <array>
++#include <iterator>
++#include <memory>
++#include <string>
++#include <utility>
++#include <vector>
++
++#include "core/fpdfapi/page/cpdf_form.h"
++#include "core/fpdfapi/page/cpdf_formobject.h"
++#include "core/fpdfapi/page/cpdf_page.h"
++#include "core/fpdfapi/page/cpdf_pageobject.h"
++#include "core/fpdfapi/page/cpdf_textobject.h"
++#include "core/fpdfapi/page/test_with_page_module.h"
++#include "core/fpdfapi/parser/cpdf_dictionary.h"
++#include "core/fpdfapi/parser/cpdf_document.h"
++#include "core/fpdfapi/parser/cpdf_name.h"
++#include "core/fpdfapi/parser/cpdf_number.h"
++#include "core/fpdfapi/parser/cpdf_reference.h"
++#include "core/fpdfapi/parser/cpdf_stream.h"
++#include "core/fpdfapi/parser/cpdf_stream_acc.h"
++#include "core/fpdfapi/parser/cpdf_test_document.h"
++#include "core/fxcrt/bytestring.h"
++#include "core/fxcrt/retain_ptr.h"
++#include "fpdfsdk/cpdfsdk_helpers.h"
++#include "public/fpdf_edit.h"
++#include "testing/gtest/include/gtest/gtest.h"
++
++namespace {
++
++class FernworkFormContentWriterTest : public TestWithPageModule {
++ protected:
++  void SetUp() override {
++    TestWithPageModule::SetUp();
++    document_ = std::make_unique<CPDF_TestDocument>();
++    document_->CreateNewDoc();
++    font_ = document_->NewIndirect<CPDF_Dictionary>();
++    font_->SetNewFor<CPDF_Name>("Type", "Font");
++    font_->SetNewFor<CPDF_Name>("Subtype", "Type1");
++    font_->SetNewFor<CPDF_Name>("BaseFont", "Helvetica");
++    font_->SetNewFor<CPDF_Name>("Encoding", "WinAnsiEncoding");
++  }
++
++  void TearDown() override {
++    font_.Reset();
++    document_.reset();
++    TestWithPageModule::TearDown();
++  }
++
++  RetainPtr<CPDF_Dictionary> NewResources(bool with_font = true) {
++    auto resources = pdfium::MakeRetain<CPDF_Dictionary>();
++    if (with_font) {
++      auto fonts = resources->SetNewFor<CPDF_Dictionary>("Font");
++      fonts->SetNewFor<CPDF_Reference>("F0", document_.get(),
++                                       font_->GetObjNum());
++    }
++    return resources;
++  }
++
++  RetainPtr<CPDF_Stream> NewForm(
++      ByteStringView content,
++      RetainPtr<CPDF_Dictionary> resources = nullptr) {
++    auto stream = document_->NewIndirect<CPDF_Stream>(content.unsigned_span());
++    RetainPtr<CPDF_Dictionary> dict = stream->GetMutableDict();
++    dict->SetNewFor<CPDF_Name>("Type", "XObject");
++    dict->SetNewFor<CPDF_Name>("Subtype", "Form");
++    dict->SetNewFor<CPDF_Number>("FormType", 1);
++    dict->SetRectFor("BBox", CFX_FloatRect(0, 0, 200, 100));
++    dict->SetFor("Resources",
++                 resources ? std::move(resources) : NewResources());
++    return stream;
++  }
++
++  RetainPtr<CPDF_Page> NewPage(
++      int index,
++      ByteStringView content,
++      const std::vector<std::pair<ByteString, RetainPtr<CPDF_Stream>>>& forms) {
++    RetainPtr<CPDF_Dictionary> page_dict = document_->CreateNewPage(index);
++    auto resources = NewResources(false);
++    auto xobjects = resources->SetNewFor<CPDF_Dictionary>("XObject");
++    for (const auto& [name, stream] : forms) {
++      xobjects->SetNewFor<CPDF_Reference>(name, document_.get(),
++                                          stream->GetObjNum());
++    }
++    page_dict->SetFor("Resources", std::move(resources));
++    RetainPtr<CPDF_Stream> page_stream =
++        document_->NewIndirect<CPDF_Stream>(content.unsigned_span());
++    page_dict->SetNewFor<CPDF_Reference>("Contents", document_.get(),
++                                         page_stream->GetObjNum());
++    auto page = pdfium::MakeRetain<CPDF_Page>(document_.get(), page_dict);
++    page->ParseContent();
++    return page;
++  }
++
++  CPDF_FormObject* FormAt(CPDF_PageObjectHolder* holder, size_t index) {
++    CPDF_PageObject* object = holder->GetPageObjectByIndex(index);
++    return object ? object->AsForm() : nullptr;
++  }
++
++  CPDF_TextObject* FirstText(CPDF_FormObject* form_object) {
++    if (!form_object) {
++      return nullptr;
++    }
++    for (const auto& object : *form_object->form()) {
++      if (CPDF_TextObject* text = object->AsText()) {
++        return text;
++      }
++    }
++    return nullptr;
++  }
++
++  void ReplaceText(CPDF_FormObject* form_object, char value) {
++    CPDF_TextObject* text = FirstText(form_object);
++    ASSERT_TRUE(text);
++    const std::array<FPDF_WCHAR, 2> replacement = {
++        static_cast<FPDF_WCHAR>(value), 0};
++    ASSERT_TRUE(FPDFText_SetText(FPDFPageObjectFromCPDFPageObject(text),
++                                 replacement.data()));
++  }
++
++  EPDF_FORM_SHARING_INFO Sharing(CPDF_FormObject* form_object) {
++    EPDF_FORM_SHARING_INFO info = {};
++    info.struct_size = sizeof(info);
++    EXPECT_TRUE(EPDFFormObj_GetSharingInfo(
++        FPDFPageObjectFromCPDFPageObject(form_object), &info));
++    return info;
++  }
++
++  bool Generate(CPDF_FormObject* form_object) {
++    return EPDFFormObj_GenerateContent(
++        FPDFPageObjectFromCPDFPageObject(form_object),
++        EPDF_FORM_GENERATE_DEFAULT);
++  }
++
++  std::string ReadStream(RetainPtr<const CPDF_Stream> stream) {
++    auto access = pdfium::MakeRetain<CPDF_StreamAcc>(std::move(stream));
++    access->LoadAllDataFiltered();
++    const auto span = access->GetSpan();
++    return std::string(reinterpret_cast<const char*>(span.data()), span.size());
++  }
++
++  size_t IndirectObjectCount() const {
++    return static_cast<size_t>(
++        std::distance(document_->begin(), document_->end()));
++  }
++
++  std::unique_ptr<CPDF_TestDocument> document_;
++  RetainPtr<CPDF_Dictionary> font_;
++};
++
++TEST_F(FernworkFormContentWriterTest,
++       EditsSingleUseTextAndKeepsResourcesInForm) {
++  RetainPtr<CPDF_Stream> form =
++      NewForm("BT /F0 12 Tf 1 0 0 1 10 20 Tm (OLD) Tj ET");
++  auto page = NewPage(0, "/Fm Do", {{"Fm", form}});
++  CPDF_FormObject* invocation = FormAt(page.Get(), 0);
++  ASSERT_TRUE(invocation);
++  EXPECT_EQ(1u, Sharing(invocation).reference_count);
++  EXPECT_FALSE(Sharing(invocation).is_shared);
++  const uint32_t original_number = form->GetObjNum();
++
++  ReplaceText(invocation, 'N');
++  ASSERT_TRUE(Generate(invocation));
++
++  EXPECT_EQ(original_number, invocation->form()->GetStream()->GetObjNum());
++  EXPECT_NE(std::string::npos,
++            ReadStream(invocation->form()->GetStream()).find("4E"));
++  EXPECT_TRUE(invocation->form()->GetResources()->GetDictFor("Font"));
++  EXPECT_FALSE(page->GetResources()->GetDictFor("Font"));
++}
++
++TEST_F(FernworkFormContentWriterTest,
++       SamePageReuseDetachesOnlyEditedInvocation) {
++  RetainPtr<CPDF_Stream> shared =
++      NewForm("BT /F0 12 Tf 1 0 0 1 10 20 Tm (OLD) Tj ET");
++  const std::string original = ReadStream(shared);
++  auto page = NewPage(0, "/Fm Do q 1 0 0 1 80 0 cm /Fm Do Q", {{"Fm", shared}});
++  CPDF_FormObject* first = FormAt(page.Get(), 0);
++  CPDF_FormObject* second = FormAt(page.Get(), 1);
++  ASSERT_TRUE(first);
++  ASSERT_TRUE(second);
++  EXPECT_EQ(2u, Sharing(first).reference_count);
++  EXPECT_TRUE(Sharing(first).is_shared);
++
++  ReplaceText(first, 'A');
++  ASSERT_TRUE(Generate(first));
++
++  EXPECT_NE(first->form()->GetStream()->GetObjNum(),
++            second->form()->GetStream()->GetObjNum());
++  EXPECT_EQ(shared->GetObjNum(), second->form()->GetStream()->GetObjNum());
++  EXPECT_EQ(original, ReadStream(second->form()->GetStream()));
++  EXPECT_NE(original, ReadStream(first->form()->GetStream()));
++  EXPECT_EQ(1u, Sharing(first).reference_count);
++}
++
++TEST_F(FernworkFormContentWriterTest, CrossPageReuseDetachesOnlyEditedPage) {
++  RetainPtr<CPDF_Stream> shared =
++      NewForm("BT /F0 12 Tf 1 0 0 1 10 20 Tm (OLD) Tj ET");
++  const std::string original = ReadStream(shared);
++  auto first_page = NewPage(0, "/Fm Do", {{"Fm", shared}});
++  auto second_page = NewPage(1, "/Fm Do", {{"Fm", shared}});
++  CPDF_FormObject* first = FormAt(first_page.Get(), 0);
++  CPDF_FormObject* second = FormAt(second_page.Get(), 0);
++  ASSERT_TRUE(first);
++  ASSERT_TRUE(second);
++  EXPECT_EQ(2u, Sharing(first).reference_count);
++
++  ReplaceText(first, 'B');
++  ASSERT_TRUE(Generate(first));
++
++  EXPECT_NE(first->form()->GetStream()->GetObjNum(),
++            second->form()->GetStream()->GetObjNum());
++  EXPECT_EQ(original, ReadStream(second->form()->GetStream()));
++}
++
++TEST_F(FernworkFormContentWriterTest, NestedDepthTwoDetachesSharedAncestors) {
++  RetainPtr<CPDF_Stream> inner =
++      NewForm("BT /F0 12 Tf 1 0 0 1 10 20 Tm (INNER) Tj ET");
++  auto outer_resources = NewResources(false);
++  outer_resources->SetNewFor<CPDF_Dictionary>("XObject")
++      ->SetNewFor<CPDF_Reference>("Inner", document_.get(), inner->GetObjNum());
++  RetainPtr<CPDF_Stream> outer =
++      NewForm("/Inner Do", std::move(outer_resources));
++  const std::string original_inner = ReadStream(inner);
++  const std::string original_outer = ReadStream(outer);
++  auto page = NewPage(0, "/Outer Do q 1 0 0 1 100 0 cm /Outer Do Q",
++                      {{"Outer", outer}});
++  CPDF_FormObject* first_outer = FormAt(page.Get(), 0);
++  CPDF_FormObject* second_outer = FormAt(page.Get(), 1);
++  ASSERT_TRUE(first_outer);
++  ASSERT_TRUE(second_outer);
++  CPDF_FormObject* first_inner = FormAt(first_outer->form(), 0);
++  CPDF_FormObject* second_inner = FormAt(second_outer->form(), 0);
++  ASSERT_TRUE(first_inner);
++  ASSERT_TRUE(second_inner);
++  EXPECT_TRUE(Sharing(first_inner).is_shared);
++
++  ReplaceText(first_inner, 'C');
++  ASSERT_TRUE(Generate(first_inner));
++
++  EXPECT_NE(first_outer->form()->GetStream()->GetObjNum(),
++            second_outer->form()->GetStream()->GetObjNum());
++  EXPECT_NE(first_inner->form()->GetStream()->GetObjNum(),
++            second_inner->form()->GetStream()->GetObjNum());
++  EXPECT_EQ(original_outer, ReadStream(second_outer->form()->GetStream()));
++  EXPECT_EQ(original_inner, ReadStream(second_inner->form()->GetStream()));
++}
++
++TEST_F(FernworkFormContentWriterTest, PreservesTransparencyGroupAndSoftMask) {
++  RetainPtr<CPDF_Stream> mask = NewForm("0 0 20 20 re f", NewResources(false));
++  auto soft_mask = pdfium::MakeRetain<CPDF_Dictionary>();
++  soft_mask->SetNewFor<CPDF_Name>("S", "Alpha");
++  soft_mask->SetNewFor<CPDF_Reference>("G", document_.get(), mask->GetObjNum());
++  auto graphics_state = document_->NewIndirect<CPDF_Dictionary>();
++  graphics_state->SetNewFor<CPDF_Name>("Type", "ExtGState");
++  graphics_state->SetFor("SMask", std::move(soft_mask));
++  auto resources = NewResources(false);
++  resources->SetNewFor<CPDF_Dictionary>("ExtGState")
++      ->SetNewFor<CPDF_Reference>("GS1", document_.get(),
++                                  graphics_state->GetObjNum());
++  RetainPtr<CPDF_Stream> form =
++      NewForm("/GS1 gs 0 0 20 20 re f", std::move(resources));
++  auto group = form->GetMutableDict()->SetNewFor<CPDF_Dictionary>("Group");
++  group->SetNewFor<CPDF_Name>("S", "Transparency");
++  group->SetNewFor<CPDF_Number>("I", 1);
++  auto page = NewPage(0, "/Fm Do", {{"Fm", form}});
++  CPDF_FormObject* invocation = FormAt(page.Get(), 0);
++  ASSERT_TRUE(invocation);
++  CPDF_PageObject* path = invocation->form()->GetPageObjectByIndex(0);
++  ASSERT_TRUE(path);
++  path->Transform(CFX_Matrix(1, 0, 0, 1, 2, 3));
++
++  ASSERT_TRUE(Generate(invocation));
++
++  RetainPtr<const CPDF_Dictionary> result_group =
++      invocation->form()->GetStream()->GetDict()->GetDictFor("Group");
++  ASSERT_TRUE(result_group);
++  EXPECT_EQ("Transparency", result_group->GetNameFor("S"));
++  RetainPtr<const CPDF_Dictionary> ext_gstates =
++      invocation->form()->GetResources()->GetDictFor("ExtGState");
++  ASSERT_TRUE(ext_gstates);
++  RetainPtr<const CPDF_Dictionary> retained_state =
++      ext_gstates->GetDictFor("GS1");
++  ASSERT_TRUE(retained_state);
++  EXPECT_TRUE(retained_state->GetDictFor("SMask"));
++}
++
++TEST_F(FernworkFormContentWriterTest, PreservesMarkedContentAndStructParents) {
++  RetainPtr<CPDF_Stream> form = NewForm(
++      "/P <</MCID 7>> BDC BT /F0 12 Tf 1 0 0 1 10 20 Tm (TAG) Tj ET EMC");
++  form->GetMutableDict()->SetNewFor<CPDF_Number>("StructParents", 12);
++  auto page = NewPage(0, "/Fm Do", {{"Fm", form}});
++  CPDF_FormObject* invocation = FormAt(page.Get(), 0);
++  ASSERT_TRUE(invocation);
++  ReplaceText(invocation, 'D');
++
++  ASSERT_TRUE(Generate(invocation));
++
++  EXPECT_EQ(12, invocation->form()->GetStream()->GetDict()->GetIntegerFor(
++                    "StructParents"));
++  const std::string generated = ReadStream(invocation->form()->GetStream());
++  EXPECT_NE(std::string::npos, generated.find("/P"));
++  EXPECT_NE(std::string::npos, generated.find("BDC"));
++  EXPECT_NE(std::string::npos, generated.find("EMC"));
++}
++
++TEST_F(FernworkFormContentWriterTest,
++       SecondGenerationDoesNotGrowResourcesOrObjects) {
++  RetainPtr<CPDF_Stream> form =
++      NewForm("BT /F0 12 Tf 1 0 0 1 10 20 Tm (OLD) Tj ET");
++  auto page = NewPage(0, "/Fm Do", {{"Fm", form}});
++  CPDF_FormObject* invocation = FormAt(page.Get(), 0);
++  ASSERT_TRUE(invocation);
++  ReplaceText(invocation, 'E');
++  ASSERT_TRUE(Generate(invocation));
++  const size_t object_count = IndirectObjectCount();
++  const size_t resource_count = invocation->form()->GetResources()->size();
++  const std::string first = ReadStream(invocation->form()->GetStream());
++
++  ASSERT_TRUE(Generate(invocation));
++
++  EXPECT_EQ(object_count, IndirectObjectCount());
++  EXPECT_EQ(resource_count, invocation->form()->GetResources()->size());
++  EXPECT_EQ(first, ReadStream(invocation->form()->GetStream()));
++}
++
++TEST_F(FernworkFormContentWriterTest, UntouchedFormStaysByteIdentical) {
++  RetainPtr<CPDF_Stream> edited =
++      NewForm("BT /F0 12 Tf 1 0 0 1 10 20 Tm (EDIT) Tj ET");
++  RetainPtr<CPDF_Stream> untouched =
++      NewForm("q 0.2 0.4 0.6 rg 1 2 30 40 re f Q", NewResources(false));
++  const std::string untouched_before = ReadStream(untouched);
++  auto page = NewPage(0, "/A Do /B Do", {{"A", edited}, {"B", untouched}});
++  CPDF_FormObject* first = FormAt(page.Get(), 0);
++  CPDF_FormObject* second = FormAt(page.Get(), 1);
++  ASSERT_TRUE(first);
++  ASSERT_TRUE(second);
++  const uint32_t untouched_number = second->form()->GetStream()->GetObjNum();
++  ReplaceText(first, 'F');
++
++  ASSERT_TRUE(Generate(first));
++
++  EXPECT_EQ(untouched_number, second->form()->GetStream()->GetObjNum());
++  EXPECT_EQ(untouched_before, ReadStream(second->form()->GetStream()));
++}
++
++}  // namespace
+diff --git a/public/fpdf_fernwork.h b/public/fpdf_fernwork.h
+index 4a00143..31a60d5 100644
+--- a/public/fpdf_fernwork.h
++++ b/public/fpdf_fernwork.h
+@@ -61,12 +61,24 @@ typedef struct EPDF_PAGE_OP_REPORT {
+   uint32_t reserved[5];
+ } EPDF_PAGE_OP_REPORT;
+
++typedef struct EPDF_FORM_SHARING_INFO {
++  uint32_t struct_size;
++  uint32_t reference_count;
++  FPDF_BOOL is_shared;
++  uint32_t stream_object_number;
++  uint32_t reserved[4];
++} EPDF_FORM_SHARING_INFO;
++
++#define EPDF_FORM_GENERATE_DEFAULT 0u
++
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+ FPDF_EXPORT EPDF_PAGE_OP_STATUS FPDF_CALLCONV EPDFPageOps_Analyze(FPDF_DOCUMENT destination,const EPDF_PAGE_OP* operations,uint32_t operation_count,const EPDF_PAGE_OP_OPTIONS* options,EPDF_PAGE_OP_REPORT* report);
+ FPDF_EXPORT unsigned long FPDF_CALLCONV EPDFPageOps_GetDiagnostic(FPDF_DOCUMENT destination,uint32_t diagnostic_index,char* utf8_buffer,unsigned long buffer_length);
+ FPDF_EXPORT EPDF_PAGE_OP_STATUS FPDF_CALLCONV EPDFPageOps_Apply(FPDF_DOCUMENT destination,const EPDF_PAGE_OP* operations,uint32_t operation_count,const EPDF_PAGE_OP_OPTIONS* options,EPDF_PAGE_OP_REPORT* report);
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV EPDFFormObj_GetSharingInfo(FPDF_PAGEOBJECT form_object,EPDF_FORM_SHARING_INFO* info);
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV EPDFFormObj_GenerateContent(FPDF_PAGEOBJECT form_object,uint32_t flags);
+ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV PDFiumExt_PrepareOwnedTextEnvelopeReplacement(FPDF_DOCUMENT,FPDF_PAGE,int,const FPDF_PAGEOBJECT*,unsigned long,const FPDF_WCHAR*,unsigned long,unsigned long*);
+ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV PDFiumExt_ApplyOwnedTextEnvelopeReplacement(FPDF_DOCUMENT,FPDF_PAGE,int,const FPDF_PAGEOBJECT*,unsigned long,const FPDF_WCHAR*,unsigned long,int32_t*,unsigned long,FPDF_PAGE*,FPDF_PAGEOBJECT*,unsigned long*);
+ FPDF_EXPORT unsigned long FPDF_CALLCONV PDFiumExt_GetTextObjectTextInIsolation(FPDF_PAGE page,FPDF_PAGEOBJECT object,FPDF_WCHAR* buffer,unsigned long length);

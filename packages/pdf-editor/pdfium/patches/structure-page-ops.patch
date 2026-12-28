@@ -1,0 +1,3001 @@
+diff --git a/BUILD.gn b/BUILD.gn
+index 7ffbfbd..cbd37ca 100644
+--- a/BUILD.gn
++++ b/BUILD.gn
+@@ -310,7 +310,8 @@ test("fernwork_text_envelope_tests") {
+     "fpdfsdk/fernwork_text_envelope_test_main.cpp",
+     "core/fpdfapi/page/test_with_page_module.cpp",
+     "core/fpdfapi/edit/cpdf_pagecontentgenerator_unittest.cpp",
+     "fpdfsdk/fernwork_content_stream_unittest.cpp",
++    "fpdfsdk/fernwork_page_ops_unittest.cpp",
+     "fpdfsdk/fernwork_annot_appearance_import_unittest.cpp",
+     "fpdfsdk/fernwork_text_envelope_plan_unittest.cpp",
+     "fpdfsdk/fernwork_text_envelope_apply_unittest.cpp",
+diff --git a/core/fpdfapi/parser/cpdf_document.cpp b/core/fpdfapi/parser/cpdf_document.cpp
+index 166ef94..a13969c 100644
+--- a/core/fpdfapi/parser/cpdf_document.cpp
++++ b/core/fpdfapi/parser/cpdf_document.cpp
+@@ -684,6 +684,43 @@ void CPDF_Document::SetPageToNullObject(uint32_t page_obj_num) {
+   CHECK(replaced);
+ }
+
++CPDF_Document::PageOperationSnapshot
++CPDF_Document::TakePageOperationSnapshot() const {
++  PageOperationSnapshot snapshot;
++  snapshot.objects = TakeObjectSnapshot();
++  snapshot.root_obj_num = root_dict_ ? root_dict_->GetObjNum() : 0;
++  snapshot.info_obj_num = info_dict_ ? info_dict_->GetObjNum() : 0;
++  if (root_dict_ && !snapshot.root_obj_num) {
++    snapshot.direct_root = ToDictionary(root_dict_->Clone());
++  }
++  if (info_dict_ && !snapshot.info_obj_num) {
++    snapshot.direct_info = ToDictionary(info_dict_->Clone());
++  }
++  snapshot.page_list = page_list_;
++  snapshot.parsed_page_count = parsed_page_count_;
++  snapshot.modified_apstream_ids = modified_apstream_ids_;
++  return snapshot;
++}
++
++void CPDF_Document::RestorePageOperationSnapshot(
++    PageOperationSnapshot snapshot) {
++  const uint32_t root_obj_num = snapshot.root_obj_num;
++  const uint32_t info_obj_num = snapshot.info_obj_num;
++  RetainPtr<CPDF_Dictionary> direct_root = std::move(snapshot.direct_root);
++  RetainPtr<CPDF_Dictionary> direct_info = std::move(snapshot.direct_info);
++  RestoreObjectSnapshot(std::move(snapshot.objects));
++  root_dict_ = root_obj_num
++                   ? ToDictionary(GetMutableIndirectObject(root_obj_num))
++                   : std::move(direct_root);
++  info_dict_ = info_obj_num
++                   ? ToDictionary(GetMutableIndirectObject(info_obj_num))
++                   : std::move(direct_info);
++  page_list_ = std::move(snapshot.page_list);
++  parsed_page_count_ = snapshot.parsed_page_count;
++  modified_apstream_ids_ = std::move(snapshot.modified_apstream_ids);
++  ResetTraversal();
++}
++
+ void CPDF_Document::SetRootForTesting(RetainPtr<CPDF_Dictionary> root) {
+   root_dict_ = std::move(root);
+ }
+diff --git a/core/fpdfapi/parser/cpdf_document.h b/core/fpdfapi/parser/cpdf_document.h
+index 48b0127..664b09f 100644
+--- a/core/fpdfapi/parser/cpdf_document.h
++++ b/core/fpdfapi/parser/cpdf_document.h
+@@ -28,6 +28,17 @@ class JBig2_DocumentContext;
+ class CPDF_Document : public Observable,
+                       public CPDF_Parser::ParsedObjectsHolder {
+  public:
++  struct PageOperationSnapshot {
++    CPDF_IndirectObjectHolder::ObjectSnapshot objects;
++    uint32_t root_obj_num = 0;
++    uint32_t info_obj_num = 0;
++    RetainPtr<CPDF_Dictionary> direct_root;
++    RetainPtr<CPDF_Dictionary> direct_info;
++    std::vector<uint32_t> page_list;
++    uint32_t parsed_page_count = 0;
++    std::set<uint32_t> modified_apstream_ids;
++  };
++
+   // Type from which the XFA extension can subclass itself.
+   class Extension {
+    public:
+@@ -109,6 +120,12 @@ class CPDF_Document : public Observable,
+   void SetPageToNullObject(uint32_t page_obj_num);
+   bool MovePages(pdfium::span<const int> page_indices, int dest_page_index);
+
++  // Transaction support for native structural page operations. The snapshot
++  // includes the page-list cache and every currently materialized indirect
++  // object, so rollback also removes newly allocated objects.
++  PageOperationSnapshot TakePageOperationSnapshot() const;
++  void RestorePageOperationSnapshot(PageOperationSnapshot snapshot);
++
+   int GetPageCount() const;
+   bool IsPageLoaded(int iPage) const;
+   RetainPtr<const CPDF_Dictionary> GetPageDictionary(int iPage);
+diff --git a/core/fpdfapi/parser/cpdf_indirect_object_holder.cpp b/core/fpdfapi/parser/cpdf_indirect_object_holder.cpp
+index 6e02e25..b99a465 100644
+--- a/core/fpdfapi/parser/cpdf_indirect_object_holder.cpp
++++ b/core/fpdfapi/parser/cpdf_indirect_object_holder.cpp
+@@ -122,3 +122,24 @@ void CPDF_IndirectObjectHolder::DeleteIndirectObject(uint32_t objnum) {
+
+   indirect_objs_.erase(it);
+ }
++
++CPDF_IndirectObjectHolder::ObjectSnapshot
++CPDF_IndirectObjectHolder::TakeObjectSnapshot() const {
++  ObjectSnapshot snapshot;
++  snapshot.last_obj_num = last_obj_num_;
++  for (const auto& [objnum, object] : indirect_objs_) {
++    snapshot.objects[objnum] = object ? object->Clone() : nullptr;
++  }
++  return snapshot;
++}
++
++void CPDF_IndirectObjectHolder::RestoreObjectSnapshot(
++    ObjectSnapshot snapshot) {
++  for (auto& [objnum, object] : snapshot.objects) {
++    if (object) {
++      object->SetObjNum(objnum);
++    }
++  }
++  indirect_objs_ = std::move(snapshot.objects);
++  last_obj_num_ = snapshot.last_obj_num;
++}
+diff --git a/core/fpdfapi/parser/cpdf_indirect_object_holder.h b/core/fpdfapi/parser/cpdf_indirect_object_holder.h
+index 46b9a7b..899788e 100644
+--- a/core/fpdfapi/parser/cpdf_indirect_object_holder.h
++++ b/core/fpdfapi/parser/cpdf_indirect_object_holder.h
+@@ -23,6 +23,11 @@ class CPDF_IndirectObjectHolder {
+   using const_iterator =
+       std::map<uint32_t, RetainPtr<CPDF_Object>>::const_iterator;
+
++  struct ObjectSnapshot {
++    uint32_t last_obj_num = 0;
++    std::map<uint32_t, RetainPtr<CPDF_Object>> objects;
++  };
++
+   CPDF_IndirectObjectHolder();
+   virtual ~CPDF_IndirectObjectHolder();
+
+@@ -31,6 +36,13 @@ class CPDF_IndirectObjectHolder {
+   RetainPtr<CPDF_Object> GetMutableIndirectObject(uint32_t objnum);
+   void DeleteIndirectObject(uint32_t objnum);
+
++  // Takes and restores a deep snapshot of the currently materialized indirect
++  // objects. References in cloned objects continue to resolve through this
++  // holder. Objects parsed or allocated after the snapshot are discarded by
++  // RestoreObjectSnapshot().
++  ObjectSnapshot TakeObjectSnapshot() const;
++  void RestoreObjectSnapshot(ObjectSnapshot snapshot);
++
+   // Creates and adds a new object retained by the indirect object holder,
+   // and returns a retained pointer to it.
+   template <typename T, typename... Args>
+diff --git a/fpdfsdk/BUILD.gn b/fpdfsdk/BUILD.gn
+index bedc21f..f75cf17 100644
+--- a/fpdfsdk/BUILD.gn
++++ b/fpdfsdk/BUILD.gn
+@@ -49,6 +49,8 @@ source_set("fpdfsdk") {
+     "fpdf_edittext.cpp",
+     "fernwork_object_state.cpp",
+     "fernwork_object_state.h",
++    "fernwork_page_ops.cpp",
++    "fernwork_page_ops.h",
+     "fernwork_text_envelope_plan.cpp",
+     "fernwork_text_envelope_plan.h",
+     "fernwork_text_envelope_apply.cpp",
+@@ -121,6 +123,7 @@ pdfium_unittest_source_set("unittests") {
+     "fpdf_doc_unittest.cpp",
+     "fpdf_edit_unittest.cpp",
+     "fernwork_content_stream_unittest.cpp",
++    "fernwork_page_ops_unittest.cpp",
+     "fernwork_annot_appearance_import_unittest.cpp",
+     "fernwork_object_state_unittest.cpp",
+     "fernwork_text_envelope_plan_unittest.cpp",
+diff --git a/fpdfsdk/fernwork_page_ops.cpp b/fpdfsdk/fernwork_page_ops.cpp
+new file mode 100644
+index 0000000..0f7aa35
+--- /dev/null
++++ b/fpdfsdk/fernwork_page_ops.cpp
+@@ -0,0 +1,1874 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++
++#include "fpdfsdk/fernwork_page_ops.h"
++
++#include <algorithm>
++#include <cstring>
++#include <map>
++#include <set>
++#include <string>
++#include <utility>
++#include <vector>
++
++#include "core/fpdfapi/parser/cpdf_array.h"
++#include "core/fpdfapi/parser/cpdf_dictionary.h"
++#include "core/fpdfapi/parser/cpdf_document.h"
++#include "core/fpdfapi/parser/cpdf_name.h"
++#include "core/fpdfapi/parser/cpdf_null.h"
++#include "core/fpdfapi/parser/cpdf_number.h"
++#include "core/fpdfapi/parser/cpdf_object.h"
++#include "core/fpdfapi/parser/cpdf_parser.h"
++#include "core/fpdfapi/parser/cpdf_reference.h"
++#include "core/fpdfapi/parser/cpdf_string.h"
++#include "core/fxcrt/retain_ptr.h"
++#include "core/fxcrt/span.h"
++#include "fpdfsdk/cpdfsdk_helpers.h"
++#include "public/fpdf_edit.h"
++#include "public/fpdf_fernwork.h"
++#include "public/fpdf_ppo.h"
++
++namespace {
++
++constexpr size_t kMaxDepth = 256;
++constexpr size_t kMaxNodes = 100000;
++constexpr uint32_t kDefaultMaxDiagnostics = 256;
++
++using Diagnostics = std::vector<std::string>;
++using NumberEntries = std::map<int, RetainPtr<CPDF_Object>>;
++using NameEntries = std::vector<std::pair<ByteString, RetainPtr<CPDF_Object>>>;
++
++std::map<CPDF_Document*, Diagnostics>& DiagnosticState() {
++  static thread_local auto* state =
++      new std::map<CPDF_Document*, Diagnostics>();
++  return *state;
++}
++
++struct Analysis {
++  EPDF_PAGE_OP_STATUS status = EPDF_PAGE_OP_OK;
++  uint32_t repairs = 0;
++  uint32_t unsupported = 0;
++  Diagnostics diagnostics;
++};
++
++struct WalkBudget {
++  size_t nodes = 0;
++  std::set<const CPDF_Object*> active;
++};
++
++struct PageLabel {
++  ByteString style;
++  ByteString prefix;
++  int start = 1;
++  bool has_style = false;
++  bool has_prefix = false;
++};
++
++struct PageSnapshot {
++  RetainPtr<CPDF_Dictionary> page;
++  uint32_t object_number = 0;
++  int struct_parents = -1;
++  std::vector<RetainPtr<CPDF_Dictionary>> annotations;
++  std::vector<int> annotation_struct_parents;
++};
++
++struct SignaturePolicy {
++  bool doc_mdp_blocks_page_operations = false;
++  std::set<uint32_t> locked_page_numbers;
++  std::set<const CPDF_Object*> locked_direct_pages;
++};
++
++struct FieldRecord {
++  RetainPtr<CPDF_Dictionary> field;
++  ByteString full_name;
++  ByteString field_type;
++  std::vector<RetainPtr<CPDF_Dictionary>> widgets;
++};
++
++struct MutationFaultState {
++  int fail_at = 0;
++  int step = 0;
++  int last_step = 0;
++};
++
++MutationFaultState& FaultState() {
++  static thread_local MutationFaultState state;
++  return state;
++}
++
++void BeginMutationSequence() {
++  FaultState().step = 0;
++  FaultState().last_step = 0;
++}
++
++bool MutationCheckpoint() {
++  MutationFaultState& state = FaultState();
++  state.last_step = ++state.step;
++  return state.fail_at <= 0 || state.step != state.fail_at;
++}
++
++void AddDiagnostic(Analysis* analysis,
++                   uint32_t limit,
++                   const std::string& diagnostic) {
++  if (analysis->diagnostics.size() < limit) {
++    analysis->diagnostics.push_back(diagnostic);
++  }
++}
++
++RetainPtr<CPDF_Dictionary> MutableDict(RetainPtr<CPDF_Object> object) {
++  return object ? ToDictionary(object->GetMutableDirect()) : nullptr;
++}
++
++RetainPtr<CPDF_Array> MutableArray(RetainPtr<CPDF_Object> object) {
++  RetainPtr<CPDF_Object> direct = object ? object->GetMutableDirect() : nullptr;
++  return direct ? RetainPtr<CPDF_Array>(direct->AsMutableArray()) : nullptr;
++}
++
++uint32_t RefObjectNumber(const CPDF_Object* object) {
++  if (!object) {
++    return 0;
++  }
++  if (const CPDF_Reference* reference = object->AsReference()) {
++    return reference->GetRefObjNum();
++  }
++  return object->GetObjNum();
++}
++
++bool SameObject(const CPDF_Object* left, const CPDF_Object* right) {
++  if (!left || !right) {
++    return false;
++  }
++  const uint32_t left_number = RefObjectNumber(left);
++  const uint32_t right_number = RefObjectNumber(right);
++  return left_number && right_number ? left_number == right_number
++                                     : left == right;
++}
++
++RetainPtr<CPDF_Object> ReferenceOrClone(CPDF_Document* document,
++                                       const CPDF_Object* object) {
++  if (!object) {
++    return nullptr;
++  }
++  if (object->GetObjNum()) {
++    return pdfium::MakeRetain<CPDF_Reference>(document, object->GetObjNum());
++  }
++  return object->Clone();
++}
++
++bool PageInSet(const CPDF_Object* page,
++               const std::set<uint32_t>& object_numbers,
++               const std::set<const CPDF_Object*>& direct_pages) {
++  if (!page) {
++    return false;
++  }
++  if (const CPDF_Reference* reference = page->AsReference()) {
++    return object_numbers.contains(reference->GetRefObjNum());
++  }
++  RetainPtr<const CPDF_Object> direct = page->GetDirect();
++  if (!direct) {
++    return false;
++  }
++  return (direct->GetObjNum() && object_numbers.contains(direct->GetObjNum())) ||
++         direct_pages.contains(direct.Get());
++}
++
++bool DestinationTargets(const CPDF_Object* object,
++                        const std::set<uint32_t>& removed_numbers,
++                        const std::set<const CPDF_Object*>& removed_direct) {
++  if (!object) {
++    return false;
++  }
++  RetainPtr<const CPDF_Object> direct = object->GetDirect();
++  if (!direct) {
++    return false;
++  }
++  if (const CPDF_Dictionary* dictionary = direct->AsDictionary()) {
++    return DestinationTargets(dictionary->GetObjectFor("D").Get(),
++                              removed_numbers, removed_direct);
++  }
++  const CPDF_Array* array = direct->AsArray();
++  return array && array->size() &&
++         PageInSet(array->GetObjectAt(0).Get(), removed_numbers,
++                   removed_direct);
++}
++
++bool FlattenNumberTree(RetainPtr<CPDF_Object> node,
++                       NumberEntries* entries,
++                       WalkBudget* budget,
++                       size_t depth) {
++  if (!node || depth > kMaxDepth || ++budget->nodes > kMaxNodes) {
++    return false;
++  }
++  RetainPtr<CPDF_Object> direct = node->GetMutableDirect();
++  if (!direct || !direct->IsDictionary() || budget->active.contains(direct.Get())) {
++    return false;
++  }
++  budget->active.insert(direct.Get());
++  CPDF_Dictionary* dictionary = direct->AsMutableDictionary();
++  if (RetainPtr<CPDF_Array> nums = dictionary->GetMutableArrayFor("Nums")) {
++    if (nums->size() % 2) {
++      budget->active.erase(direct.Get());
++      return false;
++    }
++    for (size_t index = 0; index < nums->size(); index += 2) {
++      RetainPtr<CPDF_Object> key = nums->GetMutableDirectObjectAt(index);
++      RetainPtr<CPDF_Object> value = nums->GetMutableObjectAt(index + 1);
++      if (!key || !key->IsNumber() || !value ||
++          entries->contains(key->GetInteger())) {
++        budget->active.erase(direct.Get());
++        return false;
++      }
++      (*entries)[key->GetInteger()] = value;
++    }
++  }
++  if (RetainPtr<CPDF_Array> kids = dictionary->GetMutableArrayFor("Kids")) {
++    for (size_t index = 0; index < kids->size(); ++index) {
++      if (!FlattenNumberTree(kids->GetMutableObjectAt(index), entries, budget,
++                             depth + 1)) {
++        budget->active.erase(direct.Get());
++        return false;
++      }
++    }
++  }
++  budget->active.erase(direct.Get());
++  return true;
++}
++
++bool FlattenNameTree(RetainPtr<CPDF_Object> node,
++                     NameEntries* entries,
++                     WalkBudget* budget,
++                     size_t depth) {
++  if (!node || depth > kMaxDepth || ++budget->nodes > kMaxNodes) {
++    return false;
++  }
++  RetainPtr<CPDF_Object> direct = node->GetMutableDirect();
++  if (!direct || !direct->IsDictionary() || budget->active.contains(direct.Get())) {
++    return false;
++  }
++  budget->active.insert(direct.Get());
++  CPDF_Dictionary* dictionary = direct->AsMutableDictionary();
++  if (RetainPtr<CPDF_Array> names = dictionary->GetMutableArrayFor("Names")) {
++    if (names->size() % 2) {
++      budget->active.erase(direct.Get());
++      return false;
++    }
++    for (size_t index = 0; index < names->size(); index += 2) {
++      RetainPtr<CPDF_Object> key = names->GetMutableDirectObjectAt(index);
++      RetainPtr<CPDF_Object> value = names->GetMutableObjectAt(index + 1);
++      if (!key || (!key->IsString() && !key->IsName()) || !value) {
++        budget->active.erase(direct.Get());
++        return false;
++      }
++      entries->emplace_back(key->GetString(), value);
++    }
++  }
++  if (RetainPtr<CPDF_Array> kids = dictionary->GetMutableArrayFor("Kids")) {
++    for (size_t index = 0; index < kids->size(); ++index) {
++      if (!FlattenNameTree(kids->GetMutableObjectAt(index), entries, budget,
++                           depth + 1)) {
++        budget->active.erase(direct.Get());
++        return false;
++      }
++    }
++  }
++  budget->active.erase(direct.Get());
++  return true;
++}
++
++void WriteNumberTree(CPDF_Document* document,
++                     CPDF_Dictionary* root,
++                     const NumberEntries& entries) {
++  auto nums = document->New<CPDF_Array>();
++  for (const auto& [key, value] : entries) {
++    nums->AppendNew<CPDF_Number>(key);
++    nums->Append(value->Clone());
++  }
++  root->SetFor("Nums", std::move(nums));
++  root->RemoveFor("Kids");
++  root->RemoveFor("Limits");
++}
++
++void WriteNameTree(CPDF_Document* document,
++                   CPDF_Dictionary* root,
++                   const NameEntries& entries) {
++  auto names = document->New<CPDF_Array>();
++  for (const auto& [key, value] : entries) {
++    names->AppendNew<CPDF_String>(key);
++    names->Append(value->Clone());
++  }
++  root->SetFor("Names", std::move(names));
++  root->RemoveFor("Kids");
++  root->RemoveFor("Limits");
++}
++
++std::vector<PageLabel> ReadPageLabels(CPDF_Document* document,
++                                      bool* malformed) {
++  const int count = document->GetPageCount();
++  std::vector<PageLabel> result(count);
++  *malformed = false;
++  RetainPtr<CPDF_Dictionary> root = document->GetMutableRoot();
++  RetainPtr<CPDF_Object> tree_object = root->GetMutableObjectFor("PageLabels");
++  if (!tree_object) {
++    return result;
++  }
++  NumberEntries entries;
++  WalkBudget budget;
++  if (!FlattenNumberTree(tree_object, &entries, &budget, 0)) {
++    *malformed = true;
++    return {};
++  }
++  for (int page = 0; page < count; ++page) {
++    auto it = entries.upper_bound(page);
++    if (it == entries.begin()) {
++      continue;
++    }
++    --it;
++    RetainPtr<CPDF_Dictionary> dictionary = MutableDict(it->second);
++    if (!dictionary) {
++      *malformed = true;
++      return {};
++    }
++    PageLabel label;
++    label.has_style = dictionary->KeyExist("S");
++    label.style = dictionary->GetNameFor("S");
++    label.has_prefix = dictionary->KeyExist("P");
++    label.prefix = dictionary->GetByteStringFor("P");
++    label.start = dictionary->GetIntegerFor("St", 1) + page - it->first;
++    result[page] = label;
++  }
++  return result;
++}
++
++bool SameLabelRun(const PageLabel& previous, const PageLabel& current) {
++  if (previous.has_style != current.has_style ||
++      previous.has_prefix != current.has_prefix ||
++      previous.style != current.style || previous.prefix != current.prefix) {
++    return false;
++  }
++  return current.has_style ? current.start == previous.start + 1 : true;
++}
++
++void WritePageLabels(CPDF_Document* document,
++                     const std::vector<PageLabel>& labels) {
++  RetainPtr<CPDF_Dictionary> catalog = document->GetMutableRoot();
++  bool any = false;
++  for (const PageLabel& label : labels) {
++    any |= label.has_style || label.has_prefix;
++  }
++  if (!any) {
++    catalog->RemoveFor("PageLabels");
++    return;
++  }
++  RetainPtr<CPDF_Dictionary> tree = document->NewIndirect<CPDF_Dictionary>();
++  auto nums = document->New<CPDF_Array>();
++  for (size_t index = 0; index < labels.size(); ++index) {
++    if (index && SameLabelRun(labels[index - 1], labels[index])) {
++      continue;
++    }
++    nums->AppendNew<CPDF_Number>(static_cast<int>(index));
++    auto dictionary = document->New<CPDF_Dictionary>();
++    if (labels[index].has_style) {
++      dictionary->SetNewFor<CPDF_Name>("S", labels[index].style);
++      if (labels[index].start != 1) {
++        dictionary->SetNewFor<CPDF_Number>("St", labels[index].start);
++      }
++    }
++    if (labels[index].has_prefix) {
++      dictionary->SetNewFor<CPDF_String>("P", labels[index].prefix);
++    }
++    nums->Append(std::move(dictionary));
++  }
++  tree->SetFor("Nums", std::move(nums));
++  catalog->SetNewFor<CPDF_Reference>("PageLabels", document,
++                                     tree->GetObjNum());
++}
++
++bool ValidateTreeObject(RetainPtr<CPDF_Object> object,
++                        WalkBudget* budget,
++                        size_t depth) {
++  if (!object || depth > kMaxDepth || ++budget->nodes > kMaxNodes) {
++    return false;
++  }
++  RetainPtr<CPDF_Object> direct = object->GetMutableDirect();
++  if (!direct) {
++    return false;
++  }
++  if (!direct->IsDictionary() && !direct->IsArray()) {
++    return true;
++  }
++  if (budget->active.contains(direct.Get())) {
++    return false;
++  }
++  budget->active.insert(direct.Get());
++  bool valid = true;
++  if (CPDF_Array* array = direct->AsMutableArray()) {
++    for (size_t index = 0; valid && index < array->size(); ++index) {
++      valid = ValidateTreeObject(array->GetMutableObjectAt(index), budget,
++                                 depth + 1);
++    }
++  } else {
++    CPDF_Dictionary* dictionary = direct->AsMutableDictionary();
++    for (const ByteString& key : {ByteString("K"), ByteString("Kids")}) {
++      RetainPtr<CPDF_Object> child =
++          dictionary->GetMutableObjectFor(key.AsStringView());
++      if (child && !ValidateTreeObject(child, budget, depth + 1)) {
++        valid = false;
++        break;
++      }
++    }
++  }
++  budget->active.erase(direct.Get());
++  return valid;
++}
++
++ByteString JoinFieldName(const ByteString& parent, const ByteString& partial) {
++  if (parent.IsEmpty()) {
++    return partial;
++  }
++  if (partial.IsEmpty()) {
++    return parent;
++  }
++  return parent + "." + partial;
++}
++
++void CollectFieldRecords(RetainPtr<CPDF_Object> object,
++                         const ByteString& parent_name,
++                         const ByteString& inherited_type,
++                         std::vector<FieldRecord>* records,
++                         std::set<const CPDF_Object*>* active) {
++  RetainPtr<CPDF_Dictionary> field = MutableDict(object);
++  if (!field || !active->insert(field.Get()).second ||
++      records->size() >= kMaxNodes) {
++    return;
++  }
++  const ByteString full_name =
++      JoinFieldName(parent_name, field->GetByteStringFor("T"));
++  const ByteString field_type = field->KeyExist("FT")
++                                    ? field->GetNameFor("FT")
++                                    : inherited_type;
++  FieldRecord record{field, full_name, field_type, {}};
++  if (field->GetNameFor("Subtype") == "Widget") {
++    record.widgets.push_back(field);
++  }
++  if (RetainPtr<CPDF_Array> kids = field->GetMutableArrayFor("Kids")) {
++    for (size_t index = 0; index < kids->size(); ++index) {
++      RetainPtr<CPDF_Dictionary> child = kids->GetMutableDictAt(index);
++      if (!child) {
++        continue;
++      }
++      if (child->GetNameFor("Subtype") == "Widget" &&
++          !child->KeyExist("T")) {
++        record.widgets.push_back(child);
++      } else {
++        CollectFieldRecords(kids->GetMutableObjectAt(index), full_name,
++                            field_type, records, active);
++      }
++    }
++  }
++  records->push_back(std::move(record));
++  active->erase(field.Get());
++}
++
++bool IsPopulatedSignatureValue(CPDF_Dictionary* signature) {
++  return signature &&
++         (signature->KeyExist("Contents") || signature->KeyExist("ByteRange"));
++}
++
++bool HasTransformMethod(CPDF_Dictionary* signature,
++                        ByteStringView method,
++                        std::vector<RetainPtr<CPDF_Dictionary>>* parameters) {
++  RetainPtr<CPDF_Array> references =
++      signature ? signature->GetMutableArrayFor("Reference") : nullptr;
++  if (!references) {
++    return false;
++  }
++  bool found = false;
++  for (size_t index = 0; index < references->size(); ++index) {
++    RetainPtr<CPDF_Dictionary> reference = references->GetMutableDictAt(index);
++    if (!reference || reference->GetNameFor("TransformMethod") != method) {
++      continue;
++    }
++    found = true;
++    if (parameters) {
++      RetainPtr<CPDF_Dictionary> params =
++          reference->GetMutableDictFor("TransformParams");
++      if (params) {
++        parameters->push_back(std::move(params));
++      }
++    }
++  }
++  return found;
++}
++
++bool FieldNameMatches(const ByteString& field_name,
++                      const ByteString& selected_name) {
++  return field_name == selected_name ||
++         (field_name.GetLength() > selected_name.GetLength() &&
++          field_name.AsStringView().First(selected_name.GetLength()) ==
++              selected_name.AsStringView() &&
++          field_name[selected_name.GetLength()] == '.');
++}
++
++bool PolicySelectsField(CPDF_Dictionary* policy,
++                        const ByteString& field_name) {
++  if (!policy) {
++    return false;
++  }
++  const ByteString action = policy->GetNameFor("Action");
++  if (action == "All") {
++    return true;
++  }
++  RetainPtr<CPDF_Array> fields = policy->GetMutableArrayFor("Fields");
++  bool listed = false;
++  if (fields) {
++    for (size_t index = 0; index < fields->size(); ++index) {
++      RetainPtr<CPDF_Object> entry = fields->GetMutableDirectObjectAt(index);
++      if (entry && (entry->IsString() || entry->IsName()) &&
++          FieldNameMatches(field_name, entry->GetString())) {
++        listed = true;
++        break;
++      }
++    }
++  }
++  if (action == "Include") {
++    return listed;
++  }
++  if (action == "Exclude") {
++    return !listed;
++  }
++  return false;
++}
++
++void AddLockedWidgetPages(const FieldRecord& record,
++                          SignaturePolicy* policy) {
++  for (const RetainPtr<CPDF_Dictionary>& widget : record.widgets) {
++    RetainPtr<CPDF_Object> page = widget->GetMutableObjectFor("P");
++    if (!page) {
++      continue;
++    }
++    const uint32_t number = RefObjectNumber(page.Get());
++    if (number) {
++      policy->locked_page_numbers.insert(number);
++    } else if (RetainPtr<CPDF_Object> direct = page->GetMutableDirect()) {
++      policy->locked_direct_pages.insert(direct.Get());
++    }
++  }
++}
++
++SignaturePolicy ReadSignaturePolicy(CPDF_Document* document) {
++  SignaturePolicy policy;
++  RetainPtr<CPDF_Dictionary> catalog = document->GetMutableRoot();
++  RetainPtr<CPDF_Dictionary> acroform =
++      catalog ? catalog->GetMutableDictFor("AcroForm") : nullptr;
++  RetainPtr<CPDF_Array> fields =
++      acroform ? acroform->GetMutableArrayFor("Fields") : nullptr;
++  std::vector<FieldRecord> records;
++  std::set<const CPDF_Object*> active;
++  if (fields) {
++    for (size_t index = 0; index < fields->size(); ++index) {
++      CollectFieldRecords(fields->GetMutableObjectAt(index), ByteString(),
++                          ByteString(), &records, &active);
++    }
++  }
++
++  RetainPtr<CPDF_Dictionary> permissions =
++      catalog ? catalog->GetMutableDictFor("Perms") : nullptr;
++  RetainPtr<CPDF_Dictionary> certification =
++      permissions ? permissions->GetMutableDictFor("DocMDP") : nullptr;
++  if (IsPopulatedSignatureValue(certification.Get())) {
++    policy.doc_mdp_blocks_page_operations = true;
++  }
++
++  for (const FieldRecord& signature_field : records) {
++    if (signature_field.field_type != "Sig") {
++      continue;
++    }
++    RetainPtr<CPDF_Dictionary> signature =
++        signature_field.field->GetMutableDictFor("V");
++    if (!IsPopulatedSignatureValue(signature.Get())) {
++      continue;
++    }
++    if (HasTransformMethod(signature.Get(), "DocMDP", nullptr)) {
++      // Page tree operations are not among the changes permitted by P=1,
++      // P=2, or P=3. A missing P has the specified default of 2.
++      policy.doc_mdp_blocks_page_operations = true;
++    }
++    std::vector<RetainPtr<CPDF_Dictionary>> field_mdp;
++    HasTransformMethod(signature.Get(), "FieldMDP", &field_mdp);
++    RetainPtr<CPDF_Dictionary> lock =
++        signature_field.field->GetMutableDictFor("Lock");
++    if (lock) {
++      field_mdp.push_back(std::move(lock));
++    }
++    for (const RetainPtr<CPDF_Dictionary>& restriction : field_mdp) {
++      for (const FieldRecord& record : records) {
++        if (PolicySelectsField(restriction.Get(), record.full_name)) {
++          AddLockedWidgetPages(record, &policy);
++        }
++      }
++    }
++  }
++  return policy;
++}
++
++void FillReport(const Analysis& analysis, EPDF_PAGE_OP_REPORT* report) {
++  if (!report || report->struct_size < sizeof(EPDF_PAGE_OP_REPORT)) {
++    return;
++  }
++  report->required_repairs = analysis.repairs;
++  report->unsupported_features = analysis.unsupported;
++  report->diagnostic_count = static_cast<uint32_t>(analysis.diagnostics.size());
++  std::fill(std::begin(report->reserved), std::end(report->reserved), 0u);
++}
++
++Analysis Analyze(CPDF_Document* document,
++                 const EPDF_PAGE_OP* operations,
++                 uint32_t operation_count,
++                 const EPDF_PAGE_OP_OPTIONS* options,
++                 EPDF_PAGE_OP_REPORT* report) {
++  Analysis analysis;
++  const uint32_t limit = options && options->max_diagnostics
++                             ? options->max_diagnostics
++                             : kDefaultMaxDiagnostics;
++  if (!document || !operations || !operation_count || !options || !report ||
++      options->struct_size < sizeof(EPDF_PAGE_OP_OPTIONS) ||
++      report->struct_size < sizeof(EPDF_PAGE_OP_REPORT) ||
++      options->field_duplication_mode > EPDF_FIELD_LINKED) {
++    analysis.status = EPDF_PAGE_OP_INVALID_ARGUMENT;
++    AddDiagnostic(&analysis, limit, "invalid-argument:abi");
++    return analysis;
++  }
++  RetainPtr<CPDF_Dictionary> catalog = document->GetMutableRoot();
++  if (!catalog) {
++    analysis.status = EPDF_PAGE_OP_MALFORMED_INPUT;
++    AddDiagnostic(&analysis, limit, "malformed:catalog-missing");
++    return analysis;
++  }
++  RetainPtr<CPDF_Dictionary> acroform = catalog->GetMutableDictFor("AcroForm");
++  if ((acroform && acroform->KeyExist("XFA")) ||
++      (document->GetExtension() &&
++       document->GetExtension()->ContainsExtensionFullForm())) {
++    analysis.status = EPDF_PAGE_OP_UNSUPPORTED;
++    analysis.unsupported |= EPDF_PAGE_UNSUPPORTED_XFA;
++    AddDiagnostic(&analysis, limit, "unsupported:xfa");
++  }
++  const SignaturePolicy signature_policy = ReadSignaturePolicy(document);
++  if (signature_policy.doc_mdp_blocks_page_operations) {
++    analysis.status = EPDF_PAGE_OP_UNSUPPORTED;
++    analysis.unsupported |= EPDF_PAGE_UNSUPPORTED_SIGNATURE_LOCK;
++    AddDiagnostic(&analysis, limit, "unsupported:signature-lock");
++  }
++  if (document->GetParser() && document->GetParser()->GetEncryptDict() &&
++      !(document->GetUserPermissions(true) & EPDF_PERM_ASSEMBLE)) {
++    analysis.status = EPDF_PAGE_OP_UNSUPPORTED;
++    analysis.unsupported |= EPDF_PAGE_UNSUPPORTED_ENCRYPTION_PERMISSION;
++    AddDiagnostic(&analysis, limit, "unsupported:encrypted-no-assemble");
++  }
++
++  std::vector<bool> simulated_locked_pages;
++  for (int index = 0; index < document->GetPageCount(); ++index) {
++    RetainPtr<CPDF_Dictionary> page =
++        document->GetMutablePageDictionary(index);
++    simulated_locked_pages.push_back(
++        PageInSet(page.Get(), signature_policy.locked_page_numbers,
++                  signature_policy.locked_direct_pages));
++  }
++  for (uint32_t op_index = 0; op_index < operation_count; ++op_index) {
++    const EPDF_PAGE_OP& operation = operations[op_index];
++    if (operation.struct_size < sizeof(EPDF_PAGE_OP) ||
++        !operation.source_page_indices || !operation.source_page_count ||
++        operation.kind < EPDF_PAGE_OP_MOVE ||
++        operation.kind > EPDF_PAGE_OP_IMPORT) {
++      analysis.status = EPDF_PAGE_OP_INVALID_ARGUMENT;
++      AddDiagnostic(&analysis, limit, "invalid-argument:operation");
++      continue;
++    }
++    if (operation.kind == EPDF_PAGE_OP_IMPORT ||
++        (operation.source_document &&
++         operation.source_document != FPDFDocumentFromCPDFDocument(document))) {
++      analysis.status = EPDF_PAGE_OP_UNSUPPORTED;
++      analysis.unsupported |= EPDF_PAGE_UNSUPPORTED_IMPORT_PHASE_2;
++      AddDiagnostic(&analysis, limit, "unsupported:import-phase-2");
++      continue;
++    }
++    const int simulated_pages =
++        static_cast<int>(simulated_locked_pages.size());
++    std::set<int32_t> unique;
++    bool valid_indices = true;
++    for (uint32_t index = 0; index < operation.source_page_count; ++index) {
++      const int32_t page = operation.source_page_indices[index];
++      if (page < 0 || page >= simulated_pages || !unique.insert(page).second) {
++        analysis.status = EPDF_PAGE_OP_INVALID_ARGUMENT;
++        AddDiagnostic(&analysis, limit, "invalid-argument:page-index");
++        valid_indices = false;
++      }
++    }
++    if (!valid_indices) {
++      continue;
++    }
++    bool touches_locked_page = false;
++    for (uint32_t index = 0; index < operation.source_page_count; ++index) {
++      touches_locked_page |=
++          simulated_locked_pages[operation.source_page_indices[index]];
++    }
++    if (touches_locked_page) {
++      analysis.status = EPDF_PAGE_OP_UNSUPPORTED;
++      analysis.unsupported |= EPDF_PAGE_UNSUPPORTED_SIGNATURE_LOCK;
++      AddDiagnostic(&analysis, limit, "unsupported:signature-lock");
++    }
++    if (operation.kind == EPDF_PAGE_OP_DELETE) {
++      if (static_cast<int>(operation.source_page_count) >= simulated_pages) {
++        analysis.status = EPDF_PAGE_OP_INVALID_ARGUMENT;
++        AddDiagnostic(&analysis, limit, "last-page-refused");
++      } else {
++        std::vector<int32_t> descending(operation.source_page_indices,
++                                        operation.source_page_indices +
++                                            operation.source_page_count);
++        std::sort(descending.begin(), descending.end(), std::greater<int>());
++        for (int32_t page : descending) {
++          simulated_locked_pages.erase(simulated_locked_pages.begin() + page);
++        }
++      }
++    } else if (operation.kind == EPDF_PAGE_OP_DUPLICATE) {
++      if (operation.destination_index < 0 ||
++          operation.destination_index > simulated_pages) {
++        analysis.status = EPDF_PAGE_OP_INVALID_ARGUMENT;
++        AddDiagnostic(&analysis, limit, "invalid-argument:destination-index");
++      } else {
++        std::vector<bool> inserted;
++        for (uint32_t index = 0; index < operation.source_page_count; ++index) {
++          inserted.push_back(
++              simulated_locked_pages[operation.source_page_indices[index]]);
++        }
++        simulated_locked_pages.insert(
++            simulated_locked_pages.begin() + operation.destination_index,
++            inserted.begin(), inserted.end());
++      }
++    } else if (operation.kind == EPDF_PAGE_OP_MOVE) {
++      if (operation.destination_index < 0 ||
++          operation.destination_index >
++              simulated_pages -
++                  static_cast<int>(operation.source_page_count)) {
++        analysis.status = EPDF_PAGE_OP_INVALID_ARGUMENT;
++        AddDiagnostic(&analysis, limit, "invalid-argument:destination-index");
++      } else {
++        std::vector<bool> moved;
++        std::vector<int32_t> descending(operation.source_page_indices,
++                                        operation.source_page_indices +
++                                            operation.source_page_count);
++        for (uint32_t index = 0; index < operation.source_page_count; ++index) {
++          moved.push_back(
++              simulated_locked_pages[operation.source_page_indices[index]]);
++        }
++        std::sort(descending.begin(), descending.end(), std::greater<int>());
++        for (int32_t page : descending) {
++          simulated_locked_pages.erase(simulated_locked_pages.begin() + page);
++        }
++        simulated_locked_pages.insert(
++            simulated_locked_pages.begin() + operation.destination_index,
++            moved.begin(), moved.end());
++      }
++    }
++  }
++
++  if (catalog->KeyExist("StructTreeRoot")) {
++    analysis.repairs |= EPDF_PAGE_REPAIR_TAGS;
++    WalkBudget tree_budget;
++    if (!ValidateTreeObject(catalog->GetMutableObjectFor("StructTreeRoot"),
++                            &tree_budget, 0)) {
++      analysis.status = EPDF_PAGE_OP_MALFORMED_INPUT;
++      AddDiagnostic(&analysis, limit, "malformed:structure-cycle-or-limit");
++    }
++    RetainPtr<CPDF_Dictionary> struct_root =
++        catalog->GetMutableDictFor("StructTreeRoot");
++    if (!struct_root || !struct_root->KeyExist("ParentTree")) {
++      analysis.status = EPDF_PAGE_OP_MALFORMED_INPUT;
++      AddDiagnostic(&analysis, limit, "malformed:parent-tree-missing");
++    } else {
++      NumberEntries parent_entries;
++      WalkBudget parent_budget;
++      if (!FlattenNumberTree(struct_root->GetMutableObjectFor("ParentTree"),
++                             &parent_entries, &parent_budget, 0)) {
++        analysis.status = EPDF_PAGE_OP_MALFORMED_INPUT;
++        AddDiagnostic(&analysis, limit, "malformed:parent-tree");
++      }
++    }
++  }
++  if (acroform) {
++    analysis.repairs |= EPDF_PAGE_REPAIR_ACROFORM;
++    WalkBudget field_budget;
++    if (acroform->KeyExist("Fields") &&
++        !ValidateTreeObject(acroform->GetMutableObjectFor("Fields"),
++                            &field_budget, 0)) {
++      analysis.status = EPDF_PAGE_OP_MALFORMED_INPUT;
++      AddDiagnostic(&analysis, limit, "malformed:field-tree-cycle-or-limit");
++    }
++  }
++  if (catalog->KeyExist("Outlines") || catalog->KeyExist("Names") ||
++      catalog->KeyExist("Dests") || catalog->KeyExist("OpenAction")) {
++    analysis.repairs |= EPDF_PAGE_REPAIR_DESTINATIONS;
++  }
++  if (catalog->KeyExist("PageLabels")) {
++    analysis.repairs |= EPDF_PAGE_REPAIR_PAGE_LABELS;
++    bool malformed = false;
++    ReadPageLabels(document, &malformed);
++    if (malformed) {
++      analysis.status = EPDF_PAGE_OP_MALFORMED_INPUT;
++      AddDiagnostic(&analysis, limit, "malformed:page-labels");
++    }
++  }
++  return analysis;
++}
++
++std::vector<PageSnapshot> SnapshotPages(CPDF_Document* document,
++                                        const EPDF_PAGE_OP& operation) {
++  std::vector<PageSnapshot> result;
++  for (uint32_t index = 0; index < operation.source_page_count; ++index) {
++    RetainPtr<CPDF_Dictionary> page =
++        document->GetMutablePageDictionary(operation.source_page_indices[index]);
++    PageSnapshot snapshot;
++    snapshot.page = page;
++    snapshot.object_number = page ? page->GetObjNum() : 0;
++    snapshot.struct_parents = page && page->KeyExist("StructParents")
++                                  ? page->GetIntegerFor("StructParents")
++                                  : -1;
++    RetainPtr<CPDF_Array> annots = page ? page->GetMutableArrayFor("Annots")
++                                        : nullptr;
++    if (annots) {
++      for (size_t annot_index = 0; annot_index < annots->size(); ++annot_index) {
++        RetainPtr<CPDF_Dictionary> annot = annots->GetMutableDictAt(annot_index);
++        if (!annot) {
++          continue;
++        }
++        snapshot.annotations.push_back(annot);
++        snapshot.annotation_struct_parents.push_back(
++            annot->KeyExist("StructParent")
++                ? annot->GetIntegerFor("StructParent")
++                : -1);
++      }
++    }
++    result.push_back(std::move(snapshot));
++  }
++  return result;
++}
++
++void RemoveArrayObjects(CPDF_Array* array,
++                        const std::set<uint32_t>& removed_numbers,
++                        const std::set<const CPDF_Object*>& removed_direct) {
++  if (!array) {
++    return;
++  }
++  for (size_t index = array->size(); index > 0; --index) {
++    RetainPtr<CPDF_Object> object = array->GetMutableObjectAt(index - 1);
++    if (PageInSet(object.Get(), removed_numbers, removed_direct)) {
++      array->RemoveAt(index - 1);
++    }
++  }
++}
++
++bool PruneField(CPDF_Document* document,
++                RetainPtr<CPDF_Object> field_object,
++                const std::set<uint32_t>& removed_widgets,
++                const std::set<const CPDF_Object*>& removed_widget_direct,
++                CPDF_Dictionary* parent,
++                std::set<const CPDF_Object*>* active) {
++  RetainPtr<CPDF_Dictionary> field = MutableDict(field_object);
++  if (!field || active->contains(field.Get())) {
++    return false;
++  }
++  active->insert(field.Get());
++  const bool self_removed = PageInSet(field_object.Get(), removed_widgets,
++                                      removed_widget_direct);
++  RetainPtr<CPDF_Array> kids = field->GetMutableArrayFor("Kids");
++  if (kids) {
++    for (size_t index = kids->size(); index > 0; --index) {
++      RetainPtr<CPDF_Object> child = kids->GetMutableObjectAt(index - 1);
++      if (!PruneField(document, child, removed_widgets, removed_widget_direct,
++                      field.Get(), active)) {
++        kids->RemoveAt(index - 1);
++      }
++    }
++  }
++  active->erase(field.Get());
++  if (self_removed || (kids && kids->IsEmpty())) {
++    return false;
++  }
++  if (parent) {
++    field->SetFor("Parent", ReferenceOrClone(document, parent));
++  } else {
++    field->RemoveFor("Parent");
++  }
++  return true;
++}
++
++void RepairFieldsAfterDelete(CPDF_Document* document,
++                             const std::set<uint32_t>& removed_widgets,
++                             const std::set<const CPDF_Object*>& removed_direct) {
++  RetainPtr<CPDF_Dictionary> acroform =
++      document->GetMutableRoot()->GetMutableDictFor("AcroForm");
++  RetainPtr<CPDF_Array> fields =
++      acroform ? acroform->GetMutableArrayFor("Fields") : nullptr;
++  if (!fields) {
++    return;
++  }
++  std::set<const CPDF_Object*> active;
++  for (size_t index = fields->size(); index > 0; --index) {
++    if (!PruneField(document, fields->GetMutableObjectAt(index - 1),
++                    removed_widgets, removed_direct, nullptr, &active)) {
++      fields->RemoveAt(index - 1);
++    }
++  }
++  RemoveArrayObjects(acroform->GetMutableArrayFor("CO").Get(), removed_widgets,
++                     removed_direct);
++}
++
++bool PruneStructureObject(CPDF_Document* document,
++                          RetainPtr<CPDF_Object> object,
++                          const CPDF_Object* inherited_page,
++                          const std::set<uint32_t>& removed_pages,
++                          const std::set<const CPDF_Object*>& removed_direct,
++                          std::set<uint32_t>* removed_elements,
++                          std::set<const CPDF_Object*>* active);
++
++bool PruneStructureElement(CPDF_Document* document,
++                           RetainPtr<CPDF_Object> object,
++                           CPDF_Dictionary* element,
++                           const CPDF_Object* inherited_page,
++                           const std::set<uint32_t>& removed_pages,
++                           const std::set<const CPDF_Object*>& removed_direct,
++                           std::set<uint32_t>* removed_elements,
++                           std::set<const CPDF_Object*>* active) {
++  if (active->contains(element)) {
++    return false;
++  }
++  active->insert(element);
++  RetainPtr<CPDF_Object> page_object = element->GetMutableObjectFor("Pg");
++  const CPDF_Object* effective_page = page_object ? page_object.Get()
++                                                   : inherited_page;
++  const bool owns_removed_page =
++      PageInSet(effective_page, removed_pages, removed_direct);
++  RetainPtr<CPDF_Object> kids_object = element->GetMutableObjectFor("K");
++  bool has_surviving_kid = false;
++  if (RetainPtr<CPDF_Array> kids = MutableArray(kids_object)) {
++    for (size_t index = kids->size(); index > 0; --index) {
++      if (!PruneStructureObject(document,
++                                kids->GetMutableObjectAt(index - 1),
++                                effective_page, removed_pages, removed_direct,
++                                removed_elements, active)) {
++        kids->RemoveAt(index - 1);
++      }
++    }
++    has_surviving_kid = !kids->IsEmpty();
++    if (!has_surviving_kid) {
++      element->RemoveFor("K");
++    }
++  } else if (kids_object) {
++    has_surviving_kid = PruneStructureObject(
++        document, kids_object, effective_page, removed_pages, removed_direct,
++        removed_elements, active);
++    if (!has_surviving_kid) {
++      element->RemoveFor("K");
++    }
++  }
++  active->erase(element);
++  if (owns_removed_page && !has_surviving_kid) {
++    if (element->GetObjNum()) {
++      removed_elements->insert(element->GetObjNum());
++    }
++    return false;
++  }
++  if (owns_removed_page) {
++    element->RemoveFor("Pg");
++  }
++  return true;
++}
++
++bool PruneStructureObject(CPDF_Document* document,
++                          RetainPtr<CPDF_Object> object,
++                          const CPDF_Object* inherited_page,
++                          const std::set<uint32_t>& removed_pages,
++                          const std::set<const CPDF_Object*>& removed_direct,
++                          std::set<uint32_t>* removed_elements,
++                          std::set<const CPDF_Object*>* active) {
++  if (!object) {
++    return false;
++  }
++  RetainPtr<CPDF_Object> direct = object->GetMutableDirect();
++  if (!direct) {
++    return false;
++  }
++  if (direct->IsNumber()) {
++    return !PageInSet(inherited_page, removed_pages, removed_direct);
++  }
++  CPDF_Dictionary* dictionary = direct->AsMutableDictionary();
++  if (!dictionary) {
++    return true;
++  }
++  if (dictionary->GetNameFor("Type") == "StructElem" ||
++      dictionary->KeyExist("S")) {
++    return PruneStructureElement(document, object, dictionary, inherited_page,
++                                 removed_pages, removed_direct,
++                                 removed_elements, active);
++  }
++  RetainPtr<CPDF_Object> page = dictionary->GetMutableObjectFor("Pg");
++  return !PageInSet(page ? page.Get() : inherited_page, removed_pages,
++                    removed_direct);
++}
++
++bool ObjectReferencesRemovedElement(const CPDF_Object* object,
++                                    const std::set<uint32_t>& removed) {
++  if (!object) {
++    return false;
++  }
++  if (const CPDF_Reference* reference = object->AsReference()) {
++    return removed.contains(reference->GetRefObjNum());
++  }
++  return object->GetObjNum() && removed.contains(object->GetObjNum());
++}
++
++void RepairStructureAfterDelete(
++    CPDF_Document* document,
++    const std::set<uint32_t>& removed_pages,
++    const std::set<const CPDF_Object*>& removed_direct_pages,
++    const std::set<int>& removed_parent_keys) {
++  RetainPtr<CPDF_Dictionary> struct_root =
++      document->GetMutableRoot()->GetMutableDictFor("StructTreeRoot");
++  if (!struct_root) {
++    return;
++  }
++  std::set<uint32_t> removed_elements;
++  std::set<const CPDF_Object*> active;
++  RetainPtr<CPDF_Object> root_k = struct_root->GetMutableObjectFor("K");
++  if (RetainPtr<CPDF_Array> kids = MutableArray(root_k)) {
++    for (size_t index = kids->size(); index > 0; --index) {
++      if (!PruneStructureObject(document,
++                                kids->GetMutableObjectAt(index - 1), nullptr,
++                                removed_pages, removed_direct_pages,
++                                &removed_elements, &active)) {
++        kids->RemoveAt(index - 1);
++      }
++    }
++  } else if (root_k &&
++             !PruneStructureObject(document, root_k, nullptr, removed_pages,
++                                   removed_direct_pages, &removed_elements,
++                                   &active)) {
++    struct_root->RemoveFor("K");
++  }
++
++  RetainPtr<CPDF_Dictionary> parent_tree =
++      struct_root->GetMutableDictFor("ParentTree");
++  if (parent_tree) {
++    NumberEntries entries;
++    WalkBudget budget;
++    FlattenNumberTree(struct_root->GetMutableObjectFor("ParentTree"), &entries,
++                      &budget, 0);
++    for (auto it = entries.begin(); it != entries.end();) {
++      if (removed_parent_keys.contains(it->first)) {
++        it = entries.erase(it);
++        continue;
++      }
++      RetainPtr<CPDF_Array> array = MutableArray(it->second);
++      if (array) {
++        for (size_t index = array->size(); index > 0; --index) {
++          if (ObjectReferencesRemovedElement(
++                  array->GetObjectAt(index - 1).Get(), removed_elements)) {
++            array->RemoveAt(index - 1);
++          }
++        }
++      } else if (ObjectReferencesRemovedElement(it->second.Get(),
++                                                removed_elements)) {
++        it = entries.erase(it);
++        continue;
++      }
++      ++it;
++    }
++    WriteNumberTree(document, parent_tree.Get(), entries);
++    const int next_key = entries.empty() ? 0 : entries.rbegin()->first + 1;
++    struct_root->SetNewFor<CPDF_Number>("ParentTreeNextKey", next_key);
++  }
++  RetainPtr<CPDF_Dictionary> id_tree = struct_root->GetMutableDictFor("IDTree");
++  if (id_tree) {
++    NameEntries entries;
++    WalkBudget budget;
++    if (FlattenNameTree(struct_root->GetMutableObjectFor("IDTree"), &entries,
++                        &budget, 0)) {
++      std::erase_if(entries, [&](const auto& entry) {
++        return ObjectReferencesRemovedElement(entry.second.Get(),
++                                              removed_elements);
++      });
++      WriteNameTree(document, id_tree.Get(), entries);
++    }
++  }
++  for (uint32_t object_number : removed_elements) {
++    document->DeleteIndirectObject(object_number);
++  }
++}
++
++void ClearOutlineTargets(CPDF_Document* document,
++                         RetainPtr<CPDF_Object> node_object,
++                         const std::set<uint32_t>& removed_pages,
++                         const std::set<const CPDF_Object*>& removed_direct,
++                         std::set<const CPDF_Object*>* visited) {
++  RetainPtr<CPDF_Dictionary> node = MutableDict(node_object);
++  while (node && visited->insert(node.Get()).second) {
++    if (DestinationTargets(node->GetObjectFor("Dest").Get(), removed_pages,
++                           removed_direct)) {
++      node->RemoveFor("Dest");
++    }
++    RetainPtr<CPDF_Dictionary> action = node->GetMutableDictFor("A");
++    if (action && action->GetNameFor("S") == "GoTo" &&
++        DestinationTargets(action->GetObjectFor("D").Get(), removed_pages,
++                           removed_direct)) {
++      node->RemoveFor("A");
++    }
++    if (node->KeyExist("First")) {
++      ClearOutlineTargets(document, node->GetMutableObjectFor("First"),
++                          removed_pages, removed_direct, visited);
++    }
++    node = node->GetMutableDictFor("Next");
++  }
++}
++
++void RepairDestinationsAfterDelete(
++    CPDF_Document* document,
++    const std::set<uint32_t>& removed_pages,
++    const std::set<const CPDF_Object*>& removed_direct) {
++  RetainPtr<CPDF_Dictionary> catalog = document->GetMutableRoot();
++  RetainPtr<CPDF_Dictionary> outlines = catalog->GetMutableDictFor("Outlines");
++  if (outlines) {
++    std::set<const CPDF_Object*> visited;
++    ClearOutlineTargets(document, outlines->GetMutableObjectFor("First"),
++                        removed_pages, removed_direct, &visited);
++  }
++  RetainPtr<CPDF_Dictionary> old_dests = catalog->GetMutableDictFor("Dests");
++  if (old_dests) {
++    for (const ByteString& key : old_dests->GetKeys()) {
++      if (DestinationTargets(old_dests->GetObjectFor(key.AsStringView()).Get(), removed_pages,
++                             removed_direct)) {
++        old_dests->RemoveFor(key.AsStringView());
++      }
++    }
++  }
++  RetainPtr<CPDF_Dictionary> names = catalog->GetMutableDictFor("Names");
++  RetainPtr<CPDF_Dictionary> dest_tree =
++      names ? names->GetMutableDictFor("Dests") : nullptr;
++  if (dest_tree) {
++    NameEntries entries;
++    WalkBudget budget;
++    if (FlattenNameTree(names->GetMutableObjectFor("Dests"), &entries, &budget,
++                        0)) {
++      std::erase_if(entries, [&](const auto& entry) {
++        return DestinationTargets(entry.second.Get(), removed_pages,
++                                  removed_direct);
++      });
++      WriteNameTree(document, dest_tree.Get(), entries);
++    }
++  }
++  if (DestinationTargets(catalog->GetObjectFor("OpenAction").Get(),
++                         removed_pages, removed_direct)) {
++    catalog->RemoveFor("OpenAction");
++  }
++  for (int page_index = 0; page_index < document->GetPageCount(); ++page_index) {
++    RetainPtr<CPDF_Dictionary> page =
++        document->GetMutablePageDictionary(page_index);
++    RetainPtr<CPDF_Array> annots = page ? page->GetMutableArrayFor("Annots")
++                                        : nullptr;
++    if (!annots) {
++      continue;
++    }
++    for (size_t index = 0; index < annots->size(); ++index) {
++      RetainPtr<CPDF_Dictionary> annot = annots->GetMutableDictAt(index);
++      if (!annot || annot->GetNameFor("Subtype") != "Link") {
++        continue;
++      }
++      if (DestinationTargets(annot->GetObjectFor("Dest").Get(), removed_pages,
++                             removed_direct)) {
++        annot->RemoveFor("Dest");
++      }
++      RetainPtr<CPDF_Dictionary> action = annot->GetMutableDictFor("A");
++      if (action && action->GetNameFor("S") == "GoTo" &&
++          DestinationTargets(action->GetObjectFor("D").Get(), removed_pages,
++                             removed_direct)) {
++        annot->RemoveFor("A");
++      }
++    }
++  }
++}
++
++bool ApplyDelete(CPDF_Document* document,
++                 const EPDF_PAGE_OP& operation,
++                 std::vector<PageLabel>* labels) {
++  std::vector<PageSnapshot> snapshots = SnapshotPages(document, operation);
++  std::set<uint32_t> removed_pages;
++  std::set<const CPDF_Object*> removed_direct_pages;
++  std::set<uint32_t> removed_widgets;
++  std::set<const CPDF_Object*> removed_direct_widgets;
++  std::set<int> removed_parent_keys;
++  for (const PageSnapshot& snapshot : snapshots) {
++    if (snapshot.object_number) {
++      removed_pages.insert(snapshot.object_number);
++    } else if (snapshot.page) {
++      removed_direct_pages.insert(snapshot.page.Get());
++    }
++    if (snapshot.struct_parents >= 0) {
++      removed_parent_keys.insert(snapshot.struct_parents);
++    }
++    for (size_t index = 0; index < snapshot.annotations.size(); ++index) {
++      const RetainPtr<CPDF_Dictionary>& annot = snapshot.annotations[index];
++      if (annot->GetNameFor("Subtype") == "Widget") {
++        if (annot->GetObjNum()) {
++          removed_widgets.insert(annot->GetObjNum());
++        } else {
++          removed_direct_widgets.insert(annot.Get());
++        }
++      }
++      if (snapshot.annotation_struct_parents[index] >= 0) {
++        removed_parent_keys.insert(snapshot.annotation_struct_parents[index]);
++      }
++    }
++  }
++  RepairStructureAfterDelete(document, removed_pages, removed_direct_pages,
++                             removed_parent_keys);
++  if (!MutationCheckpoint()) {
++    return false;
++  }
++  RepairFieldsAfterDelete(document, removed_widgets, removed_direct_widgets);
++  if (!MutationCheckpoint()) {
++    return false;
++  }
++  RepairDestinationsAfterDelete(document, removed_pages, removed_direct_pages);
++  if (!MutationCheckpoint()) {
++    return false;
++  }
++
++  std::vector<int> indices(operation.source_page_indices,
++                           operation.source_page_indices +
++                               operation.source_page_count);
++  std::sort(indices.begin(), indices.end(), std::greater<int>());
++  for (int index : indices) {
++    const uint32_t object_number = document->DeletePage(index);
++    if (!object_number) {
++      return false;
++    }
++    document->SetPageToNullObject(object_number);
++    labels->erase(labels->begin() + index);
++    if (!MutationCheckpoint()) {
++      return false;
++    }
++  }
++  return true;
++}
++
++std::vector<RetainPtr<CPDF_Dictionary>> PageAnnotations(
++    RetainPtr<CPDF_Dictionary> page) {
++  std::vector<RetainPtr<CPDF_Dictionary>> result;
++  RetainPtr<CPDF_Array> annots = page ? page->GetMutableArrayFor("Annots")
++                                      : nullptr;
++  if (!annots) {
++    return result;
++  }
++  for (size_t index = 0; index < annots->size(); ++index) {
++    RetainPtr<CPDF_Dictionary> annot = annots->GetMutableDictAt(index);
++    if (annot) {
++      result.push_back(annot);
++    }
++  }
++  return result;
++}
++
++ByteString UniqueCopyName(CPDF_Dictionary* field,
++                          std::set<ByteString>* used_names) {
++  ByteString base = field ? field->GetByteStringFor("T") : ByteString();
++  if (base.IsEmpty()) {
++    base = "field";
++  }
++  for (int copy = 2; copy < 100000; ++copy) {
++    ByteString candidate =
++        base + " (copy " + ByteString::FormatInteger(copy) + ")";
++    if (used_names->insert(candidate).second) {
++      return candidate;
++    }
++  }
++  return base + " (copy)";
++}
++
++void CollectFieldNames(RetainPtr<CPDF_Object> object,
++                       std::set<ByteString>* names,
++                       std::set<const CPDF_Object*>* visited) {
++  RetainPtr<CPDF_Dictionary> field = MutableDict(object);
++  if (!field || !visited->insert(field.Get()).second) {
++    return;
++  }
++  if (field->KeyExist("T")) {
++    names->insert(field->GetByteStringFor("T"));
++  }
++  if (RetainPtr<CPDF_Array> kids = field->GetMutableArrayFor("Kids")) {
++    for (size_t index = 0; index < kids->size(); ++index) {
++      CollectFieldNames(kids->GetMutableObjectAt(index), names, visited);
++    }
++  }
++}
++
++void AppendReference(CPDF_Document* document,
++                     CPDF_Array* array,
++                     CPDF_Dictionary* dictionary) {
++  if (dictionary->GetObjNum()) {
++    array->AppendNew<CPDF_Reference>(document, dictionary->GetObjNum());
++  } else {
++    array->Append(dictionary->Clone());
++  }
++}
++
++bool RepairDuplicatedForms(
++    CPDF_Document* document,
++    const PageSnapshot& source,
++    RetainPtr<CPDF_Dictionary> new_page,
++    uint32_t mode) {
++  RetainPtr<CPDF_Dictionary> acroform =
++      document->GetMutableRoot()->GetMutableDictFor("AcroForm");
++  if (!acroform) {
++    return true;
++  }
++  RetainPtr<CPDF_Array> fields = acroform->GetOrCreateArrayFor("Fields");
++  std::set<ByteString> used_names;
++  std::set<const CPDF_Object*> visited;
++  for (size_t index = 0; index < fields->size(); ++index) {
++    CollectFieldNames(fields->GetMutableObjectAt(index), &used_names, &visited);
++  }
++  std::vector<RetainPtr<CPDF_Dictionary>> new_annots = PageAnnotations(new_page);
++  if (new_annots.size() != source.annotations.size()) {
++    return false;
++  }
++  std::map<const CPDF_Dictionary*, RetainPtr<CPDF_Dictionary>> cloned_fields;
++  for (size_t index = 0; index < source.annotations.size(); ++index) {
++    CPDF_Dictionary* source_widget = source.annotations[index].Get();
++    RetainPtr<CPDF_Dictionary> new_widget = new_annots[index];
++    if (source_widget->GetNameFor("Subtype") != "Widget") {
++      continue;
++    }
++    new_widget->SetFor("P", ReferenceOrClone(document, new_page.Get()));
++    RetainPtr<CPDF_Dictionary> source_field =
++        source_widget->GetMutableDictFor("Parent");
++    if (!source_field) {
++      source_field = pdfium::WrapRetain(source_widget);
++    }
++    if (mode == EPDF_FIELD_LINKED) {
++      RetainPtr<CPDF_Array> kids = source_field->GetOrCreateArrayFor("Kids");
++      AppendReference(document, kids.Get(), new_widget.Get());
++      new_widget->SetFor("Parent", ReferenceOrClone(document, source_field.Get()));
++      continue;
++    }
++    if (source_field.Get() == source_widget) {
++      // A merged field/widget has no separate terminal field dictionary. The
++      // imported widget is already its independent clone.
++      new_widget->RemoveFor("Parent");
++      new_widget->RemoveFor("Kids");
++      new_widget->SetNewFor<CPDF_String>(
++          "T", UniqueCopyName(source_widget, &used_names));
++      AppendReference(document, fields.Get(), new_widget.Get());
++      cloned_fields[source_widget] = new_widget;
++      continue;
++    }
++
++    std::vector<RetainPtr<CPDF_Dictionary>> chain;
++    std::set<const CPDF_Dictionary*> active_chain;
++    for (RetainPtr<CPDF_Dictionary> field = source_field; field;) {
++      if (!active_chain.insert(field.Get()).second ||
++          chain.size() >= kMaxDepth) {
++        return false;
++      }
++      chain.push_back(field);
++      field = field->GetMutableDictFor("Parent");
++    }
++    std::reverse(chain.begin(), chain.end());
++
++    RetainPtr<CPDF_Dictionary> parent_clone;
++    for (size_t chain_index = 0; chain_index < chain.size(); ++chain_index) {
++      CPDF_Dictionary* original = chain[chain_index].Get();
++      RetainPtr<CPDF_Dictionary>& clone = cloned_fields[original];
++      if (!clone) {
++        clone = ToDictionary(original->Clone());
++        clone->RemoveFor("Parent");
++        clone->RemoveFor("Kids");
++        clone->RemoveFor("P");
++        if (!parent_clone) {
++          clone->SetNewFor<CPDF_String>(
++              "T", UniqueCopyName(original, &used_names));
++        }
++        document->AddIndirectObject(clone);
++        if (parent_clone) {
++          RetainPtr<CPDF_Array> parent_kids =
++              parent_clone->GetOrCreateArrayFor("Kids");
++          AppendReference(document, parent_kids.Get(), clone.Get());
++          clone->SetFor("Parent",
++                        ReferenceOrClone(document, parent_clone.Get()));
++        } else {
++          AppendReference(document, fields.Get(), clone.Get());
++        }
++      }
++      parent_clone = clone;
++    }
++    if (!parent_clone) {
++      return false;
++    }
++    RetainPtr<CPDF_Array> kids = parent_clone->GetOrCreateArrayFor("Kids");
++    AppendReference(document, kids.Get(), new_widget.Get());
++    new_widget->SetFor("Parent",
++                       ReferenceOrClone(document, parent_clone.Get()));
++  }
++  return true;
++}
++
++int NextParentTreeKey(CPDF_Dictionary* struct_root,
++                      const NumberEntries& entries) {
++  int next = struct_root->GetIntegerFor("ParentTreeNextKey");
++  if (!entries.empty()) {
++    next = std::max(next, entries.rbegin()->first + 1);
++  }
++  return std::max(next, 0);
++}
++
++RetainPtr<CPDF_Object> RemapParentTreeValue(
++    CPDF_Document* document,
++    RetainPtr<CPDF_Object> source,
++    const std::map<uint32_t, RetainPtr<CPDF_Dictionary>>& element_map) {
++  RetainPtr<CPDF_Object> direct = source ? source->GetMutableDirect() : nullptr;
++  if (!direct) {
++    return nullptr;
++  }
++  if (CPDF_Array* array = direct->AsMutableArray()) {
++    auto clone = document->New<CPDF_Array>();
++    for (size_t index = 0; index < array->size(); ++index) {
++      RetainPtr<CPDF_Object> item = array->GetMutableObjectAt(index);
++      const uint32_t number = RefObjectNumber(item.Get());
++      auto found = element_map.find(number);
++      if (found != element_map.end()) {
++        clone->AppendNew<CPDF_Reference>(document,
++                                         found->second->GetObjNum());
++      } else {
++        clone->AppendNew<CPDF_Null>();
++      }
++    }
++    return clone;
++  }
++  const uint32_t number = RefObjectNumber(source.Get());
++  auto found = element_map.find(number);
++  return found == element_map.end()
++             ? nullptr
++             : pdfium::MakeRetain<CPDF_Reference>(document,
++                                                  found->second->GetObjNum());
++}
++
++RetainPtr<CPDF_Object> CloneStructureForPage(
++    CPDF_Document* document,
++    RetainPtr<CPDF_Object> object,
++    const CPDF_Object* inherited_page,
++    const CPDF_Object* source_page,
++    CPDF_Dictionary* new_page,
++    const std::map<uint32_t, RetainPtr<CPDF_Dictionary>>& annotation_map,
++    std::map<uint32_t, RetainPtr<CPDF_Dictionary>>* element_map,
++    CPDF_Dictionary* new_parent,
++    std::set<const CPDF_Object*>* active) {
++  if (!object) {
++    return nullptr;
++  }
++  RetainPtr<CPDF_Object> direct = object->GetMutableDirect();
++  if (!direct) {
++    return nullptr;
++  }
++  if (direct->IsNumber()) {
++    return SameObject(inherited_page ? inherited_page->GetDirect().Get() : nullptr,
++                      source_page)
++               ? direct->Clone()
++               : nullptr;
++  }
++  CPDF_Dictionary* dictionary = direct->AsMutableDictionary();
++  if (!dictionary || active->contains(dictionary)) {
++    return nullptr;
++  }
++  active->insert(dictionary);
++  RetainPtr<CPDF_Object> page_object = dictionary->GetMutableObjectFor("Pg");
++  const CPDF_Object* effective_page = page_object ? page_object.Get()
++                                                   : inherited_page;
++  const bool belongs = SameObject(
++      effective_page ? effective_page->GetDirect().Get() : nullptr, source_page);
++  if (dictionary->GetNameFor("Type") != "StructElem" &&
++      !dictionary->KeyExist("S")) {
++    bool referenced_annotation = false;
++    RetainPtr<CPDF_Object> target = dictionary->GetMutableObjectFor("Obj");
++    uint32_t target_number = RefObjectNumber(target.Get());
++    auto mapped_annotation = annotation_map.find(target_number);
++    referenced_annotation = mapped_annotation != annotation_map.end();
++    if (!belongs && !referenced_annotation) {
++      active->erase(dictionary);
++      return nullptr;
++    }
++    RetainPtr<CPDF_Dictionary> clone = ToDictionary(dictionary->Clone());
++    if (belongs) {
++      clone->SetFor("Pg", ReferenceOrClone(document, new_page));
++    }
++    if (referenced_annotation) {
++      clone->SetFor("Obj", ReferenceOrClone(document,
++                                             mapped_annotation->second.Get()));
++    }
++    active->erase(dictionary);
++    return clone;
++  }
++
++  std::vector<RetainPtr<CPDF_Object>> cloned_kids;
++  RetainPtr<CPDF_Object> kids_object = dictionary->GetMutableObjectFor("K");
++  if (RetainPtr<CPDF_Array> kids = MutableArray(kids_object)) {
++    for (size_t index = 0; index < kids->size(); ++index) {
++      RetainPtr<CPDF_Object> child = CloneStructureForPage(
++          document, kids->GetMutableObjectAt(index), effective_page,
++          source_page, new_page, annotation_map, element_map, nullptr, active);
++      if (child) {
++        cloned_kids.push_back(std::move(child));
++      }
++    }
++  } else if (kids_object) {
++    RetainPtr<CPDF_Object> child = CloneStructureForPage(
++        document, kids_object, effective_page, source_page, new_page,
++        annotation_map, element_map, nullptr, active);
++    if (child) {
++      cloned_kids.push_back(std::move(child));
++    }
++  }
++  if (!belongs && cloned_kids.empty()) {
++    active->erase(dictionary);
++    return nullptr;
++  }
++  RetainPtr<CPDF_Dictionary> clone = ToDictionary(dictionary->Clone());
++  clone->RemoveFor("K");
++  clone->RemoveFor("P");
++  if (belongs) {
++    clone->SetFor("Pg", ReferenceOrClone(document, new_page));
++  } else {
++    clone->RemoveFor("Pg");
++  }
++  document->AddIndirectObject(clone);
++  if (dictionary->GetObjNum()) {
++    (*element_map)[dictionary->GetObjNum()] = clone;
++  }
++  if (new_parent) {
++    clone->SetFor("P", ReferenceOrClone(document, new_parent));
++  }
++  if (!cloned_kids.empty()) {
++    auto new_kids = document->New<CPDF_Array>();
++    for (RetainPtr<CPDF_Object>& child : cloned_kids) {
++      RetainPtr<CPDF_Dictionary> child_dict = MutableDict(child);
++      if (child_dict &&
++          (child_dict->GetNameFor("Type") == "StructElem" ||
++           child_dict->KeyExist("S"))) {
++        child_dict->SetFor("P", ReferenceOrClone(document, clone.Get()));
++      }
++      new_kids->Append(std::move(child));
++    }
++    clone->SetFor("K", std::move(new_kids));
++  }
++  active->erase(dictionary);
++  return pdfium::MakeRetain<CPDF_Reference>(document, clone->GetObjNum());
++}
++
++bool RepairDuplicatedStructure(CPDF_Document* document,
++                               const PageSnapshot& source,
++                               RetainPtr<CPDF_Dictionary> new_page) {
++  RetainPtr<CPDF_Dictionary> struct_root =
++      document->GetMutableRoot()->GetMutableDictFor("StructTreeRoot");
++  if (!struct_root || source.struct_parents < 0) {
++    return true;
++  }
++  RetainPtr<CPDF_Dictionary> parent_tree =
++      struct_root->GetMutableDictFor("ParentTree");
++  if (!parent_tree) {
++    return false;
++  }
++  NumberEntries entries;
++  WalkBudget budget;
++  if (!FlattenNumberTree(struct_root->GetMutableObjectFor("ParentTree"),
++                         &entries, &budget, 0)) {
++    return false;
++  }
++  int next_key = NextParentTreeKey(struct_root.Get(), entries);
++  const int new_page_key = next_key++;
++  new_page->SetNewFor<CPDF_Number>("StructParents", new_page_key);
++
++  std::vector<RetainPtr<CPDF_Dictionary>> new_annots = PageAnnotations(new_page);
++  if (new_annots.size() != source.annotations.size()) {
++    return false;
++  }
++  std::map<uint32_t, RetainPtr<CPDF_Dictionary>> annotation_map;
++  for (size_t index = 0; index < source.annotations.size(); ++index) {
++    if (source.annotations[index]->GetObjNum()) {
++      annotation_map[source.annotations[index]->GetObjNum()] = new_annots[index];
++    }
++  }
++  std::map<int, int> annotation_key_map;
++  for (size_t index = 0; index < new_annots.size(); ++index) {
++    if (source.annotation_struct_parents[index] < 0) {
++      continue;
++    }
++    const int new_key = next_key++;
++    annotation_key_map[source.annotation_struct_parents[index]] = new_key;
++    new_annots[index]->SetNewFor<CPDF_Number>("StructParent", new_key);
++  }
++
++  std::map<uint32_t, RetainPtr<CPDF_Dictionary>> element_map;
++  std::set<const CPDF_Object*> active;
++  std::vector<RetainPtr<CPDF_Object>> cloned_roots;
++  RetainPtr<CPDF_Object> root_k = struct_root->GetMutableObjectFor("K");
++  if (RetainPtr<CPDF_Array> kids = MutableArray(root_k)) {
++    const size_t original_size = kids->size();
++    for (size_t index = 0; index < original_size; ++index) {
++      RetainPtr<CPDF_Object> clone = CloneStructureForPage(
++          document, kids->GetMutableObjectAt(index), nullptr, source.page.Get(),
++          new_page.Get(), annotation_map, &element_map, struct_root.Get(),
++          &active);
++      if (clone) {
++        cloned_roots.push_back(std::move(clone));
++      }
++    }
++    for (RetainPtr<CPDF_Object>& clone : cloned_roots) {
++      kids->Append(std::move(clone));
++    }
++  } else if (root_k) {
++    RetainPtr<CPDF_Object> clone = CloneStructureForPage(
++        document, root_k, nullptr, source.page.Get(), new_page.Get(),
++        annotation_map, &element_map, struct_root.Get(), &active);
++    if (clone) {
++      auto array = document->New<CPDF_Array>();
++      array->Append(root_k->Clone());
++      array->Append(std::move(clone));
++      struct_root->SetFor("K", std::move(array));
++    }
++  }
++  auto page_entry = entries.find(source.struct_parents);
++  if (page_entry == entries.end()) {
++    return false;
++  }
++  RetainPtr<CPDF_Object> remapped =
++      RemapParentTreeValue(document, page_entry->second, element_map);
++  if (!remapped) {
++    return false;
++  }
++  entries[new_page_key] = std::move(remapped);
++  for (const auto& [old_key, new_key] : annotation_key_map) {
++    auto old = entries.find(old_key);
++    if (old == entries.end()) {
++      return false;
++    }
++    RetainPtr<CPDF_Object> value =
++        RemapParentTreeValue(document, old->second, element_map);
++    if (!value) {
++      return false;
++    }
++    entries[new_key] = std::move(value);
++  }
++  WriteNumberTree(document, parent_tree.Get(), entries);
++  struct_root->SetNewFor<CPDF_Number>("ParentTreeNextKey", next_key);
++  return true;
++}
++
++bool ApplyDuplicate(FPDF_DOCUMENT handle,
++                    CPDF_Document* document,
++                    const EPDF_PAGE_OP& operation,
++                    const EPDF_PAGE_OP_OPTIONS& options,
++                    std::vector<PageLabel>* labels) {
++  std::vector<PageSnapshot> snapshots = SnapshotPages(document, operation);
++  std::vector<PageLabel> inserted_labels;
++  for (uint32_t index = 0; index < operation.source_page_count; ++index) {
++    inserted_labels.push_back((*labels)[operation.source_page_indices[index]]);
++  }
++  // CPDF_PageExporter inserts each destination page before looking up its
++  // source page. For a same-document copy inserted at/before the original,
++  // compensate for the newly inserted page so the lookup still resolves the
++  // pre-operation page identity captured above.
++  std::vector<int> exporter_indices;
++  exporter_indices.reserve(operation.source_page_count);
++  for (uint32_t index = 0; index < operation.source_page_count; ++index) {
++    const int source_index = operation.source_page_indices[index];
++    exporter_indices.push_back(
++        source_index + (operation.destination_index <= source_index
++                            ? static_cast<int>(index) + 1
++                            : 0));
++  }
++  if (!FPDF_ImportPagesByIndex(
++          handle, handle, exporter_indices.data(),
++          operation.source_page_count, operation.destination_index)) {
++    return false;
++  }
++  if (!MutationCheckpoint()) {
++    return false;
++  }
++  for (uint32_t index = 0; index < operation.source_page_count; ++index) {
++    RetainPtr<CPDF_Dictionary> new_page = document->GetMutablePageDictionary(
++        operation.destination_index + static_cast<int>(index));
++    if (!new_page ||
++        !RepairDuplicatedStructure(document, snapshots[index], new_page)) {
++      return false;
++    }
++    if (!MutationCheckpoint()) {
++      return false;
++    }
++    if (!RepairDuplicatedForms(document, snapshots[index], new_page,
++                               options.field_duplication_mode)) {
++      return false;
++    }
++    if (!MutationCheckpoint()) {
++      return false;
++    }
++  }
++  labels->insert(labels->begin() + operation.destination_index,
++                 inserted_labels.begin(), inserted_labels.end());
++  return true;
++}
++
++bool ApplyMove(CPDF_Document* document,
++               const EPDF_PAGE_OP& operation,
++               std::vector<PageLabel>* labels) {
++  std::vector<int> indices(operation.source_page_indices,
++                           operation.source_page_indices +
++                               operation.source_page_count);
++  std::vector<PageLabel> moved;
++  for (int index : indices) {
++    moved.push_back((*labels)[index]);
++  }
++  std::vector<int> descending = indices;
++  std::sort(descending.begin(), descending.end(), std::greater<int>());
++  for (int index : descending) {
++    labels->erase(labels->begin() + index);
++  }
++  labels->insert(labels->begin() + operation.destination_index, moved.begin(),
++                 moved.end());
++  if (!document->MovePages(pdfium::span<const int>(indices),
++                           operation.destination_index)) {
++    return false;
++  }
++  return MutationCheckpoint();
++}
++
++bool ValidatePostconditions(CPDF_Document* document) {
++  RetainPtr<CPDF_Dictionary> root = document->GetMutableRoot();
++  RetainPtr<CPDF_Dictionary> struct_root =
++      root ? root->GetMutableDictFor("StructTreeRoot") : nullptr;
++  if (!struct_root) {
++    return document->GetPageCount() > 0;
++  }
++  NumberEntries entries;
++  WalkBudget budget;
++  if (!FlattenNumberTree(struct_root->GetMutableObjectFor("ParentTree"),
++                         &entries, &budget, 0)) {
++    return false;
++  }
++  std::set<int> page_keys;
++  for (int index = 0; index < document->GetPageCount(); ++index) {
++    RetainPtr<CPDF_Dictionary> page =
++        document->GetMutablePageDictionary(index);
++    if (!page || !page->KeyExist("StructParents")) {
++      continue;
++    }
++    const int key = page->GetIntegerFor("StructParents");
++    if (!page_keys.insert(key).second || !entries.contains(key)) {
++      return false;
++    }
++  }
++  return true;
++}
++
++}  // namespace
++
++void EPDFPageOps_ClearDocumentState(CPDF_Document* document) {
++  DiagnosticState().erase(document);
++}
++
++void EPDFPageOps_SetMutationFailureForTesting(int mutation_step) {
++  FaultState().fail_at = std::max(mutation_step, 0);
++}
++
++int EPDFPageOps_GetLastMutationStepForTesting() {
++  return FaultState().last_step;
++}
++
++FPDF_EXPORT EPDF_PAGE_OP_STATUS FPDF_CALLCONV
++EPDFPageOps_Analyze(FPDF_DOCUMENT destination,
++                    const EPDF_PAGE_OP* operations,
++                    uint32_t operation_count,
++                    const EPDF_PAGE_OP_OPTIONS* options,
++                    EPDF_PAGE_OP_REPORT* report) {
++  CPDF_Document* document = CPDFDocumentFromFPDFDocument(destination);
++  Analysis analysis =
++      Analyze(document, operations, operation_count, options, report);
++  if (document) {
++    DiagnosticState()[document] = analysis.diagnostics;
++  }
++  FillReport(analysis, report);
++  return analysis.status;
++}
++
++FPDF_EXPORT unsigned long FPDF_CALLCONV
++EPDFPageOps_GetDiagnostic(FPDF_DOCUMENT destination,
++                          uint32_t diagnostic_index,
++                          char* utf8_buffer,
++                          unsigned long buffer_length) {
++  CPDF_Document* document = CPDFDocumentFromFPDFDocument(destination);
++  auto& diagnostics = DiagnosticState();
++  auto found = diagnostics.find(document);
++  if (!document || found == diagnostics.end() ||
++      diagnostic_index >= found->second.size()) {
++    return 0;
++  }
++  const std::string& diagnostic = found->second[diagnostic_index];
++  const unsigned long required = diagnostic.size() + 1;
++  if (utf8_buffer && buffer_length >= required) {
++    std::memcpy(utf8_buffer, diagnostic.c_str(), required);
++  }
++  return required;
++}
++
++FPDF_EXPORT EPDF_PAGE_OP_STATUS FPDF_CALLCONV
++EPDFPageOps_Apply(FPDF_DOCUMENT destination,
++                  const EPDF_PAGE_OP* operations,
++                  uint32_t operation_count,
++                  const EPDF_PAGE_OP_OPTIONS* options,
++                  EPDF_PAGE_OP_REPORT* report) {
++  CPDF_Document* document = CPDFDocumentFromFPDFDocument(destination);
++  Analysis analysis =
++      Analyze(document, operations, operation_count, options, report);
++  if (analysis.status != EPDF_PAGE_OP_OK) {
++    if (document) {
++      DiagnosticState()[document] = analysis.diagnostics;
++    }
++    FillReport(analysis, report);
++    return analysis.status;
++  }
++  bool malformed_labels = false;
++  std::vector<PageLabel> labels = ReadPageLabels(document, &malformed_labels);
++  CPDF_Document::PageOperationSnapshot snapshot =
++      document->TakePageOperationSnapshot();
++  BeginMutationSequence();
++  bool ok = !malformed_labels;
++  for (uint32_t index = 0; ok && index < operation_count; ++index) {
++    const EPDF_PAGE_OP& operation = operations[index];
++    if (operation.kind == EPDF_PAGE_OP_DELETE) {
++      ok = ApplyDelete(document, operation, &labels);
++    } else if (operation.kind == EPDF_PAGE_OP_DUPLICATE) {
++      ok = ApplyDuplicate(destination, document, operation, *options, &labels);
++    } else if (operation.kind == EPDF_PAGE_OP_MOVE) {
++      ok = ApplyMove(document, operation, &labels);
++    }
++  }
++  if (ok) {
++    WritePageLabels(document, labels);
++    ok = MutationCheckpoint() && ValidatePostconditions(document);
++  }
++  if (!ok) {
++    document->RestorePageOperationSnapshot(std::move(snapshot));
++    analysis.status = EPDF_PAGE_OP_VALIDATION_FAILED;
++    analysis.diagnostics.push_back("validation-failed:internal-invariant");
++  } else {
++    analysis.diagnostics.push_back("ok");
++  }
++  DiagnosticState()[document] = analysis.diagnostics;
++  FillReport(analysis, report);
++  return analysis.status;
++}
+diff --git a/fpdfsdk/fernwork_page_ops.h b/fpdfsdk/fernwork_page_ops.h
+new file mode 100644
+index 0000000..c063298
+--- /dev/null
++++ b/fpdfsdk/fernwork_page_ops.h
+@@ -0,0 +1,17 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++
++#ifndef FPDFSDK_FERNWORK_PAGE_OPS_H_
++#define FPDFSDK_FERNWORK_PAGE_OPS_H_
++
++class CPDF_Document;
++
++// Drops document-scoped diagnostic state. Called by FPDF_CloseDocument().
++void EPDFPageOps_ClearDocumentState(CPDF_Document* document);
++
++// Deterministic failure injection for native atomicity tests. A positive value
++// fails immediately after that numbered mutation checkpoint. Zero disables it.
++void EPDFPageOps_SetMutationFailureForTesting(int mutation_step);
++int EPDFPageOps_GetLastMutationStepForTesting();
++
++#endif  // FPDFSDK_FERNWORK_PAGE_OPS_H_
+diff --git a/fpdfsdk/fernwork_page_ops_unittest.cpp b/fpdfsdk/fernwork_page_ops_unittest.cpp
+new file mode 100644
+index 0000000..6c44f93
+--- /dev/null
++++ b/fpdfsdk/fernwork_page_ops_unittest.cpp
+@@ -0,0 +1,822 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++
++#include "public/fpdf_fernwork.h"
++
++#include <algorithm>
++#include <array>
++#include <set>
++#include <string>
++#include <vector>
++
++#include "core/fpdfapi/page/cpdf_page.h"
++#include "core/fpdfapi/page/test_with_page_module.h"
++#include "core/fpdfapi/parser/cpdf_array.h"
++#include "core/fpdfapi/parser/cpdf_boolean.h"
++#include "core/fpdfapi/parser/cpdf_dictionary.h"
++#include "core/fpdfapi/parser/cpdf_document.h"
++#include "core/fpdfapi/parser/cpdf_name.h"
++#include "core/fpdfapi/parser/cpdf_number.h"
++#include "core/fpdfapi/parser/cpdf_reference.h"
++#include "core/fpdfapi/parser/cpdf_string.h"
++#include "core/fpdfapi/parser/cpdf_stream.h"
++#include "fpdfsdk/cpdfsdk_helpers.h"
++#include "fpdfsdk/fernwork_page_ops.h"
++#include "public/fpdf_edit.h"
++#include "public/fpdf_save.h"
++#include "public/fpdfview.h"
++#include "testing/gtest/include/gtest/gtest.h"
++
++namespace {
++
++std::string CanonicalObject(const CPDF_Object* object,
++                            std::set<uint32_t>* expanded_references,
++                            std::set<const CPDF_Object*>* active_direct) {
++  if (!object) {
++    return "missing";
++  }
++  if (const CPDF_Reference* reference = object->AsReference()) {
++    const uint32_t number = reference->GetRefObjNum();
++    std::string result = "ref(" + std::to_string(number) + ")";
++    if (expanded_references->insert(number).second) {
++      RetainPtr<const CPDF_Object> direct = reference->GetDirect();
++      result += CanonicalObject(direct.Get(), expanded_references,
++                                active_direct);
++    }
++    return result;
++  }
++  if ((object->IsDictionary() || object->IsArray() || object->IsStream()) &&
++      !active_direct->insert(object).second) {
++    return "direct-cycle";
++  }
++  std::string result;
++  if (const CPDF_Dictionary* dictionary = object->AsDictionary()) {
++    result = "dict{";
++    std::vector<ByteString> keys = dictionary->GetKeys();
++    std::sort(keys.begin(), keys.end());
++    for (const ByteString& key : keys) {
++      result += std::to_string(key.GetLength()) + ":" + key.c_str() + "=";
++      result += CanonicalObject(dictionary->GetObjectFor(key.AsStringView()).Get(),
++                                expanded_references, active_direct);
++      result += ";";
++    }
++    result += "}";
++  } else if (const CPDF_Array* array = object->AsArray()) {
++    result = "array[";
++    for (size_t index = 0; index < array->size(); ++index) {
++      result += CanonicalObject(array->GetObjectAt(index).Get(),
++                                expanded_references, active_direct);
++      result += ";";
++    }
++    result += "]";
++  } else if (const CPDF_Stream* stream = object->AsStream()) {
++    result = "stream(" + std::to_string(stream->GetRawSize()) + ")";
++    result += CanonicalObject(stream->GetDict().Get(), expanded_references,
++                              active_direct);
++  } else {
++    const ByteString value = object->GetString();
++    result = "scalar(" + std::to_string(object->GetType()) + "," +
++             std::to_string(value.GetLength()) + ":" + value.c_str() + ")";
++  }
++  if (object->IsDictionary() || object->IsArray() || object->IsStream()) {
++    active_direct->erase(object);
++  }
++  return result;
++}
++
++std::string CanonicalDocument(CPDF_Document* document) {
++  std::set<uint32_t> expanded_references;
++  std::set<const CPDF_Object*> active_direct;
++  std::string result = CanonicalObject(document->GetRoot(),
++                                       &expanded_references, &active_direct);
++  // Stronger than the trailer/catalog-reachable graph alone: leaked newly
++  // allocated indirect objects are visible too.
++  for (const auto& [number, object] : *document) {
++    result += "\nobj " + std::to_string(number) + " ";
++    result += CanonicalObject(object.Get(), &expanded_references,
++                              &active_direct);
++  }
++  return result;
++}
++
++struct StringWriter final : FPDF_FILEWRITE {
++  StringWriter() {
++    version = 1;
++    WriteBlock = &StringWriter::Write;
++  }
++
++  static int Write(FPDF_FILEWRITE* writer,
++                   const void* data,
++                   unsigned long size) {
++    auto* self = static_cast<StringWriter*>(writer);
++    self->bytes.append(static_cast<const char*>(data), size);
++    return 1;
++  }
++
++  std::string bytes;
++};
++
++void ExpectSaveAndReopen(FPDF_DOCUMENT document, int expected_pages) {
++  StringWriter writer;
++  ASSERT_TRUE(FPDF_SaveAsCopy(document, &writer, FPDF_NO_INCREMENTAL));
++  ASSERT_FALSE(writer.bytes.empty());
++  FPDF_DOCUMENT reopened = FPDF_LoadMemDocument64(
++      writer.bytes.data(), writer.bytes.size(), nullptr);
++  ASSERT_TRUE(reopened);
++  EXPECT_EQ(expected_pages, FPDF_GetPageCount(reopened));
++  FPDF_CloseDocument(reopened);
++}
++
++class FernworkPageOpsTest : public TestWithPageModule {
++ protected:
++  void SetUp() override {
++    TestWithPageModule::SetUp();
++    handle_ = FPDF_CreateNewDocument();
++    ASSERT_TRUE(handle_);
++    document_ = CPDFDocumentFromFPDFDocument(handle_);
++  }
++
++  void TearDown() override {
++    for (FPDF_PAGE page : open_pages_) {
++      FPDF_ClosePage(page);
++    }
++    FPDF_CloseDocument(handle_);
++    TestWithPageModule::TearDown();
++  }
++
++  RetainPtr<CPDF_Dictionary> AddPage() {
++    FPDF_PAGE page = FPDFPage_New(handle_, document_->GetPageCount(), 612, 792);
++    EXPECT_TRUE(page);
++    open_pages_.push_back(page);
++    return CPDFPageFromFPDFPage(page)->GetMutableDict();
++  }
++
++  EPDF_PAGE_OP_STATUS Analyze(const EPDF_PAGE_OP& operation,
++                              uint32_t mode = EPDF_FIELD_DISTINCT) {
++    EPDF_PAGE_OP_OPTIONS options = {sizeof(options), mode,
++                                    EPDF_PAGE_OP_OPTION_STRICT_VALIDATION, 64};
++    report_ = {};
++    report_.struct_size = sizeof(report_);
++    return EPDFPageOps_Analyze(handle_, &operation, 1, &options, &report_);
++  }
++
++  EPDF_PAGE_OP_STATUS Apply(const EPDF_PAGE_OP& operation,
++                            uint32_t mode = EPDF_FIELD_DISTINCT) {
++    EPDF_PAGE_OP_OPTIONS options = {sizeof(options), mode,
++                                    EPDF_PAGE_OP_OPTION_STRICT_VALIDATION, 64};
++    report_ = {};
++    report_.struct_size = sizeof(report_);
++    return EPDFPageOps_Apply(handle_, &operation, 1, &options, &report_);
++  }
++
++  EPDF_PAGE_OP Operation(uint32_t kind,
++                         const int32_t* pages,
++                         uint32_t count,
++                         int destination = 0,
++                         FPDF_DOCUMENT source = nullptr) {
++    return {sizeof(EPDF_PAGE_OP), kind, source, pages, count, destination};
++  }
++
++  RetainPtr<CPDF_Array> Destination(CPDF_Dictionary* page) {
++    auto destination = document_->New<CPDF_Array>();
++    destination->AppendNew<CPDF_Reference>(document_, page->GetObjNum());
++    destination->AppendNew<CPDF_Name>("Fit");
++    return destination;
++  }
++
++  FPDF_DOCUMENT handle_ = nullptr;
++  CPDF_Document* document_ = nullptr;
++  std::vector<FPDF_PAGE> open_pages_;
++  EPDF_PAGE_OP_REPORT report_ = {};
++};
++
++TEST_F(FernworkPageOpsTest, RejectsLastPageWithoutMutation) {
++  RetainPtr<CPDF_Dictionary> page = AddPage();
++  const uint32_t object_number = page->GetObjNum();
++  int32_t index = 0;
++  EPDF_PAGE_OP operation = Operation(EPDF_PAGE_OP_DELETE, &index, 1);
++  EXPECT_EQ(EPDF_PAGE_OP_INVALID_ARGUMENT, Apply(operation));
++  EXPECT_EQ(1, document_->GetPageCount());
++  EXPECT_EQ(object_number, document_->GetPageDictionary(0)->GetObjNum());
++  std::array<char, 64> diagnostic = {};
++  EXPECT_GT(EPDFPageOps_GetDiagnostic(handle_, 0, diagnostic.data(),
++                                      diagnostic.size()),
++            0u);
++  EXPECT_STREQ("last-page-refused", diagnostic.data());
++}
++
++TEST_F(FernworkPageOpsTest, ImportIsPhase2AndNonMutating) {
++  AddPage();
++  int32_t index = 0;
++  EPDF_PAGE_OP operation =
++      Operation(EPDF_PAGE_OP_IMPORT, &index, 1, 1, handle_);
++  EXPECT_EQ(EPDF_PAGE_OP_UNSUPPORTED, Apply(operation));
++  EXPECT_EQ(EPDF_PAGE_UNSUPPORTED_IMPORT_PHASE_2,
++            report_.unsupported_features);
++  EXPECT_EQ(1, document_->GetPageCount());
++}
++
++TEST_F(FernworkPageOpsTest, XfaIsUnsupported) {
++  AddPage();
++  auto acroform = document_->GetMutableRoot()->SetNewFor<CPDF_Dictionary>(
++      "AcroForm");
++  acroform->SetNewFor<CPDF_String>("XFA", "packet");
++  int32_t index = 0;
++  EPDF_PAGE_OP operation = Operation(EPDF_PAGE_OP_DUPLICATE, &index, 1, 1);
++  EXPECT_EQ(EPDF_PAGE_OP_UNSUPPORTED, Analyze(operation));
++  EXPECT_EQ(EPDF_PAGE_UNSUPPORTED_XFA, report_.unsupported_features);
++}
++
++TEST_F(FernworkPageOpsTest, UnsignedAndUnrestrictedSignaturesAreAllowed) {
++  AddPage();
++  AddPage();
++  auto acroform = document_->GetMutableRoot()->SetNewFor<CPDF_Dictionary>(
++      "AcroForm");
++  auto fields = acroform->SetNewFor<CPDF_Array>("Fields");
++  auto signature = document_->NewIndirect<CPDF_Dictionary>();
++  signature->SetNewFor<CPDF_Name>("FT", "Sig");
++  signature->SetNewFor<CPDF_Dictionary>("Lock")
++      ->SetNewFor<CPDF_Name>("Action", "All");
++  fields->AppendNew<CPDF_Reference>(document_, signature->GetObjNum());
++  int32_t index = 0;
++  EPDF_PAGE_OP operation = Operation(EPDF_PAGE_OP_MOVE, &index, 1, 1);
++
++  // No /V: this is an unsigned empty signature field, so /Lock has not taken
++  // effect yet.
++  EXPECT_EQ(EPDF_PAGE_OP_OK, Analyze(operation));
++
++  // A populated signature without DocMDP, FieldMDP, or an attached /Lock is
++  // also allowed.
++  signature->SetNewFor<CPDF_Dictionary>("V");
++  signature->GetMutableDictFor("V")->SetNewFor<CPDF_String>("Contents",
++                                                              "signed");
++  signature->RemoveFor("Lock");
++  EXPECT_EQ(EPDF_PAGE_OP_OK, Analyze(operation));
++}
++
++TEST_F(FernworkPageOpsTest, DocMDPAllPValuesForbidPageOperations) {
++  AddPage();
++  AddPage();
++  auto acroform = document_->GetMutableRoot()->SetNewFor<CPDF_Dictionary>(
++      "AcroForm");
++  auto fields = acroform->SetNewFor<CPDF_Array>("Fields");
++  auto field = document_->NewIndirect<CPDF_Dictionary>();
++  field->SetNewFor<CPDF_Name>("FT", "Sig");
++  auto signature = field->SetNewFor<CPDF_Dictionary>("V");
++  signature->SetNewFor<CPDF_String>("Contents", "signed");
++  auto references = signature->SetNewFor<CPDF_Array>("Reference");
++  auto reference = document_->New<CPDF_Dictionary>();
++  reference->SetNewFor<CPDF_Name>("TransformMethod", "DocMDP");
++  auto params = reference->SetNewFor<CPDF_Dictionary>("TransformParams");
++  references->Append(std::move(reference));
++  fields->AppendNew<CPDF_Reference>(document_, field->GetObjNum());
++  int32_t index = 0;
++  EPDF_PAGE_OP operation = Operation(EPDF_PAGE_OP_MOVE, &index, 1, 1);
++
++  for (int permission : {1, 2, 3}) {
++    params->SetNewFor<CPDF_Number>("P", permission);
++    EXPECT_EQ(EPDF_PAGE_OP_UNSUPPORTED, Analyze(operation));
++    EXPECT_EQ(EPDF_PAGE_UNSUPPORTED_SIGNATURE_LOCK,
++              report_.unsupported_features);
++  }
++  params->RemoveFor("P");  // Default is P=2.
++  EXPECT_EQ(EPDF_PAGE_OP_UNSUPPORTED, Analyze(operation));
++}
++
++TEST_F(FernworkPageOpsTest, SignedFieldLockAllIncludeAndExclude) {
++  RetainPtr<CPDF_Dictionary> first = AddPage();
++  RetainPtr<CPDF_Dictionary> second = AddPage();
++  auto acroform = document_->GetMutableRoot()->SetNewFor<CPDF_Dictionary>(
++      "AcroForm");
++  auto fields = acroform->SetNewFor<CPDF_Array>("Fields");
++
++  auto locked = document_->NewIndirect<CPDF_Dictionary>();
++  locked->SetNewFor<CPDF_String>("T", "locked");
++  locked->SetNewFor<CPDF_Name>("FT", "Tx");
++  auto locked_kids = locked->SetNewFor<CPDF_Array>("Kids");
++  auto locked_widget = document_->NewIndirect<CPDF_Dictionary>();
++  locked_widget->SetNewFor<CPDF_Name>("Subtype", "Widget");
++  locked_widget->SetNewFor<CPDF_Reference>("P", document_,
++                                           first->GetObjNum());
++  locked_widget->SetNewFor<CPDF_Reference>("Parent", document_,
++                                           locked->GetObjNum());
++  locked_kids->AppendNew<CPDF_Reference>(document_, locked_widget->GetObjNum());
++  first->SetNewFor<CPDF_Array>("Annots")
++      ->AppendNew<CPDF_Reference>(document_, locked_widget->GetObjNum());
++  fields->AppendNew<CPDF_Reference>(document_, locked->GetObjNum());
++
++  auto open = document_->NewIndirect<CPDF_Dictionary>();
++  open->SetNewFor<CPDF_String>("T", "open");
++  open->SetNewFor<CPDF_Name>("FT", "Tx");
++  auto open_kids = open->SetNewFor<CPDF_Array>("Kids");
++  auto open_widget = document_->NewIndirect<CPDF_Dictionary>();
++  open_widget->SetNewFor<CPDF_Name>("Subtype", "Widget");
++  open_widget->SetNewFor<CPDF_Reference>("P", document_,
++                                         second->GetObjNum());
++  open_widget->SetNewFor<CPDF_Reference>("Parent", document_,
++                                         open->GetObjNum());
++  open_kids->AppendNew<CPDF_Reference>(document_, open_widget->GetObjNum());
++  second->SetNewFor<CPDF_Array>("Annots")
++      ->AppendNew<CPDF_Reference>(document_, open_widget->GetObjNum());
++  fields->AppendNew<CPDF_Reference>(document_, open->GetObjNum());
++
++  auto sig = document_->NewIndirect<CPDF_Dictionary>();
++  sig->SetNewFor<CPDF_String>("T", "sig");
++  sig->SetNewFor<CPDF_Name>("FT", "Sig");
++  sig->SetNewFor<CPDF_Dictionary>("V")
++      ->SetNewFor<CPDF_String>("Contents", "signed");
++  auto lock = sig->SetNewFor<CPDF_Dictionary>("Lock");
++  fields->AppendNew<CPDF_Reference>(document_, sig->GetObjNum());
++
++  int32_t first_index = 0;
++  int32_t second_index = 1;
++  EPDF_PAGE_OP first_move =
++      Operation(EPDF_PAGE_OP_MOVE, &first_index, 1, 1);
++  EPDF_PAGE_OP second_move =
++      Operation(EPDF_PAGE_OP_MOVE, &second_index, 1, 0);
++
++  lock->SetNewFor<CPDF_Name>("Action", "All");
++  EXPECT_EQ(EPDF_PAGE_OP_UNSUPPORTED, Analyze(first_move));
++  EXPECT_EQ(EPDF_PAGE_OP_UNSUPPORTED, Analyze(second_move));
++
++  lock->SetNewFor<CPDF_Name>("Action", "Include");
++  auto selected = lock->SetNewFor<CPDF_Array>("Fields");
++  selected->AppendNew<CPDF_String>("locked");
++  EXPECT_EQ(EPDF_PAGE_OP_UNSUPPORTED, Analyze(first_move));
++  EXPECT_EQ(EPDF_PAGE_OP_OK, Analyze(second_move));
++
++  lock->SetNewFor<CPDF_Name>("Action", "Exclude");
++  EXPECT_EQ(EPDF_PAGE_OP_OK, Analyze(first_move));
++  EXPECT_EQ(EPDF_PAGE_OP_UNSUPPORTED, Analyze(second_move));
++}
++
++TEST_F(FernworkPageOpsTest, MalformedParentTreeIsAtomic) {
++  RetainPtr<CPDF_Dictionary> first = AddPage();
++  AddPage();
++  auto struct_root = document_->GetMutableRoot()->SetNewFor<CPDF_Dictionary>(
++      "StructTreeRoot");
++  auto parent_tree = struct_root->SetNewFor<CPDF_Dictionary>("ParentTree");
++  auto nums = parent_tree->SetNewFor<CPDF_Array>("Nums");
++  nums->AppendNew<CPDF_Number>(0);  // Deliberately missing its value.
++  const uint32_t first_object = first->GetObjNum();
++  int32_t index = 0;
++  EPDF_PAGE_OP operation = Operation(EPDF_PAGE_OP_DELETE, &index, 1);
++  EXPECT_EQ(EPDF_PAGE_OP_MALFORMED_INPUT, Apply(operation));
++  EXPECT_EQ(2, document_->GetPageCount());
++  EXPECT_EQ(first_object, document_->GetPageDictionary(0)->GetObjNum());
++  EXPECT_EQ(1u, nums->size());
++}
++
++TEST_F(FernworkPageOpsTest, EveryMutationCheckpointRollsBackCanonically) {
++  RetainPtr<CPDF_Dictionary> page = AddPage();
++  page->SetNewFor<CPDF_Number>("StructParents", 0);
++  auto struct_root = document_->GetMutableRoot()->SetNewFor<CPDF_Dictionary>(
++      "StructTreeRoot");
++  auto element = document_->NewIndirect<CPDF_Dictionary>();
++  element->SetNewFor<CPDF_Name>("Type", "StructElem");
++  element->SetNewFor<CPDF_Name>("S", "P");
++  element->SetNewFor<CPDF_Reference>("Pg", document_, page->GetObjNum());
++  element->SetNewFor<CPDF_Number>("K", 0);
++  struct_root->SetNewFor<CPDF_Reference>("K", document_,
++                                         element->GetObjNum());
++  auto parent_tree = struct_root->SetNewFor<CPDF_Dictionary>("ParentTree");
++  auto parent_nums = parent_tree->SetNewFor<CPDF_Array>("Nums");
++  parent_nums->AppendNew<CPDF_Number>(0);
++  auto parent_value = document_->New<CPDF_Array>();
++  parent_value->AppendNew<CPDF_Reference>(document_, element->GetObjNum());
++  parent_nums->Append(std::move(parent_value));
++  struct_root->SetNewFor<CPDF_Number>("ParentTreeNextKey", 1);
++
++  auto acroform = document_->GetMutableRoot()->SetNewFor<CPDF_Dictionary>(
++      "AcroForm");
++  auto fields = acroform->SetNewFor<CPDF_Array>("Fields");
++  auto field = document_->NewIndirect<CPDF_Dictionary>();
++  field->SetNewFor<CPDF_String>("T", "atomic");
++  field->SetNewFor<CPDF_Name>("FT", "Tx");
++  auto field_kids = field->SetNewFor<CPDF_Array>("Kids");
++  auto widget = document_->NewIndirect<CPDF_Dictionary>();
++  widget->SetNewFor<CPDF_Name>("Subtype", "Widget");
++  widget->SetNewFor<CPDF_Reference>("P", document_, page->GetObjNum());
++  widget->SetNewFor<CPDF_Reference>("Parent", document_, field->GetObjNum());
++  field_kids->AppendNew<CPDF_Reference>(document_, widget->GetObjNum());
++  fields->AppendNew<CPDF_Reference>(document_, field->GetObjNum());
++  page->SetNewFor<CPDF_Array>("Annots")
++      ->AppendNew<CPDF_Reference>(document_, widget->GetObjNum());
++
++  auto labels = document_->GetMutableRoot()->SetNewFor<CPDF_Dictionary>(
++      "PageLabels");
++  auto label_nums = labels->SetNewFor<CPDF_Array>("Nums");
++  label_nums->AppendNew<CPDF_Number>(0);
++  auto label = document_->New<CPDF_Dictionary>();
++  label->SetNewFor<CPDF_Name>("S", "D");
++  label_nums->Append(std::move(label));
++
++  const std::string before = CanonicalDocument(document_);
++  int32_t source = 0;
++  EPDF_PAGE_OP operation =
++      Operation(EPDF_PAGE_OP_DUPLICATE, &source, 1, 1);
++
++  CPDF_Document::PageOperationSnapshot pristine =
++      document_->TakePageOperationSnapshot();
++  EPDFPageOps_SetMutationFailureForTesting(0);
++  ASSERT_EQ(EPDF_PAGE_OP_OK, Apply(operation));
++  const int last_step = EPDFPageOps_GetLastMutationStepForTesting();
++  ASSERT_GT(last_step, 0);
++  document_->RestorePageOperationSnapshot(std::move(pristine));
++  ASSERT_EQ(before, CanonicalDocument(document_));
++
++  for (int failure_step = 1; failure_step <= last_step; ++failure_step) {
++    EPDFPageOps_SetMutationFailureForTesting(failure_step);
++    EXPECT_EQ(EPDF_PAGE_OP_VALIDATION_FAILED, Apply(operation))
++        << "failure step " << failure_step;
++    EXPECT_EQ(failure_step, EPDFPageOps_GetLastMutationStepForTesting());
++    EXPECT_EQ(before, CanonicalDocument(document_))
++        << "failure step " << failure_step;
++    ExpectSaveAndReopen(handle_, 1);
++  }
++  EPDFPageOps_SetMutationFailureForTesting(0);
++}
++
++TEST_F(FernworkPageOpsTest, DeleteMultiplePagesPrunesTaggedTreeAndParentTree) {
++  std::array<RetainPtr<CPDF_Dictionary>, 3> pages = {AddPage(), AddPage(),
++                                                     AddPage()};
++  auto struct_root = document_->GetMutableRoot()->SetNewFor<CPDF_Dictionary>(
++      "StructTreeRoot");
++  auto root_k = struct_root->SetNewFor<CPDF_Array>("K");
++  auto parent_tree = struct_root->SetNewFor<CPDF_Dictionary>("ParentTree");
++  auto nums = parent_tree->SetNewFor<CPDF_Array>("Nums");
++  for (int index = 0; index < 3; ++index) {
++    pages[index]->SetNewFor<CPDF_Number>("StructParents", index);
++    auto element = document_->NewIndirect<CPDF_Dictionary>();
++    element->SetNewFor<CPDF_Name>("Type", "StructElem");
++    element->SetNewFor<CPDF_Name>("S", "P");
++    element->SetNewFor<CPDF_Reference>("Pg", document_,
++                                       pages[index]->GetObjNum());
++    element->SetNewFor<CPDF_Number>("K", 0);
++    root_k->AppendNew<CPDF_Reference>(document_, element->GetObjNum());
++    nums->AppendNew<CPDF_Number>(index);
++    auto mcids = document_->New<CPDF_Array>();
++    mcids->AppendNew<CPDF_Reference>(document_, element->GetObjNum());
++    nums->Append(std::move(mcids));
++  }
++  struct_root->SetNewFor<CPDF_Number>("ParentTreeNextKey", 3);
++  std::array<int32_t, 2> indices = {0, 2};
++  EPDF_PAGE_OP operation =
++      Operation(EPDF_PAGE_OP_DELETE, indices.data(), indices.size());
++  ASSERT_EQ(EPDF_PAGE_OP_OK, Apply(operation));
++  ASSERT_EQ(1, document_->GetPageCount());
++  EXPECT_EQ(pages[1]->GetObjNum(), document_->GetPageDictionary(0)->GetObjNum());
++  ASSERT_EQ(1u, root_k->size());
++  RetainPtr<CPDF_Array> repaired_nums = parent_tree->GetMutableArrayFor("Nums");
++  ASSERT_EQ(2u, repaired_nums->size());
++  EXPECT_EQ(1, repaired_nums->GetIntegerAt(0));
++  EXPECT_EQ(2, struct_root->GetIntegerFor("ParentTreeNextKey"));
++}
++
++TEST_F(FernworkPageOpsTest, DeleteRepairsFormsOutlinesDestinationsAndLinks) {
++  RetainPtr<CPDF_Dictionary> first = AddPage();
++  RetainPtr<CPDF_Dictionary> removed = AddPage();
++  RetainPtr<CPDF_Dictionary> last = AddPage();
++
++  auto acroform = document_->GetMutableRoot()->SetNewFor<CPDF_Dictionary>(
++      "AcroForm");
++  auto fields = acroform->SetNewFor<CPDF_Array>("Fields");
++  auto field = document_->NewIndirect<CPDF_Dictionary>();
++  field->SetNewFor<CPDF_String>("T", "gone");
++  auto kids = field->SetNewFor<CPDF_Array>("Kids");
++  auto widget = document_->NewIndirect<CPDF_Dictionary>();
++  widget->SetNewFor<CPDF_Name>("Subtype", "Widget");
++  widget->SetNewFor<CPDF_Reference>("P", document_, removed->GetObjNum());
++  widget->SetNewFor<CPDF_Reference>("Parent", document_, field->GetObjNum());
++  kids->AppendNew<CPDF_Reference>(document_, widget->GetObjNum());
++  fields->AppendNew<CPDF_Reference>(document_, field->GetObjNum());
++  auto co = acroform->SetNewFor<CPDF_Array>("CO");
++  co->AppendNew<CPDF_Reference>(document_, field->GetObjNum());
++  auto removed_annots = removed->SetNewFor<CPDF_Array>("Annots");
++  removed_annots->AppendNew<CPDF_Reference>(document_, widget->GetObjNum());
++
++  auto outlines = document_->GetMutableRoot()->SetNewFor<CPDF_Dictionary>(
++      "Outlines");
++  auto bookmark = document_->NewIndirect<CPDF_Dictionary>();
++  bookmark->SetNewFor<CPDF_String>("Title", "keep-title");
++  bookmark->SetFor("Dest", Destination(removed.Get()));
++  outlines->SetNewFor<CPDF_Reference>("First", document_,
++                                      bookmark->GetObjNum());
++  auto old_dests = document_->GetMutableRoot()->SetNewFor<CPDF_Dictionary>(
++      "Dests");
++  old_dests->SetFor("gone", Destination(removed.Get()));
++  document_->GetMutableRoot()->SetFor("OpenAction", Destination(removed.Get()));
++  auto link = document_->NewIndirect<CPDF_Dictionary>();
++  link->SetNewFor<CPDF_Name>("Subtype", "Link");
++  auto action = link->SetNewFor<CPDF_Dictionary>("A");
++  action->SetNewFor<CPDF_Name>("S", "GoTo");
++  action->SetFor("D", Destination(removed.Get()));
++  auto last_annots = last->SetNewFor<CPDF_Array>("Annots");
++  last_annots->AppendNew<CPDF_Reference>(document_, link->GetObjNum());
++
++  int32_t index = 1;
++  EPDF_PAGE_OP operation = Operation(EPDF_PAGE_OP_DELETE, &index, 1);
++  ASSERT_EQ(EPDF_PAGE_OP_OK, Apply(operation));
++  EXPECT_EQ(2, document_->GetPageCount());
++  EXPECT_TRUE(fields->IsEmpty());
++  EXPECT_TRUE(bookmark->KeyExist("Title"));
++  EXPECT_FALSE(bookmark->KeyExist("Dest"));
++  EXPECT_FALSE(old_dests->KeyExist("gone"));
++  EXPECT_FALSE(document_->GetRoot()->KeyExist("OpenAction"));
++  EXPECT_FALSE(link->KeyExist("A"));
++  EXPECT_EQ(first->GetObjNum(), document_->GetPageDictionary(0)->GetObjNum());
++}
++
++TEST_F(FernworkPageOpsTest, DeleteTransformsPageLabels) {
++  AddPage();
++  AddPage();
++  AddPage();
++  auto labels = document_->GetMutableRoot()->SetNewFor<CPDF_Dictionary>(
++      "PageLabels");
++  auto nums = labels->SetNewFor<CPDF_Array>("Nums");
++  nums->AppendNew<CPDF_Number>(0);
++  auto style = document_->New<CPDF_Dictionary>();
++  style->SetNewFor<CPDF_Name>("S", "D");
++  style->SetNewFor<CPDF_String>("P", "A-");
++  nums->Append(std::move(style));
++  int32_t index = 1;
++  EPDF_PAGE_OP operation = Operation(EPDF_PAGE_OP_DELETE, &index, 1);
++  ASSERT_EQ(EPDF_PAGE_OP_OK, Apply(operation));
++  RetainPtr<CPDF_Dictionary> rebuilt =
++      document_->GetMutableRoot()->GetMutableDictFor("PageLabels");
++  ASSERT_TRUE(rebuilt);
++  RetainPtr<CPDF_Array> rebuilt_nums = rebuilt->GetMutableArrayFor("Nums");
++  ASSERT_EQ(4u, rebuilt_nums->size());
++  EXPECT_EQ(0, rebuilt_nums->GetIntegerAt(0));
++  EXPECT_EQ(1, rebuilt_nums->GetIntegerAt(2));
++  EXPECT_EQ(3, rebuilt_nums->GetDictAt(2 + 1)->GetIntegerFor("St"));
++}
++
++TEST_F(FernworkPageOpsTest, DuplicateUsesFreshStructureKeys) {
++  RetainPtr<CPDF_Dictionary> page = AddPage();
++  page->SetNewFor<CPDF_Number>("StructParents", 0);
++  auto struct_root = document_->GetMutableRoot()->SetNewFor<CPDF_Dictionary>(
++      "StructTreeRoot");
++  auto element = document_->NewIndirect<CPDF_Dictionary>();
++  element->SetNewFor<CPDF_Name>("Type", "StructElem");
++  element->SetNewFor<CPDF_Name>("S", "P");
++  element->SetNewFor<CPDF_Reference>("Pg", document_, page->GetObjNum());
++  element->SetNewFor<CPDF_Number>("K", 0);
++  struct_root->SetNewFor<CPDF_Reference>("K", document_,
++                                         element->GetObjNum());
++  auto parent_tree = struct_root->SetNewFor<CPDF_Dictionary>("ParentTree");
++  auto nums = parent_tree->SetNewFor<CPDF_Array>("Nums");
++  nums->AppendNew<CPDF_Number>(0);
++  auto refs = document_->New<CPDF_Array>();
++  refs->AppendNew<CPDF_Reference>(document_, element->GetObjNum());
++  nums->Append(std::move(refs));
++  struct_root->SetNewFor<CPDF_Number>("ParentTreeNextKey", 1);
++  int32_t index = 0;
++  EPDF_PAGE_OP operation = Operation(EPDF_PAGE_OP_DUPLICATE, &index, 1, 1);
++  ASSERT_EQ(EPDF_PAGE_OP_OK, Apply(operation));
++  ASSERT_EQ(2, document_->GetPageCount());
++  EXPECT_EQ(0, document_->GetPageDictionary(0)->GetIntegerFor("StructParents"));
++  EXPECT_EQ(1, document_->GetPageDictionary(1)->GetIntegerFor("StructParents"));
++  EXPECT_EQ(2, struct_root->GetIntegerFor("ParentTreeNextKey"));
++  EXPECT_EQ(4u, parent_tree->GetArrayFor("Nums")->size());
++}
++
++TEST_F(FernworkPageOpsTest, DuplicateLastPageAtZeroCopiesOriginalIdentity) {
++  RetainPtr<CPDF_Dictionary> first = AddPage();
++  RetainPtr<CPDF_Dictionary> last = AddPage();
++  last->SetNewFor<CPDF_String>("FernworkMarker", "last");
++  int32_t index = 1;
++  EPDF_PAGE_OP operation = Operation(EPDF_PAGE_OP_DUPLICATE, &index, 1, 0);
++  ASSERT_EQ(EPDF_PAGE_OP_OK, Apply(operation));
++  ASSERT_EQ(3, document_->GetPageCount());
++  EXPECT_EQ("last", document_->GetPageDictionary(0)->GetByteStringFor(
++                        "FernworkMarker"));
++  EXPECT_EQ(first->GetObjNum(), document_->GetPageDictionary(1)->GetObjNum());
++  EXPECT_EQ(last->GetObjNum(), document_->GetPageDictionary(2)->GetObjNum());
++}
++
++TEST_F(FernworkPageOpsTest, DuplicateDistinctAndLinkedFormPolicies) {
++  RetainPtr<CPDF_Dictionary> page = AddPage();
++  auto acroform = document_->GetMutableRoot()->SetNewFor<CPDF_Dictionary>(
++      "AcroForm");
++  auto fields = acroform->SetNewFor<CPDF_Array>("Fields");
++  auto field = document_->NewIndirect<CPDF_Dictionary>();
++  field->SetNewFor<CPDF_String>("T", "name");
++  auto kids = field->SetNewFor<CPDF_Array>("Kids");
++  auto widget = document_->NewIndirect<CPDF_Dictionary>();
++  widget->SetNewFor<CPDF_Name>("Subtype", "Widget");
++  widget->SetNewFor<CPDF_Reference>("P", document_, page->GetObjNum());
++  widget->SetNewFor<CPDF_Reference>("Parent", document_, field->GetObjNum());
++  kids->AppendNew<CPDF_Reference>(document_, widget->GetObjNum());
++  fields->AppendNew<CPDF_Reference>(document_, field->GetObjNum());
++  auto annots = page->SetNewFor<CPDF_Array>("Annots");
++  annots->AppendNew<CPDF_Reference>(document_, widget->GetObjNum());
++  int32_t source = 0;
++  EPDF_PAGE_OP distinct =
++      Operation(EPDF_PAGE_OP_DUPLICATE, &source, 1, 1);
++  ASSERT_EQ(EPDF_PAGE_OP_OK, Apply(distinct, EPDF_FIELD_DISTINCT));
++  ASSERT_EQ(2u, fields->size());
++  RetainPtr<CPDF_Dictionary> clone_field = fields->GetMutableDictAt(1);
++  ASSERT_TRUE(clone_field);
++  EXPECT_EQ("name (copy 2)", clone_field->GetByteStringFor("T"));
++  EXPECT_EQ(document_->GetPageDictionary(1)->GetObjNum(),
++            clone_field->GetMutableArrayFor("Kids")
++                ->GetMutableDictAt(0)
++                ->GetMutableDictFor("P")
++                ->GetObjNum());
++
++  int32_t linked_source = 0;
++  EPDF_PAGE_OP linked =
++      Operation(EPDF_PAGE_OP_DUPLICATE, &linked_source, 1, 2);
++  ASSERT_EQ(EPDF_PAGE_OP_OK, Apply(linked, EPDF_FIELD_LINKED));
++  EXPECT_EQ(2u, fields->size());
++  EXPECT_EQ(2u, kids->size());
++}
++
++TEST_F(FernworkPageOpsTest, DuplicateDistinctClonesNestedAncestorHierarchy) {
++  RetainPtr<CPDF_Dictionary> page = AddPage();
++  auto acroform = document_->GetMutableRoot()->SetNewFor<CPDF_Dictionary>(
++      "AcroForm");
++  auto fields = acroform->SetNewFor<CPDF_Array>("Fields");
++  auto a = document_->NewIndirect<CPDF_Dictionary>();
++  a->SetNewFor<CPDF_String>("T", "a");
++  a->SetNewFor<CPDF_Name>("FT", "Tx");
++  a->SetNewFor<CPDF_String>("DA", "/Helv 10 Tf");
++  auto a_kids = a->SetNewFor<CPDF_Array>("Kids");
++  auto b = document_->NewIndirect<CPDF_Dictionary>();
++  b->SetNewFor<CPDF_String>("T", "b");
++  b->SetNewFor<CPDF_Number>("Q", 1);
++  b->SetNewFor<CPDF_Reference>("Parent", document_, a->GetObjNum());
++  auto b_kids = b->SetNewFor<CPDF_Array>("Kids");
++  auto c = document_->NewIndirect<CPDF_Dictionary>();
++  c->SetNewFor<CPDF_String>("T", "c");
++  c->SetNewFor<CPDF_String>("V", "value");
++  c->SetNewFor<CPDF_String>("DV", "default");
++  c->SetNewFor<CPDF_Reference>("Parent", document_, b->GetObjNum());
++  auto c_kids = c->SetNewFor<CPDF_Array>("Kids");
++  auto widget = document_->NewIndirect<CPDF_Dictionary>();
++  widget->SetNewFor<CPDF_Name>("Subtype", "Widget");
++  widget->SetNewFor<CPDF_Reference>("P", document_, page->GetObjNum());
++  widget->SetNewFor<CPDF_Reference>("Parent", document_, c->GetObjNum());
++  c_kids->AppendNew<CPDF_Reference>(document_, widget->GetObjNum());
++  b_kids->AppendNew<CPDF_Reference>(document_, c->GetObjNum());
++  a_kids->AppendNew<CPDF_Reference>(document_, b->GetObjNum());
++  fields->AppendNew<CPDF_Reference>(document_, a->GetObjNum());
++  page->SetNewFor<CPDF_Array>("Annots")
++      ->AppendNew<CPDF_Reference>(document_, widget->GetObjNum());
++
++  int32_t source = 0;
++  EPDF_PAGE_OP operation =
++      Operation(EPDF_PAGE_OP_DUPLICATE, &source, 1, 1);
++  ASSERT_EQ(EPDF_PAGE_OP_OK, Apply(operation, EPDF_FIELD_DISTINCT));
++  ASSERT_EQ(2u, fields->size());
++  RetainPtr<CPDF_Dictionary> a_copy = fields->GetMutableDictAt(1);
++  ASSERT_TRUE(a_copy);
++  EXPECT_EQ("a (copy 2)", a_copy->GetByteStringFor("T"));
++  EXPECT_EQ("Tx", a_copy->GetNameFor("FT"));
++  EXPECT_EQ("/Helv 10 Tf", a_copy->GetByteStringFor("DA"));
++  EXPECT_NE(a->GetObjNum(), a_copy->GetObjNum());
++  RetainPtr<CPDF_Dictionary> b_copy =
++      a_copy->GetMutableArrayFor("Kids")->GetMutableDictAt(0);
++  ASSERT_TRUE(b_copy);
++  EXPECT_EQ("b", b_copy->GetByteStringFor("T"));
++  EXPECT_EQ(1, b_copy->GetIntegerFor("Q"));
++  EXPECT_NE(b->GetObjNum(), b_copy->GetObjNum());
++  EXPECT_EQ(a_copy->GetObjNum(),
++            b_copy->GetMutableDictFor("Parent")->GetObjNum());
++  RetainPtr<CPDF_Dictionary> c_copy =
++      b_copy->GetMutableArrayFor("Kids")->GetMutableDictAt(0);
++  ASSERT_TRUE(c_copy);
++  EXPECT_EQ("c", c_copy->GetByteStringFor("T"));
++  EXPECT_EQ("value", c_copy->GetByteStringFor("V"));
++  EXPECT_EQ("default", c_copy->GetByteStringFor("DV"));
++  EXPECT_NE(c->GetObjNum(), c_copy->GetObjNum());
++  EXPECT_EQ(b_copy->GetObjNum(),
++            c_copy->GetMutableDictFor("Parent")->GetObjNum());
++  RetainPtr<CPDF_Dictionary> widget_copy =
++      c_copy->GetMutableArrayFor("Kids")->GetMutableDictAt(0);
++  ASSERT_TRUE(widget_copy);
++  EXPECT_EQ(c_copy->GetObjNum(),
++            widget_copy->GetMutableDictFor("Parent")->GetObjNum());
++  EXPECT_EQ(document_->GetPageDictionary(1)->GetObjNum(),
++            widget_copy->GetMutableDictFor("P")->GetObjNum());
++
++  // Mutating an inheritable value in the clone must not affect the original.
++  c_copy->SetNewFor<CPDF_String>("V", "changed-copy");
++  EXPECT_EQ("value", c->GetByteStringFor("V"));
++}
++
++TEST_F(FernworkPageOpsTest, DuplicateDistinctKeepsRadioWidgetsGrouped) {
++  RetainPtr<CPDF_Dictionary> page = AddPage();
++  auto acroform = document_->GetMutableRoot()->SetNewFor<CPDF_Dictionary>(
++      "AcroForm");
++  auto fields = acroform->SetNewFor<CPDF_Array>("Fields");
++  auto radio = document_->NewIndirect<CPDF_Dictionary>();
++  radio->SetNewFor<CPDF_String>("T", "choice");
++  radio->SetNewFor<CPDF_Name>("FT", "Btn");
++  radio->SetNewFor<CPDF_Number>("Ff", 1 << 15);
++  radio->SetNewFor<CPDF_Name>("V", "One");
++  auto kids = radio->SetNewFor<CPDF_Array>("Kids");
++  auto annots = page->SetNewFor<CPDF_Array>("Annots");
++  for (int index = 0; index < 2; ++index) {
++    auto widget = document_->NewIndirect<CPDF_Dictionary>();
++    widget->SetNewFor<CPDF_Name>("Subtype", "Widget");
++    widget->SetNewFor<CPDF_Reference>("P", document_, page->GetObjNum());
++    widget->SetNewFor<CPDF_Reference>("Parent", document_, radio->GetObjNum());
++    kids->AppendNew<CPDF_Reference>(document_, widget->GetObjNum());
++    annots->AppendNew<CPDF_Reference>(document_, widget->GetObjNum());
++  }
++  fields->AppendNew<CPDF_Reference>(document_, radio->GetObjNum());
++
++  int32_t source = 0;
++  EPDF_PAGE_OP operation =
++      Operation(EPDF_PAGE_OP_DUPLICATE, &source, 1, 1);
++  ASSERT_EQ(EPDF_PAGE_OP_OK, Apply(operation, EPDF_FIELD_DISTINCT));
++  ASSERT_EQ(2u, fields->size());
++  RetainPtr<CPDF_Dictionary> copy = fields->GetMutableDictAt(1);
++  ASSERT_TRUE(copy);
++  EXPECT_EQ("choice (copy 2)", copy->GetByteStringFor("T"));
++  EXPECT_EQ("Btn", copy->GetNameFor("FT"));
++  EXPECT_EQ(1 << 15, copy->GetIntegerFor("Ff"));
++  RetainPtr<CPDF_Array> copy_kids = copy->GetMutableArrayFor("Kids");
++  ASSERT_TRUE(copy_kids);
++  ASSERT_EQ(2u, copy_kids->size());
++  for (size_t index = 0; index < copy_kids->size(); ++index) {
++    EXPECT_EQ(copy->GetObjNum(),
++              copy_kids->GetMutableDictAt(index)
++                  ->GetMutableDictFor("Parent")
++                  ->GetObjNum());
++  }
++  EXPECT_EQ(2u, kids->size());
++}
++
++TEST_F(FernworkPageOpsTest, DuplicateDistinctClonesOnlySelectedPageWidgets) {
++  RetainPtr<CPDF_Dictionary> first = AddPage();
++  RetainPtr<CPDF_Dictionary> second = AddPage();
++  auto acroform = document_->GetMutableRoot()->SetNewFor<CPDF_Dictionary>(
++      "AcroForm");
++  auto fields = acroform->SetNewFor<CPDF_Array>("Fields");
++  auto field = document_->NewIndirect<CPDF_Dictionary>();
++  field->SetNewFor<CPDF_String>("T", "multi");
++  field->SetNewFor<CPDF_Name>("FT", "Tx");
++  auto kids = field->SetNewFor<CPDF_Array>("Kids");
++  for (RetainPtr<CPDF_Dictionary> page : {first, second}) {
++    auto widget = document_->NewIndirect<CPDF_Dictionary>();
++    widget->SetNewFor<CPDF_Name>("Subtype", "Widget");
++    widget->SetNewFor<CPDF_Reference>("P", document_, page->GetObjNum());
++    widget->SetNewFor<CPDF_Reference>("Parent", document_, field->GetObjNum());
++    kids->AppendNew<CPDF_Reference>(document_, widget->GetObjNum());
++    page->GetOrCreateArrayFor("Annots")
++        ->AppendNew<CPDF_Reference>(document_, widget->GetObjNum());
++  }
++  fields->AppendNew<CPDF_Reference>(document_, field->GetObjNum());
++
++  int32_t source = 0;
++  EPDF_PAGE_OP operation =
++      Operation(EPDF_PAGE_OP_DUPLICATE, &source, 1, 1);
++  ASSERT_EQ(EPDF_PAGE_OP_OK, Apply(operation, EPDF_FIELD_DISTINCT));
++  ASSERT_EQ(2u, fields->size());
++  RetainPtr<CPDF_Dictionary> copy = fields->GetMutableDictAt(1);
++  ASSERT_TRUE(copy);
++  RetainPtr<CPDF_Array> copy_kids = copy->GetMutableArrayFor("Kids");
++  ASSERT_TRUE(copy_kids);
++  // Chosen semantics: the new field branch contains only widgets copied from
++  // the duplicated page; the original multi-page field remains unchanged.
++  ASSERT_EQ(1u, copy_kids->size());
++  EXPECT_EQ(document_->GetPageDictionary(1)->GetObjNum(),
++            copy_kids->GetMutableDictAt(0)
++                ->GetMutableDictFor("P")
++                ->GetObjNum());
++  EXPECT_EQ(2u, kids->size());
++}
++
++TEST_F(FernworkPageOpsTest, MovePreservesIdentityAndPermutesLabels) {
++  RetainPtr<CPDF_Dictionary> first = AddPage();
++  RetainPtr<CPDF_Dictionary> second = AddPage();
++  RetainPtr<CPDF_Dictionary> third = AddPage();
++  auto labels = document_->GetMutableRoot()->SetNewFor<CPDF_Dictionary>(
++      "PageLabels");
++  auto nums = labels->SetNewFor<CPDF_Array>("Nums");
++  for (int index = 0; index < 3; ++index) {
++    nums->AppendNew<CPDF_Number>(index);
++    auto label = document_->New<CPDF_Dictionary>();
++    label->SetNewFor<CPDF_String>("P", ByteString::FormatInteger(index));
++    nums->Append(std::move(label));
++  }
++  std::array<int32_t, 2> sources = {0, 2};
++  EPDF_PAGE_OP operation =
++      Operation(EPDF_PAGE_OP_MOVE, sources.data(), sources.size(), 1);
++  ASSERT_EQ(EPDF_PAGE_OP_OK, Apply(operation));
++  EXPECT_EQ(second->GetObjNum(), document_->GetPageDictionary(0)->GetObjNum());
++  EXPECT_EQ(first->GetObjNum(), document_->GetPageDictionary(1)->GetObjNum());
++  EXPECT_EQ(third->GetObjNum(), document_->GetPageDictionary(2)->GetObjNum());
++  RetainPtr<CPDF_Array> rebuilt = document_->GetMutableRoot()
++                                      ->GetMutableDictFor("PageLabels")
++                                      ->GetMutableArrayFor("Nums");
++  ASSERT_EQ(6u, rebuilt->size());
++  EXPECT_EQ("1", rebuilt->GetDictAt(1)->GetByteStringFor("P"));
++  EXPECT_EQ("0", rebuilt->GetDictAt(3)->GetByteStringFor("P"));
++  EXPECT_EQ("2", rebuilt->GetDictAt(5)->GetByteStringFor("P"));
++}
++
++}  // namespace
+diff --git a/fpdfsdk/fpdf_view.cpp b/fpdfsdk/fpdf_view.cpp
+index 8f51e7e..f312b81 100644
+--- a/fpdfsdk/fpdf_view.cpp
++++ b/fpdfsdk/fpdf_view.cpp
+@@ -64,6 +64,7 @@
+ #include "fpdfsdk/cpdfsdk_customaccess.h"
+ #include "fpdfsdk/cpdfsdk_formfillenvironment.h"
+ #include "fpdfsdk/cpdfsdk_helpers.h"
++#include "fpdfsdk/fernwork_page_ops.h"
+ #include "fpdfsdk/cpdfsdk_pageview.h"
+ #include "fpdfsdk/cpdfsdk_renderpage.h"
+ #include "fpdfsdk/fpdfsdk_pending_security.h"
+@@ -1263,6 +1264,7 @@ FPDF_EXPORT void FPDF_CALLCONV FPDF_ClosePage(FPDF_PAGE page) {
+ FPDF_EXPORT void FPDF_CALLCONV FPDF_CloseDocument(FPDF_DOCUMENT document) {
+   // Cleanup pending security BEFORE deletion
+   EPDF_CleanupPendingSecurity(document);
++  EPDFPageOps_ClearDocumentState(CPDFDocumentFromFPDFDocument(document));
+
+   // Take it back across the API and throw it away,
+   std::unique_ptr<CPDF_Document>(CPDFDocumentFromFPDFDocument(document));
+diff --git a/public/fpdf_fernwork.h b/public/fpdf_fernwork.h
+index 8ae68d9..4a00143 100644
+--- a/public/fpdf_fernwork.h
++++ b/public/fpdf_fernwork.h
+@@ -4,9 +4,69 @@
+ #define PUBLIC_FPDF_FERNWORK_H_
+ #include <stdint.h>
+ #include "fpdfview.h"
++
++typedef enum EPDF_PAGE_OP_KIND {
++  EPDF_PAGE_OP_MOVE = 1,
++  EPDF_PAGE_OP_DELETE = 2,
++  EPDF_PAGE_OP_DUPLICATE = 3,
++  EPDF_PAGE_OP_IMPORT = 4
++} EPDF_PAGE_OP_KIND;
++
++typedef enum EPDF_PAGE_OP_STATUS {
++  EPDF_PAGE_OP_OK = 0,
++  EPDF_PAGE_OP_INVALID_ARGUMENT = 1,
++  EPDF_PAGE_OP_MALFORMED_INPUT = 2,
++  EPDF_PAGE_OP_UNSUPPORTED = 3,
++  EPDF_PAGE_OP_NAME_CONFLICT = 4,
++  EPDF_PAGE_OP_ALLOCATION_FAILED = 5,
++  EPDF_PAGE_OP_VALIDATION_FAILED = 6
++} EPDF_PAGE_OP_STATUS;
++
++typedef enum EPDF_FIELD_DUPLICATION_MODE {
++  EPDF_FIELD_DISTINCT = 0,
++  EPDF_FIELD_LINKED = 1
++} EPDF_FIELD_DUPLICATION_MODE;
++
++#define EPDF_PAGE_OP_OPTION_STRICT_VALIDATION (1u << 0)
++#define EPDF_PAGE_REPAIR_TAGS (1u << 0)
++#define EPDF_PAGE_REPAIR_ACROFORM (1u << 1)
++#define EPDF_PAGE_REPAIR_DESTINATIONS (1u << 2)
++#define EPDF_PAGE_REPAIR_PAGE_LABELS (1u << 3)
++#define EPDF_PAGE_UNSUPPORTED_XFA (1u << 0)
++#define EPDF_PAGE_UNSUPPORTED_SIGNATURE_LOCK (1u << 1)
++#define EPDF_PAGE_UNSUPPORTED_ENCRYPTION_PERMISSION (1u << 2)
++#define EPDF_PAGE_UNSUPPORTED_IMPORT_PHASE_2 (1u << 3)
++
++typedef struct EPDF_PAGE_OP {
++  uint32_t struct_size;
++  uint32_t kind;
++  FPDF_DOCUMENT source_document;
++  const int32_t* source_page_indices;
++  uint32_t source_page_count;
++  int32_t destination_index;
++} EPDF_PAGE_OP;
++
++typedef struct EPDF_PAGE_OP_OPTIONS {
++  uint32_t struct_size;
++  uint32_t field_duplication_mode;
++  uint32_t flags;
++  uint32_t max_diagnostics;
++} EPDF_PAGE_OP_OPTIONS;
++
++typedef struct EPDF_PAGE_OP_REPORT {
++  uint32_t struct_size;
++  uint32_t required_repairs;
++  uint32_t unsupported_features;
++  uint32_t diagnostic_count;
++  uint32_t reserved[5];
++} EPDF_PAGE_OP_REPORT;
++
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
++FPDF_EXPORT EPDF_PAGE_OP_STATUS FPDF_CALLCONV EPDFPageOps_Analyze(FPDF_DOCUMENT destination,const EPDF_PAGE_OP* operations,uint32_t operation_count,const EPDF_PAGE_OP_OPTIONS* options,EPDF_PAGE_OP_REPORT* report);
++FPDF_EXPORT unsigned long FPDF_CALLCONV EPDFPageOps_GetDiagnostic(FPDF_DOCUMENT destination,uint32_t diagnostic_index,char* utf8_buffer,unsigned long buffer_length);
++FPDF_EXPORT EPDF_PAGE_OP_STATUS FPDF_CALLCONV EPDFPageOps_Apply(FPDF_DOCUMENT destination,const EPDF_PAGE_OP* operations,uint32_t operation_count,const EPDF_PAGE_OP_OPTIONS* options,EPDF_PAGE_OP_REPORT* report);
+ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV PDFiumExt_PrepareOwnedTextEnvelopeReplacement(FPDF_DOCUMENT,FPDF_PAGE,int,const FPDF_PAGEOBJECT*,unsigned long,const FPDF_WCHAR*,unsigned long,unsigned long*);
+ FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV PDFiumExt_ApplyOwnedTextEnvelopeReplacement(FPDF_DOCUMENT,FPDF_PAGE,int,const FPDF_PAGEOBJECT*,unsigned long,const FPDF_WCHAR*,unsigned long,int32_t*,unsigned long,FPDF_PAGE*,FPDF_PAGEOBJECT*,unsigned long*);
+ FPDF_EXPORT unsigned long FPDF_CALLCONV PDFiumExt_GetTextObjectTextInIsolation(FPDF_PAGE page,FPDF_PAGEOBJECT object,FPDF_WCHAR* buffer,unsigned long length);

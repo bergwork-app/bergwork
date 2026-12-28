@@ -1,0 +1,141 @@
+--- a/fpdfsdk/fpdf_edittext.cpp
++++ b/fpdfsdk/fpdf_edittext.cpp
+@@ -709,6 +709,101 @@
+   return true;
+ }
+ 
++// Character codes of a text object, so that a changed line can write the glyphs
++// nobody touched again without a detour over Unicode, which loses ligatures and
++// fonts that decode but do not encode.
++FPDF_EXPORT int FPDF_CALLCONV
++EPDFTextObj_GetCharCodes(FPDF_PAGEOBJECT text_object,
++                         uint32_t* codes,
++                         float* origins,
++                         int capacity) {
++  CPDF_TextObject* object = CPDFTextObjectFromFPDFPageObject(text_object);
++  if (!object) {
++    return -1;
++  }
++  int count = 0;
++  for (size_t i = 0; i < object->CountItems(); ++i) {
++    const CPDF_TextObject::Item item = object->GetItemInfo(i);
++    if (item.char_code_ == CPDF_Font::kInvalidCharCode) {
++      continue;
++    }
++    if (codes && origins && count < capacity) {
++      const CFX_PointF point = object->GetTextMatrix().Transform(item.origin_);
++      // SAFETY: the caller provides `capacity` codes and twice as many floats.
++      UNSAFE_BUFFERS(codes[count] = item.char_code_);
++      UNSAFE_BUFFERS(origins[count * 2] = point.x);
++      UNSAFE_BUFFERS(origins[count * 2 + 1] = point.y);
++    }
++    ++count;
++  }
++  return count;
++}
++
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++EPDFText_SetPositionedCharCodes(FPDF_PAGEOBJECT text_object,
++                                const uint32_t* codes,
++                                const float* adjustments,
++                                size_t count) {
++  CPDF_TextObject* object = CPDFTextObjectFromFPDFPageObject(text_object);
++  if (!object || !codes || !count || (count > 1 && !adjustments) ||
++      !object->GetFont()) {
++    return false;
++  }
++  auto code_span = UNSAFE_BUFFERS(pdfium::span(codes, count));
++  auto kernings = UNSAFE_BUFFERS(pdfium::span(adjustments, count - 1));
++  for (float adjustment : kernings) {
++    if (!std::isfinite(adjustment)) {
++      return false;
++    }
++  }
++  std::vector<ByteString> strings;
++  for (uint32_t code : code_span) {
++    ByteString encoded;
++    object->GetFont()->AppendChar(&encoded, code);
++    if (encoded.IsEmpty()) {
++      return false;
++    }
++    strings.push_back(std::move(encoded));
++  }
++  object->SetSegments(strings, kernings);
++  object->CalcPositionData(1.0f);
++  object->SetDirty(true);
++  return true;
++}
++
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++EPDFFont_GetCharCodeWidth(FPDF_FONT font, uint32_t code, float* width) {
++  auto* loaded = CPDFFontFromFPDFFont(font);
++  if (!loaded || !width) {
++    return false;
++  }
++  *width = loaded->GetCharWidthF(code);
++  return true;
++}
++
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++EPDFFont_EncodeUnicode(FPDF_FONT font, uint32_t unicode, uint32_t* code) {
++  auto* loaded = CPDFFontFromFPDFFont(font);
++  if (!loaded || !code) {
++    return false;
++  }
++  const uint32_t found =
++      loaded->CharCodeFromUnicode(static_cast<wchar_t>(unicode));
++  if (found == CPDF_Font::kInvalidCharCode) {
++    return false;
++  }
++  const WideString back = loaded->UnicodeFromCharCode(found);
++  if (back.GetLength() != 1 ||
++      static_cast<uint32_t>(back[0]) != unicode) {
++    return false;
++  }
++  if (!loaded->IsType3Font() && loaded->GlyphFromCharCode(found, nullptr) <= 0) {
++    return false;
++  }
++  *code = found;
++  return true;
++}
++
+ FPDF_EXPORT FPDF_FONT FPDF_CALLCONV FPDFText_LoadFont(FPDF_DOCUMENT document,
+                                                       const uint8_t* data,
+                                                       uint32_t size,
+--- a/public/fpdf_edit.h
++++ b/public/fpdf_edit.h
+@@ -1374,6 +1374,34 @@
+                            const float* adjustments,
+                            size_t count);
+ 
++// Fernwork extension: the character codes of a text object in drawing order.
++// codes takes up to `capacity` codes, origins the x and y of each in the space
++// of the page or form that holds the object. Either may be null to only count.
++// Returns the number of characters, or -1 when the object is no text.
++FPDF_EXPORT int FPDF_CALLCONV
++EPDFTextObj_GetCharCodes(FPDF_PAGEOBJECT text_object,
++                         uint32_t* codes,
++                         float* origins,
++                         int capacity);
++
++// Fernwork extension: EPDFText_SetPositionedText for character codes of the
++// object's own font. The codes are written as they are.
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++EPDFText_SetPositionedCharCodes(FPDF_PAGEOBJECT text_object,
++                                const uint32_t* codes,
++                                const float* adjustments,
++                                size_t count);
++
++// Fernwork extension: the advance of a character code, in 1/1000 em.
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++EPDFFont_GetCharCodeWidth(FPDF_FONT font, uint32_t code, float* width);
++
++// Fernwork extension: the character code that draws `unicode` in this font.
++// False when the font has no such glyph (a CID font answers .notdef) or when
++// the code stands for another character in it.
++FPDF_EXPORT FPDF_BOOL FPDF_CALLCONV
++EPDFFont_EncodeUnicode(FPDF_FONT font, uint32_t unicode, uint32_t* code);
++
+ 
+ // Returns a font object loaded from a stream of data. The font is loaded
+ // into the document. Various font data structures, such as the ToUnicode data,

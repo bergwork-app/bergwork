@@ -1,0 +1,77 @@
+# Dependencies
+node_modules/
+
+# Playwright
+/sites/fernwork/playwright-report/
+/sites/fernwork/test-results/
+/sites/fernwork/.audit-tools/
+/sites/fernwork/tools/vendor/.prepare-shared.lock/
+/sites/fernwork/tools/vendor/.prepare-stamp
+/sites/fernwork/blob-report/
+/sites/fernwork/playwright/.cache/
+
+# Generated test fixtures (created by `npm run fixtures`)
+/sites/fernwork/test/fixtures/*.pdf
+/sites/fernwork/test/fixtures/images/
+/sites/fernwork/test/artifacts/
+# The UI gallery bundle (sites/fernwork/scripts/build-ui-gallery.mjs)
+/sites/fernwork/test/ui-gallery/gallery.bundle.js
+
+# Local/private PDF corpus. The folder stays visible; the PDFs do not.
+/sites/fernwork/test/pdfs/*
+!/sites/fernwork/test/pdfs/README.md
+
+# Real-world corpus (downloaded by `npm run corpus:fetch`)
+/sites/fernwork/test/fixtures/corpus/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# Logs
+*.log
+npm-debug.log*
+
+
+# Games: close-up sculpt bakes are regenerated with scripts/games-sculpt (commit them once a page uses them)
+/sites/fernwork/tools/games-assets/models/*.hi.json
+
+# Python caches of the Blender build scripts
+/sites/fernwork/scripts/games-blender/__pycache__/
+
+# berg:work (from its former .gitignore)
+.fontlab/
+.cache/
+apps/*/dist/
+target/
+__pycache__/
+*.pyc
+packages/*/dist-demo/
+pdf-smoke/
+.check-out/
+/sites/*/dist/
+.wrangler/
+
+# Shared code copied into fernwork.net's tree (sites/fernwork/scripts/prepare-shared.mjs); edit packages/ instead.
+/sites/fernwork/tools/vendor/pdf-tools/
+/sites/fernwork/tools/vendor/pdf-runtime/
+/sites/fernwork/tools/vendor/tesseract-5.0.4/
+/sites/fernwork/tools/vendor/libheif-js-1.23.5/
+/sites/fernwork/tools/js/converters/heic-decode-worker.js
+/packages/pdf-editor/dist/
+apps/*/dist-tauri/
+
+# Fernwork's Image Pro editor build (sites/fernwork/image-pro, scripts/prepare-shared.mjs)
+/sites/fernwork/tools/vendor/image-pro/
+
+# Fernwork Office build (packages/office-editor/build.mjs, scripts/prepare-shared.mjs)
+/packages/office-editor/dist/
+/sites/fernwork/tools/vendor/office/
+/sites/fernwork/tools/vendor/android-walk/
+
+# Local tester reports: screenshots and logs of real sessions, never commit them
+/sites/fernwork/test/reports/
+/.claude/
+/internal/

@@ -1,0 +1,104 @@
+/* Fehlerbild (shell/Fault.tsx): statt eines schwarzen Fensters, in Schliff-Optik wie die Anmeldeseite */
+.fault {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  min-height: 100vh;
+  overflow: auto;
+  padding: 40px 24px;
+  background: var(--ui-bg-view, #1b1d21);
+  color: var(--ui-fg-primary, #e8e8ea);
+}
+.fault-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: min(620px, 100%);
+}
+.fault-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 32px;
+}
+.fault-brand strong {
+  font-size: var(--app-wordmark-l);
+}
+.fault h1 {
+  margin: 0 0 10px;
+  font-size: var(--app-display);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--app-fg-strong, inherit);
+}
+.fault-lead {
+  margin: 0 0 16px;
+  color: var(--ui-fg-secondary);
+  font-size: var(--app-text-lead);
+  line-height: 1.5;
+}
+.fault-message {
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 160px;
+  margin: 0 0 20px;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--ui-line-control);
+  border-radius: 8px;
+  background: var(--ui-bg-control, transparent);
+  color: var(--ui-fg-secondary);
+  font: var(--ui-text-caption)/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.fault-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fault-update {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--ui-bg-control, transparent);
+}
+.fault-update span {
+  flex: 1;
+}
+.fault-hint {
+  margin: 20px 0 0;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--app-text-note);
+  line-height: 1.5;
+}
+.fault-inline {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 620px;
+  margin: 48px auto;
+  padding: 0 24px;
+  color: var(--ui-fg-primary);
+}
+.fault-inline .fault-message {
+  margin: 0;
+}
+/* im Fenster (Dialog-Host): dessen Ränder gelten */
+.app-dialog-body > .fault-inline {
+  margin: 0;
+  padding: 0;
+}
+/* Verbinde-Seite: aktueller Bereich mit Anzahl (shell/SignIn.tsx) */
+.welcome-step {
+  margin-top: 12px;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--app-text-note);
+  font-variant-numeric: tabular-nums;
+}

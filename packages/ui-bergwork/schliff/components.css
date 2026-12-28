@@ -1,0 +1,628 @@
+/* Schliff – Grundregeln und Bausteine (`.app-*`): Schaltflächen, Felder, Häkchen, Tags, Zähler, Hinweise, Tooltips,
+ * dann die Schliff-Stufe dieser Bausteine (`html:root`, eine Stufe über den Grundregeln). Aus Projects übernommen. */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--ui-bg-view);
+  color: var(--ui-fg-primary);
+  font: var(--ui-text-body) / var(--app-content-leading) var(--ui-font);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: default;
+}
+
+a {
+  color: inherit;
+}
+
+::selection {
+  background: var(--ui-text-selection);
+}
+
+:focus-visible {
+  outline: 1px solid var(--ui-line-active);
+  outline-offset: var(--ui-focus-offset-inset);
+}
+
+/* Notion-Icons: dünnere Linie für alle lucide-Icons ohne eigene Strichstärke (siehe ui/icons.ts) */
+svg.lucide[stroke-width="2"] {
+  stroke-width: var(--app-icon-stroke);
+}
+svg.lucide {
+  flex: none;
+}
+
+/* Schlanke Scrollbalken (Notion) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-line-strong) transparent;
+}
+
+/* ---------------------------------------------------------------- Buttons */
+
+.app-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+  color: var(--ui-fg-tertiary);
+  flex: none;
+  transition: background var(--ui-motion-fast), color var(--ui-motion-fast);
+}
+.app-icon-btn:hover {
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-primary);
+}
+.app-icon-btn:active {
+  background: var(--ui-state-selected);
+}
+.app-icon-btn[aria-pressed="true"],
+.app-icon-btn[aria-expanded="true"],
+.app-icon-btn.is-on {
+  background: var(--ui-state-selected);
+  color: var(--ui-fg-primary);
+}
+.app-icon-btn:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.app-icon-btn.is-small {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--ui-radius-inner);
+}
+.app-icon-btn.is-running {
+  color: var(--app-running);
+}
+.app-icon-btn.is-go:hover {
+  color: var(--ui-fg-primary);
+}
+
+/* Text-Button: Standard mit feiner Linie, Ghost ohne, Hauptaktion in Tinte */
+.app-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-bg-button);
+  color: var(--ui-fg-primary);
+  font-size: var(--ui-text-body);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  flex: none;
+  transition: background var(--ui-motion-fast), border-color var(--ui-motion-fast);
+}
+.app-btn:hover {
+  background: var(--ui-state-hover);
+}
+.app-btn:active {
+  background: var(--ui-state-selected);
+}
+.app-btn.is-ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ui-fg-secondary);
+}
+.app-btn.is-ghost:hover {
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-primary);
+}
+.app-btn.is-primary {
+  border-color: transparent;
+  background: var(--app-ink);
+  color: var(--app-ink-fg);
+}
+.app-btn.is-primary:hover {
+  background: var(--app-ink-hover);
+}
+.app-btn.is-danger {
+  border-color: color-mix(in srgb, var(--app-danger) 45%, transparent);
+  background: transparent;
+  color: var(--app-danger);
+}
+.app-btn.is-danger:hover {
+  background: color-mix(in srgb, var(--app-danger) 10%, transparent);
+}
+.app-btn:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+/* Arbeitet (Speichern, Anlegen …): bleibt sichtbar, nimmt aber keinen zweiten Klick an */
+.app-btn.is-busy {
+  pointer-events: none;
+  cursor: progress;
+}
+.app-btn-spin {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: app-btn-spin 0.7s linear infinite;
+}
+@keyframes app-btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-btn-spin {
+    animation-duration: 2s;
+  }
+}
+.app-btn svg {
+  flex: none;
+}
+
+/* ---------------------------------------------------------------- Felder */
+
+.app-input {
+  height: 30px;
+  min-width: 0;
+  padding: 0 10px;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-bg-control);
+  color: var(--ui-fg-primary);
+  outline: none;
+  transition: box-shadow var(--ui-motion-fast), border-color var(--ui-motion-fast);
+}
+.app-input:focus,
+.app-textarea:focus {
+  border-color: color-mix(in srgb, var(--app-accent) 60%, transparent);
+  box-shadow: 0 0 0 3px var(--app-accent-soft);
+}
+.app-input::placeholder,
+.app-textarea::placeholder {
+  color: var(--ui-fg-tertiary);
+}
+.app-textarea {
+  width: 100%;
+  min-height: 80px;
+  padding: 8px 10px;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-bg-control);
+  color: var(--ui-fg-primary);
+  outline: none;
+  resize: vertical;
+  line-height: 1.5;
+}
+select.app-input {
+  padding-right: 6px;
+}
+
+/* Unsichtbares Eingabefeld für Inline-Bearbeitung (Notion) */
+.app-bare {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  outline: none;
+  font: inherit;
+}
+.app-bare::placeholder {
+  color: var(--ui-fg-tertiary);
+}
+
+/* Checkbox: eckig, angehakt im Akzent */
+.app-check {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1.5px solid var(--ui-fg-tertiary);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--app-accent-fg);
+  flex: none;
+  transition: background var(--ui-motion-fast), border-color var(--ui-motion-fast);
+}
+.app-check:hover {
+  border-color: var(--ui-fg-secondary);
+  background: var(--ui-state-hover);
+}
+.app-check.is-on {
+  border-color: var(--app-accent);
+  background: var(--app-accent);
+}
+.app-check.is-round {
+  border-radius: 50%;
+}
+
+.app-kbd {
+  display: inline-block;
+  min-width: 18px;
+  padding: 0 4px;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-inner);
+  color: var(--ui-fg-tertiary);
+  font: var(--app-text-label)/16px var(--ui-font);
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------- Hilfsklassen */
+
+.app-muted {
+  color: var(--ui-fg-tertiary);
+}
+.app-secondary {
+  color: var(--ui-fg-secondary);
+}
+.app-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.app-num {
+  font-variant-numeric: tabular-nums;
+}
+.app-sep {
+  width: 1px;
+  align-self: stretch;
+  margin: 6px 4px;
+  background: var(--ui-line-separator);
+  flex: none;
+}
+.app-link {
+  color: var(--ui-fg-primary);
+  text-decoration: underline;
+  text-decoration-color: var(--ui-line-strong);
+  text-underline-offset: 2px;
+}
+.app-link:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Farbiger Text/Icons aus der Palette */
+.app-fg-default { color: var(--ui-fg-primary); }
+.app-fg-grey { color: var(--tc-grey); }
+.app-fg-brown { color: var(--tc-brown); }
+.app-fg-orange { color: var(--tc-orange); }
+.app-fg-yellow { color: var(--tc-yellow); }
+.app-fg-green { color: var(--tc-green); }
+.app-fg-blue { color: var(--tc-blue); }
+.app-fg-purple { color: var(--tc-purple); }
+.app-fg-pink { color: var(--tc-pink); }
+.app-fg-red { color: var(--tc-red); }
+
+/* ---------------------------------------------------------------- Tag (Notion „Select“-Wert) */
+.app-tag {
+  --tag-bg: var(--tc-default-bg);
+  --tag-fg: var(--tc-default-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--ui-radius-inner);
+  background: var(--tag-bg);
+  color: var(--tag-fg);
+  font-size: var(--ui-text-dense);
+  font-weight: 400;
+  line-height: 20px;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: none;
+}
+.app-tag > svg {
+  flex: none;
+}
+button.app-tag:hover {
+  filter: brightness(0.96);
+}
+.app-tag.is-grey { --tag-bg: var(--tc-grey-bg); --tag-fg: var(--tc-grey-ink); }
+.app-tag.is-brown { --tag-bg: var(--tc-brown-bg); --tag-fg: var(--tc-brown-ink); }
+.app-tag.is-orange { --tag-bg: var(--tc-orange-bg); --tag-fg: var(--tc-orange-ink); }
+.app-tag.is-yellow { --tag-bg: var(--tc-yellow-bg); --tag-fg: var(--tc-yellow-ink); }
+.app-tag.is-green { --tag-bg: var(--tc-green-bg); --tag-fg: var(--tc-green-ink); }
+.app-tag.is-blue { --tag-bg: var(--tc-blue-bg); --tag-fg: var(--tc-blue-ink); }
+.app-tag.is-purple { --tag-bg: var(--tc-purple-bg); --tag-fg: var(--tc-purple-ink); }
+.app-tag.is-pink { --tag-bg: var(--tc-pink-bg); --tag-fg: var(--tc-pink-ink); }
+.app-tag.is-red { --tag-bg: var(--tc-red-bg); --tag-fg: var(--tc-red-ink); }
+/* Statuspunkt vor dem Text (Notion „Status“) */
+.app-tag.has-dot::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.75;
+  flex: none;
+}
+.app-tag.is-quiet {
+  background: transparent;
+  color: var(--ui-fg-secondary);
+  padding: 0;
+}
+.app-tag.is-outline {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--ui-line-control);
+  color: var(--ui-fg-secondary);
+}
+
+/* Zähler (Seitenleiste, Gruppen) */
+.app-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--ui-state-selected);
+  color: var(--ui-fg-secondary);
+  font-size: var(--app-text-label);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  flex: none;
+}
+.app-count.is-strong {
+  background: color-mix(in oklab, var(--tc-red) 85%, var(--ui-fg-primary));
+  color: #fff;
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------------------- Callout (Notion) */
+.app-callout {
+  --callout-bg: var(--tc-grey-soft);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--ui-radius-field);
+  background: var(--callout-bg);
+  color: var(--ui-fg-primary);
+  line-height: 1.5;
+}
+.app-callout > svg:first-child {
+  margin-top: 2px;
+}
+.app-callout.is-brown { --callout-bg: var(--tc-brown-soft); }
+.app-callout.is-orange { --callout-bg: var(--tc-orange-soft); }
+.app-callout.is-yellow { --callout-bg: var(--tc-yellow-soft); }
+.app-callout.is-green { --callout-bg: var(--tc-green-soft); }
+.app-callout.is-blue { --callout-bg: var(--tc-blue-soft); }
+.app-callout.is-purple { --callout-bg: var(--tc-purple-soft); }
+.app-callout.is-pink { --callout-bg: var(--tc-pink-soft); }
+.app-callout.is-red { --callout-bg: var(--tc-red-soft); }
+
+/* ---------------------------------------------------------------- Tooltip (dunkel, klein) */
+.app-tooltip {
+  position: fixed;
+  z-index: 3000;
+  max-width: 280px;
+  padding: 4px 8px;
+  border-radius: var(--ui-radius-field);
+  background: var(--app-tip-bg);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  color: var(--app-tip-fg);
+  font-size: var(--ui-text-dense);
+  font-weight: 500;
+  line-height: var(--ui-leading-tip);
+  pointer-events: none;
+  white-space: pre-line;
+  animation: app-fade 90ms ease-out;
+}
+:root:not(.hc-theme-light) .app-tooltip {
+  box-shadow: 0 0 0 1px rgba(244, 243, 240, 0.06), 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+@keyframes app-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+html:root {
+  :is(button, a, [role="button"], [role="tab"], [role="radio"], [role="menuitem"]):focus-visible {
+    outline: none;
+    box-shadow: var(--look-focus);
+  }
+
+  /* ------------------------------------------------------------ Bedienelemente */
+  .app-btn {
+    height: 28px;
+    padding: 0 10px;
+    border-radius: var(--ui-radius-field);
+    border-color: var(--ui-line-control);
+    background: var(--ui-bg-control);
+    box-shadow: var(--ui-shadow-chip);
+    font-size: var(--ui-text-body);
+    font-weight: 500;
+  }
+  .app-btn.is-ghost {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ui-fg-secondary);
+  }
+  .app-btn.is-ghost:hover {
+    background: var(--ui-state-hover);
+    color: var(--ui-fg-primary);
+  }
+  .app-btn.is-primary {
+    border-color: transparent;
+    background: var(--look-ink);
+    color: var(--look-ink-fg);
+    box-shadow: none;
+    font-weight: 600;
+  }
+  .app-btn.is-primary:hover {
+    background: var(--look-ink-hover);
+  }
+  /* „box-shadow: none“ bei Haupt-/Nebenknopf und Segment schluckte sonst den Fokusring (gleiche oder höhere
+   * Spezifität, später geladen) – per Tab war nicht zu sehen, wo man steht */
+  .app-btn:is(.is-primary, .is-ghost):focus-visible,
+  .app-segments button:focus-visible {
+    box-shadow: var(--look-focus);
+  }
+  /* Bündig am Rand scrollender Flächen wird der äußere Ring abgeschnitten – dort liegt er innen */
+  .app-icon-btn {
+    border-radius: var(--ui-radius-field);
+  }
+  .app-input,
+  .app-textarea {
+    border-radius: var(--ui-radius-field);
+    border-color: var(--ui-line-control);
+    font-size: var(--ui-text-body);
+  }
+  .app-input:focus,
+  .app-textarea:focus {
+    border-color: var(--app-accent);
+    box-shadow: 0 0 0 3px var(--app-accent-soft);
+  }
+  .app-kbd {
+    border: 0;
+    border-radius: 4px;
+    background: var(--ui-state-selected);
+    color: var(--ui-fg-tertiary);
+    font-size: var(--ui-text-caption);
+    font-weight: 500;
+  }
+  .app-tag {
+    border-radius: 4px;
+    font-weight: 500;
+  }
+  /* Unterleiste gehört zum Inhalt, nicht zur Navigation: keine eigene Linie, kleinere ruhige Bedienelemente.
+   * Die einzige Trennlinie liegt unter den Reitern – so ist die Rangfolge Reiter → Werkzeuge → Inhalt eindeutig. */
+  .app-toolbar {
+    min-height: 44px;
+    padding-top: 8px;
+    padding-bottom: 4px;
+    border-bottom-color: transparent;
+    font-size: var(--ui-text-dense);
+  }
+  .app-segments {
+    border-radius: var(--ui-radius-small);
+  }
+  .app-segments button {
+    font-size: var(--ui-text-body);
+    font-weight: 500;
+    color: var(--ui-fg-secondary);
+  }
+  .app-segments button.is-on {
+    background: var(--ui-state-selected);
+    color: var(--app-fg-strong);
+  }
+  .app-group-head {
+    font-size: var(--ui-text-caption);
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+  .app-pane-head {
+    border-bottom-color: transparent;
+  }
+  .app-dialog,
+  .app-cpeek,
+  .app-popover {
+    box-shadow: var(--ui-shadow);
+  }
+  .app-dialog-backdrop,
+  .app-cpeek-backdrop {
+    background: var(--look-scrim);
+    backdrop-filter: blur(2px);
+  }
+  .app-peek-title {
+    font-size: var(--app-title3);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .app-prop-label {
+    color: var(--ui-fg-tertiary);
+    font-size: var(--ui-text-body);
+  }
+  .app-prop-value {
+    font-size: var(--ui-text-body);
+  }
+
+  /* ------------------------------------------------------------ Personen
+   * Personen sind Daten: satte Farbkreise mit heller Schrift statt Pastell, damit Kürzel auch bei 20 px lesbar
+   * bleiben und man Zuständige auf einen Blick unterscheidet. */
+  .app-avatar {
+    --av-fg: #ffffff;
+    font-weight: 600;
+  }
+  .app-avatar.is-blue {
+    --av-bg: color-mix(in oklab, var(--tc-blue) var(--look-avatar), var(--ui-bg-view));
+    --av-fg: #ffffff;
+  }
+  .app-avatar.is-green {
+    --av-bg: color-mix(in oklab, var(--tc-green) var(--look-avatar), var(--ui-bg-view));
+    --av-fg: #ffffff;
+  }
+  .app-avatar.is-orange {
+    --av-bg: color-mix(in oklab, var(--tc-orange) var(--look-avatar), var(--ui-bg-view));
+    --av-fg: #ffffff;
+  }
+  .app-avatar.is-purple {
+    --av-bg: color-mix(in oklab, var(--tc-purple) var(--look-avatar), var(--ui-bg-view));
+    --av-fg: #ffffff;
+  }
+  .app-avatar.is-pink {
+    --av-bg: color-mix(in oklab, var(--tc-pink) var(--look-avatar), var(--ui-bg-view));
+    --av-fg: #ffffff;
+  }
+  .app-avatar.is-red {
+    --av-bg: color-mix(in oklab, var(--tc-red) var(--look-avatar), var(--ui-bg-view));
+    --av-fg: #ffffff;
+  }
+  .app-avatar.is-yellow {
+    --av-bg: color-mix(in oklab, var(--tc-yellow) var(--look-avatar), var(--ui-bg-view));
+    --av-fg: #ffffff;
+  }
+  .app-avatar.is-brown {
+    --av-bg: color-mix(in oklab, var(--tc-brown) var(--look-avatar), var(--ui-bg-view));
+    --av-fg: #ffffff;
+  }
+  .app-avatar.is-more {
+    --av-fg: var(--ui-fg-primary);
+  }
+}

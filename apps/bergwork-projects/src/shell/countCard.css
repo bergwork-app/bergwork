@@ -1,0 +1,94 @@
+/* Karte an der Zahl (#275, shell/countCard.tsx) – Schliff: Popover-Fläche wie die Benachrichtigungen, dichte Zeilen */
+.cc-card {
+  z-index: 1900;
+  width: 300px;
+  max-width: calc(100vw - 16px);
+  padding: 4px;
+}
+.cc-list {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cc-list > li.has-sep {
+  margin-bottom: 4px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--ui-line-separator);
+}
+.cc-row {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+  color: var(--ui-fg-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cc-row:hover,
+.cc-row:focus-visible,
+.cc-more:hover,
+.cc-more:focus-visible {
+  background: var(--ui-state-hover);
+  outline: none;
+}
+.cc-icon {
+  display: grid;
+  place-items: center;
+  height: 18px;
+  color: var(--ui-fg-tertiary);
+}
+.cc-row.is-notice .cc-icon {
+  color: var(--app-accent);
+  font-size: var(--ui-text-dense);
+  font-weight: 700;
+}
+.cc-text {
+  display: grid;
+  min-width: 0;
+}
+.cc-title {
+  overflow: hidden;
+  font-size: var(--ui-text-dense);
+  line-height: 18px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cc-row.is-notice .cc-title {
+  font-weight: 500;
+}
+.cc-sub {
+  overflow: hidden;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--ui-text-caption);
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cc-flag {
+  align-self: center;
+  color: var(--app-danger);
+  font-size: var(--ui-text-caption);
+  white-space: nowrap;
+}
+.cc-more {
+  display: block;
+  width: 100%;
+  margin-top: 2px;
+  padding: 5px 8px 5px 32px;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+  color: var(--ui-fg-secondary);
+  font: inherit;
+  font-size: var(--ui-text-caption);
+  text-align: left;
+  cursor: pointer;
+}

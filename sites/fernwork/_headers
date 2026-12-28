@@ -1,0 +1,34 @@
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+  Cross-Origin-Resource-Policy: same-origin
+
+# Game models, textures and generated indexes are not content-hashed: revalidated daily in the background, never immutable.
+/tools/games-assets/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+# Game modules import each other without a version, so a short freshness window keeps a visit on one consistent code set.
+/tools/js/games/*
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+
+# Cloudflare only compresses listed types and model/gltf-binary is not one, yet meshopt GLBs still halve under gzip.
+# The loaders read the bytes and never look at the type, so these answer with a type the edge compresses.
+/tools/games-assets/*.glb
+  Content-Type: application/wasm
+
+# Office engines are named by content hash (office-<app>.<hash>.wasm and its glue): immutable. Cloudflare serves .wasm
+# as application/wasm and compresses it (brotli); the service worker also keeps them cache-first.
+/tools/vendor/office/office-*.wasm
+  Cache-Control: public, max-age=31536000, immutable
+  Content-Type: application/wasm
+/tools/vendor/office/office-word.*.js
+  Cache-Control: public, max-age=31536000, immutable
+/tools/vendor/office/office-sheets.*.js
+  Cache-Control: public, max-age=31536000, immutable
+/tools/vendor/office/office-slides.*.js
+  Cache-Control: public, max-age=31536000, immutable
+
+# The parts the PDF editor loads when they are needed carry their content hash in the name too. Without this every visit asked
+# for each again, one round trip after the other. Its other files keep their name and are asked for anew.
+/tools/vendor/pdf-tools/chunks/*
+  Cache-Control: public, max-age=31536000, immutable

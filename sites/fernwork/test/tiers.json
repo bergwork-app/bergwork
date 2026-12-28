@@ -1,0 +1,640 @@
+{
+  "about": "Test tiers register (docs/testing/STRATEGY.md). rules: path globs (repository-relative) -> spec files (globs relative to test/e2e, or \"@critical\") that `npm run test:affected` adds for code the impact map cannot see (Web Workers, CSS, new files) or after an escape. escapes: every bug that got past the tier that should have caught it (Florian found it, or a higher tier did), with the test that finds it now and what was promoted. weekly: tests demoted to the full run only (tag @weekly in the spec, reason here). Checked by test/unit/pdf-editor/test-tiers.test.mjs.",
+  "rules": [
+    { "paths": ["packages/pdf-editor/src/pdf-editor/model/find-replace.js", "packages/pdf-editor/src/pdf-editor/model/replace-*.js",
+        "packages/pdf-editor/src/pdf-editor/interaction/replace-window.jsx", "packages/pdf-editor/src/pdf-editor/text/text-query.js",
+        "packages/pdf-editor/src/pdf-editor/model/source-edit-commands.js"],
+      "units": ["sites/fernwork/test/unit/pdf-editor/find-replace.test.mjs", "sites/fernwork/test/unit/pdf-editor/find-replace-worker.test.mjs"],
+      "specs": ["pdf-find-replace.spec.ts"],
+      "why": "The editor must replace only the original occurrences, keep neighbours and styles intact and undo all pages in one step", "since": "2026-12-27" },
+    { "paths": ["packages/pdf-editor/src/pdf-tools-shell.jsx", "packages/pdf-editor/src/pdfium-worker.js"],
+      "units": ["sites/fernwork/test/unit/pdf-editor/page-topology-worker.test.mjs"],
+      "specs": ["pdf-page-copy-annotations.spec.ts"], "why": "Copied annotations must be editable independently of the source page", "since": "2026-12-27" },
+    { "paths": ["packages/pdf-editor/src/pdf-tools-shell.jsx"], "tests": { "pdf-protected-open.spec.ts": ["Password choices › protect opens Security and the next Save asks again before exporting cleartext"] },
+      "why": "Protect must leave a choice on the next Save", "since": "2026-12-27" },
+    {
+      "paths": ["packages/pdf-editor/src/pdf-editor/text/**", "packages/pdf-editor/src/pdf-editor/model/**", "packages/pdf-editor/src/pdf-editor/interaction/**",
+        "packages/pdf-editor/src/pdf-editor/engine/**", "packages/pdf-editor/src/pdf-editor/ui/text-*", "packages/pdf-editor/src/pdf-tools-shell.jsx",
+        "packages/pdf-editor/src/**/*worker*", "packages/pdf-editor/pdfium/**"],
+      "always": true,
+      "specs": ["pdf-everyday-text.spec.ts", "pdf-everyday-identity.spec.ts", "pdf-everyday-bar.spec.ts", "pdf-everyday-frame-anchor.spec.ts", "pdf-everyday-commits.spec.ts",
+        "pdf-everyday-caret.spec.ts", "pdf-line-of-several-fonts.spec.ts", "pdf-marked-word-quick-styles.spec.ts", "pdf-style-on-native-text.spec.ts",
+        "pdf-frame-geometry-rotated.spec.ts", "pdf-save-waits-for-style.spec.ts", "pdf-base14-style-toggles.spec.ts", "pdf-undo-while-working.spec.ts",
+        "pdf-undo-then-style.spec.ts", "pdf-typing-after-undo.spec.ts", "pdf-edit-again-after-undo.spec.ts", "pdf-paste-after-cut.spec.ts",
+        "pdf-everyday-reload.spec.ts", "pdf-text-box-opens-with-its-text.spec.ts", "pdf-text-box-over-invisible-text.spec.ts"],
+      "tests": {
+        "pdf-style-handoff.spec.ts": ["style changes on the user's plans › dense plan A page 1: Bold, Italic, Underline from the mini toolbar, Undo and Redo"],
+        "pdf-real-text-edit.spec.ts": ["text edit ueberschrift Chrome/Skia: pypdf-sample-files/google-doc-document.pdf", "text edit ueberschrift Distiller: govdocs1/435335.pdf",
+          "text edit fliesstext LibreOffice: ohchr-udhr/udhr-frn.pdf", "text edit fliesstext pdfTeX: pypdf-sample-files/pdflatex-outline.pdf"]
+      },
+      "why": "the everyday use of text, Undo and the worker, whatever the budget: a day of landings went without them, each run said 0 new, the night found 10 red (ESC-2026-12-26-EVERYDAY-NOT-RUN)",
+      "since": "2026-12-26"
+    },
+    {
+      "paths": ["packages/pdf-editor/src/pdf-tools-shell.jsx", "packages/pdf-editor/src/pdf-editor/interaction/page-selection.js",
+        "packages/pdf-editor/src/pdf-editor/persistence/document-view-memory.js"],
+      "always": true,
+      "specs": ["pdf-page-action-on-chosen-page.spec.ts", "pdf-undo-shows-the-change.spec.ts"],
+      "why": "Delete, Duplicate, Move and Rotate take the page that is chosen: a page nobody chose was deleted for a day, and no test saw it (ESC-2026-12-26-PAGE-NOT-CHOSEN)",
+      "since": "2026-12-26"
+    },
+    {
+      "paths": ["packages/pdf-editor/src/pdf-editor/interaction/measure-*.jsx", "packages/pdf-editor/src/pdf-editor/model/dimension.js",
+        "packages/pdf-editor/src/pdf-editor/model/annotation-recovery.js", "packages/pdf-editor/src/pdf-editor/engine/native-annotation-writes.js",
+        "packages/pdf-editor/src/pdf-editor/model/semantic-kernel.js", "packages/pdf-editor/src/pdf-tools-shell.jsx", "packages/pdf-editor/src/pdfium-worker.js"],
+      "specs": ["pdf-measurement-undo-recovery.spec.ts", "pdf-gesture-while-writing.spec.ts"],
+      "units": ["sites/fernwork/test/unit/pdf-editor/measurement-undo-recovery-worker.test.mjs"],
+      "why": "a point dragged off the grip must survive writing, Undo and a restart with the same position in the file and on screen",
+      "since": "2026-12-26"
+    },
+    {
+      "paths": ["packages/pdf-editor/src/pdf-tools-shell.jsx", "packages/pdf-editor/src/pdf-editor/model/form-*.js", "packages/pdf-editor/src/pdf-editor/model/live-commit-runtime.js", "packages/pdf-editor/src/pdfium-worker.js"],
+      "specs": ["pdf-form-last-value.spec.ts", "pdf-form-listbox-top-index.spec.ts"],
+      "why": "a second input and Save can overtake a form write, even on a return to the original value",
+      "since": "2026-12-26"
+    },
+    {
+      "paths": ["packages/pdf-editor/src/pdf-tools-shell.jsx", "packages/pdf-editor/src/pdf-editor/model/carried-content.js",
+        "packages/pdf-editor/src/pdf-editor/model/redacted-form-fields.js", "packages/pdf-editor/src/pdf-editor/engine/redaction-export.js"],
+      "specs": ["pdf-redact-attachments.spec.ts", "pdf-redaction-precision.spec.ts"],
+      "units": ["sites/fernwork/test/unit/pdf-editor/carried-content.test.mjs"],
+      "why": "a redacted PDF must not give the same text away in an attached file or its properties, whichever way it is written",
+      "since": "2026-12-26"
+    },
+    {
+      "paths": ["packages/pdf-editor/src/pdf-tools-shell.jsx", "packages/pdf-editor/src/pdf-editor/model/live-commit-runtime.js"],
+      "specs": ["pdf-history-document-switch.spec.ts"],
+      "why": "Undo and Redo must keep the original document across a font load and tab switch",
+      "since": "2026-12-26"
+    },
+    {
+      "paths": ["packages/pdf-editor/src/pdf-editor/model/**", "packages/pdf-editor/src/pdf-editor/interaction/**", "packages/pdf-editor/src/pdf-tools-shell.jsx"],
+      "specs": ["pdf-text-frame-resize-stress.spec.ts", "pdf-rapid-sequences-keep-edits.spec.ts"],
+      "why": "many fast gestures in a row: a race that no coverage shows (a text frame, live on 2026-12-23)",
+      "since": "2026-12-24"
+    },
+    {
+      "paths": ["apps/bergwork-pdf/web/src/desktopDocuments.tsx", "packages/pdf-editor/src/pdf-editor/persistence/desktop-windows.js", "packages/pdf-editor/src/pdf-tools-shell.jsx"],
+      "specs": ["pdf-close-document-switch.spec.ts"],
+      "why": "the desktop capture handler can switch documents while the PDF close question is open",
+      "since": "2026-12-26"
+    },
+    {
+      "paths": ["packages/pdf-editor/src/**/*.css", "packages/pdf-editor/src/pdf-editor/ui/**"],
+      "specs": ["pdf-ui-lint.spec.ts", "pdf-ui-gallery.spec.ts", "pdf-interaction-contracts.spec.ts"],
+      "why": "CSS has no coverage; the building blocks are drawn on every surface",
+      "since": "2026-11-11"
+    },
+    {
+      "paths": ["packages/pdf-editor/pdfium/**", "packages/pdf-editor/src/**/*worker*", "packages/pdf-editor/src/pdf-editor/rendering/**"],
+      "specs": ["@critical", "pdfium-worker-*.spec.ts", "pdf-render-edit-split.spec.ts", "pdf-zoom-sharp-speed.spec.ts"],
+      "why": "Web Worker code is not in the coverage (Chromium page coverage only); render workers decide what is on screen after a commit",
+      "since": "2026-11-11"
+    },
+    {
+      "paths": ["packages/pdf-editor/build.mjs", "sites/fernwork/scripts/prepare-shared.mjs", "sites/fernwork/serve.py",
+        "sites/fernwork/playwright.config.ts", "sites/fernwork/test/global-setup.ts", "package-lock.json", "sites/fernwork/package.json"],
+      "specs": ["@critical"],
+      "why": "build, server and test setup reach every spec",
+      "since": "2026-11-11"
+    },
+    {
+      "paths": ["packages/image-editor/**", "sites/fernwork/image-pro/**"],
+      "specs": ["image-pro*.spec.ts", "image-tools-*.spec.ts"],
+      "why": "Image Pro is a Vite build without the source-map hook",
+      "since": "2026-11-11"
+    },
+    {
+      "paths": ["sites/fernwork/legal/**", "sites/fernwork/de/**", "sites/fernwork/assets/kit/shell.js", "sites/fernwork/assets/seo.js"],
+      "specs": ["legal-pages.spec.ts"],
+      "why": "static legal pages and their language versions have no JS coverage; the ⋯ menu links live in shell.js",
+      "since": "2026-11-13"
+    },
+    {
+      "paths": ["sites/fernwork/assets/kit/tenant*.js", "sites/fernwork/assets/kit/enterprise.js", "sites/fernwork/assets/theme.js",
+        "sites/fernwork/assets/kit/tokens.css", "sites/fernwork/tenants/**", "sites/fernwork/enterprise.html",
+        "sites/fernwork/assets/kit/components.css", "sites/fernwork/assets/kit/logo-colors.js", "sites/fernwork/assets/kit/frame-snapshot.js",
+        "sites/fernwork/assets/nav.js"],
+      "specs": ["enterprise-*.spec.ts"],
+      "why": "the company design runs before the first paint (theme.js) and renames the whole page; CSS tokens have no coverage",
+      "since": "2026-11-13"
+    },
+    {
+      "paths": ["sites/fernwork/tools/js/converters/word-engine.js", "sites/fernwork/tools/js/converters/documents-converter.js", "packages/office-editor/src/runtime/**"],
+      "specs": ["converters-document-pdf.spec.ts", "converters-offline.spec.ts"],
+      "why": "Documents convert through the Word engine in the Office worker, which the coverage does not see",
+      "since": "2026-11-13"
+    },
+    {
+      "paths": ["sites/fernwork/tools/js/converters/data-*.js", "sites/fernwork/tools/js/converters/delimited-data.js",
+        "sites/fernwork/tools/js/converters/image-codecs.js", "sites/fernwork/tools/js/converters/image-encode-worker.js"],
+      "specs": ["startcheck-convert-image.spec.ts", "converters-data.spec.ts", "converters-image-codecs.spec.ts"],
+      "why": "Data conversion and AVIF/JPEG XL encoding run in Web Workers",
+      "since": "2026-11-13"
+    },
+    {
+      "paths": ["packages/pdf-editor/src/pdf-editor/interaction/phone-*.js*", "packages/pdf-editor/src/pdf-editor/ui/context-card.jsx"],
+      "specs": ["pdf-phone-*.spec.ts", "pdf-form-text-field-rotated.spec.ts", "pdf-mobile-form-filling.spec.ts", "pdf-touch-markup.spec.ts",
+        "pdf-comment-text-kept.spec.ts"],
+      "why": "what moves the page or the bars while a field gets the focus on a phone decides where a tap puts the caret; the impact map names some 280 specs for the shell and the budget left these out (ESC-2026-12-22-PHONE-CARET)",
+      "since": "2026-12-22"
+    },
+    {
+      "paths": [
+        "packages/pdf-editor/src/pdf-editor/model/history-step.js",
+        "packages/pdf-editor/src/pdf-editor/model/text-object-store.js",
+        "packages/pdf-editor/src/pdf-editor/model/live-commit-runtime.js",
+        "packages/pdf-editor/src/pdf-editor/model/text-edit-commit.js"
+      ],
+      "specs": [
+        "pdf-line-brought-back.spec.ts",
+        "pdf-delete-whole-line.spec.ts"
+      ],
+      "why": "these files say what a line is after Undo and Redo, and the next change is built on it; wrong there, the change is in no file (ESC-2026-12-26-LINE-BACK-STILL-DELETED)",
+      "since": "2026-12-26"
+    }
+  ],
+  "escapes": [
+    {
+      "id": "ESC-2026-12-28-LATE-LETTER",
+      "date": "2026-12-28",
+      "foundBy": "a click test of the Linux app",
+      "todo": "interne Notiz delete-meets-the-choice-from-before-the-click",
+      "what": "a late letter overtook a click on paper and changed the line chosen before it",
+      "before": "out-of-order tests covered deletion, but no letter overtaking the entire click",
+      "test": "pdf-key-never-meets-the-old-choice.spec.ts › a late letter overtaking a click on paper never reaches the old line in the saved file",
+      "ranAt": "package check",
+      "action": "send the letter before the older click and read the saved file with Poppler, @critical",
+      "status": "fixed with this entry"
+    },
+    {
+      "id": "ESC-2026-12-27-WIDGET-PRINT-FLAG",
+      "date": "2026-12-27",
+      "foundBy": "PDF page and shape review",
+      "todo": "interne Notiz widget-print-flag",
+      "what": "The form designer treated the screen-only flag 0 as printable.",
+      "before": "The PDF value was checked only after writing it.",
+      "test": "pdf-form-field-properties.spec.ts",
+      "ranAt": "none",
+      "action": "Read a screen-only widget in the designer, switch printing back on and inspect the saved flags.",
+      "status": "fixed on branch astra/pdf-zuschneiden"
+    },
+    {
+      "id": "ESC-2026-12-27-TURNED-SHAPE-SNAP",
+      "date": "2026-12-27",
+      "foundBy": "PDF page and shape review",
+      "todo": "interne Notiz turned-shape-snap",
+      "what": "Measurements snapped to nearly unturned corners of rotated objects.",
+      "before": "The snap test used an upright rectangle.",
+      "test": "dimension.test.mjs",
+      "ranAt": "none",
+      "action": "Test corners and edge midpoints on a cropped and rotated page, including a committed image.",
+      "status": "fixed on branch astra/pdf-zuschneiden"
+    },
+    {
+      "id": "ESC-2026-12-27-PAGE-BOX-SELECTION",
+      "date": "2026-12-27",
+      "foundBy": "PDF page and shape review",
+      "todo": "interne Notiz page-box-selection",
+      "what": "Page commands changed the PDF boxes but left the editor targets at their previous positions.",
+      "before": "Page box tests inspected the file alone.",
+      "test": "pdf-shape-after-page-turn.spec.ts",
+      "ranAt": "none",
+      "action": "Compare ink and the clickable frame after changing both pages, editing a shape and reopening.",
+      "status": "fixed on branch astra/pdf-zuschneiden"
+    },
+    {
+      "id": "ESC-2026-12-26-LINE-SPACES-IN-PAINT-ORDER",
+      "date": "2026-12-26",
+      "foundBy": "PDF integration checks on synthetic files",
+      "todo": "interne Notiz line-spaces-in-paint-order",
+      "what": "Spaces remained at the old size and split words when a line was resized.",
+      "before": "The file in the existing test drew each space between its two letters.",
+      "test": "line-of-several-fonts-commands-worker.test.mjs",
+      "ranAt": "none",
+      "action": "Include separate spaces painted immediately before or after the letters in the same transform.",
+      "status": "done"
+    },
+    {
+      "id": "ESC-2026-12-26-PREVIEW-QUEUE-ORDER",
+      "date": "2026-12-26",
+      "foundBy": "PDF integration checks on synthetic files",
+      "todo": "interne Notiz preview-queue-order",
+      "what": "An older font retry replaced a newer draft and a full queue then refused the next letter and write.",
+      "before": "Preview replacements were covered only in arrival order with capacity left.",
+      "test": "enter-preview-substitute-worker.test.mjs, overtaken-previews-worker.test.mjs",
+      "ranAt": "none",
+      "action": "Check the queued sequence before transferring surfaces and reuse a waiting slot immediately.",
+      "status": "done"
+    },
+    {
+      "id": "ESC-2026-12-26-STOP-WRITES-AFTER-UNKNOWN",
+      "date": "2026-12-26",
+      "foundBy": "PDF integration checks on synthetic files",
+      "todo": "interne Notiz stop-writes-after-unknown",
+      "what": "A queued edit could reach the worker after the previous outcome became unknown.",
+      "before": "Only writes submitted after the failure were checked.",
+      "test": "session-orchestrator.test.mjs",
+      "ranAt": "none",
+      "action": "Issue both writes before the first reply and count requests at the transport.",
+      "status": "done"
+    },
+    {
+      "id": "ESC-2026-12-26-PDF-REFUSED-TEXT",
+      "date": "2026-12-26",
+      "foundBy": "Switching back to a synthetic invoice after opening its download",
+      "todo": "interne Notiz tab-after-rejected-text",
+      "what": "A refused text edit locked the first tab when it had indexed the other lines on the page.",
+      "before": "The reload test covered a successful retry. The tab switch after a final rejection was missing.",
+      "test": "pdf-tab-after-rejected-text.spec.ts, recovered-ui-transition-reconcile.test.mjs",
+      "ranAt": "none",
+      "action": "Check the layer order, history, editing and export after returning to the first tab.",
+      "status": "done"
+    },
+    {
+      "id": "ESC-2026-12-26-PDF-FONT-RETRY",
+      "date": "2026-12-26",
+      "foundBy": "Browser check with a synthetic Writer invoice",
+      "todo": "interne Notiz font-retry-survives-reload",
+      "what": "Typing a letter missing from an embedded font and reloading locked editing and Save.",
+      "before": "Crash recovery covered an isolated rejection and a successful edit separately.",
+      "test": "pdf-font-retry-recovery.spec.ts, semantic-kernel.test.mjs",
+      "ranAt": "none",
+      "action": "Exercise the font retry and reload in the critical set and replay the old checkpoint shape in Node.",
+      "status": "done"
+    },
+    {
+      "id": "ESC-2026-12-26-PDF-HISTORY-DOCUMENT",
+      "date": "2026-12-26",
+      "foundBy": "PDF pre-release review U1",
+      "todo": "interne Notiz history-stays-with-document",
+      "what": "Undo or Redo after a font load changed the PDF opened in the meantime",
+      "before": "the queued history checks stayed in one document",
+      "test": "document-action-owner.test.mjs (red on c42828372), pdf-history-document-switch.spec.ts",
+      "ranAt": "none",
+      "action": "exercise two documents in unit tests and include the held-font switch in affected browser tests",
+      "status": "fixed on fix/pdf-actions-stay-with-their-document"
+    },
+    {
+      "id": "ESC-2026-12-26-PDF-CLOSE-DOCUMENT",
+      "date": "2026-12-26",
+      "foundBy": "PDF desktop close review 6",
+      "todo": "interne Notiz history-stays-with-document",
+      "what": "Ctrl+Tab left A's close question open over B and Save PDF & close wrote B",
+      "before": "close tests stayed on the same tab while the question was open",
+      "test": "pdf-close-document-switch.spec.ts (red on 0eee95ce1)",
+      "ranAt": "none",
+      "action": "check both output files after a desktop tab switch in affected browser tests",
+      "status": "fixed on fix/pdf-actions-stay-with-their-document"
+    },
+    {
+      "id": "ESC-2026-11-13-TABLE",
+      "date": "2026-11-13",
+      "foundBy": "Florian-Sitzung w13-office-out (Table-Viewer vor der Bewerbung)",
+      "todo": "Office verworfen (docs/office/STATUS.md 2026-11-13), Table-Viewer polieren",
+      "what": "Tables / Sheets lost data on save and edit: a ';' Windows-1252 CSV was saved as ',' UTF-8 without BOM; an XLSX/ODS lost formulas, merged cells and dates and its first row became the column heads; a new workbook saved the column letters as row 1; edits vanished on reload; Find did not reach rows outside the drawn window; undo kept up to 60 full copies (+173 MB after 20 edits on 150 000 rows); the phone ribbon cut off 'View'",
+      "before": "no spec exported from the table viewer; viewers-csv and viewers-sheets-keyboard covered opening and typing only",
+      "test": "viewers-table-roundtrip.spec.ts (CSV case @critical), viewers-table-keep-edits.spec.ts, viewers-table-large.spec.ts, viewers-office-phone.spec.ts (phone width); all red on 8e10b829",
+      "ranAt": "none",
+      "action": "written; the CSV round trip is @critical, the rest runs in tier 2 through the impact map (office.js)",
+      "status": "done on branch wave13/office-out, on main after the merge"
+    },
+    {
+      "id": "ESC-2026-11-13-DOCPDF",
+      "date": "2026-11-13",
+      "foundBy": "start check w13 (audit convert-image, D1-D4)",
+      "todo": "none (start check)",
+      "what": "Markdown/HTML/DOCX to PDF cut every long line at the right margin and lost the words there, emptied right-aligned table columns and wrote a page picture instead of text; DOCX to TXT had no line breaks",
+      "before": "smoke matrix (tier 3) and converters-offline checked only that a PDF/TXT came out (%PDF-, PK) with one- or two-line fixtures",
+      "test": "converters-document-pdf.spec.ts (long paragraph, right-aligned column, margins, real text and fonts via poppler; red on 8e10b829)",
+      "ranAt": "none",
+      "action": "written; the Markdown case is @critical",
+      "status": "done on branch wave13/fix-convert"
+    },
+    {
+      "id": "ESC-2026-11-12-HOLD",
+      "date": "2026-11-12",
+      "foundBy": "Florian (das Bild springt noch), w12-hold oracle",
+      "todo": "PDF-A15",
+      "what": "A drawn rectangle, ellipse, freehand line or highlight vanished for 100-200 ms after letting go (the page showed the old tiles between the model's commit and the new tile); the DOM editor's draft of multi-line text stayed until the tiles painted (0.9 s on dense plan A, 2.9 s on CAD plan after the commit answered)",
+      "before": "pdf-commit-handoff and pdf-style-handoff sample text, moves and styles only; nothing sampled drawn shapes or marks, and nothing timed the browser's picture after the commit had answered",
+      "test": "pdf-hold-handoff.spec.ts (shapes, marks, text, delete, paste, turn, phone, dense plan A, CAD plan; red on 2d9e9275)",
+      "ranAt": "none",
+      "action": "written; runs in tier 2 through the commit-handoff sampler import and the impact map (TextItem, AnnotationObject)",
+      "status": "done on branch wave12/hold, on main after the merge"
+    },
+    {
+      "id": "ESC-2026-11-12-STYLE",
+      "date": "2026-11-12",
+      "foundBy": "Florian",
+      "todo": "PDF-F6",
+      "what": "Making text bold or italic still jumps: a substitute-font DOM draft, shifted, then both lines over each other, then PDFium's glyphs",
+      "before": "pdf-commit-handoff only forbids a return to the old picture; a frame between the old and the new line (another renderer, another position) passed, and it covered size and colour from Properties, not B/I/U/S or the mini toolbar",
+      "test": "pdf-style-handoff.spec.ts (every frame from the click is the old or the new line; red on 4718dda3)",
+      "ranAt": "none",
+      "action": "written; runs in tier 2 through the impact map (TextItem) and the worker rule",
+      "status": "done on branch wave11/style, on main after the merge"
+    },
+    {
+      "id": "ESC-2026-11-11-F6",
+      "date": "2026-11-11",
+      "foundBy": "Florian (fernwork.net)",
+      "todo": "PDF-F6",
+      "what": "After a text edit the old text shows again for a moment before the new one (also moving text, shapes, images)",
+      "before": "No test watched the frames between commit and repaint: the walks' flicker oracle (apps/bergwork-pdf/tests/ui-matrix) samples too rarely; pdf-drag-release-handoff samples the drag release only",
+      "test": "pdf-commit-handoff.spec.ts (branch wave10/f6-commit-handoff, red before the fix)",
+      "ranAt": "none",
+      "action": "written; the PDFium single-line case is @critical, after the merge the impact map adds the spec for the code it runs (TextItem, release hand-off); add pdf-commit-handoff.spec.ts to the render-worker rule then",
+      "status": "done on branch, on main after the merge"
+    },
+    {
+      "id": "ESC-2026-11-11-F55",
+      "date": "2026-11-11",
+      "foundBy": "Florian (fernwork.net)",
+      "todo": "PDF-F55",
+      "what": "Resizing an image at full zoom (3200 % and more) is broken: the 8 pt minimum is 512 px at 6400 %",
+      "before": "pdf-transform-history and the resize specs ran at 100 % only; zoom x gesture was no class of its own",
+      "test": "pdf-transform-history.spec.ts › resizes a native image|path at 100–6400 % (branch wave10/img-resize-zoom, red from 3200 %)",
+      "ranAt": "none (resize at 100 % ran in tier 2 and the full run)",
+      "action": "written; the image case at 6400 % is @critical",
+      "status": "done on branch, on main after the merge"
+    },
+    {
+      "id": "ESC-2026-11-11-DRAG-BLUR",
+      "date": "2026-11-11",
+      "foundBy": "Florian",
+      "todo": "PDF-F56",
+      "what": "The preview while moving objects is too blurry",
+      "before": "pdf-drag-composition-performance measures release to full sharpness and pdf-drag-composition the hottest tile, nothing asserts the preview's resolution during the drag",
+      "test": "pdf-drag-preview-sharpness.spec.ts: preview pixels per device pixel and gradient energy of the preview against the committed page, text/path/image/Form moves and an image resize at 100/400/1600/6400 %, DPR 1 and 2 (red before the fix from DPR 2 and from 1600 %)",
+      "ranAt": "none",
+      "action": "written with the fix (w10-preview); the DPR 2, 400 % move of text and a path is @critical",
+      "status": "done on branch wave10/drag-preview"
+    },
+    {
+      "id": "ESC-2026-11-11-T8-UNDO-PAGES",
+      "date": "2026-11-11",
+      "foundBy": "Florian session (w10-t8, dense plan A)",
+      "todo": "Inbox 2026-11-11 (w10-t8): Undo of a page command leaves the old page pictures",
+      "what": "Delete page 1, Undo: the map sheet shows the cover letter's picture, stretched",
+      "before": "pdf-page-command-aftermath checked writing kinds and sharpness, never that each sheet shows its own page; three equal page sizes hid it",
+      "test": "pdf-page-command-aftermath.spec.ts › every sheet shows its own page (branch wave10/t8-system; Redo added in wave11/pages); unit: session-orchestrator.test.mjs › a render asks for its page by ID after a page command",
+      "ranAt": "none",
+      "action": "written (t8); fixed in wave11/pages (renders resolve the page by ID at the current revision); the delete case with Undo and Redo is @critical",
+      "status": "done on branch wave11/pages"
+    },
+    {
+      "id": "ESC-2026-11-11-T8-MINI-TOOLBAR",
+      "date": "2026-11-11",
+      "foundBy": "Florian session (w10-t8)",
+      "todo": "Inbox 2026-11-11 (w10-t8): mini toolbar gone while editing (PDF-F42 class)",
+      "what": "The mini toolbar disappears while a text is edited",
+      "before": "no contract compared the bar between selected and editing",
+      "test": "pdf-interaction-contracts.spec.ts (knownDefect) and pdf-ui-lint surface \"Editing text, mini toolbar\" (branch wave10/t8-system)",
+      "ranAt": "critical (both specs carry @critical tests)",
+      "action": "written (t8)",
+      "status": "open (bug)"
+    },
+    {
+      "id": "ESC-2026-11-11-T8-DARK-SWATCH",
+      "date": "2026-11-11",
+      "foundBy": "Florian session 7b",
+      "todo": "PDF-F18",
+      "what": "Dark theme: the Text colour field is barely visible",
+      "before": "the lint surface ran in the light theme only and swatch-contrast knew only the ColorWell block",
+      "test": "pdf-ui-lint.spec.ts dark surfaces, rule swatch-contrast with raw input[type=color] (branch wave10/t8-system)",
+      "ranAt": "critical (light only)",
+      "action": "extended (t8)",
+      "status": "open (bug)"
+    },
+    {
+      "id": "ESC-2026-11-11-T8-BUDGETS",
+      "date": "2026-11-11",
+      "foundBy": "the new checks of w10-t8 (not Florian)",
+      "todo": "PDF-F47 rest; Inbox 2026-11-11 (w10-t8) Ctrl+A on dense plan A",
+      "what": "Ctrl+A on dense plan A page 2 takes 74 s; three Undo after a style change 16 s",
+      "before": "time budgets only on synthetic dense pages",
+      "test": "pdf-time-budgets.spec.ts › dense plan A cases (@private-slow, serial)",
+      "ranAt": "weekly (private PDFs)",
+      "action": "written (t8); stays weekly (private PDF, minutes); the synthetic budgets stay critical",
+      "status": "open (bug)"
+    },
+    {
+      "id": "ESC-2026-11-12-DENSE-EARLY-CLICK",
+      "date": "2026-11-12",
+      "foundBy": "pdf-time-budgets (weekly, w10-t8), not Florian",
+      "todo": "Inbox 2026-11-11 (w10-t8) dense plan A move: the click selects nothing",
+      "what": "A click on a dense page before its inspection is done (dense plan A page 2, ~4.5 s) selects nothing: the replayed press (PDF-P3, 2026-11-06) ran in the frame after the objects were rendered, before the effect that mounts objects at the pointer, and hit the page canvas",
+      "before": "the PDF-P3 replay had no test; only the dense plan A time budget (@private-slow) clicks before the dense page is inspected",
+      "test": "pdf-time-budgets.spec.ts › dense plan A: move an object on the dense map and undo it (red before the fix); pdf-dense-object-overlay.spec.ts › a click before a dense page is inspected selects the object under it (holds the inspection; green before the fix too: the frame order depends on how long the page renders)",
+      "ranAt": "weekly (private PDFs)",
+      "action": "written: the synthetic replay case on 45 000 objects is @critical; the dense plan A case stays weekly (private PDF)",
+      "status": "done on branch wave11/select, on main after the merge"
+    },
+    {
+      "id": "ESC-2026-11-12-EDIT-PAUSE",
+      "date": "2026-11-12",
+      "foundBy": "w11-style (a probe on CAD plan) and the new contracts of w10-t8, not Florian",
+      "todo": "Inbox 2026-11-12 (w11-style) Bold on a turned CAD label pauses editing; Inbox 2026-11-11 (w10-t8) stroke width as the first edit pauses editing",
+      "what": "One ordinary edit paused editing (\"the recovery state could not be updated\"): Bold/Italic on a CAD label whose line ends in a space (the shaped frame was rejected by its own verifier), and a path's stroke width or stroke on/off as the first edit of a document (PDFium kept the path's old bounds); the edited object lost its Stable ID. On the way: a second style on the framed label was rejected (rich document without the trailing space), and a reload after it failed (the face of the first style was no resource of the second)",
+      "before": "style specs used Helvetica lines without a space at the end (the base14 route, no shaped frame); stroke widths were typed after other edits; the contract test that found the stroke width expected the pause (knownDefect)",
+      "test": "pdf-commit-keeps-editing.spec.ts (Bold, Italic on a CAD label in non-embedded Arial with Tz and spaces; stroke width as the first edit; each with Undo, Redo, reload; CAD plan when present); unit: complex-frame-line-end-space.test.mjs, native-path-style-first-edit.test.mjs, semantic-kernel.test.mjs › a rich-text edit owns every embedded face; pdf-interaction-contracts expects no pause now",
+      "ranAt": "none",
+      "action": "written (w12-recovery), red before the fix; the CAD label cases and the stroke width case are @critical",
+      "status": "done on branch wave12/recovery"
+    },
+    {
+      "id": "ESC-2026-11-13-STARTCHECK-BASICS",
+      "date": "2026-11-13",
+      "foundBy": "Startcheck audit of fernwork.net (w13, groups basics and viewers-shell)",
+      "todo": "w13-fix-basics (no TODO row)",
+      "what": "Hash verify defaulted to MD5 (a correct SHA-256 read 'does not match'); Case Converter left user_name_field unchanged and Title case dropped punctuation; the Grapher had no ln; Regex Tester froze the tab on (a+)+$; SVGs without viewBox were cropped to 300 × 150; broken viewer files and non-images showed library texts or 'undefined'; Units rejected gal, sq ft, mpg",
+      "before": "no test used these inputs: unit tests covered other hash, case and unit paths; no spec opened an SVG without viewBox, a broken DXF or STL, or a non-image in Image to ASCII",
+      "test": "startcheck-basics.spec.ts, crypto-file-hash.spec.ts, text-regex.spec.ts; unit: crypto-core, unicode-text, calculator-core, unit-converter, viewer-errors, utilities-url-cleaner",
+      "ranAt": "none",
+      "action": "written, red on 8e10b829; hash verify, the regex time limit, the grapher and the SVG size are @critical",
+      "status": "done on branch wave13/fix-basics, on main after the merge"
+    },
+    {
+      "id": "ESC-2026-11-13-LANDING-PROMISES",
+      "date": "2026-11-13",
+      "foundBy": "start check of the PDF Tools group (fw-w13 audit pdf.md, M1, C1, R1, N4), not Florian",
+      "todo": "none (found by the audit, fixed in the same round w13-fix-pdf)",
+      "what": "The PDF landing pages did not do what they promise: Merge PDF opened the chosen files as separate documents (nothing merged), Compress PDF defaulted to lossless repacking (0–2 % on most files) while the page promised balanced or stronger compression, Redact PDF ended in the Pages panel without the Redact tool, and the search found nothing for \"unlock pdf\", \"jpg to pdf\" or \"pdf to jpg\"",
+      "before": "pdf-shell-integration.spec.ts handed one file from a landing page and checked only the URL and the open panel; no test handed several files to Merge, checked the default compression mode against the page text, or searched for task names",
+      "test": "pdf-landing-intents.spec.ts (merge two files in a changed order → one 5-page PDF, poppler/qpdf; redact tool on; search names), optimize.spec.ts › the Compress PDF landing compresses images by default… and › a file that would not get smaller…",
+      "ranAt": "none",
+      "action": "written (w13-fix-pdf), red on 8e10b829; merge landing and compress default are @critical",
+      "status": "done on branch wave13/fix-pdf"
+    },
+    {
+      "id": "ESC-2026-11-13-WATERMARK-PREVIEW",
+      "date": "2026-11-13",
+      "foundBy": "start check of the PDF Tools group (fw-w13 audit pdf.md, W1), not Florian",
+      "todo": "none (found by the audit, fixed in the same round w13-fix-pdf)",
+      "what": "The Watermark panel's preview showed the text turned by 35° and cut off at the page edge (a CSS imitation) while the file got it upright, centred and whole",
+      "before": "pdf-page-stamps.spec.ts checked the file only; nothing compared the panel's preview with the result",
+      "test": "pdf-watermark-preview.spec.ts (preview layer vs. poppler raster of the saved file: box and darkness at 45° and 0°); unit: page-stamps.test.mjs › a turned, sized watermark…",
+      "ranAt": "none",
+      "action": "written (w13-fix-pdf), red on 8e10b829; the preview is now drawn from the stamp writer's own PDF",
+      "status": "done on branch wave13/fix-pdf"
+    },
+    {
+      "id": "ESC-2026-11-13-LATE-LAST-KEY",
+      "date": "2026-11-13",
+      "foundBy": "coordinator's final run of wave 13 (pdf-hold-handoff › CAD plan, @private-slow), not Florian",
+      "todo": "PDF-A15",
+      "what": "Ctrl+Enter right after a key closed the PDFium-drawn editor before that key's picture had come back: the worker drew the committed text anyway, then the DOM editor's draft with its cover stood over the label until the committed picture came (CAD plan: ~100 frames over 4 s, neither the old nor the new picture); red on fb1f9ed9 and 215a55b2 alike",
+      "before": "the hold oracle counted every frame after an input frame that already was the new picture as the browser's picture, and no test-page case closed the editor before the last key was answered",
+      "test": "pdf-hold-handoff.spec.ts › text: closed before the last key was answered (late answer injected; red on 215a55b2 and fb1f9ed9); unit: pdfium-text-edit-preview.test.mjs › the last draft answered after close()…",
+      "ranAt": "none",
+      "action": "written (w14-integrate); the oracle counts a new input frame as the first new frame",
+      "status": "done on branch wave14/integrate"
+    },
+    {
+      "id": "ESC-2026-12-26-PAGE-TURN-LINE-ENDS",
+      "date": "2026-12-26",
+      "foundBy": "PDF worker review with synthetic files",
+      "todo": "interne Notiz page-turn-line-ends",
+      "what": "A colour change moved a line or an arrow off the turned page. Markup, callout and native text box geometry could also change.",
+      "before": "Separate page rotation and annotation editing tests missed the first edit after a turn.",
+      "test": "page-turn-line-ends-worker.test.mjs",
+      "ranAt": "none",
+      "action": "Edit through the shell geometry and worker at every quarter turn and compare saved coordinates, printed pixels and history.",
+      "status": "fixed on branch fix/pdf-page-turn-turns-line-ends"
+    },
+    {
+      "id": "ESC-2026-11-14-TENANT-IN-TOOLS",
+      "date": "2026-11-14",
+      "foundBy": "Florian (review of FW-ENT-1)",
+      "todo": "FW-ENT-1",
+      "what": "the \"For enterprise\" preview re-coloured the real page: every --accent-* token on :root became the company colour, so the tools (buttons, sliders, the Grapher) showed it, and the preview stayed across pages for the whole tab; the title bar and the side bar, which should carry the brand, stayed neutral",
+      "before": "enterprise-preview.spec.ts checked that --accent-fill on :root BECAME the company colour on tool pages (the wrong behaviour was the asserted one); no test looked at a tool's computed colours or at the bars' backgrounds",
+      "test": "enterprise-tenant.spec.ts › a tool on a tenant site shows no company colour (light, dark; @critical) and the bar colours per scheme; enterprise-preview.spec.ts › typing in the dialog themes only the preview; the real page stays as it is (@critical); red on 25d3c8bb",
+      "ranAt": "2 (enterprise-*.spec.ts path rule)",
+      "action": "written and promoted: the two checks are @critical; components.css and nav.js joined the enterprise path rule (the bars' CSS has no coverage)",
+      "status": "done on branch wave17/ent"
+    },
+    {
+      "id": "ESC-2026-12-26-ARROW-APPEARANCE-NUMBERS",
+      "date": "2026-12-26",
+      "foundBy": "PDF worker review with synthetic files",
+      "todo": "interne Notiz arrow-appearance-numbers",
+      "what": "Poppler dropped the tip of arrows pointing left, up or down",
+      "before": "checking the line ends did not check the printed tip",
+      "test": "arrow-appearance-numbers-worker.test.mjs",
+      "ranAt": "none",
+      "action": "check saved path operands and pixels off the shaft in all eight directions and four page rotations",
+      "status": "fixed on branch fix/pdf-page-turn-turns-line-ends"
+    },
+    {
+      "id": "ESC-2026-12-22-PHONE-CARET",
+      "date": "2026-12-22",
+      "foundBy": "tier 2 of the next change (FINISH-FERNWORK mobile PDF)",
+      "todo": "interne Notiz affected-budget-drops-phone-specs",
+      "what": "a tap into a form field on a phone put the caret up to three characters too far left: the bars stepped aside on focus and moved the field from under the finger before the click",
+      "before": "pdf-form-text-field-rotated.spec.ts covered it (4 cases red), but test:affected left the spec out: 12-minute budget, about 280 specs run the changed lines of the shell",
+      "test": "pdf-form-text-field-rotated.spec.ts \u203a a tap into small type on a phone; green on b6cae5c1, red on 9b3a2457",
+      "ranAt": "none (left out of tier 2 by the budget)",
+      "action": "path rule for the phone's typing code and card; changes in the shell alone stay open in the note",
+      "status": "fixed on main"
+    },
+    {
+      "id": "ESC-2026-12-23-ANNOTATION-LOST-ON-PAGE-CHANGE",
+      "date": "2026-12-23",
+      "foundBy": "a by-hand run of the drag specs before a landing (FINISH-FERNWORK text in PDFs)",
+      "todo": "docs/testing/STRATEGY.md",
+      "what": "a line dragged to another page took its highlight, link or a selected comment off the old page and never wrote them to the new one: the screen was right, the saved file had lost them",
+      "before": "pdf-drag-page-edge.spec.ts covered the comment and was red since midday, but only the nightly run holds it; no critical test read back what else than text is in the saved file",
+      "test": "pdf-annotations-go-to-another-page.spec.ts › a highlight, a link and a comment go to the next page with the line, selected with another one; Undo and Redo",
+      "ranAt": "3 (night)",
+      "action": "written and promoted; with it two more on 'nothing is lost in the saved file' are @critical: pdf-save-holds-the-last-change (two changes one after the other and Save at once), pdf-edit-queue-save-race (Save reports a queued edit failure)",
+      "status": "fixed on main (10c928b96)"
+    },
+    {
+      "id": "ESC-2026-12-26-CLIP-FOLLOWS-TEXT",
+      "date": "2026-12-26",
+      "foundBy": "PDF worker review with synthetic files",
+      "todo": "interne Notiz clip-follows-text",
+      "what": "enlarging or retyping a clipped amount could hide digits in print even though extraction still returned all text",
+      "before": "no printed comparison after growing text inside a clipping path",
+      "test": "clip-follows-text-worker.test.mjs",
+      "ranAt": "none",
+      "action": "compare printed pixels after editing, Undo and Redo with and without a cell or trapezoid clip",
+      "status": "fixed on branch fix/pdf-line-to-other-page"
+    },
+    {
+      "id": "ESC-2026-12-26-LINE-TO-OTHER-PAGE",
+      "date": "2026-12-26",
+      "foundBy": "PDF worker review with synthetic files",
+      "todo": "interne Notiz line-to-other-page",
+      "what": "a line dropped on another page could lose a word outside the page and block Undo",
+      "before": "the page transfer tests moved single objects or lines in reading order",
+      "test": "line-to-other-page-worker.test.mjs",
+      "ranAt": "none",
+      "action": "a worker unit reads each piece back from the saved file after a drop, Undo and Redo in reverse paint order",
+      "status": "fixed on branch fix/pdf-line-to-other-page"
+    },
+    {
+      "id": "ESC-2026-12-26-LINE-BACK-STILL-DELETED",
+      "date": "2026-12-26",
+      "foundBy": "the full text measurement of the night (pdf-real-text-edit, 100 files)",
+      "todo": "docs/testing/STRATEGY.md",
+      "what": "a line deleted, Undo, Redo, Undo, then written anew: the new text was on no screen and in no file (on main from 2026-12-25 14:30)",
+      "before": "no test made a change after Undo, Redo and Undo of a deletion; only the text measurement does, by the order of its operations, and the final run of that landing held none of its tests",
+      "test": "pdf-line-brought-back.spec.ts › a line deleted, Undo, Redo, Undo, then written",
+      "ranAt": "3 (night)",
+      "action": "written with every next step, on the page and in the saved file; the first is @critical, all of them run when the files that keep a line's state change",
+      "status": "fixed with this entry"
+    },
+    {
+      "id": "ESC-2026-12-26-FORM-WRITE",
+      "date": "2026-12-26",
+      "foundBy": "release checks on the PDF editor, then a held form write",
+      "todo": "interne Notiz form-listbox-navigation",
+      "what": "Save between two writes to one field could keep the first value when the user had returned to the original",
+      "before": "the keyboard test intermittently lost the row index, but never went back to the original value or held the first write",
+      "test": "pdf-form-last-value.spec.ts › saving while fields are being written keeps the return to the original values",
+      "ranAt": "none for the reset",
+      "action": "a held write, every field type, reload and the printed rows in the tier 2 rule for forms and the save queue",
+      "status": "fixed with this entry"
+    },
+    {
+      "id": "ESC-2026-12-26-EVERYDAY-NOT-RUN",
+      "date": "2026-12-26",
+      "foundBy": "the nightly run (22 new red on c6122cea3)",
+      "todo": "docs/testing/STRATEGY.md",
+      "what": "ten everyday tests of text and its styles were red on main after a day of 22 editor landings, and every final run had said 0 new: Bold and Underline in quick succession, a line of several fonts, a turned line, Bold on a dense plan",
+      "before": "none of the 22 selections held one of the ten. Covering every changed line once used up the 20 minutes, the ceiling took the longest files out first, and the list of what did not run was overwritten by another of the same name and never printed at the end",
+      "test": "pdf-everyday-text.spec.ts › A17 B, U, I, U quickly: bold and italic, not underlined, four Undo steps",
+      "ranAt": "3 (night)",
+      "action": "a rule with `always` (16 everyday files, 5 single tests) outside budget and ceiling; the run ends with what did not run and with main's unresolved red",
+      "status": "fixed with this entry"
+    },
+    {
+      "id": "ESC-2026-12-26-WRITTEN-THEN-RELOADED",
+      "date": "2026-12-26",
+      "foundBy": "a sub-agent's check of another fix, then live",
+      "todo": "interne Notiz shape-text-after-reorder-not-restored",
+      "what": "a text written in a shape, or a text box with a font of the library, then a reload before the next checkpoint: the change could not be restored and the document was locked",
+      "before": "the shape text and text box specs read the saved file and never reloaded the tab; the recovery specs replay drawing, moving and measuring, none a step that carries a picture of its own",
+      "test": "pdf-everyday-reload.spec.ts › a text in a shape is there after a reload, twice, and Undo and Redo work on it",
+      "ranAt": "none",
+      "action": "an everyday spec for writing and reloading in the rule with `always`; the restart unit test covers both pictures, also from drafts written before",
+      "status": "fixed with this entry"
+    },
+    {
+      "id": "ESC-2026-12-26-PAGE-NOT-CHOSEN",
+      "date": "2026-12-26",
+      "foundBy": "the final run before 0.1.3, read as a real bug instead of an unsteady test",
+      "todo": "interne Notiz page-action-on-a-page-not-chosen",
+      "what": "a page chosen within 2.5 seconds after a turn jumped back to the turned page; Delete page, Duplicate, Move and Rotate then took that one",
+      "before": "the page specs chose a page long after the turn, or acted on the turned page itself; the one spec with a quick choice failed in 4 of 6 runs",
+      "test": "pdf-page-action-on-chosen-page.spec.ts › Delete page takes the page chosen right after a turn",
+      "ranAt": "2 (unsteady)",
+      "action": "the four actions with and without a pause, every way to choose a page and a choice while an action still runs, in a rule with `always`",
+      "status": "fixed with this entry"
+    }
+  ],
+  "weekly": []
+}

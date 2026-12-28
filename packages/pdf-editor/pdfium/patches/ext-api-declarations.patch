@@ -1,0 +1,21 @@
+diff --git a/packages/pdfium/build/code/cpp/ext_api.h b/packages/pdfium/build/code/cpp/ext_api.h
+--- a/packages/pdfium/build/code/cpp/ext_api.h
++++ b/packages/pdfium/build/code/cpp/ext_api.h
+@@ -21,6 +21,17 @@
+ 
+ int         PDFiumExt_SaveAsCopy(void* document, void* writer);
++
++int PDFiumExt_GetObjectOpacity(void* page_object,
++                              float* fill_alpha,
++                              float* stroke_alpha);
++int PDFiumExt_SetObjectAlphaChannels(void* page_object,
++                                    float fill_alpha,
++                                    float stroke_alpha);
++int PDFiumExt_SetObjectOpacity(void* page_object, float opacity);
++int PDFiumExt_CopyObjectGraphicsState(void* target, void* source);
++int PDFiumExt_GetObjectMiterLimit(void* page_object, float* miter_limit);
++int PDFiumExt_SetObjectMiterLimit(void* page_object, float miter_limit);
+ 
+ #ifdef __cplusplus
+ }
+ #endif

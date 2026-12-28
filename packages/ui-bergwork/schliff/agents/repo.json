@@ -1,0 +1,6 @@
+{
+  "$comment": "The one place that names the public repository (issues, bug reports, agent guides).",
+  "host": "https://github.com",
+  "repository": "bergwork-app/bergwork",
+  "bugTemplate": "bug.yml"
+}

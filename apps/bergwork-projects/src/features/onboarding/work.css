@@ -1,0 +1,197 @@
+/* Arbeitsweise (WorkSettings.tsx): umbrechende Hinweissätze, Pausenstufen, Kategorien, Arbeitstage */
+
+.wk-hint {
+  display: block;
+  white-space: normal;
+  max-width: 52ch;
+}
+.wk-deviate {
+  white-space: nowrap;
+}
+.wk-domains {
+  width: 260px;
+  max-width: 100%;
+}
+.wk-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.wk-num {
+  width: 72px;
+  text-align: right;
+}
+
+.wk-breaks {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 4px 0 8px;
+}
+.wk-break {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 36px;
+}
+
+.wk-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wk-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+  color: var(--ui-fg-secondary);
+  font: inherit;
+  font-size: var(--ui-text-dense);
+  cursor: pointer;
+}
+.wk-cat:hover:not(:disabled) {
+  background: var(--ui-state-hover);
+}
+.wk-cat.is-on {
+  border-color: transparent;
+  background: var(--ui-state-selected);
+  color: var(--ui-fg-primary);
+  font-weight: 500;
+}
+.wk-cat:disabled {
+  cursor: default;
+}
+.wk-cat-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.wk-days {
+  display: inline-flex;
+  gap: 4px;
+}
+.wk-day {
+  width: 36px;
+  height: 28px;
+  border: 1px solid var(--ui-line-control);
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+  color: var(--ui-fg-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+.wk-day.is-on {
+  background: var(--ui-state-selected);
+  color: var(--ui-fg-primary);
+  border-color: transparent;
+  font-weight: 500;
+}
+
+@media (--phone) {
+  .wk-hint {
+    max-width: none;
+  }
+  .wk-domains {
+    width: 100%;
+  }
+  .wk-cat,
+  .wk-day {
+    height: 40px;
+  }
+  .wk-day {
+    width: 40px;
+  }
+  /* breite Steuerelemente unter die Beschriftung */
+  .ob-row:has(.wk-domains),
+  .ob-row:has(.wk-days) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ob-row:has(.wk-domains) .ob-row-control,
+  .ob-row:has(.wk-days) .ob-row-control {
+    justify-content: flex-start;
+  }
+}
+
+/* IT-Anleitung (Firmenpostfach): eingeklappt eine Zeile, aufgeklappt nummerierte Schritte */
+.wk-guide {
+  padding: 4px 0 8px;
+}
+.wk-guide-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: none;
+  color: var(--ui-fg-secondary);
+  font: inherit;
+  font-size: var(--ui-text-dense);
+  cursor: pointer;
+}
+.wk-guide-toggle:hover {
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-primary);
+}
+.wk-guide-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 4px 8px 0 24px;
+  color: var(--ui-fg-secondary);
+  font-size: var(--ui-text-dense);
+}
+.wk-guide-body ol {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 60ch;
+}
+.wk-guide-code {
+  font-family: var(--ui-font-mono);
+  font-size: var(--app-text-meta);
+  padding: 4px 8px;
+  border-radius: var(--ui-radius-inner);
+  background: var(--ui-bg-control);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Frist „älter als … Monate“ (Alte Mails als erledigt) */
+.wk-months {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.wk-months-input {
+  width: 72px;
+}
+
+/* Knöpfe rechts in einer Einstellungszeile (Downloads: Systemordner verwenden, Ändern) */
+.wk-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+/* Beginn mit berg:work: Herkunft, „Automatisch“, Datum in einer Zeile */
+.ob-start {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

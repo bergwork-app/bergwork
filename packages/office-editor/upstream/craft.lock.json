@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "note": "Pinned ArtCraft Craft Apps sources. Update deliberately (see upstream/README.md); patches in upstream/patches/<name>/ apply in file-name order.",
+  "repos": {
+    "wordcraft": { "url": "https://github.com/storytold/wordcraft.git", "tag": "v0.15.2", "commit": "edfea68101220c9bdc4b2b0ccf4acd9612bedb6e", "license": "MIT OR Apache-2.0" },
+    "gridcraft": { "url": "https://github.com/storytold/gridcraft.git", "tag": "v0.16.1", "commit": "e581bc95b2a17d2a744a115478a20a1c2ad1ef72", "license": "MIT OR Apache-2.0" },
+    "deckcraft": { "url": "https://github.com/storytold/deckcraft.git", "tag": "v0.15.1", "commit": "9bac60ff53029039c82083ee574c22d74c1541f1", "license": "MIT OR Apache-2.0" }
+  },
+  "toolchain": { "rust": "1.99.1", "target": "wasm32-unknown-unknown", "wasmBindgen": "0.2.129", "wasmOpt": "binaryen version_123" }
+}

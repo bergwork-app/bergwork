@@ -1,0 +1,8 @@
+{
+  "about": "Lines whose way from the click beside to the final picture is filmed (test/e2e/pdf-text-edit-picture-series.spec.ts). word: as Poppler reads it; nth: which one of them, 0 is the first.",
+  "lines": [
+    { "name": "marathon", "file": "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf", "page": 1, "word": "Marathon", "why": "white text on a map, found on 2026-12-23: cut letters for 5 to 10 s" },
+    { "name": "usgs", "file": "usgs-topo/MA_Hull_20120607_TM_geo.pdf", "page": 1, "word": "QUADRANGLE", "why": "USGS map, 8 MB, Poppler needs 6 s for it" },
+    { "name": "cad", "file": "wikimedia-commons/Thelio_Mega_R1_drawing_MGAALU-009005_R1.pdf", "page": 1, "word": "Description", "why": "AutoCAD drawing with thousands of lines, heading of the revision table" }
+  ]
+}

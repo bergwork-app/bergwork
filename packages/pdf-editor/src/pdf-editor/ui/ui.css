@@ -1,0 +1,2012 @@
+/* ===================================================================================================
+ * PDF editor building blocks (src/pdf-editor/ui/). build.mjs appends this file to oo-pdf-tools.css.
+ *
+ * Skinning: colours come from the editor's --pdf-* theme tokens (light/dark, a product's skin); sizes, spacing,
+ * radii and type from the --pdf-ui-* tokens below. A product changes the look through these tokens only.
+ *
+ * Why `!important` on the base rule of each block: the old theme styles raw elements by their container
+ * (`.oo-pdf-drawer-panel input:not(…)` has specificity 0,6,1; `.oo-pdf-control-group button` sets width: 100%). A
+ * block must look the same wherever it sits, so its base rule wins with !important, and every state (hover, pressed,
+ * disabled, invalid) only changes the block's private custom properties (--_bg, --_fg, --_border, --_h …), which no
+ * old rule touches.
+ *
+ * Gallery hooks: [data-ui-force~="hover|focus"] shows a state statically in the gallery (ui/gallery/).
+ * ========================================================================================================== */
+
+:root {
+  /* Spacing scale: everything between and inside blocks is one of these. */
+  --pdf-ui-space-1: 4px;
+  --pdf-ui-space-2: 8px;
+  --pdf-ui-space-3: 12px;
+  --pdf-ui-space-4: 16px;
+  --pdf-ui-space-5: 24px;
+  /* Radii: checkbox, controls, surfaces (bars, popovers, dialogs, banners). */
+  --pdf-ui-radius-xs: 4px;
+  --pdf-ui-radius: 8px;
+  --pdf-ui-radius-lg: 12px;
+  /* Heights: one control height per row. 32 px in panels and dialogs; 36 px in bars and banners that float next to the
+     islands (the island buttons' height). A bar is its controls plus the island inset, so bars and islands are one
+     height. Touch screens: 44 px everywhere. */
+  --pdf-ui-control-h: 32px;
+  --pdf-ui-bar-control-h: 36px;
+  --pdf-ui-bar-inset: 5px;
+  --pdf-ui-control-h-sm: 28px;
+  --pdf-ui-control-h-lg: 40px;
+  --pdf-ui-split-arrow: 24px;
+  --pdf-ui-check: 16px;
+  --pdf-ui-icon: 16px;
+  /* Type */
+  --pdf-ui-text: 12px;
+  --pdf-ui-text-body: 13px;
+  --pdf-ui-text-title: 15px;
+  --pdf-ui-input-text: 13px;
+  --pdf-ui-weight: 700;
+  --pdf-ui-weight-label: 500;
+  --pdf-ui-number-font: inherit;
+  /* Danger actions are filled red in both themes. */
+  --pdf-ui-danger-fill: #dc2626;
+  --pdf-ui-danger-on: #ffffff;
+  /* Red for frames, icons and text on a field or panel (the fill above is for filled buttons). */
+  --pdf-ui-danger: #ef4444;
+  /* Layers */
+  --pdf-ui-z-popover: 20000;
+  /* A warning is amber, an error red: two colours that cannot be mistaken for each other. */
+  --pdf-ui-warn-bg: rgba(250, 204, 21, 0.14);
+  --pdf-ui-warn-fg: #fde68a;
+  --pdf-ui-warn-border: rgba(250, 204, 21, 0.5);
+}
+
+html[data-theme="light"] {
+  --pdf-ui-warn-bg: #fef9c3;
+  --pdf-ui-warn-fg: #854d0e;
+  --pdf-ui-warn-border: #eab308;
+}
+
+/* Native parts (select lists, colour picker) open in the editor's theme. */
+:is(body.oo-pdf-workbench-route, .oo-pdf-shell) :is(.oo-ui-input-native, .oo-ui-color-native) { color-scheme: dark; }
+html[data-theme="light"] :is(body.oo-pdf-workbench-route, .oo-pdf-shell) :is(.oo-ui-input-native, .oo-ui-color-native) { color-scheme: light; }
+
+@media (pointer: coarse) {
+  :root {
+    --pdf-ui-control-h: 44px;
+    --pdf-ui-bar-control-h: 44px;
+    --pdf-ui-control-h-sm: 44px;
+    --pdf-ui-control-h-lg: 44px;
+    --pdf-ui-split-arrow: 44px;
+    --pdf-ui-check: 20px;
+    --pdf-ui-text: 13px;
+    /* 16 px keeps iOS from zooming into a focused field. */
+    --pdf-ui-input-text: 16px;
+    --pdf-ui-text-body: 14px;
+  }
+}
+
+/* ── Icon, spinner ─────────────────────────────────────────────────────────────────────────────────────── */
+
+.oo-ui-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--pdf-ui-icon);
+  height: var(--pdf-ui-icon);
+}
+
+.oo-ui-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.oo-ui-spinner {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  /* Arc and ring in the text colour of where it sits: visible on every button and background. */
+  border: 2px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: oo-ui-spin 0.8s linear infinite;
+}
+
+@keyframes oo-ui-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Button, IconButton, ToggleButton, SplitButton ─────────────────────────────────────────────────────── */
+
+.oo-ui-button {
+  --_h: var(--pdf-ui-control-h);
+  --_pad: var(--pdf-ui-space-3);
+  --_bg: var(--pdf-panel-2);
+  --_fg: var(--pdf-text);
+  --_border: var(--pdf-border);
+  --_opacity: 1;
+  position: relative !important;
+  display: inline-flex !important;
+  flex: 0 0 auto;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  box-sizing: border-box !important;
+  width: auto !important;
+  min-width: var(--_h) !important;
+  max-width: 100%;
+  height: var(--_h) !important;
+  min-height: var(--_h) !important;
+  margin: 0 !important;
+  padding: 0 var(--_pad) !important;
+  border: 1px solid var(--_border) !important;
+  border-radius: var(--pdf-ui-radius) !important;
+  background: var(--_bg) !important;
+  box-shadow: none !important;
+  color: var(--_fg) !important;
+  opacity: var(--_opacity) !important;
+  font-family: inherit !important;
+  font-size: var(--pdf-ui-text) !important;
+  font-weight: var(--pdf-ui-weight) !important;
+  line-height: 1 !important;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap !important;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.oo-ui-button.is-sm { --_h: var(--pdf-ui-control-h-sm); --_pad: 10px; }
+.oo-ui-button.is-lg { --_h: var(--pdf-ui-control-h-lg); --_pad: var(--pdf-ui-space-4); }
+.oo-ui-button.is-icon { --_pad: 0px; width: var(--_h) !important; }
+.oo-ui-button.is-block { width: 100% !important; }
+
+.oo-ui-button-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oo-ui-button.is-quiet { --_bg: transparent; --_border: transparent; }
+.oo-ui-button.is-primary { --_bg: var(--pdf-accent); --_border: var(--pdf-accent); --_fg: var(--pdf-accent-contrast); }
+.oo-ui-button.is-danger { --_bg: var(--pdf-ui-danger-fill); --_border: var(--pdf-ui-danger-fill); --_fg: var(--pdf-ui-danger-on); }
+
+.oo-ui-button:is(:hover, [data-ui-force~="hover"]):not(:disabled) { --_bg: var(--pdf-hover-strong); }
+.oo-ui-button.is-quiet:is(:hover, [data-ui-force~="hover"]):not(:disabled) { --_bg: var(--pdf-hover); }
+.oo-ui-button.is-primary:is(:hover, [data-ui-force~="hover"]):not(:disabled) {
+  --_bg: color-mix(in srgb, var(--pdf-accent) 86%, var(--pdf-text));
+  --_border: var(--_bg);
+}
+.oo-ui-button.is-danger:is(:hover, [data-ui-force~="hover"]):not(:disabled) {
+  --_bg: color-mix(in srgb, var(--pdf-ui-danger-fill) 84%, #000);
+  --_border: var(--_bg);
+}
+
+/* A pressed toggle (and a split button whose mode is on) is the accent, like every active tool of the editor. */
+.oo-ui-button.is-pressed,
+.oo-ui-button.is-pressed:is(:hover, [data-ui-force~="hover"]):not(:disabled) {
+  --_bg: var(--pdf-accent);
+  --_border: var(--pdf-accent);
+  --_fg: var(--pdf-accent-contrast);
+}
+
+.oo-ui-button:disabled { --_opacity: 0.45; cursor: not-allowed; }
+
+/* A button whose popover is open keeps a calm fill: the popover is the focus now, not a switched-on tool (green). */
+.oo-ui-button.is-open:is(.is-quiet, .is-secondary, .is-primary, .is-danger):not(:disabled) {
+  --_bg: var(--pdf-hover-strong);
+  --_border: var(--pdf-border-strong);
+  --_fg: var(--pdf-text);
+}
+.oo-ui-button.is-busy { --_opacity: 0.8; cursor: progress; }
+
+.oo-ui-button:is(:focus-visible, [data-ui-force~="focus"]) {
+  outline: 2px solid var(--pdf-accent) !important;
+  outline-offset: 1px !important;
+}
+
+.oo-ui-split {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.oo-ui-split > .oo-ui-split-main {
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+.oo-ui-split > .oo-ui-split-toggle {
+  --_pad: 0px;
+  width: var(--pdf-ui-split-arrow) !important;
+  min-width: var(--pdf-ui-split-arrow) !important;
+  margin-left: -1px !important;
+  border-top-left-radius: 0 !important;
+  border-bottom-left-radius: 0 !important;
+}
+
+.oo-ui-split > .oo-ui-split-toggle .oo-ui-icon { width: 14px; height: 14px; }
+
+/* The seam between the two parts. */
+.oo-ui-split > .oo-ui-split-toggle::before {
+  content: "";
+  position: absolute;
+  top: 25%;
+  bottom: 25%;
+  left: -1px;
+  width: 1px;
+  background: var(--pdf-border-strong);
+}
+
+.oo-ui-split > .oo-ui-split-toggle.is-pressed::before {
+  background: color-mix(in srgb, var(--pdf-accent-contrast) 40%, var(--pdf-accent));
+}
+
+/* ── Field frame (NumberField, Select), labels and errors ──────────────────────────────────────────────── */
+
+.oo-ui-field {
+  display: grid;
+  align-content: start;
+  gap: var(--pdf-ui-space-1);
+  min-width: 0;
+}
+
+.oo-ui-field.is-label-start {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--pdf-ui-space-2);
+}
+
+.oo-ui-field-label {
+  display: block !important;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden;
+  color: var(--pdf-muted) !important;
+  font-size: var(--pdf-ui-text) !important;
+  font-weight: var(--pdf-ui-weight-label) !important;
+  line-height: 16px !important;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.oo-ui-field.is-label-start .oo-ui-field-error { grid-column: 1 / -1; }
+
+.oo-ui-field-error {
+  color: var(--pdf-danger-text);
+  font-size: var(--pdf-ui-text);
+  line-height: 16px;
+}
+
+.oo-ui-input {
+  --_h: var(--pdf-ui-control-h);
+  --_border: var(--pdf-border);
+  --_ring: transparent;
+  --_opacity: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  min-width: 0;
+  height: var(--_h);
+  padding: 0 10px;
+  border: 1px solid var(--_border);
+  border-radius: var(--pdf-ui-radius);
+  outline: 2px solid var(--_ring);
+  outline-offset: 0;
+  background: var(--pdf-input-bg);
+  color: var(--pdf-text);
+  opacity: var(--_opacity);
+  font-size: var(--pdf-ui-input-text);
+}
+
+.oo-ui-input.is-sm { --_h: var(--pdf-ui-control-h-sm); }
+.oo-ui-input:hover { --_border: var(--pdf-border-strong); }
+.oo-ui-input:is(:focus-within, :has([data-ui-force~="focus"])) {
+  --_border: var(--pdf-accent);
+  --_ring: color-mix(in srgb, var(--pdf-accent) 45%, transparent);
+}
+.oo-ui-input.is-invalid { --_border: var(--pdf-ui-danger); }
+.oo-ui-input.is-invalid:focus-within { --_ring: color-mix(in srgb, var(--pdf-danger-text) 40%, transparent); }
+.oo-ui-input.is-disabled { --_opacity: 0.45; --_border: var(--pdf-border); cursor: not-allowed; }
+
+.oo-ui-input-native {
+  flex: 1 1 auto !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  font-family: inherit !important;
+  font-size: inherit !important;
+  font-weight: 400 !important;
+  line-height: normal !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+}
+
+.oo-ui-input-native::placeholder { color: var(--pdf-muted); opacity: 1; }
+.oo-ui-input-native:disabled { cursor: not-allowed; }
+
+.oo-ui-input-native[data-ui-number] {
+  font-family: var(--pdf-ui-number-font) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.oo-ui-input-prefix {
+  flex: none;
+  min-width: 12px;
+  color: var(--pdf-muted);
+  font-size: var(--pdf-ui-text);
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+}
+
+.oo-ui-input-unit {
+  flex: none;
+  color: var(--pdf-muted);
+  font-size: var(--pdf-ui-text);
+  pointer-events: none;
+}
+
+/* The arrows of a number field: stacked, each half the height, flush with the right edge of the frame. */
+.oo-ui-input.has-stepper { padding-right: 0; gap: 4px; }
+.oo-ui-stepper {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-self: stretch;
+  width: 18px;
+  margin-left: 2px;
+  border-left: 1px solid var(--pdf-border);
+  border-radius: 0 calc(var(--pdf-ui-radius) - 1px) calc(var(--pdf-ui-radius) - 1px) 0;
+  overflow: hidden;
+}
+.oo-ui-input:hover .oo-ui-stepper, .oo-ui-input:focus-within .oo-ui-stepper { border-left-color: var(--pdf-border-strong); }
+.oo-ui-stepper-button, .oo-ui-preset-button {
+  display: grid;
+  flex: 1 1 0;
+  place-items: center;
+  /* The height comes from the field (each arrow half of it): a bar's own `button { height }` rule must not give an arrow
+   * the height of a bar button (PDF-F41: the down arrow of a 36 px field sat below the field, clipped). */
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--pdf-muted) !important;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+.oo-ui-stepper-button .oo-ui-icon { width: 12px; height: 12px; }
+.oo-ui-stepper-button:hover:not(:disabled), .oo-ui-preset-button:hover:not(:disabled),
+.oo-ui-input:has([data-ui-force~="hover-arrow"]) .oo-ui-stepper-button.is-up {
+  background: color-mix(in srgb, var(--pdf-accent) 16%, transparent) !important;
+  color: var(--pdf-text) !important;
+}
+.oo-ui-stepper-button:active:not(:disabled), .oo-ui-preset-button:active:not(:disabled) {
+  background: color-mix(in srgb, var(--pdf-accent) 28%, transparent) !important;
+}
+.oo-ui-stepper-button:disabled, .oo-ui-preset-button:disabled { cursor: not-allowed; }
+.oo-ui-stepper-button.is-up { border-bottom: 1px solid var(--pdf-border) !important; }
+/* The list button of a field with presets (font sizes): a chevron after the arrows. */
+.oo-ui-input.has-presets { padding-left: 8px; } /* number, arrows and list button in one frame; its width comes from the field (is-width-sm: 104 px) */
+.oo-ui-input.has-presets .oo-ui-stepper { width: 16px; margin-left: 2px; border-radius: 0; }
+.oo-ui-input.has-presets .oo-ui-stepper-button .oo-ui-icon { width: 10px; height: 10px; }
+.oo-ui-preset-button {
+  flex: none;
+  align-self: stretch;
+  width: 18px;
+  border-left: 1px solid var(--pdf-border) !important;
+  border-radius: 0 calc(var(--pdf-ui-radius) - 1px) calc(var(--pdf-ui-radius) - 1px) 0 !important;
+}
+.oo-ui-preset-button .oo-ui-icon { width: 12px; height: 12px; }
+.oo-ui-field.is-width-sm .oo-ui-input.has-presets { width: 104px; }
+@media (pointer: coarse) {
+  /* Touch: the same two arrows, wider so a finger finds them; − and + would take half of a field in a two-column row. */
+  .oo-ui-stepper { width: 32px; }
+  .oo-ui-stepper-button .oo-ui-icon { width: 16px; height: 16px; }
+  .oo-ui-input.has-presets .oo-ui-stepper { width: 28px; }
+  .oo-ui-input.has-presets .oo-ui-stepper-button .oo-ui-icon { width: 14px; height: 14px; }
+  .oo-ui-preset-button { width: 32px; }
+  .oo-ui-field.is-width-sm .oo-ui-input.has-presets { width: 132px; }
+}
+
+.oo-ui-input.is-select { padding: 0; }
+
+.oo-ui-input.is-select .oo-ui-input-native {
+  /* 2 px more than the overlay leaves, so rounding never ends the widest option in "…". */
+  padding: 0 32px 0 10px !important;
+  color: transparent !important;
+  cursor: pointer;
+}
+
+/* The chosen label, drawn over the transparent select so a long name ends in "…". */
+.oo-ui-select-value {
+  position: absolute;
+  left: 10px;
+  right: 30px;
+  overflow: hidden;
+  color: var(--pdf-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.oo-ui-select-value.is-placeholder { color: var(--pdf-muted); }
+
+.oo-ui-input.is-select .oo-ui-input-native option {
+  background: var(--pdf-panel);
+  color: var(--pdf-text);
+}
+
+.oo-ui-select-chevron {
+  position: absolute;
+  right: 9px;
+  color: var(--pdf-muted);
+  pointer-events: none;
+}
+
+/* Text for assistive technology and tests only (a value the layout shows another way). */
+.oo-ui-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Input and TextArea: the framed text fields whose value the caller reads itself. */
+.oo-ui-input-wrap { display: grid; align-content: start; gap: var(--pdf-ui-space-1); min-width: 0; }
+.oo-ui-input.has-prefix { padding-left: 8px; gap: 4px; cursor: ew-resize; }
+.oo-ui-input.has-prefix .oo-ui-input-native { cursor: text; }
+.oo-ui-input.has-prefix.is-disabled { cursor: not-allowed; }
+
+.oo-ui-textarea {
+  display: block;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 64px !important;
+  margin: 0 !important;
+  padding: 8px 10px !important;
+  resize: vertical;
+  border: 1px solid var(--pdf-border) !important;
+  border-radius: var(--pdf-ui-radius) !important;
+  outline: 2px solid transparent;
+  background: var(--pdf-input-bg) !important;
+  color: var(--pdf-text) !important;
+  font-family: inherit !important;
+  font-size: var(--pdf-ui-input-text) !important;
+  line-height: 18px !important;
+}
+
+.oo-ui-textarea:hover { border-color: var(--pdf-border-strong) !important; }
+.oo-ui-textarea:focus { border-color: var(--pdf-accent) !important; outline-color: color-mix(in srgb, var(--pdf-accent) 45%, transparent); }
+.oo-ui-textarea.is-invalid { border-color: var(--pdf-danger-text) !important; }
+.oo-ui-textarea:disabled { opacity: 0.45; cursor: not-allowed; }
+.oo-ui-textarea::placeholder { color: var(--pdf-muted); opacity: 1; }
+
+.oo-ui-field.is-width-xs .oo-ui-input { width: 64px; }
+.oo-ui-field.is-width-sm .oo-ui-input { width: 88px; }
+/* Touch: the arrows are 32 px wide, so a number field needs 16 px more for its value to show whole (PDF-F41 lint). */
+@media (pointer: coarse) {
+  .oo-ui-field.is-width-xs .oo-ui-input { width: 80px; }
+  .oo-ui-field.is-width-sm .oo-ui-input:not(.has-presets) { width: 104px; }
+}
+.oo-ui-field.is-width-md .oo-ui-input { width: 140px; }
+.oo-ui-field.is-width-lg .oo-ui-input { width: 200px; }
+.oo-ui-field.is-width-full { width: 100%; }
+
+/* ── Checkbox, Switch ──────────────────────────────────────────────────────────────────────────────────── */
+
+.oo-ui-check,
+.oo-ui-switch {
+  --_opacity: 1;
+  --_line: 18px;
+  position: relative !important;
+  display: grid !important;
+  grid-template-columns: var(--pdf-ui-check) minmax(0, 1fr) !important;
+  /* The box sits on the first line of a long label, not in the middle of the paragraph. */
+  align-items: start !important;
+  justify-content: start;
+  gap: var(--pdf-ui-space-2) !important;
+  box-sizing: border-box;
+  width: fit-content !important;
+  max-width: 100%;
+  min-height: var(--pdf-ui-control-h) !important;
+  margin: 0 !important;
+  padding: calc((var(--pdf-ui-control-h) - var(--_line)) / 2) 0 !important;
+  color: var(--pdf-text) !important;
+  opacity: var(--_opacity) !important;
+  font-size: var(--pdf-ui-text-body) !important;
+  font-weight: 400 !important;
+  line-height: var(--_line) !important;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.oo-ui-check-box,
+.oo-ui-switch-track { margin-top: calc((var(--_line) - var(--pdf-ui-check)) / 2); }
+
+.oo-ui-switch { grid-template-columns: calc(var(--pdf-ui-check) * 1.75) minmax(0, 1fr) !important; }
+
+.oo-ui-check.is-disabled,
+.oo-ui-switch.is-disabled { --_opacity: 0.45; cursor: not-allowed; }
+
+.oo-ui-check-input,
+.oo-ui-switch-input {
+  position: absolute !important;
+  top: calc((var(--pdf-ui-control-h) - var(--pdf-ui-check)) / 2) !important;
+  left: 0 !important;
+  width: var(--pdf-ui-check) !important;
+  height: var(--pdf-ui-check) !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  opacity: 0 !important;
+  cursor: inherit;
+}
+
+.oo-ui-switch-input { width: calc(var(--pdf-ui-check) * 1.75) !important; }
+
+.oo-ui-check-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--pdf-ui-check);
+  height: var(--pdf-ui-check);
+  border: 1px solid var(--pdf-border-strong);
+  border-radius: var(--pdf-ui-radius-xs);
+  background: var(--pdf-input-bg);
+  color: transparent;
+  pointer-events: none;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.oo-ui-check-box .oo-ui-icon { width: calc(var(--pdf-ui-check) - 4px); height: calc(var(--pdf-ui-check) - 4px); }
+.oo-ui-check-box .oo-ui-icon svg { stroke-width: 3; }
+
+.oo-ui-check-input:is(:checked, :indeterminate) + .oo-ui-check-box {
+  border-color: var(--pdf-accent);
+  background: var(--pdf-accent);
+  color: var(--pdf-accent-contrast);
+}
+
+.oo-ui-check:not(.is-disabled):is(:hover, :has([data-ui-force~="hover"])) .oo-ui-check-box { border-color: var(--pdf-accent); }
+.oo-ui-check.is-invalid .oo-ui-check-box { border-color: var(--pdf-danger-text); }
+
+.oo-ui-check-input:is(:focus-visible, [data-ui-force~="focus"]) + .oo-ui-check-box,
+.oo-ui-switch-input:is(:focus-visible, [data-ui-force~="focus"]) + .oo-ui-switch-track {
+  outline: 2px solid var(--pdf-accent);
+  outline-offset: 1px;
+}
+
+.oo-ui-check-label,
+.oo-ui-switch-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.oo-ui-switch-track {
+  position: relative;
+  box-sizing: border-box;
+  width: calc(var(--pdf-ui-check) * 1.75);
+  height: var(--pdf-ui-check);
+  border: 1px solid var(--pdf-border-strong);
+  border-radius: 999px;
+  background: var(--pdf-hover-strong);
+  pointer-events: none;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.oo-ui-switch-thumb {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: calc(var(--pdf-ui-check) - 4px);
+  height: calc(var(--pdf-ui-check) - 4px);
+  border-radius: 50%;
+  /* White with a light shadow in both themes: an off switch must not look like a radio button. */
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  transition: transform 120ms ease;
+}
+
+.oo-ui-switch-input:checked + .oo-ui-switch-track { border-color: var(--pdf-accent); background: var(--pdf-accent); }
+.oo-ui-switch-input:checked + .oo-ui-switch-track .oo-ui-switch-thumb {
+  transform: translateX(calc(var(--pdf-ui-check) * 0.75));
+}
+
+/* ── Segmented ─────────────────────────────────────────────────────────────────────────────────────────── */
+
+.oo-ui-segmented {
+  --_h: var(--pdf-ui-control-h);
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: stretch;
+  gap: 2px;
+  box-sizing: border-box;
+  height: var(--_h);
+  max-width: 100%;
+  padding: 2px;
+  border: 1px solid var(--pdf-border);
+  border-radius: var(--pdf-ui-radius);
+  background: var(--pdf-input-bg);
+}
+
+.oo-ui-segmented.is-sm { --_h: var(--pdf-ui-control-h-sm); }
+.oo-ui-segmented.is-disabled { opacity: 0.45; }
+
+.oo-ui-segment {
+  --_bg: transparent;
+  --_fg: var(--pdf-muted);
+  display: inline-flex !important;
+  flex: 1 1 auto;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  box-sizing: border-box !important;
+  width: auto !important;
+  min-width: calc(var(--_h) - 6px) !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  border: 0 !important;
+  border-radius: calc(var(--pdf-ui-radius) - 2px) !important;
+  background: var(--_bg) !important;
+  box-shadow: none !important;
+  color: var(--_fg) !important;
+  font-family: inherit !important;
+  font-size: var(--pdf-ui-text) !important;
+  font-weight: var(--pdf-ui-weight) !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  cursor: pointer;
+}
+
+.oo-ui-segment.is-icon { padding: 0 !important; }
+.oo-ui-segment:is(:hover, [data-ui-force~="hover"]):not(:disabled):not(.is-checked) { --_bg: var(--pdf-hover); --_fg: var(--pdf-text); }
+.oo-ui-segment.is-mixed { --_bg: var(--pdf-selected); --_fg: var(--pdf-accent-strong); }
+.oo-ui-segment.is-checked { --_bg: var(--pdf-accent); --_fg: var(--pdf-accent-contrast); }
+.oo-ui-segment:disabled { cursor: not-allowed; }
+.oo-ui-segment:is(:focus-visible, [data-ui-force~="focus"]) { outline: 2px solid var(--pdf-accent) !important; outline-offset: 1px !important; }
+
+/* ── ColorWell ─────────────────────────────────────────────────────────────────────────────────────────── */
+
+.oo-ui-color {
+  --_h: var(--pdf-ui-control-h);
+  --_border: var(--pdf-border);
+  --_opacity: 1;
+  position: relative !important;
+  display: inline-flex !important;
+  flex: 0 0 auto;
+  align-items: center !important;
+  justify-content: center;
+  gap: var(--pdf-ui-space-2) !important;
+  box-sizing: border-box !important;
+  width: var(--_h) !important;
+  min-width: var(--_h) !important;
+  height: var(--_h) !important;
+  min-height: var(--_h) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid var(--_border) !important;
+  border-radius: var(--pdf-ui-radius) !important;
+  background: var(--pdf-input-bg) !important;
+  color: var(--pdf-text) !important;
+  opacity: var(--_opacity) !important;
+  font-size: var(--pdf-ui-text) !important;
+  font-weight: var(--pdf-ui-weight-label) !important;
+  cursor: pointer;
+}
+
+.oo-ui-color.is-sm { --_h: var(--pdf-ui-control-h-sm); }
+.oo-ui-color.has-value { width: auto !important; padding: 0 10px 0 5px !important; justify-content: flex-start; }
+.oo-ui-color:is(:hover, [data-ui-force~="hover"]) { --_border: var(--pdf-border-strong); }
+.oo-ui-color:is(:focus-within, :has([data-ui-force~="focus"])) { --_border: var(--pdf-accent); }
+.oo-ui-color.is-disabled { --_opacity: 0.45; cursor: not-allowed; }
+
+.oo-ui-color-swatch {
+  --oo-ui-swatch: transparent;
+  flex: none;
+  box-sizing: border-box;
+  width: calc(var(--_h) - 12px);
+  max-width: 22px;
+  height: calc(var(--_h) - 12px);
+  max-height: 22px;
+  border: 1px solid var(--pdf-border-strong);
+  border-radius: var(--pdf-ui-radius-xs);
+  background: var(--oo-ui-swatch);
+  pointer-events: none;
+}
+
+.oo-ui-color.is-mixed .oo-ui-color-swatch {
+  background: linear-gradient(135deg, var(--pdf-input-bg) 44%, var(--pdf-muted) 44% 56%, var(--pdf-input-bg) 56%);
+}
+
+.oo-ui-color-value {
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.oo-ui-color-native {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  opacity: 0 !important;
+  cursor: inherit;
+}
+
+/* ── ToolOptionsBar ────────────────────────────────────────────────────────────────────────────────────── */
+
+.oo-ui-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--pdf-ui-space-1);
+  box-sizing: border-box;
+  max-width: 100%;
+  --pdf-ui-control-h: var(--pdf-ui-bar-control-h);
+  height: calc(var(--pdf-ui-bar-control-h) + 2 * var(--pdf-ui-bar-inset) + 2px);
+  padding: var(--pdf-ui-bar-inset);
+  border: 1px solid var(--pdf-border);
+  border-radius: var(--pdf-ui-radius-lg);
+  background: var(--pdf-panel);
+  box-shadow: 0 10px 28px var(--pdf-shadow);
+  color: var(--pdf-text);
+  font-size: var(--pdf-ui-text-body);
+}
+
+/* One height for everything in a bar, whatever size a caller asked for (PDF-F18). The tool options bar (.oo-pdf-contextbar) is
+   made of Blocks and of native colour and range inputs: its fields are as high as its other controls (PDF-F32). */
+.oo-pdf-contextbar :is(.oo-ui-button, .oo-ui-input, .oo-ui-segmented, .oo-ui-color, .oo-ui-status) { --_h: var(--pdf-ui-bar-control-h); }
+/* In a bar that scrolls sideways (phones) a Block keeps its size: it must not shrink into its neighbour. */
+.oo-pdf-contextbar > :is(.oo-ui-field, .oo-ui-input-wrap, .oo-ui-segmented, .oo-ui-color, .oo-ui-status, .oo-ui-button) { flex: none; }
+.oo-ui-bar :is(.oo-ui-button, .oo-ui-input, .oo-ui-segmented, .oo-ui-color, .oo-ui-status) { --_h: var(--pdf-ui-bar-control-h); }
+.oo-ui-bar .oo-ui-field.is-label-top { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--pdf-ui-space-2); }
+.oo-ui-bar .oo-ui-field { flex: none; }
+.oo-ui-bar .oo-ui-field:not([class*="is-width-"]) .oo-ui-input:not(.is-select) { width: 88px; }
+.oo-ui-bar .oo-ui-field-error { display: none; }
+
+.oo-ui-bar-groups {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--pdf-ui-space-2);
+  min-width: 0;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--pdf-ui-space-1);
+  scrollbar-width: none;
+}
+
+/* Groups that do not fit scroll; the side with more content fades out instead of cutting a control in half. */
+.oo-ui-bar-groups[data-overflow-end] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); }
+.oo-ui-bar-groups[data-overflow-start] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 56px), transparent); }
+.oo-ui-bar-groups[data-overflow-start][data-overflow-end] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+}
+
+.oo-ui-bar-groups::-webkit-scrollbar { display: none; }
+
+.oo-ui-bar-group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--pdf-ui-space-1);
+  scroll-snap-align: start;
+}
+
+.oo-ui-bar-group-label {
+  padding: 0 var(--pdf-ui-space-1);
+  color: var(--pdf-muted);
+  font-size: var(--pdf-ui-text);
+  font-weight: var(--pdf-ui-weight-label);
+  white-space: nowrap;
+}
+
+.oo-ui-bar-divider {
+  flex: none;
+  align-self: stretch;
+  width: 1px;
+  margin: 6px 0;
+  background: var(--pdf-border);
+}
+
+.oo-ui-bar-end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--pdf-ui-space-1);
+  padding-left: var(--pdf-ui-space-1);
+  border-left: 1px solid var(--pdf-border);
+}
+
+.oo-ui-status {
+  --_h: var(--pdf-ui-control-h);
+  --_bg: transparent;
+  --_fg: var(--pdf-text);
+  --_border: var(--pdf-border);
+  display: inline-flex !important;
+  flex: none;
+  align-items: center !important;
+  gap: 6px !important;
+  box-sizing: border-box !important;
+  height: var(--_h) !important;
+  min-height: var(--_h) !important;
+  max-width: 100%;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  border: 1px solid var(--_border) !important;
+  border-radius: var(--pdf-ui-radius) !important;
+  background: var(--_bg) !important;
+  box-shadow: none !important;
+  color: var(--_fg) !important;
+  font-family: inherit !important;
+  font-size: var(--pdf-ui-text) !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+
+.oo-ui-status-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.oo-ui-status.is-info { --_bg: var(--pdf-selected); --_fg: var(--pdf-text); --_border: transparent; }
+.oo-ui-status.is-success { --_bg: color-mix(in srgb, var(--pdf-success) 12%, transparent); --_fg: var(--pdf-success-text, var(--pdf-success)); --_border: transparent; }
+.oo-ui-status.is-warning { --_bg: var(--pdf-ui-warn-bg); --_fg: var(--pdf-ui-warn-fg); --_border: var(--pdf-ui-warn-border); }
+.oo-ui-status.is-danger { --_bg: var(--pdf-danger-bg); --_fg: var(--pdf-danger-text); --_border: var(--pdf-danger-border); }
+.oo-ui-status.is-action { padding: 0 !important; cursor: pointer; }
+.oo-ui-status.is-action:is(:hover, [data-ui-force~="hover"]) { --_border: currentColor; }
+.oo-ui-status.is-open { --_border: currentColor; }
+.oo-ui-status:has(.oo-ui-status-main:focus-visible) { outline: 2px solid var(--pdf-accent) !important; outline-offset: 1px !important; }
+
+/* The text part of an action chip is a button that fills the chip; with a dismiss it gives the end to the ✕. */
+.oo-ui-status-main {
+  display: inline-flex !important;
+  flex: 1 1 auto;
+  align-items: center !important;
+  gap: 6px !important;
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  border: 0 !important;
+  border-radius: inherit !important;
+  outline: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  font: inherit !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  cursor: pointer;
+}
+
+.oo-ui-status.has-dismiss { padding-right: 4px !important; }
+.oo-ui-status.has-dismiss .oo-ui-status-main { padding-right: 6px !important; }
+
+.oo-ui-status-dismiss {
+  display: inline-flex !important;
+  flex: none;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  min-height: 24px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: var(--pdf-ui-radius-xs) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  cursor: pointer;
+}
+
+.oo-ui-status-dismiss:is(:hover, :focus-visible) { background: color-mix(in srgb, currentColor 16%, transparent) !important; }
+.oo-ui-status-dismiss:focus-visible { outline: 2px solid var(--pdf-accent) !important; outline-offset: 0 !important; }
+.oo-ui-status-dismiss .oo-ui-icon { width: 12px; height: 12px; }
+@media (pointer: coarse) {
+  .oo-ui-status-dismiss { width: 36px !important; height: 36px !important; min-width: 36px !important; min-height: 36px !important; }
+}
+
+/* The step number of a flow ("1" of a two-step calibration). */
+.oo-ui-status-step {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--pdf-accent);
+  color: var(--pdf-accent-contrast);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ── AnchoredPopover, Menu ─────────────────────────────────────────────────────────────────────────────── */
+
+.oo-ui-popover {
+  position: fixed;
+  z-index: var(--pdf-ui-z-popover);
+  box-sizing: border-box;
+  min-width: 160px;
+  padding: var(--pdf-ui-space-3);
+  overflow: auto;
+  border: 1px solid var(--pdf-border);
+  border-radius: var(--pdf-ui-radius-lg);
+  background: var(--pdf-panel);
+  box-shadow: 0 12px 32px var(--pdf-shadow-strong);
+  color: var(--pdf-text);
+  font-size: var(--pdf-ui-text-body);
+  line-height: 18px;
+}
+
+.oo-ui-popover.is-static { position: relative; z-index: auto; display: inline-block; }
+.oo-ui-popover.is-menu { padding: var(--pdf-ui-space-1); }
+
+.oo-ui-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.oo-ui-menu-item {
+  --_bg: transparent;
+  --_fg: var(--pdf-text);
+  display: flex !important;
+  align-items: center !important;
+  gap: var(--pdf-ui-space-2) !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: var(--pdf-ui-control-h) !important;
+  min-height: var(--pdf-ui-control-h) !important;
+  margin: 0 !important;
+  padding: 0 var(--pdf-ui-space-3) 0 var(--pdf-ui-space-2) !important;
+  border: 0 !important;
+  border-radius: calc(var(--pdf-ui-radius-lg) - 4px) !important;
+  background: var(--_bg) !important;
+  box-shadow: none !important;
+  color: var(--_fg) !important;
+  font-family: inherit !important;
+  font-size: var(--pdf-ui-text-body) !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  text-align: left !important;
+  white-space: nowrap !important;
+  cursor: pointer;
+}
+
+.oo-ui-menu-item:is(:hover, :focus-visible, [data-ui-force~="hover"]):not(:disabled) { --_bg: var(--pdf-hover); outline: none; }
+.oo-ui-menu-item.is-danger { --_fg: var(--pdf-danger-text); }
+.oo-ui-menu-item:disabled { opacity: 0.45; cursor: not-allowed; }
+.oo-ui-menu-lead { display: inline-flex; flex: none; width: var(--pdf-ui-icon); color: var(--pdf-muted); }
+.oo-ui-menu-lead.is-check { color: var(--pdf-accent-strong); }
+.oo-ui-menu-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.oo-ui-menu-separator { height: 1px; margin: var(--pdf-ui-space-1) var(--pdf-ui-space-2); background: var(--pdf-border); }
+
+/* ── Dialog ────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.oo-ui-dialog {
+  box-sizing: border-box;
+  max-width: calc(100vw - 2 * var(--pdf-ui-space-2));
+  max-height: calc(100dvh - 2 * var(--pdf-ui-space-2));
+  margin: auto;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  color: var(--pdf-text);
+}
+
+.oo-ui-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+  background: var(--pdf-modal-overlay, rgba(0, 0, 0, 0.5));
+}
+
+.oo-ui-dialog-surface {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(440px, calc(100vw - 2 * var(--pdf-ui-space-2)));
+  max-height: calc(100dvh - 2 * var(--pdf-ui-space-2));
+  overflow: hidden;
+  border: 1px solid var(--pdf-border);
+  border-radius: var(--pdf-ui-radius-lg);
+  background: var(--pdf-panel);
+  box-shadow: 0 24px 64px var(--pdf-shadow-strong);
+  color: var(--pdf-text);
+  font-size: var(--pdf-ui-text-body);
+  line-height: 18px;
+  text-align: left;
+}
+
+.oo-ui-dialog-surface.is-sm { width: min(360px, calc(100vw - 2 * var(--pdf-ui-space-2))); }
+.oo-ui-dialog-surface.is-lg { width: min(640px, calc(100vw - 2 * var(--pdf-ui-space-2))); }
+
+.oo-ui-dialog-head {
+  display: flex;
+  align-items: center;
+  gap: var(--pdf-ui-space-2);
+  padding: var(--pdf-ui-space-2) var(--pdf-ui-space-2) 0 var(--pdf-ui-space-4);
+}
+
+.oo-ui-dialog-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--pdf-text);
+  font-size: var(--pdf-ui-text-title);
+  font-weight: 600;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oo-ui-dialog-description {
+  margin: 0;
+  padding: var(--pdf-ui-space-1) var(--pdf-ui-space-4) 0;
+  color: var(--pdf-muted);
+}
+
+.oo-ui-dialog-description + .oo-ui-dialog-actions { margin-top: var(--pdf-ui-space-4); }
+
+.oo-ui-dialog-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--pdf-ui-space-3);
+  min-height: 0;
+  padding: var(--pdf-ui-space-3) var(--pdf-ui-space-4) var(--pdf-ui-space-4);
+  overflow: auto;
+}
+
+.oo-ui-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--pdf-ui-space-2);
+  padding: var(--pdf-ui-space-3) var(--pdf-ui-space-4);
+  border-top: 1px solid var(--pdf-border);
+  background: var(--pdf-panel-2);
+}
+
+/* ── ProgressBanner ────────────────────────────────────────────────────────────────────────────────────── */
+
+.oo-ui-banner {
+  --pdf-ui-control-h: var(--pdf-ui-bar-control-h);
+  box-sizing: border-box;
+  /* A fixed preferred width (the layout below queries it); narrower hosts shrink it. */
+  width: 560px;
+  max-width: 100%;
+  padding: var(--pdf-ui-bar-inset) var(--pdf-ui-bar-inset) var(--pdf-ui-bar-inset) var(--pdf-ui-space-3);
+  border: 1px solid var(--pdf-border);
+  border-radius: var(--pdf-ui-radius-lg);
+  background: var(--pdf-panel);
+  box-shadow: 0 10px 28px var(--pdf-shadow);
+  color: var(--pdf-text);
+  font-size: var(--pdf-ui-text-body);
+  line-height: 18px;
+  container-type: inline-size;
+}
+
+.oo-ui-banner.is-warning { border-color: var(--pdf-warning-border); }
+.oo-ui-banner.is-danger { border-color: var(--pdf-danger-border); }
+
+/* Icon, text (takes the room, at least 200 px), bar (fixed 120 px), percent (fixed), Cancel. */
+.oo-ui-banner-inner {
+  display: grid;
+  grid-template-columns: var(--pdf-ui-icon) minmax(200px, 1fr) 120px 4ch auto;
+  grid-template-areas: "icon text bar percent action";
+  align-items: center;
+  column-gap: var(--pdf-ui-space-3);
+  row-gap: var(--pdf-ui-space-1);
+  min-height: var(--pdf-ui-bar-control-h);
+}
+
+/* Narrow (phones): the text on its own row above the bar. */
+@container (max-width: 459px) {
+  .oo-ui-banner-inner {
+    grid-template-columns: var(--pdf-ui-icon) minmax(0, 1fr) 4ch auto;
+    grid-template-areas: "icon text text text" ". bar percent action";
+  }
+}
+
+.oo-ui-banner-icon {
+  display: inline-flex;
+  grid-area: icon;
+  align-items: center;
+  justify-content: center;
+  color: var(--pdf-accent);
+}
+
+.oo-ui-banner-icon .oo-ui-spinner { width: var(--pdf-ui-icon); height: var(--pdf-ui-icon); }
+
+.oo-ui-banner-text {
+  display: flex;
+  grid-area: text;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.oo-ui-banner-label,
+.oo-ui-banner-detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oo-ui-banner-label { font-weight: 600; }
+.oo-ui-banner-detail { color: var(--pdf-muted); font-size: var(--pdf-ui-text); line-height: 16px; }
+
+/* A warning is read, not skimmed: it wraps instead of ending in "…". */
+.oo-ui-banner:is(.is-warning, .is-danger) :is(.oo-ui-banner-label, .oo-ui-banner-detail) { white-space: normal; overflow-wrap: anywhere; }
+
+.oo-ui-progress {
+  position: relative;
+  grid-area: bar;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--pdf-spinner-track);
+}
+
+.oo-ui-progress-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  border-radius: inherit;
+  background: var(--pdf-accent);
+}
+
+.oo-ui-progress.is-indeterminate .oo-ui-progress-fill {
+  width: 40%;
+  animation: oo-ui-progress-slide 1.2s ease-in-out infinite;
+}
+
+@keyframes oo-ui-progress-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+
+.oo-ui-banner-percent {
+  grid-area: percent;
+  color: var(--pdf-muted);
+  font-size: var(--pdf-ui-text);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.oo-ui-banner-action { display: flex; grid-area: action; }
+
+@media (prefers-reduced-motion: reduce) {
+  .oo-ui-spinner,
+  .oo-ui-progress.is-indeterminate .oo-ui-progress-fill { animation-duration: 2.4s; }
+}
+
+/* ── Selection chrome: StackSwitcher, PointerChip, ContextCard (agent 3b, PDF-A16/A17/F14) ──────────────── */
+
+/* Declared where the --pdf-* colours live (the shell, the gallery shell), so the var() resolves against them. */
+.oo-pdf-shell, .oo-ui-gallery-shell {
+  /* One overlay language for selection, hover and the stack preview (PDF-A16): the accent line with a light halo. */
+  --pdf-ui-select-stroke: var(--pdf-accent-strong, var(--pdf-accent));
+  --pdf-ui-select-halo: color-mix(in srgb, var(--pdf-page, #fff) 92%, transparent);
+  /* The dark rim on the other side of the line: a mark shows on white paper (the line), dark fills (the halo) and
+     mid-tone fills such as orange (the rim). */
+  --pdf-ui-select-rim: color-mix(in srgb, var(--pdf-page-accent, #2563eb) 35%, #000);
+  --pdf-ui-select-width: 1.5px;
+  --pdf-ui-select-dash: 5 4;
+  --pdf-ui-card-radius: 16px;
+}
+
+.oo-ui-stack {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  box-sizing: border-box;
+  max-width: 100%;
+  height: calc(var(--pdf-ui-control-h) + 2px);
+  padding: 0;
+  border: 1px solid var(--pdf-border);
+  border-radius: var(--pdf-ui-radius);
+  background: var(--pdf-panel);
+  color: var(--pdf-text);
+}
+
+.oo-ui-stack > .oo-ui-button { --_h: var(--pdf-ui-control-h); border-radius: calc(var(--pdf-ui-radius) - 1px) !important; }
+
+.oo-ui-stack-name {
+  display: inline-flex !important;
+  width: auto !important;
+  align-items: center !important;
+  gap: 6px !important;
+  box-sizing: border-box !important;
+  min-width: 0;
+  max-width: 220px;
+  height: var(--pdf-ui-control-h) !important;
+  margin: 0 !important;
+  padding: 0 var(--pdf-ui-space-2) !important;
+  border: 0 !important;
+  border-left: 1px solid var(--pdf-border) !important;
+  border-right: 1px solid var(--pdf-border) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--pdf-text) !important;
+  font-family: inherit !important;
+  font-size: var(--pdf-ui-text) !important;
+  font-weight: var(--pdf-ui-weight) !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.oo-ui-stack-name:is(:hover, [data-ui-force~="hover"]) { background: var(--pdf-hover) !important; }
+.oo-ui-stack-name:is(:focus-visible, [data-ui-force~="focus"]) { outline: 2px solid var(--pdf-accent) !important; outline-offset: -2px !important; }
+.oo-ui-stack.is-open .oo-ui-stack-name { background: var(--pdf-hover) !important; }
+.oo-ui-stack-name > .oo-ui-icon:first-child { color: var(--pdf-accent-strong); }
+.oo-ui-stack-label { min-width: 0; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+.oo-ui-stack-count { flex: none; color: var(--pdf-muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.oo-ui-stack-chevron { color: var(--pdf-muted); }
+.oo-ui-stack.is-compact .oo-ui-stack-name { max-width: none; }
+
+.oo-ui-popover.oo-ui-stack-list { width: 280px; max-width: calc(100vw - 16px); }
+.oo-ui-stack-rows { display: flex; flex-direction: column; gap: 1px; }
+.oo-ui-stack-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pdf-ui-space-2);
+  padding: var(--pdf-ui-space-1) var(--pdf-ui-space-2);
+  color: var(--pdf-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.oo-ui-kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--pdf-border);
+  border-radius: var(--pdf-ui-radius-xs);
+  background: var(--pdf-panel-2);
+  color: var(--pdf-muted);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.oo-ui-menu-item.oo-ui-stack-row { height: auto !important; min-height: 40px !important; padding-top: var(--pdf-ui-space-1) !important; padding-bottom: var(--pdf-ui-space-1) !important; }
+@media (pointer: coarse) { .oo-ui-menu-item.oo-ui-stack-row { min-height: 48px !important; } }
+.oo-ui-stack-row-text { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-width: 0; }
+.oo-ui-stack-row-name, .oo-ui-stack-row-type { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oo-ui-stack-row-name { line-height: 16px; }
+.oo-ui-stack-row-type { color: var(--pdf-muted); font-size: 11px; font-weight: 500; line-height: 14px; }
+.oo-ui-stack-row-end { flex: none; color: var(--pdf-muted); font-size: 11px; font-weight: 500; }
+.oo-ui-stack-row.is-current .oo-ui-stack-row-name { font-weight: 700; }
+.oo-ui-stack-preview { display: inline-flex; flex: none; align-items: center; justify-content: center; overflow: visible; color: var(--pdf-text); }
+.oo-ui-stack-preview.is-icon { color: var(--pdf-muted); }
+.oo-ui-stack-name > .oo-ui-stack-preview { color: var(--pdf-accent-strong); }
+.oo-ui-stack-swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 1px solid color-mix(in srgb, var(--pdf-text) 25%, transparent);
+  border-radius: var(--pdf-ui-radius-xs);
+  background: var(--_swatch, transparent);
+}
+
+.oo-ui-pointer-chip {
+  position: fixed;
+  z-index: calc(var(--pdf-ui-z-popover) + 1);
+  box-sizing: border-box;
+  max-width: min(240px, calc(100vw - 16px));
+  padding: 2px var(--pdf-ui-space-2);
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--pdf-text);
+  color: var(--pdf-panel);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  outline: 1px solid color-mix(in srgb, var(--pdf-panel) 70%, transparent);
+}
+.oo-ui-pointer-chip.is-static { position: relative; display: inline-block; z-index: auto; }
+.oo-ui-pointer-chip.is-accent { background: var(--pdf-accent-strong); color: var(--pdf-accent-contrast); }
+
+.oo-ui-card {
+  position: fixed;
+  z-index: 60;
+  left: var(--pdf-ui-space-2);
+  right: var(--pdf-ui-space-2);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-height: calc(100dvh - 72px);
+  overflow: hidden;
+  border: 1px solid var(--pdf-border);
+  border-radius: var(--pdf-ui-card-radius);
+  background: var(--pdf-panel);
+  box-shadow: 0 10px 28px var(--pdf-shadow);
+  color: var(--pdf-text);
+  font-size: var(--pdf-ui-text-body);
+  transition: bottom 180ms ease;
+}
+.oo-ui-card.is-inline { position: relative; left: auto; right: auto; width: 100%; max-height: none; }
+.oo-ui-card.is-half { left: 0; right: 0; height: 60dvh; border-bottom: 0; border-radius: var(--pdf-ui-card-radius) var(--pdf-ui-card-radius) 0 0; }
+.oo-ui-card.is-full { left: 0; right: 0; height: calc(100dvh - 72px); border-bottom: 0; border-radius: var(--pdf-ui-card-radius) var(--pdf-ui-card-radius) 0 0; }
+.oo-ui-card.is-inline.is-half { height: 360px; }
+.oo-ui-card.is-inline.is-full { height: 480px; }
+
+.oo-ui-card-grab {
+  display: grid !important;
+  flex: none;
+  place-items: center;
+  width: 100% !important;
+  height: 16px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  cursor: grab;
+  touch-action: none;
+}
+.oo-ui-card-grab > span { width: 36px; height: 4px; border-radius: 2px; background: var(--pdf-border-strong, var(--pdf-border)); }
+.oo-ui-card-grab:focus-visible { outline: 2px solid var(--pdf-accent); outline-offset: -2px; }
+
+.oo-ui-card-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--pdf-ui-space-1);
+  min-height: calc(var(--pdf-ui-control-h) + 8px);
+  padding: 0 var(--pdf-ui-space-1) var(--pdf-ui-space-1) var(--pdf-ui-space-3);
+}
+.oo-ui-card-title { display: flex; flex: 1 1 auto; align-items: center; gap: var(--pdf-ui-space-2); min-width: 0; font-weight: 700; }
+.oo-ui-card-title > .oo-ui-icon { color: var(--pdf-accent-strong); }
+.oo-ui-card-title > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.oo-ui-card-row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--pdf-ui-space-1);
+  min-width: 0;
+  padding: var(--pdf-ui-space-1);
+  border-top: 1px solid var(--pdf-border);
+}
+.oo-ui-card-row:has(> .oo-ui-card-tools:empty):not(:has(> .oo-ui-card-drill)):not(:has(> .oo-ui-card-done)) { display: none; }
+.oo-ui-card-drill { display: inline-flex; flex: none; align-items: center; gap: var(--pdf-ui-space-1); }
+.oo-ui-card-drill-title { padding-right: var(--pdf-ui-space-1); font-weight: 700; white-space: nowrap; }
+.oo-ui-card-tools {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--pdf-ui-space-1);
+  min-width: 0;
+  /* The tools wrap onto a second row instead of scrolling sideways: every control stays in reach (PDF-F33). */
+  flex-wrap: wrap;
+  row-gap: var(--pdf-ui-space-1);
+}
+.oo-ui-card-body { flex: 1 1 auto; min-height: 0; overflow: auto; border-top: 1px solid var(--pdf-border); }
+/* The typing bar (ContextCard onDone): one row on the keyboard (no grab, no head), the tools scroll sideways, Done
+   stays at the end. */
+/* A phone held sideways (oneRow): at rest the card is one row, the name beside the tools, no grab; the tools scroll
+   sideways like the typing bar's. The chevron still pulls it up. */
+.oo-ui-card.is-one-row { container-type: inline-size; flex-direction: row; align-items: center; }
+.oo-ui-card.is-one-row > .oo-ui-card-grab { display: none !important; } /* the grab's own rule is !important */
+.oo-ui-card.is-one-row > .oo-ui-card-head { flex: none; padding-block: 0; }
+.oo-ui-card.is-one-row .oo-ui-card-title { max-width: 18cqw; }
+/* No room for both arrows of the stack switcher: its count opens the list with every object at this point. */
+.oo-ui-card.is-one-row .oo-ui-stack > .oo-ui-button { display: none !important; }
+.oo-ui-card.is-one-row .oo-ui-stack-name { border: 0 !important; }
+.oo-ui-card.is-one-row > .oo-ui-card-row { flex: 1 1 0; min-width: 0; border-top: 0; border-left: 1px solid var(--pdf-border); }
+.oo-ui-card.is-one-row .oo-ui-card-tools { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.oo-ui-card.is-one-row .oo-ui-card-tools > * { flex: none; }
+/* One row whatever the window's height: the card's limit (window minus 72 px) left nothing of a 70 px window. */
+.oo-ui-card.is-typing { max-height: none; }
+.oo-ui-card.is-typing > .oo-ui-card-row { border-top: 0; }
+.oo-ui-card.is-typing .oo-ui-card-tools { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.oo-ui-card.is-typing .oo-ui-card-tools > * { flex: none; }
+.oo-ui-card.is-typing .oo-ui-card-done { flex: none; }
+/* Little height (a phone held sideways with the keyboard open leaves about 70 px): the typing bar is one 40 px strip
+   flush on the keyboard, so the line being written keeps the rest. */
+@media (max-height: 360px) and (pointer: coarse) {
+  .oo-ui-card.is-typing {
+    --pdf-ui-control-h: 36px;
+    --pdf-ui-bar-control-h: 36px;
+    --pdf-ui-control-h-sm: 36px;
+    --pdf-ui-control-h-lg: 36px;
+    --pdf-ui-split-arrow: 36px;
+    left: 0;
+    right: 0;
+    border-width: 1px 0 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .oo-ui-card.is-typing > .oo-ui-card-row { padding: 1px var(--pdf-ui-space-1); }
+}
+/* Very little height (about 40 px left): no room above the line; the typing bar is its Done at the right end, the line
+   keeps the rest of the row. */
+@media (max-height: 63px) and (pointer: coarse) {
+  .oo-ui-card.is-typing { left: auto; border-width: 1px 0 0 1px; }
+  .oo-ui-card.is-typing .oo-ui-card-tools { display: none; }
+}
+/* ── ToggleGroup, Slider ───────────────────────────────────────────────────────────────────────────────── */
+
+.oo-ui-segmented.is-multi .oo-ui-segment { flex: 1 1 auto; }
+
+.oo-ui-slider {
+  --_h: var(--pdf-ui-control-h);
+  --_opacity: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--pdf-ui-space-2);
+  box-sizing: border-box;
+  min-width: 0;
+  height: var(--_h);
+  opacity: var(--_opacity);
+}
+
+.oo-ui-slider.is-disabled { --_opacity: 0.45; }
+
+.oo-ui-slider-native {
+  flex: 1 1 auto !important;
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  outline: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+}
+
+.oo-ui-slider-native:disabled { cursor: not-allowed; }
+
+.oo-ui-slider-native::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--pdf-accent) var(--oo-ui-fill), var(--pdf-spinner-track) var(--oo-ui-fill));
+}
+
+.oo-ui-slider-native::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--pdf-accent) var(--oo-ui-fill), var(--pdf-spinner-track) var(--oo-ui-fill));
+}
+
+.oo-ui-slider-native::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border: 2px solid var(--pdf-accent);
+  border-radius: 50%;
+  background: var(--pdf-panel);
+  box-shadow: 0 1px 3px var(--pdf-shadow);
+}
+
+.oo-ui-slider-native::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--pdf-accent);
+  border-radius: 50%;
+  background: var(--pdf-panel);
+  box-shadow: 0 1px 3px var(--pdf-shadow);
+}
+
+.oo-ui-slider-native:is(:focus-visible, [data-ui-force~="focus"])::-webkit-slider-thumb { outline: 2px solid var(--pdf-accent); outline-offset: 2px; }
+.oo-ui-slider-native:is(:focus-visible, [data-ui-force~="focus"])::-moz-range-thumb { outline: 2px solid var(--pdf-accent); outline-offset: 2px; }
+@media (pointer: coarse) {
+  .oo-ui-slider-native::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -10px; }
+  .oo-ui-slider-native::-moz-range-thumb { width: 24px; height: 24px; }
+}
+
+.oo-ui-slider-value {
+  flex: none;
+  min-width: 5ch;
+  color: var(--pdf-text);
+  font-size: var(--pdf-ui-text);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ── Popover panel (head, body, foot), bottom sheet ────────────────────────────────────────────────────── */
+
+.oo-ui-popover.is-panel {
+  display: flex;
+  flex-direction: column;
+  width: var(--oo-ui-popover-w, 320px);
+  padding: 0;
+  overflow: hidden;
+}
+
+.oo-ui-popover.is-panel.is-static { display: flex; }
+
+.oo-ui-popover-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--pdf-ui-space-2);
+  padding: var(--pdf-ui-space-3) var(--pdf-ui-space-3) 0 var(--pdf-ui-space-4);
+}
+
+.oo-ui-popover-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--pdf-text);
+  font-size: var(--pdf-ui-text-body);
+  font-weight: 600;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oo-ui-popover-body {
+  display: grid;
+  flex: 1 1 auto;
+  gap: var(--pdf-ui-space-3);
+  align-content: start;
+  min-height: 0;
+  padding: var(--pdf-ui-space-3) var(--pdf-ui-space-4) var(--pdf-ui-space-4);
+  overflow: auto;
+}
+
+.oo-ui-popover-body[data-overflow-end] { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent); }
+.oo-ui-popover-body[data-overflow-start] { -webkit-mask-image: linear-gradient(to top, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to top, #000 calc(100% - 32px), transparent); }
+.oo-ui-popover-body[data-overflow-start][data-overflow-end] {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 32px), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 32px), transparent);
+}
+
+.oo-ui-popover-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--pdf-ui-space-2);
+  padding: var(--pdf-ui-space-3) var(--pdf-ui-space-4);
+  border-top: 1px solid var(--pdf-border);
+  background: var(--pdf-panel-2);
+}
+
+/* On a phone the popover is a flat sheet on the bottom edge: full width, the page above stays in view. */
+.oo-ui-popover.is-sheet {
+  left: 0;
+  right: 0;
+  top: auto;
+  bottom: 0;
+  width: auto;
+  max-width: none;
+  border-width: 1px 0 0;
+  border-radius: var(--pdf-ui-radius-lg) var(--pdf-ui-radius-lg) 0 0;
+}
+
+.oo-ui-popover.is-sheet .oo-ui-popover-foot { padding-bottom: calc(var(--pdf-ui-space-3) + env(safe-area-inset-bottom, 0px)); }
+.oo-ui-popover.is-sheet-sample { width: 100%; max-width: 390px; border-radius: var(--pdf-ui-radius-lg) var(--pdf-ui-radius-lg) 0 0; }
+
+/* ── PanelSection, ObjectHeader, Skeleton ──────────────────────────────────────────────────────────────── */
+
+.oo-ui-section {
+  display: grid;
+  gap: var(--pdf-ui-space-3);
+  min-width: 0;
+  padding: var(--pdf-ui-space-3) var(--pdf-ui-space-4);
+  color: var(--pdf-text);
+  font-size: var(--pdf-ui-text-body);
+}
+
+.oo-ui-section + .oo-ui-section { border-top: 1px solid var(--pdf-border); }
+.oo-ui-section.is-collapsed { gap: 0; }
+
+.oo-ui-section-head {
+  display: flex;
+  align-items: center;
+  gap: var(--pdf-ui-space-2);
+  min-height: 24px;
+}
+
+.oo-ui-section-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--pdf-text);
+  font-size: var(--pdf-ui-text);
+  font-weight: 600;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oo-ui-section-toggle {
+  display: flex !important;
+  flex: 1 1 auto;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: var(--pdf-ui-space-1) !important;
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  min-height: 24px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: var(--pdf-ui-radius-xs) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--pdf-text) !important;
+  font: inherit !important;
+  text-align: left !important;
+  cursor: pointer;
+}
+
+.oo-ui-section-toggle:focus-visible { outline: 2px solid var(--pdf-accent) !important; outline-offset: 2px !important; }
+.oo-ui-section-summary {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--pdf-muted);
+  font-size: var(--pdf-ui-text);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.oo-ui-section-toggle .oo-ui-section-title { flex: none; }
+.oo-ui-section-chevron { color: var(--pdf-muted); transition: transform 120ms ease; }
+.oo-ui-section.is-collapsed .oo-ui-section-chevron { transform: rotate(-90deg); }
+@media (pointer: coarse) { .oo-ui-section-toggle { min-height: 44px !important; } .oo-ui-section-head { min-height: 44px; } }
+.oo-ui-section-actions { display: flex; flex: none; align-items: center; gap: var(--pdf-ui-space-1); }
+
+.oo-ui-section-body {
+  display: grid;
+  gap: var(--pdf-ui-space-3);
+  min-width: 0;
+}
+
+.oo-ui-object {
+  display: flex;
+  align-items: center;
+  gap: var(--pdf-ui-space-3);
+  min-width: 0;
+  padding: var(--pdf-ui-space-3) var(--pdf-ui-space-4);
+  color: var(--pdf-text);
+}
+
+.oo-ui-object-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--pdf-ui-control-h);
+  height: var(--pdf-ui-control-h);
+  border: 1px solid var(--pdf-border);
+  border-radius: var(--pdf-ui-radius);
+  background: var(--pdf-panel-2);
+  color: var(--pdf-muted);
+}
+
+.oo-ui-object-text { display: grid; flex: 1 1 auto; gap: 2px; min-width: 0; }
+
+.oo-ui-object-title,
+.oo-ui-object-subtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oo-ui-object-title { font-size: var(--pdf-ui-text-body); font-weight: 600; line-height: 18px; }
+.oo-ui-object-subtitle { color: var(--pdf-muted); font-size: var(--pdf-ui-text); line-height: 16px; }
+.oo-ui-object-actions { display: flex; flex: none; align-items: center; gap: var(--pdf-ui-space-1); }
+
+.oo-ui-skeleton {
+  display: block;
+  flex: none;
+  max-width: 100%;
+  background: var(--pdf-hover-strong);
+  animation: oo-ui-skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+.oo-ui-skeleton.is-line { width: 100%; height: 12px; border-radius: var(--pdf-ui-radius-xs); }
+.oo-ui-skeleton.is-box { width: 100%; height: var(--pdf-ui-control-h); border-radius: var(--pdf-ui-radius); }
+.oo-ui-skeleton.is-circle { width: var(--pdf-ui-control-h); height: var(--pdf-ui-control-h); border-radius: 50%; }
+
+@keyframes oo-ui-skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) { .oo-ui-skeleton { animation: none; } }
+
+.oo-ui-section.is-flush { gap: var(--pdf-ui-space-2); padding: 0; }
+/* In a popover or dialog body each section after the first is set off by a rule and 12 px, so its heading sits closer
+   to its own content (8 px) than to the text above it. */
+.oo-ui-popover-body > .oo-ui-section.is-flush:not(:first-child) { padding-top: var(--pdf-ui-space-3); border-top: 1px solid var(--pdf-border); }
+
+/* ── Note, ValueRow ────────────────────────────────────────────────────────────────────────────────────── */
+
+.oo-ui-note {
+  --_fg: var(--pdf-muted);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--pdf-ui-space-2);
+  margin: 0;
+  color: var(--_fg);
+  font-size: var(--pdf-ui-text);
+  line-height: 16px;
+}
+
+.oo-ui-note .oo-ui-icon { margin-top: 0; }
+.oo-ui-note-text { min-width: 0; overflow-wrap: anywhere; }
+.oo-ui-note.is-info { --_fg: var(--pdf-text); }
+.oo-ui-note.is-success { --_fg: var(--pdf-success-text, var(--pdf-success)); }
+.oo-ui-note.is-warning { --_fg: var(--pdf-ui-warn-fg); }
+.oo-ui-note.is-danger { --_fg: var(--pdf-danger-text); }
+
+.oo-ui-value-row {
+  display: flex;
+  align-items: center;
+  gap: var(--pdf-ui-space-2);
+  min-height: var(--pdf-ui-control-h);
+  min-width: 0;
+}
+
+.oo-ui-value-label {
+  flex: none;
+  width: 88px;
+  color: var(--pdf-muted);
+  font-size: var(--pdf-ui-text);
+  font-weight: var(--pdf-ui-weight-label);
+}
+
+.oo-ui-value-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oo-ui-value-actions { display: flex; flex: none; align-items: center; gap: var(--pdf-ui-space-1); }
+
+.oo-ui-field-row { display: flex; align-items: flex-start; gap: var(--pdf-ui-space-2); min-width: 0; }
+.oo-ui-field-row > :is(.oo-ui-field, .oo-ui-input-wrap) { flex: 1 1 0; }
+.oo-ui-field-row > .oo-ui-field[class*="is-width-"] { flex: none; }
+
+/* A ToolOptionsBar that also carries the shell's `oo-pdf-contextbar` class is docked by the shell's layout rules (under the
+   top islands); the block's own frame replaces the old bar's padding, frame, type and overflow. */
+.oo-pdf-shell .oo-ui-bar.oo-pdf-contextbar {
+  gap: var(--pdf-ui-space-1);
+  min-height: 0;
+  padding: var(--pdf-ui-bar-inset);
+  overflow: visible;
+  border: 1px solid var(--pdf-border);
+  border-radius: var(--pdf-ui-radius-lg);
+  background: var(--pdf-panel);
+  box-shadow: 0 10px 28px var(--pdf-shadow);
+  font-size: var(--pdf-ui-text-body);
+  font-weight: 400;
+}
+
+/* The older option rows (Text, Rect, Highlight, Stamp …, not yet rebuilt on the block, PDF-F18) end with the same
+   Close, after a divider, as their last item. */
+.oo-pdf-contextbar > .oo-pdf-contextbar-end { margin-left: auto; }
+
+/* ── Properties panel (PDF-A18, Variant A "Inspector") ──────────────────────────────────────────────────────
+   The panel is built from the blocks above; these rules only compose them: dense rows (8 px), two values per row, the
+   short tag inside the field, one hairline between sections, the object's actions as one flat row. */
+
+.oo-pdf-inspector .oo-pdf-layer-details,
+.oo-pdf-inspector .oo-rich-text-inspector { display: grid; gap: 0; min-width: 0; }
+
+.oo-pdf-inspector .oo-ui-section {
+  gap: var(--pdf-ui-space-2);
+  padding: var(--pdf-ui-space-3) 0;
+  border-top: 1px solid var(--pdf-border);
+}
+
+.oo-pdf-inspector .oo-ui-section-body { gap: var(--pdf-ui-space-2); }
+.oo-pdf-inspector .oo-ui-section.is-collapsed { padding-block: var(--pdf-ui-space-1); }
+.oo-pdf-inspector .oo-ui-section-head { min-height: 28px; }
+.oo-pdf-inspector .oo-ui-section-actions .oo-ui-field { flex: none; }
+.oo-pdf-inspector .oo-pdf-geometry { display: grid; gap: var(--pdf-ui-space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
+
+/* Fields side by side use the room equally; a color, a toggle group or a button in the row keeps its own width. */
+.oo-pdf-inspector .oo-ui-field-row > .oo-ui-check { flex: 1 1 0; align-self: center; }
+.oo-pdf-inspector .oo-ui-note.oo-pdf-mini-stat { padding: 0; border: 0; background: none; color: var(--pdf-muted); font-size: var(--pdf-ui-text); }
+.oo-pdf-inspector .oo-ui-field-row > .oo-ui-color { flex: 1 1 0; width: auto !important; min-width: 0 !important; }
+.oo-pdf-inspector .oo-ui-color.has-value { width: 100% !important; justify-content: flex-start; }
+.oo-pdf-inspector .oo-rich-text-toolbar { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pdf-ui-space-2); min-width: 0; }
+.oo-ui-field-row > .oo-ui-skeleton { flex: 1 1 0; width: auto; min-width: 0; }
+.oo-pdf-inspector .oo-rich-text-style-row > .oo-ui-segmented { flex: none; }
+.oo-pdf-inspector .oo-rich-text-style-row > .oo-ui-field,
+.oo-pdf-inspector .oo-rich-text-style-row > .oo-ui-input-wrap { flex: 1 1 0; min-width: 72px; }
+.oo-pdf-inspector .oo-pdf-text-align.oo-ui-segmented { display: flex; width: 100%; }
+.oo-pdf-inspector .oo-rich-text-external-controls { display: grid; gap: var(--pdf-ui-space-2); min-width: 0; }
+.oo-pdf-inspector .oo-pdf-geometry-size .oo-ui-button.is-toggle { flex: none; }
+.oo-pdf-inspector .oo-pdf-rotate-row { display: inline-flex; flex: none; gap: var(--pdf-ui-space-1); }
+
+/* Align on the page: one six-button strip. */
+.oo-pdf-inspector .oo-pdf-align-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--pdf-border);
+  border-radius: var(--pdf-ui-radius);
+  background: var(--pdf-input-bg);
+}
+.oo-pdf-inspector .oo-pdf-align-row .oo-ui-button { --_h: calc(var(--pdf-ui-control-h) - 6px); width: 100% !important; min-width: 0 !important; }
+@media (pointer: coarse) { .oo-pdf-inspector .oo-pdf-align-row .oo-ui-button { --_h: 44px; } }
+
+/* The object's head and its actions (Variant A): hide, lock and rename in sight, everything else in „…“ at the end. */
+.oo-pdf-inspector.is-tab-properties .oo-pdf-layer-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--pdf-ui-space-1);
+  margin: 0 0 var(--pdf-ui-space-3);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.oo-pdf-inspector.is-tab-properties .oo-pdf-layer-toolbar > .oo-pdf-layer-toolbar-gap { display: block; flex: 1 1 auto; }
+
+.oo-pdf-inspector .oo-pdf-layer-name { display: block; padding: 0 0 var(--pdf-ui-space-2); }
+
+.oo-pdf-inspector .oo-ui-object { padding-inline: 0; }
+.oo-pdf-inspector .oo-ui-object-icon { background: var(--pdf-selected); color: var(--pdf-accent-strong); border-color: transparent; }
+.oo-pdf-page-properties,
+.oo-pdf-properties-skeleton { display: grid; min-width: 0; }
+.oo-pdf-properties-skeleton .oo-ui-object { padding-inline: 0; }
+.oo-pdf-properties-skeleton .oo-ui-object .oo-ui-skeleton.is-box { width: 32px; }
+.oo-pdf-inspector .oo-ui-value-label { width: 72px; }
+
+/* A locked object: the chip says so, the fields below stay readable and disabled; Unlock stays in reach. */
+.oo-pdf-lock-strip { display: flex; align-items: center; gap: var(--pdf-ui-space-2); margin: 0 0 var(--pdf-ui-space-3); }
+.oo-pdf-lock-strip .oo-ui-status { flex: 1 1 auto; justify-content: flex-start; }
+
+/* On touch each action is 44 px wide; the four fit every phone in one row (the strip reaches 6 px into the sheet's padding). */
+@media (pointer: coarse), (max-width: 760px) {
+  .oo-pdf-inspector.is-tab-properties .oo-pdf-layer-toolbar { margin-inline: -6px; }
+}
+
+/* Everything in a locked or read-only object stays readable and looks switched off. */
+fieldset.oo-pdf-layer-details:disabled :is(.oo-ui-input:not(.is-disabled), .oo-ui-color:not(.is-disabled), .oo-ui-check:not(.is-disabled),
+  .oo-ui-slider:not(.is-disabled), .oo-pdf-select) { --_opacity: 0.45; opacity: 0.45; }
+fieldset.oo-pdf-layer-details:disabled .oo-ui-segmented:not(.is-disabled) { opacity: 0.45; }
+/* A style that is on stays readable as on, but is not the full green of an active control. */
+fieldset.oo-pdf-layer-details:disabled .oo-ui-segment.is-checked { --_bg: var(--pdf-selected); --_fg: var(--pdf-accent-strong); }
+
+/* Content above the scrolling list ends where the list's content ends (the list keeps room for its scrollbar). */
+.oo-pdf-inspector > :is(.oo-ui-object, .oo-ui-section, .oo-pdf-page-properties, .oo-pdf-properties-skeleton) { margin-inline-end: 8px; }
+
+/* A scrolling Properties list shows that there is more: a soft edge where content is cut, none at the ends. */
+.oo-pdf-inspector.is-tab-properties .oo-pdf-layer-list {
+  background:
+    linear-gradient(var(--pdf-panel) 30%, transparent) top / 100% 24px no-repeat local,
+    linear-gradient(transparent, var(--pdf-panel) 70%) bottom / 100% 24px no-repeat local,
+    linear-gradient(color-mix(in srgb, var(--pdf-text) 22%, transparent), transparent) top / 100% 20px no-repeat scroll,
+    linear-gradient(transparent, color-mix(in srgb, var(--pdf-text) 22%, transparent)) bottom / 100% 20px no-repeat scroll;
+}
+
+/* Touch and phone widths: every control in the panel is 44 px, the style pad too (its segments fill the frame). */
+@media (max-width: 760px), (max-height: 520px) and (pointer: coarse) {
+  .oo-pdf-inspector { --pdf-ui-control-h: 44px; --pdf-ui-control-h-sm: 44px; --pdf-ui-control-h-lg: 44px; }
+  .oo-pdf-inspector .oo-ui-section-toggle { min-height: 44px !important; }
+  .oo-pdf-inspector .oo-ui-section-head { min-height: 44px; }
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .oo-pdf-inspector .oo-ui-segmented { padding: 0; gap: 0; border: 0; box-shadow: inset 0 0 0 1px var(--pdf-border); overflow: hidden; }
+  .oo-pdf-inspector .oo-ui-segment { min-width: 44px !important; border-radius: 0 !important; }
+}
+
+/* In the bar at the selection the opacity slider carries its value in the tooltip (a number between the controls reads as loose text). */
+.oo-pdf-mini-toolbar .oo-ui-slider-value { display: none; }
+.oo-pdf-mini-toolbar .oo-pdf-mini-opacity .oo-ui-slider { flex: none; width: 72px; }
+/* The phone card's opacity step fills the card and does show the value. */
+.oo-pdf-phone-card[data-drill="opacity"] .oo-pdf-mini-opacity .oo-ui-slider { flex: 1 1 auto; width: auto; }
+.oo-pdf-phone-card[data-drill="opacity"] .oo-pdf-mini-toolbar .oo-ui-slider-value { display: inline; }
+
+/* The rotate pair inside the bar at the selection keeps the bar's compact buttons. */
+.oo-pdf-mini-toolbar .oo-pdf-rotate-row .oo-ui-button { --_h: 36px; width: 36px !important; min-width: 36px !important; }
+
+.oo-pdf-mini-toolbar .oo-pdf-mini-width .oo-ui-input { width: 100%; }
+.oo-pdf-mini-toolbar .oo-pdf-mini-width { flex: none; }
+.oo-pdf-mini-toolbar .oo-pdf-mini-width .oo-ui-field { width: 76px; }
+.oo-pdf-mini-toolbar .oo-pdf-mini-width .oo-ui-field:has(.has-presets) { width: 104px; }
+.oo-pdf-mini-toolbar .oo-ui-input.has-presets { width: 104px; } /* the size field of a created text (an Input, no Field around it) */
+@media (pointer: coarse) {
+  .oo-pdf-mini-toolbar .oo-pdf-mini-width .oo-ui-field:has(.has-presets), .oo-pdf-mini-toolbar .oo-ui-input.has-presets { width: 132px; }
+}
+
+/* The open Properties panel takes its width (plus its inset and 12 px) off the page area: the page is centred and fitted in
+   what is left, and nothing on the page runs under the panel. On phones the panel is a sheet and takes height instead. */
+@media (min-width: 761px) and (min-height: 521px), (min-width: 761px) and (not (pointer: coarse)) {
+  .oo-pdf-shell.has-inspector:not(.is-phone-layout) .oo-pdf-viewport { width: calc(100% - 360px - var(--pdf-chrome-inset, 12px) - 12px); }
+  /* The page stack keeps the width it had without the panel: with only `min-width: 100%` it narrowed with the viewport
+     and a page narrower than the window jumped half the difference sideways the moment Properties opened (PDF-F51).
+     The stack's margins leave room to scroll in every direction, so the part under the panel stays reachable. */
+  .oo-pdf-shell.has-inspector:not(.is-phone-layout) .oo-pdf-page-stack { min-width: calc(100% + 360px + var(--pdf-chrome-inset, 12px) + 12px); }
+}
+
+/* Error at a field: the row becomes a grid and the message takes the full width under it, on one line, 4 px below. */
+.oo-pdf-inspector .oo-ui-field-row:has(.oo-ui-field-error) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px var(--pdf-ui-space-2); align-items: start; }
+.oo-pdf-inspector .oo-pdf-geometry-size:has(.oo-ui-field-error) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+.oo-pdf-inspector .oo-rich-text-style-row:has(.oo-ui-field-error) { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.oo-pdf-inspector .oo-ui-field-row:has(.oo-ui-field-error) :is(.oo-ui-field, .oo-ui-input-wrap) { display: contents; }
+.oo-pdf-inspector .oo-ui-field-row .oo-ui-field-error { grid-column: 1 / -1; order: 99; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The object's actions (Variant A): hide, lock, rename at the start, „…“ at the end; DOM order, no reordering. */
+.oo-pdf-inspector.is-tab-properties .oo-pdf-layer-toolbar .oo-ui-button { position: relative; }
+
+/* "Object info" opens like the sections: chevron, 13 px / 600. */
+.oo-pdf-inspector .oo-pdf-layer-info > summary {
+  display: flex; align-items: center; gap: var(--pdf-ui-space-1); list-style: none;
+  color: var(--pdf-text); font-size: var(--pdf-ui-text-body); font-weight: 600; cursor: pointer;
+}
+.oo-pdf-inspector .oo-pdf-layer-info > summary::-webkit-details-marker { display: none; }
+.oo-pdf-inspector .oo-pdf-layer-info > summary::before {
+  content: ""; width: 16px; height: 16px; background: var(--pdf-muted); transform: rotate(-90deg); transition: transform 120ms ease;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / 16px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / 16px no-repeat;
+}
+.oo-pdf-inspector .oo-pdf-layer-info[open] > summary::before { transform: none; }
+.oo-pdf-inspector .oo-ui-section-title { font-size: var(--pdf-ui-text-body); }
+
+/* The empty state of the panel: an icon and one line. */
+.oo-pdf-page-properties .oo-pdf-page-hint { align-items: center; padding: var(--pdf-ui-space-4) 0; color: var(--pdf-muted); font-size: var(--pdf-ui-text-body); }
+
+/* Tabs and Close of the panel: 44 px on touch and phone widths; the active tab is the accent in both themes. */
+@media (pointer: coarse), (max-width: 760px) {
+  .oo-pdf-inspector .oo-pdf-inspector-head :is([role="tab"], .oo-pdf-icon-button) { min-height: 44px; }
+  .oo-pdf-inspector .oo-pdf-inspector-head .oo-pdf-icon-button { min-width: 44px; }
+}
+.oo-pdf-inspector .oo-pdf-layer-view-toggle button.is-active { background: var(--pdf-accent); color: var(--pdf-accent-contrast); }
+
+.oo-pdf-inspector.is-tab-properties .oo-pdf-layer-list:not(:has(.oo-pdf-layer-item)) { background: none; }

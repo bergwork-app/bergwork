@@ -1,0 +1,442 @@
+/* Blatt und Aktionsblatt (Handy-Etappe 1). Werte aus der Schliff-Leiter: Zeilen 48, Symbol 22 in 28er-Spalte,
+ * Text 17/15, Radius des Dialogs oben, sicherer Bereich unten. Nachgeladen mit Sheet.tsx. */
+
+.bw-sheet-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 2200; /* über Dialog (2000) und Center Peek (1900), unter Hinweisen (2500) */
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-top: max(24px, env(safe-area-inset-top, 0px));
+  background: var(--look-scrim);
+  animation: bw-fade 160ms ease-out;
+}
+.bw-sheet {
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: var(--app-radius-dialog) var(--app-radius-dialog) 0 0;
+  background: var(--ui-bg-popover);
+  box-shadow: var(--app-sheet-edge, none);
+  color: var(--ui-fg-primary);
+  font-size: var(--ui-text-body);
+  outline: none;
+  transition: transform 200ms ease;
+  animation: bw-rise 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.bw-sheet.is-full {
+  flex: 1;
+}
+.bw-sheet-top {
+  flex: none;
+  touch-action: none;
+  cursor: grab;
+}
+.bw-sheet-grip {
+  display: block;
+  width: 36px;
+  height: 5px;
+  margin: 6px auto 4px;
+  border-radius: 3px;
+  background: var(--ui-line-strong, var(--ui-fg-tertiary));
+  opacity: 0.6;
+}
+.bw-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 0 calc(8px + env(safe-area-inset-bottom, 0px));
+}
+@keyframes bw-rise {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+@keyframes bw-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Aktionsblatt */
+.bw-asheet-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 16px 6px;
+  border-bottom: 1px solid var(--ui-line-separator);
+}
+.bw-asheet-head.is-sub {
+  padding-left: 4px;
+}
+.bw-asheet-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--app-fg-strong, var(--ui-fg-primary));
+  font-size: var(--ui-text-title);
+  font-weight: 600;
+  line-height: 22px;
+}
+.bw-asheet-head.is-sub .bw-asheet-title {
+  flex: 0 1 auto;
+  margin-left: auto;
+  margin-right: auto;
+  padding-right: 44px;
+  text-align: center;
+}
+.bw-asheet-back {
+  display: inline-flex;
+  flex: 0 1 40%;
+  align-items: center;
+  min-width: 0;
+  height: 44px;
+  padding: 0 8px 0 2px;
+  border: 0;
+  background: none;
+  color: var(--app-accent);
+  font-size: var(--ui-text-body);
+}
+.bw-asheet-group {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 0;
+}
+.bw-asheet-group + .bw-asheet-group {
+  border-top: 8px solid color-mix(in srgb, var(--ui-bg-view) 60%, transparent);
+}
+.bw-asheet-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 16px;
+  border: 0;
+  background: none;
+  color: var(--ui-fg-primary);
+  font: inherit;
+  font-size: var(--ui-text-body);
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+.bw-asheet-row:active {
+  background: var(--ui-state-selected);
+}
+.bw-asheet-row:disabled {
+  opacity: 0.45;
+}
+.bw-asheet-row.is-danger {
+  color: var(--app-danger);
+}
+.bw-asheet-icon {
+  display: inline-grid;
+  flex: none;
+  width: 28px;
+  place-items: center;
+  color: var(--ui-fg-secondary);
+}
+.bw-asheet-row.is-danger .bw-asheet-icon {
+  color: inherit;
+}
+.bw-asheet-icon svg {
+  width: 22px;
+  height: 22px;
+}
+.bw-asheet-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.bw-asheet-label {
+  line-height: 22px;
+}
+.bw-asheet-hint {
+  color: var(--ui-fg-tertiary);
+  font-size: var(--app-text-meta);
+  line-height: 18px;
+}
+.bw-asheet-mark {
+  display: inline-flex;
+  flex: none;
+  color: var(--ui-fg-tertiary);
+}
+.bw-asheet-check {
+  flex: none;
+  color: var(--app-accent);
+}
+.bw-asheet-more {
+  flex: none;
+  color: var(--ui-fg-tertiary);
+}
+.bw-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Wischzeile (SwipeRow.tsx): Aktion liegt unter der Zeile, die Zeile folgt dem Finger. Farbe nur als Fläche der
+ * Aktion (Grün erledigt, Akzent zuordnen, Rot löschen); ab der Schwelle wird sie satt. */
+.bw-swipe {
+  position: relative;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+.bw-swipe-top {
+  position: relative;
+  z-index: 1;
+  background: var(--ui-bg-view);
+  will-change: transform;
+}
+.bw-swipe-top.is-settling {
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.bw-swipe-under {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  color: var(--ui-fg-primary);
+  background: color-mix(in srgb, var(--bw-swipe-c) 45%, var(--ui-bg-view));
+  transition: background 120ms ease;
+}
+.bw-swipe-under.is-end {
+  justify-content: flex-end;
+}
+.bw-swipe-under.is-armed {
+  background: var(--bw-swipe-c);
+  color: #fff;
+}
+.bw-swipe-under.is-done {
+  --bw-swipe-c: var(--app-ok);
+}
+.bw-swipe-under.is-assign {
+  --bw-swipe-c: var(--app-accent);
+}
+.bw-swipe-under.is-danger {
+  --bw-swipe-c: var(--app-danger);
+}
+.bw-swipe-under.is-neutral {
+  --bw-swipe-c: var(--ui-fg-tertiary);
+}
+.bw-swipe-act {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--app-text-meta);
+  font-weight: 600;
+}
+.bw-swipe-act svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* Auswahlmodus (SelectionMode.tsx): Kopf über der Kopfleiste der App, Aktionsleiste über der Reiterleiste –
+ * gleiche Höhen wie diese (styles/schliff.css: --app-titlebar-h, --look-nav-h), damit nichts springt. */
+.bw-selmode-head,
+.bw-selmode-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 1960; /* über Hülle und NavBar (1950), unter Blatt (2200) */
+  display: flex;
+  align-items: center;
+  background: var(--ui-bg-view);
+  color: var(--ui-fg-primary);
+  animation: bw-fade 140ms ease-out;
+}
+.bw-selmode-head {
+  top: 0;
+  gap: 4px;
+  height: var(--app-titlebar-h, calc(64px + env(safe-area-inset-top, 0px)));
+  padding: env(safe-area-inset-top, 0px) 8px 0 4px;
+  border-bottom: 1px solid var(--ui-line-separator);
+}
+.bw-selmode-close {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--app-hit, 44px);
+  height: var(--app-hit, 44px);
+  border: 0;
+  background: none;
+  color: var(--ui-fg-primary);
+}
+.bw-selmode-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--ui-text-title);
+  font-weight: 600;
+}
+.bw-selmode-all {
+  flex: none;
+  height: var(--app-hit, 44px);
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--app-accent);
+  font: inherit;
+  font-size: var(--ui-text-body);
+}
+.bw-selmode-bar {
+  bottom: 0;
+  justify-content: space-around;
+  height: var(--look-nav-h, calc(60px + env(safe-area-inset-bottom, 0px)));
+  padding: 0 4px env(safe-area-inset-bottom, 0px);
+  border-top: 1px solid var(--ui-line-separator);
+}
+.bw-selmode-act {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  height: 56px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ui-fg-secondary);
+  font: inherit;
+  font-size: var(--app-tab-label, var(--app-text-micro));
+  font-weight: 500;
+  -webkit-tap-highlight-color: transparent;
+}
+.bw-selmode-act svg {
+  width: 22px;
+  height: 22px;
+}
+.bw-selmode-act:active {
+  background: var(--ui-state-selected);
+}
+.bw-selmode-act:disabled {
+  opacity: 0.4;
+}
+.bw-selmode-act.is-danger {
+  color: var(--app-danger);
+}
+.bw-selmode-act > span {
+  max-width: 100%;
+}
+
+/* Zielwähler (TargetPicker.tsx): Suche, Vorschlag mit „Warum“, Zuletzt, alle Ziele */
+.bw-pick-head {
+  align-items: flex-start;
+  padding-top: 2px;
+}
+.bw-pick-titles {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.bw-pick-sub {
+  color: var(--ui-fg-tertiary);
+  font-size: var(--app-text-meta);
+  line-height: 18px;
+}
+.bw-pick-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  margin: 10px 16px 4px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--ui-bg-control);
+  color: var(--ui-fg-tertiary);
+}
+.bw-pick-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ui-fg-primary);
+  font: inherit;
+  font-size: var(--ui-text-body); /* am Handy 17 – iOS zoomt erst unter 16 px hinein */
+}
+.bw-pick-search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+.bw-pick-section-title {
+  margin: 14px 16px 4px;
+  color: var(--ui-fg-secondary);
+  font-size: var(--app-text-meta);
+  font-weight: 600;
+}
+.bw-pick-suggest {
+  margin: 0 12px;
+  padding: 10px 12px 12px 4px;
+  border-radius: 12px;
+  background: var(--ui-bg-control);
+}
+.bw-pick-suggest-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding-left: 12px;
+}
+.bw-pick-suggest-line strong {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.bw-pick-assign {
+  flex: none;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--app-ink);
+  color: var(--app-ink-fg);
+  font: inherit;
+  font-size: var(--ui-text-dense);
+  font-weight: 600;
+}
+.bw-pick-why {
+  margin: 4px 0 0 52px;
+  color: var(--ui-fg-secondary);
+  font-size: var(--app-text-meta);
+  line-height: 18px;
+}
+.bw-pick-code {
+  flex: none;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--app-text-meta);
+  font-variant-numeric: tabular-nums;
+}
+.bw-pick-none {
+  margin: 12px 16px;
+  color: var(--ui-fg-tertiary);
+}
+.bw-pick-create {
+  border-top: 1px solid var(--ui-line-separator);
+}
+
+/* Abschnittsüberschrift im Aktionsblatt („Verschieben nach“) */
+.bw-asheet-section {
+  margin: 6px 16px 2px;
+  color: var(--ui-fg-secondary);
+  font-size: var(--app-text-meta);
+  font-weight: 600;
+}
+.bw-asheet-aside {
+  flex: none;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--app-text-meta);
+}
+/* Schaltflächen dehnen sich nicht von selbst auf die volle Breite (Nummer rechts) */
+.bw-pick .bw-asheet-row {
+  width: 100%;
+}

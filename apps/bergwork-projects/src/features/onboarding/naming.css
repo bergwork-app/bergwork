@@ -1,0 +1,115 @@
+/* Benennung, Programme, eigene Reiter (Paket 7) – nur Tokens */
+
+.app-input.nm-input {
+  width: 240px;
+  font-family: var(--hc-font-mono);
+  font-size: var(--ui-text-dense);
+}
+.app-input.nm-input.is-invalid {
+  border-color: color-mix(in srgb, var(--app-danger) 60%, transparent);
+}
+.nm-error {
+  color: var(--app-danger);
+}
+
+.nm-tab-icon {
+  display: inline-flex;
+  color: var(--tc-grey);
+}
+.nm-tab-icon.is-yellow { color: var(--tc-yellow); }
+.nm-tab-icon.is-blue { color: var(--tc-blue); }
+.nm-tab-icon.is-green { color: var(--tc-green); }
+.nm-tab-icon.is-purple { color: var(--tc-purple); }
+.nm-tab-icon.is-red { color: var(--tc-red); }
+.nm-tab-icon.is-brown { color: var(--tc-brown); }
+.nm-tab-icon.is-pink { color: var(--tc-pink); }
+.nm-tab-icon.is-orange { color: var(--tc-orange); }
+
+/* Vorschau „Bestehende angleichen“ */
+.nm-list {
+  display: flex;
+  flex-direction: column;
+}
+.nm-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 0;
+}
+.nm-row + .nm-row {
+  border-top: 1px solid color-mix(in srgb, var(--ui-line-separator) 60%, transparent);
+}
+.nm-check-gap {
+  width: 16px;
+  flex: none;
+}
+.nm-names {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.nm-meta {
+  color: var(--ui-fg-tertiary);
+  font-size: var(--app-text-meta);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nm-change {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.nm-from,
+.nm-to {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.nm-from {
+  color: var(--ui-fg-secondary);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--ui-fg-tertiary) 60%, transparent);
+}
+.nm-to {
+  color: var(--ui-fg-primary);
+  font-weight: 500;
+}
+.nm-row.is-external .nm-to {
+  font-weight: 400;
+}
+
+@media (--phone) {
+  .app-input.nm-input {
+    width: 100%;
+  }
+  .ob-row:has(.nm-input) .ob-row-control {
+    flex: 1 1 100%;
+  }
+  .nm-row {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    min-height: 64px;
+  }
+  /* Namen nehmen die ganze Zeile, „Dort umbenennen“ bricht darunter um (eingerückt wie die Namen) */
+  .nm-names {
+    flex: 1 1 calc(100% - 64px);
+  }
+  .nm-row > [data-tip]:last-child {
+    margin-left: 56px;
+  }
+  .nm-from,
+  .nm-to {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .nm-change {
+    flex-wrap: wrap;
+    column-gap: 6px;
+  }
+}

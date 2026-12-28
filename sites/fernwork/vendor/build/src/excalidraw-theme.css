@@ -1,0 +1,978 @@
+/**
+ * Fernwork theme for Excalidraw.
+ *
+ * This file is concatenated with the upstream Excalidraw stylesheet by the
+ * build script and shipped as a single CSS bundle. It rewires Excalidraw's
+ * design tokens to Fernwork's CSS variables and hides the chunks of UI
+ * we don't ship (help icon, encryption strip and vendor-specific promos).
+ */
+
+.excalidraw {
+  --ui-font: var(--font-main);
+  --color-brand-active: var(--accent-color);
+  --color-primary: var(--accent-color);
+  --color-slider-track: rgba(var(--accent-rgb), 0.25);
+  --color-slider-thumb: var(--accent-color);
+  --color-primary-darker: var(--accent-color-hover);
+  --color-primary-darkest: var(--accent-color-hover);
+  --color-primary-light: rgba(var(--accent-rgb), 0.18);
+  --color-primary-light-darker: rgba(var(--accent-rgb), 0.24);
+  --color-primary-hover: rgba(var(--accent-rgb), 0.12);
+  --color-primary-light-hover: rgba(var(--accent-rgb), 0.22);
+  --color-text-primary: var(--text-main);
+  --color-text-secondary: var(--text-secondary);
+  --color-on-primary-container: var(--accent-color);
+  --color-on-surface: var(--text-main);
+  --color-surface-primary-container: rgba(var(--accent-rgb), 0.16);
+  --color-surface-mid: var(--surface-color);
+  --color-surface-low: var(--surface-color);
+  --color-surface-high: var(--hover-bg);
+  --color-surface-lowest: var(--bg-color);
+  --button-gray-1: var(--surface-color);
+  --button-gray-2: var(--border-light);
+  --button-gray-3: var(--border-color);
+  --button-hover-bg: var(--hover-bg);
+  --button-active-bg: rgba(var(--accent-rgb), 0.16);
+  --button-selected-bg: rgba(var(--accent-rgb), 0.20);
+  --button-selected-border: rgba(var(--accent-rgb), 0.55);
+  --button-selected-hover-bg: rgba(var(--accent-rgb), 0.28);
+  --default-border-color: var(--border-color);
+  --island-bg-color: var(--surface-color);
+  --popup-bg-color: var(--surface-color);
+  --popup-secondary-bg-color: var(--bg-color);
+  --popup-text-color: var(--text-main);
+  --select-highlight-color: var(--accent-color);
+  --scrollbar-thumb: var(--border-color);
+  --scrollbar-thumb-hover: var(--text-tertiary);
+  --sidebar-bg-color: var(--surface-color);
+  --sidebar-border-color: var(--border-color);
+  --shadow-island: var(--shadow-md);
+  --modal-shadow: var(--shadow-lg);
+  --avatar-border-color: var(--border-color);
+
+  background: var(--bg-color);
+  color: var(--text-main);
+  font-family: var(--font-main);
+}
+
+.excalidraw .App-menu_top .buttonList button,
+.excalidraw .Island,
+.excalidraw .App-toolbar,
+.excalidraw .App-mobile-menu .App-mobile-menu-bar {
+  border-color: var(--border-color);
+  background: var(--surface-color);
+  color: var(--text-main);
+  box-shadow: var(--shadow-sm);
+}
+
+.excalidraw .ToolIcon__icon {
+  color: var(--text-main);
+}
+
+.excalidraw .ToolIcon__icon svg,
+.excalidraw .dropdown-menu-item svg,
+.excalidraw .sidebar-tab-trigger svg {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.excalidraw .oo-excalidraw-tool-icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+}
+
+.excalidraw .oo-excalidraw-search-icon {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+}
+
+.excalidraw .ToolIcon__icon:hover {
+  background: var(--hover-bg);
+}
+
+.excalidraw .ToolIcon__icon.fillable .ToolIcon__icon__inner {
+  color: inherit;
+}
+
+.excalidraw .ToolIcon_type_button.ToolIcon--selected,
+.excalidraw .ToolIcon_type_button:active {
+  color: var(--accent-color);
+  border-color: rgba(var(--accent-rgb), 0.45);
+}
+
+.excalidraw .Modal__background {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.excalidraw .Modal__content {
+  background: var(--surface-color);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+}
+
+.excalidraw input,
+.excalidraw textarea,
+.excalidraw select {
+  background: var(--surface-color);
+  color: var(--text-main);
+  border-color: var(--border-color);
+}
+
+.excalidraw .focus-visible-ring,
+.excalidraw .focus-visible {
+  outline-color: var(--accent-color);
+}
+
+/* ---- aggressively strip everything we don't ship ----------------------
+   Cloud/sharing/avatar chrome does not make sense in this local app. */
+.excalidraw .HelpButton,
+.excalidraw .help-icon,
+.excalidraw [aria-label="Help"],
+.excalidraw .layer-ui__wrapper__github-corner,
+.excalidraw .UserList,
+.excalidraw .CollabButton,
+.excalidraw [data-testid="encryptedIcon"],
+.excalidraw .encrypted-icon,
+.excalidraw .ExcalidrawPlus,
+.excalidraw .excalidraw-plus,
+.excalidraw .promo-bar,
+.excalidraw .ExcalidrawPlus__promo,
+.excalidraw .layer-ui__wrapper__footer-right .EncryptedIcon,
+.excalidraw .layer-ui__wrapper__footer-center .ExcalidrawLogo,
+.excalidraw .ExcalidrawLogo,
+.excalidraw .welcome-screen-menu-item--load,
+.excalidraw .welcome-screen-menu-item--export,
+.excalidraw .welcome-screen-menu-item--social,
+.excalidraw .Avatar,
+.excalidraw .CollabButton__label,
+.excalidraw [data-testid="json-export-button"],
+.excalidraw [data-testid="image-export-button"],
+.excalidraw [data-testid="load-button"],
+.excalidraw [data-testid="active-file-name"] {
+  display: none !important;
+}
+
+.excalidraw .Stack.Stack_horizontal.welcome-screen-decor-hint {
+  color: var(--text-secondary);
+}
+
+.excalidraw .scroll-back-to-content {
+  background: var(--accent-color);
+  color: #fff;
+  border-color: rgba(var(--accent-rgb), 0.65);
+}
+
+.excalidraw .reset-zoom-button {
+  background: var(--surface-color);
+  color: var(--text-main);
+  border-color: var(--border-color);
+}
+
+/* Tighter, Fernwork-shaped islands */
+.excalidraw .Island,
+.excalidraw .App-toolbar,
+.excalidraw .App-mobile-menu .App-mobile-menu-bar,
+.excalidraw .layer-ui__wrapper__top-right .Stack,
+.excalidraw .App-menu_top__left .Island,
+.excalidraw .App-menu__left {
+  border-radius: 14px !important;
+  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border-color);
+}
+
+.excalidraw .ToolIcon__keybinding {
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+}
+
+.excalidraw .layer-ui__wrapper {
+  --space-factor: 0.55rem;
+}
+
+/* Property panel labels */
+.excalidraw .panelColumn legend,
+.excalidraw .panelColumn h3,
+.excalidraw .picker__heading,
+.excalidraw .control-label {
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: var(--text-2xs);
+  font-weight: 600;
+}
+
+/* Welcome screen tuning */
+.excalidraw .welcome-screen-center {
+  font-family: var(--font-main);
+}
+
+.excalidraw .welcome-screen-center__heading {
+  color: var(--text-main);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.excalidraw .welcome-screen-menu-item__text {
+  color: var(--text-secondary);
+}
+
+.excalidraw .welcome-screen-decor {
+  color: color-mix(in srgb, var(--text-tertiary) 60%, transparent);
+}
+
+.excalidraw .welcome-screen-decor svg path,
+.excalidraw .welcome-screen-decor svg line,
+.excalidraw .welcome-screen-decor svg polyline {
+  stroke: currentColor;
+}
+
+/* keep menu list consistent with Fernwork menus */
+.excalidraw .dropdown-menu .dropdown-menu-item {
+  color: var(--text-main);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-family: var(--font-main);
+  font-size: var(--text-sm);
+}
+
+.excalidraw .dropdown-menu .dropdown-menu-item:hover {
+  background: var(--hover-bg);
+}
+
+.excalidraw .dropdown-menu .dropdown-menu-group-title {
+  color: var(--text-tertiary);
+  font-weight: 600;
+  font-size: var(--text-2xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Color picker swatches keep our accent ring */
+.excalidraw .color-picker__button.active,
+.excalidraw .color-picker__button--selected {
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.35);
+}
+
+/* Status / zoom corners */
+.excalidraw .footer-center,
+.excalidraw .layer-ui__wrapper__footer-center {
+  font-family: var(--font-main);
+  color: var(--text-tertiary);
+  font-size: var(--text-2xs);
+}
+
+/* Hide upstream "give a star on github" / promo if any sneaks back in */
+.excalidraw [class*="github-corner"],
+.excalidraw [class*="encrypted"],
+.excalidraw [class*="promo"],
+.excalidraw [class*="upgrade"] {
+  display: none !important;
+}
+
+.excalidraw-overlay-corner-info,
+.excalidraw [data-testid="exit-zen-mode"] {
+  filter: hue-rotate(var(--oo-hue-rotate, 0deg));
+}
+
+/* ============================================================== *
+ * Dark theme — override Excalidraw's default slate/blue palette
+ *
+ * Upstream Excalidraw uses HSL slate-blue tints
+ * (hsl(245, 10%, 21%), etc.) for surfaces in dark mode and applies
+ * a hue-rotated invert filter to icons/text. That produces the
+ * bluish-grey tone the rest of Fernwork never uses. We replace
+ * those values with our flat neutral surface tokens and neutralise
+ * the hue-rotate so icons inherit our text colors instead of being
+ * recoloured by the upstream filter.
+ * ============================================================== */
+.excalidraw.theme--dark {
+  --color-slider-track: rgba(var(--accent-rgb), 0.30);
+  --color-slider-thumb: var(--accent-color);
+  --color-surface-low: var(--bg-color);
+  --color-surface-lowest: var(--bg-color);
+  --color-surface-mid: var(--surface-color);
+  --color-surface-high: var(--hover-bg);
+  --color-on-surface: var(--text-main);
+  --color-on-primary-container: var(--accent-color);
+  --color-surface-primary-container: rgba(var(--accent-rgb), 0.18);
+  --island-bg-color: var(--surface-color);
+  --popup-bg-color: var(--surface-color);
+  --popup-secondary-bg-color: var(--bg-color);
+  --popup-text-color: var(--text-main);
+  --default-bg-color: var(--bg-color);
+  --default-border-color: var(--border-color);
+  --input-bg-color: var(--surface-color);
+  --input-border-color: var(--border-color);
+  --input-hover-bg-color: var(--hover-bg);
+  --button-gray-1: var(--surface-color);
+  --button-gray-2: var(--border-light);
+  --button-gray-3: var(--border-color);
+  --color-primary: var(--accent-color);
+  --color-primary-darker: var(--accent-color-hover);
+  --color-primary-darkest: var(--accent-color-hover);
+  --color-primary-light: rgba(var(--accent-rgb), 0.20);
+  --color-primary-light-darker: rgba(var(--accent-rgb), 0.28);
+  --color-primary-hover: rgba(var(--accent-rgb), 0.18);
+  --color-brand-active: var(--accent-color);
+  --color-brand-hover: var(--accent-color-hover);
+  --color-selection: var(--accent-color);
+  --color-icon-white: #ffffff;
+  --color-logo-text: var(--accent-color);
+  --color-text-primary: var(--text-main);
+  --text-primary-color: var(--text-main);
+  --icon-fill-color: var(--text-main);
+  --select-highlight-color: var(--accent-color);
+  --sidebar-bg-color: var(--surface-color);
+  --sidebar-border-color: var(--border-color);
+  --link-color: var(--accent-color);
+  --color-danger: #ef4444;
+  --color-danger-darker: #dc2626;
+  --color-success-text: #22c55e;
+  --color-success-contrast: #16a34a;
+
+  /* Neutralise the upstream invert+hue-rotate filter so icons stay
+     in our text color instead of being painted blue. */
+  --theme-filter: none;
+  background: var(--bg-color);
+  color: var(--text-main);
+}
+
+/* Some upstream selectors apply --theme-filter directly on icons */
+.excalidraw.theme--dark .ToolIcon__icon,
+.excalidraw.theme--dark .ToolIcon__icon svg,
+.excalidraw.theme--dark .Stack svg,
+.excalidraw.theme--dark .Island svg,
+.excalidraw.theme--dark .help-icon svg,
+.excalidraw.theme--dark .dropdown-menu-item svg,
+.excalidraw.theme--dark .RadioGroup__choice svg,
+.excalidraw.theme--dark .ColorPicker__top-picks svg,
+.excalidraw.theme--dark .picker-content svg,
+.excalidraw.theme--dark .button svg {
+  filter: none;
+  color: var(--text-main);
+  fill: currentColor;
+}
+
+.excalidraw.theme--dark svg.oo-excalidraw-tool-icon {
+  fill: none;
+  stroke: currentColor;
+}
+
+.excalidraw.theme--dark .Island,
+.excalidraw.theme--dark .App-toolbar,
+.excalidraw.theme--dark .App-mobile-menu .App-mobile-menu-bar,
+.excalidraw.theme--dark .layer-ui__wrapper__top-right .Stack,
+.excalidraw.theme--dark .App-menu_top__left .Island,
+.excalidraw.theme--dark .App-menu__left,
+.excalidraw.theme--dark .Modal__content,
+.excalidraw.theme--dark .dropdown-menu,
+.excalidraw.theme--dark .popover,
+.excalidraw.theme--dark .UserList {
+  background: var(--surface-color) !important;
+  border-color: var(--border-color) !important;
+  color: var(--text-main) !important;
+}
+
+.excalidraw.theme--dark .ToolIcon_type_button,
+.excalidraw.theme--dark .ToolIcon_type_button:hover {
+  background: transparent;
+  color: var(--text-main);
+}
+
+.excalidraw.theme--dark .ToolIcon_type_button.ToolIcon--selected,
+.excalidraw.theme--dark .ToolIcon_type_button:active {
+  background: rgba(var(--accent-rgb), 0.18);
+  color: var(--accent-color);
+  border-color: rgba(var(--accent-rgb), 0.40);
+}
+
+.excalidraw.theme--dark .panelColumn legend,
+.excalidraw.theme--dark .panelColumn h3,
+.excalidraw.theme--dark .picker__heading,
+.excalidraw.theme--dark .control-label {
+  color: var(--text-secondary);
+}
+
+.excalidraw.theme--dark input,
+.excalidraw.theme--dark textarea,
+.excalidraw.theme--dark select {
+  background: var(--surface-color);
+  color: var(--text-main);
+  border-color: var(--border-color);
+}
+
+.excalidraw.theme--dark .scroll-back-to-content {
+  background: var(--accent-color);
+  color: #fff;
+  border-color: rgba(var(--accent-rgb), 0.65);
+}
+
+/* The upstream stylesheet applies a global `filter: var(--theme-filter)`
+   to several elements that essentially recolour them with a hue-rotated
+   invert. We want our flat dark scheme instead, so kill that filter. */
+.excalidraw.theme--dark [style*="--theme-filter"],
+.excalidraw.theme--dark .ToolIcon__icon[style*="filter"],
+.excalidraw.theme--dark .ToolIcon__icon__inner[style*="filter"] {
+  filter: none !important;
+}
+
+/* ============================================================== *
+ * Canvas search — keep the built-in text search, but make the panel
+ * look like the rest of Fernwork instead of the upstream sidebar.
+ * ============================================================== */
+.excalidraw .layer-ui__search {
+  padding: 12px 0 0;
+  background: var(--surface-color);
+  color: var(--text-main);
+  font-family: var(--font-main) !important;
+}
+
+.excalidraw .layer-ui__search *:not(svg):not(path) {
+  font-family: var(--font-main) !important;
+}
+
+.excalidraw .layer-ui__search-header {
+  padding: 0 12px;
+}
+
+.excalidraw .layer-ui__search-header .ExcTextField__input {
+  min-height: 38px;
+  border: 1px solid var(--border-color) !important;
+  border-radius: var(--radius-sm);
+  background: var(--surface-color) !important;
+  color: var(--text-main) !important;
+  box-shadow: none;
+}
+
+.excalidraw .layer-ui__search-header .ExcTextField__input:focus-within {
+  border-color: rgba(var(--accent-rgb), 0.58) !important;
+  box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.18);
+}
+
+.excalidraw .layer-ui__search-header input {
+  color: var(--text-main) !important;
+  font-family: var(--font-main);
+  font-size: var(--text-sm);
+}
+
+.excalidraw .layer-ui__search-header input::placeholder {
+  color: var(--text-tertiary);
+  opacity: 1;
+}
+
+.excalidraw [data-testid="search-menu-button"] .oo-excalidraw-tool-icon,
+.excalidraw button[aria-label="Search"] .oo-excalidraw-tool-icon,
+.excalidraw .sidebar-tab-trigger .oo-excalidraw-tool-icon,
+.excalidraw .layer-ui__search .oo-excalidraw-tool-icon {
+  width: 18px;
+  height: 18px;
+  color: currentColor;
+}
+
+.excalidraw .layer-ui__search-count {
+  color: var(--text-secondary);
+  font-family: var(--font-main);
+}
+
+.excalidraw .layer-ui__result-item {
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+}
+
+.excalidraw .layer-ui__result-item:hover,
+.excalidraw .layer-ui__result-item:focus-visible {
+  border-color: rgba(var(--accent-rgb), 0.42);
+  background: rgba(var(--accent-rgb), 0.10);
+  color: var(--text-main);
+}
+
+.excalidraw .library-menu-browse-button,
+.excalidraw .library-menu-items-container__header--excal,
+.excalidraw .library-menu-control-buttons:empty {
+  display: none !important;
+}
+
+.excalidraw .oo-color-wheel-trigger {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 50%;
+  background: conic-gradient(
+    #ef4444,
+    #f59e0b,
+    #facc15,
+    #22c55e,
+    #06b6d4,
+    #3b82f6,
+    #8b5cf6,
+    #ec4899,
+    #ef4444
+  );
+  box-shadow: inset 0 0 0 4px var(--surface-color);
+}
+
+.excalidraw .oo-color-wheel-trigger:hover {
+  border-color: var(--accent-color);
+  box-shadow: inset 0 0 0 4px var(--surface-color), 0 0 0 2px rgba(var(--accent-rgb), 0.22);
+}
+
+.oo-wheel-popover {
+  position: fixed;
+  z-index: 100000;
+  width: 216px;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  background: var(--surface-color);
+  color: var(--text-main);
+  box-shadow: var(--shadow-lg);
+  font-family: var(--font-main);
+}
+.oo-wheel-picker {
+  position: relative;
+  width: 160px;
+  height: 160px;
+  margin: 0 auto 12px;
+  touch-action: none;
+}
+.oo-wheel-canvas {
+  width: 160px;
+  height: 160px;
+  cursor: crosshair;
+  border-radius: 50%;
+}
+.oo-wheel-marker {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .7);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+.oo-wheel-control {
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--text-secondary);
+  font-size: var(--text-2xs);
+}
+.oo-wheel-value {
+  width: 100%;
+  accent-color: var(--accent-color);
+}
+.oo-wheel-hex-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.oo-wheel-preview {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+}
+.oo-wheel-hex {
+  min-width: 0;
+  width: 100%;
+  padding: 5px 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background: var(--bg-color);
+  color: var(--text-main);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+/* ============================================================== *
+ * Custom canvas background picker (rendered via MainMenu.Item)
+ * ============================================================== */
+.excalidraw .oo-bg-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px 10px;
+  min-width: 224px;
+}
+.excalidraw .oo-bg-picker-label {
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-tertiary);
+  padding-bottom: 4px;
+}
+.excalidraw .oo-bg-picker-swatches {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.excalidraw .oo-bg-picker-swatch {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  cursor: pointer;
+  transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.04);
+}
+.excalidraw .oo-bg-picker-swatch:hover {
+  transform: scale(1.08);
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.25);
+}
+.excalidraw .oo-bg-picker-swatch:focus-visible {
+  outline: none;
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.45);
+}
+.excalidraw .oo-bg-picker-custom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--surface-color);
+  font-size: var(--text-xs);
+  color: var(--text-main);
+  cursor: pointer;
+}
+.excalidraw .oo-bg-picker-custom-wheel {
+  display: block;
+  width: 32px;
+  height: 22px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background: conic-gradient(#ef4444, #facc15, #22c55e, #06b6d4, #3b82f6, #8b5cf6, #ec4899, #ef4444);
+  box-shadow: inset 0 0 0 4px var(--surface-color);
+}
+
+/* ============================================================== *
+ * Kit alignment (both site themes)
+ *
+ * Fernwork drives Excalidraw's chrome from the kit tokens, which already switch with the site theme. Every
+ * upstream default that is not one of ours (Excalidraw violet #6965db / #5b57d1, the light-blue focus colour
+ * #a5d8ff, white #fff surfaces, #ced4da borders, its own shadows and radii) is mapped here, for the plain and the
+ * `theme--dark` container alike, so nothing of the upstream look leaks into a dark or light page.
+ * ============================================================== */
+.excalidraw,
+.excalidraw.theme--dark {
+  --color-selection: var(--accent-fill);
+  --focus-highlight-color: var(--accent-fill);
+  --select-highlight-color: var(--accent-fill);
+  --link-color: var(--accent-text);
+  --color-primary: var(--accent-fill);
+  --color-primary-darker: var(--accent-fill-hover);
+  --color-primary-darkest: var(--accent-fill-press);
+  --color-primary-hover: var(--accent-fill-hover);
+  --color-primary-light: var(--accent-subtle-bg);
+  --color-primary-light-darker: var(--accent-subtle-hover);
+  --color-brand-active: var(--accent-fill);
+  --color-brand-hover: var(--accent-fill-hover);
+  --color-promo: var(--accent-fill);
+  --color-logo-icon: var(--accent-fill);
+  --color-logo-text: var(--text-1);
+  --color-icon-white: var(--accent-on);
+  --color-surface-primary-container: var(--accent-subtle-bg);
+  --color-on-primary-container: var(--accent-text);
+  --color-surface-high: var(--surface-hover);
+  --color-surface-mid: var(--surface-2);
+  --color-surface-low: var(--surface-1);
+  --color-surface-lowest: var(--bg);
+  --color-on-surface: var(--text-1);
+  --text-primary-color: var(--text-1);
+  --icon-fill-color: var(--text-1);
+  --color-border-outline: var(--border-strong);
+  --color-border-outline-variant: var(--border-subtle);
+  --default-bg-color: var(--surface-sunken);
+  --default-border-color: var(--border-subtle);
+  --dialog-border-color: var(--border-subtle);
+  --input-bg-color: var(--surface-1);
+  --input-border-color: var(--border-strong);
+  --input-hover-bg-color: var(--surface-hover);
+  --input-label-color: var(--text-2);
+  --keybinding-color: var(--text-3);
+  --island-bg-color: var(--surface-overlay);
+  --popup-bg-color: var(--surface-overlay);
+  --popup-secondary-bg-color: var(--surface-overlay);
+  --popup-text-color: var(--text-1);
+  --popup-text-inverted-color: var(--text-inverse);
+  --overlay-bg-color: color-mix(in srgb, var(--bg) 88%, transparent);
+  --sidebar-bg-color: var(--surface-overlay);
+  --sidebar-border-color: var(--border-subtle);
+  --button-gray-1: var(--surface-2);
+  --button-gray-2: var(--border-subtle);
+  --button-gray-3: var(--border-strong);
+  --button-hover-bg: var(--surface-hover);
+  --button-active-bg: var(--surface-active);
+  --button-active-border: var(--accent-fill);
+  --button-destructive-bg-color: var(--danger-bg);
+  --button-destructive-color: var(--danger);
+  --color-danger: var(--danger);
+  --color-danger-dark: var(--danger);
+  --color-danger-darker: var(--danger);
+  --color-danger-darkest: var(--danger);
+  --color-danger-text: var(--danger);
+  --color-danger-background: var(--danger-bg);
+  --color-danger-icon-background: var(--danger-bg);
+  --color-danger-color: var(--danger);
+  --color-danger-icon-color: var(--danger);
+  --color-muted: var(--border-strong);
+  --color-muted-darker: var(--text-3);
+  --color-muted-darkest: var(--text-1);
+  --color-slider-track: var(--border-strong);
+  --color-slider-thumb: var(--accent-fill);
+  --scrollbar-thumb: var(--border-strong);
+  --scrollbar-thumb-hover: var(--text-3);
+  --avatar-border-color: var(--border-subtle);
+  --border-radius-md: 6px;
+  --border-radius-lg: var(--radius-sm);
+  --shadow-island: var(--shadow-1);
+  --modal-shadow: var(--shadow-3);
+  --sidebar-shadow: var(--shadow-2);
+  --library-dropdown-shadow: var(--shadow-2);
+}
+
+/* Focus: the kit ring (accent with a gap), not Excalidraw's flat light-blue outline. */
+.excalidraw button:focus-visible,
+.excalidraw .ToolIcon_type_button:focus-visible,
+.excalidraw .Modal .ToolIcon_type_button:focus-visible,
+.excalidraw .dropdown-menu-button:focus-visible,
+.excalidraw .excalidraw-button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Islands, the zoom / undo groups and the toolbar: kit panel radius and border. */
+.excalidraw .Island,
+.excalidraw .App-toolbar,
+.excalidraw .App-mobile-menu .App-mobile-menu-bar,
+.excalidraw .layer-ui__wrapper__top-right .Stack,
+.excalidraw .App-menu_top__left .Island,
+.excalidraw .App-menu__left {
+  border-radius: var(--radius-md) !important;
+  border-color: var(--border-subtle);
+  background: var(--surface-overlay);
+  box-shadow: var(--shadow-1);
+}
+.excalidraw .zoom-actions,
+.excalidraw .undo-redo-buttons {
+  border-radius: var(--radius-sm);
+  background: var(--surface-overlay);
+  box-shadow: 0 0 0 1px var(--border-subtle);
+}
+
+/* Sidebar tab switcher (Find on canvas / Library) = kit segmented control. In the dark theme it was a white pill
+   whose inactive search icon was white on white. */
+.excalidraw .default-sidebar .sidebar-triggers {
+  gap: 2px;
+  padding: 2px;
+  margin: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+}
+.excalidraw .sidebar-tab-trigger,
+.excalidraw .default-sidebar .sidebar-triggers .sidebar-tab-trigger {
+  --button-bg: transparent;
+  --button-border: transparent;
+  --button-hover-bg: transparent;
+  --button-hover-border: transparent;
+  --button-hover-color: var(--text-1);
+  --button-active-bg: var(--surface-selected);
+  --button-active-border: transparent;
+  --button-color: var(--text-2);
+  border-radius: 6px;
+  color: var(--text-2);
+}
+.excalidraw .sidebar-tab-trigger[data-state=active],
+.excalidraw .default-sidebar .sidebar-triggers .sidebar-tab-trigger[data-state=active] {
+  --button-bg: var(--surface-selected);
+  --button-hover-bg: var(--surface-selected);
+  --button-hover-color: var(--text-1);
+  --button-border: transparent;
+  --button-color: var(--text-1);
+  color: var(--text-1);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 0 0 1px var(--border-subtle);
+}
+.excalidraw .sidebar-tab-trigger svg { color: currentColor; }
+
+/* Context menu = kit menu. */
+.excalidraw .context-menu {
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--surface-overlay);
+  box-shadow: var(--shadow-2);
+  font-family: var(--font-ui, var(--font-main));
+}
+.excalidraw .context-menu-item {
+  min-height: 32px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: var(--text-1);
+  font-size: var(--text-sm);
+  grid-template-columns: 1fr auto;
+}
+.excalidraw .context-menu-item .context-menu-item__label { margin-inline-end: 16px; }
+.excalidraw .context-menu-item .context-menu-item__shortcut {
+  opacity: 1;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}
+.excalidraw .context-menu-item:hover,
+.excalidraw .context-menu-item:focus-visible {
+  color: var(--text-1);
+  background: var(--overlay-hover);
+  outline: none;
+}
+.excalidraw .context-menu-item.dangerous .context-menu-item__label,
+.excalidraw .context-menu-item:hover.dangerous .context-menu-item__label { color: var(--danger); }
+.excalidraw .context-menu-item:hover.dangerous { background: var(--danger-bg); }
+.excalidraw .context-menu-item-separator {
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* Main menu and other dropdowns. */
+.excalidraw .dropdown-menu .dropdown-menu-container {
+  padding: 4px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--surface-overlay);
+  box-shadow: var(--shadow-2);
+}
+.excalidraw .dropdown-menu .dropdown-menu-item { min-height: 32px; border-radius: 6px; font-size: var(--text-sm); }
+.excalidraw .dropdown-menu .dropdown-menu-item:hover,
+.excalidraw .dropdown-menu .dropdown-menu-item:focus-visible { background: var(--overlay-hover); }
+.excalidraw .dropdown-menu .dropdown-menu-item__shortcut { color: var(--text-3); font-size: var(--text-xs); }
+.excalidraw .dropdown-menu-group-title,
+.excalidraw .dropdown-menu .dropdown-menu-group-title {
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.excalidraw .dropdown-menu hr,
+.excalidraw .dropdown-menu .dropdown-menu-separator { border-color: var(--border-subtle); background: var(--border-subtle); }
+
+/* Dialogs (Help, command palette, image export, stats, element link) = kit dialog. */
+.excalidraw .Modal__background { background: var(--scrim); }
+.excalidraw .Modal__content {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-overlay);
+  color: var(--text-1);
+  box-shadow: var(--shadow-3);
+}
+.excalidraw .Dialog__title {
+  border-bottom: 0;
+  margin-bottom: var(--space-3);
+  padding: 0;
+  color: var(--text-1);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.excalidraw .Dialog__close { color: var(--text-3); }
+.excalidraw .Dialog__close:hover { color: var(--text-1); }
+.excalidraw .Dialog__close svg { width: 18px; height: 18px; }
+/* Help: Excalidraw's own links (documentation, blog, issue tracker, YouTube) are not ours. */
+.excalidraw .HelpDialog__header { display: none !important; }
+.excalidraw .HelpDialog__island,
+.excalidraw .HelpDialog__islands-container .Island { border-color: var(--border-subtle); box-shadow: none; }
+.excalidraw .HelpDialog__island-title,
+.excalidraw .HelpDialog h3 { color: var(--text-1); font-size: var(--text-sm); font-weight: 600; }
+.excalidraw .HelpDialog__shortcut { border-color: var(--border-subtle); color: var(--text-2); }
+.excalidraw .HelpDialog__key {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+  color: var(--text-2);
+  box-shadow: none;
+  font-family: var(--font-mono);
+}
+
+/* Tooltips = kit tooltip. */
+.excalidraw-tooltip {
+  border-radius: 6px;
+  background: var(--surface-inverse);
+  color: var(--text-inverse);
+  font-family: var(--font-ui, var(--font-main));
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.4;
+  padding: 5px 8px;
+  box-shadow: var(--shadow-2);
+}
+
+/* Toasts = kit toast card. */
+.excalidraw .Toast {
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--surface-overlay);
+  box-shadow: var(--shadow-2);
+}
+.excalidraw .Toast .Toast__message { color: var(--text-1); font-size: var(--text-sm); }
+
+/* Library empty state = kit empty state (no accent heading). */
+.excalidraw .library-menu-items__no-items { color: var(--text-3); font-size: var(--text-sm); }
+.excalidraw .library-menu-items__no-items__label {
+  color: var(--text-1);
+  font-size: var(--text-md);
+  font-weight: 600;
+  margin-bottom: var(--space-2);
+}
+
+/* Text fields (search, link, export file name). */
+.excalidraw .ExcTextField__input {
+  border-color: var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  color: var(--text-1);
+}
+.excalidraw .ExcTextField__input:focus-within {
+  border-color: var(--accent-fill);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-fill) 22%, transparent);
+}
+
+/* Colour picker popover and other popovers. */
+.excalidraw .color-picker-content,
+.excalidraw .picker,
+.excalidraw .popover,
+.excalidraw .properties-content {
+  border-color: var(--border-subtle);
+  border-radius: 10px;
+  background: var(--surface-overlay);
+  box-shadow: var(--shadow-2);
+}
+.excalidraw .color-picker__heading,
+.excalidraw .picker__heading { color: var(--text-3); }
+.excalidraw .library-menu-items-container__header {
+  color: var(--text-1);
+  font-size: var(--text-md);
+  font-weight: 600;
+}

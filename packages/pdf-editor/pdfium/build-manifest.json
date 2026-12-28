@@ -1,0 +1,1171 @@
+{
+  "schemaVersion": 1,
+  "createdAt": "2026-10-30T10:54:18.059142+00:00",
+  "releaseApproved": false,
+  "purpose": "Operator-preserving page writer on feat/pdfium-perf; not release approval",
+  "revisions": {
+    "superproject": "2cf7df3b594dfe46de2d85e6973ff50ea447a1ed",
+    "pdfium": "cb29e78f2ba00c9298714d5f4a8bf7765f1e802f",
+    "chromiumBuild": "06d247cb917bb5fac3103b1b7dccb75368a553ce",
+    "simdutf": "f7356eed293f8208c40b3c1b344a50bd70971983",
+    "emsdk": "2514ec738de72cebbba7f4fdba0cf2fabcb779a5",
+    "depotTools": "36a8df4ad006eaa0572fb446edb8145fe5403592"
+  },
+  "tools": {
+    "emcc": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.70 (b53978ee3f540dc74761eba127aa7f1b8761a125)\nCopyright (C) 2014 the Emscripten authors (see AUTHORS.txt)\nThis is free and open source software under the MIT license.\nThere is NO warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+    "ninja": "1.10.1",
+    "gn": "2319 (bd3356ac13f4)",
+    "node": "v20.18.0",
+    "kernel": "7.2.9-2-cachyos",
+    "clangBindings": "clang version 23.1.1"
+  },
+  "argsGn": "is_debug = false\ntreat_warnings_as_errors = false\npdf_use_skia = false\npdf_enable_xfa = false\npdf_enable_v8 = false\nis_component_build = false\nclang_use_chrome_plugins = false\npdf_is_standalone = true\nuse_debug_fission = false\nuse_custom_libcxx = false\nuse_sysroot = false\npdf_is_complete_lib = true\npdf_use_partition_alloc = false\nis_clang = false\nsymbol_level = 0\ntarget_os = \"wasm\"\ntarget_cpu = \"wasm\"\nfernwork_wasm_extra_cflags = \"-O3 -msimd128\"\n",
+  "sourceSha256": {
+    "BUILD.gn": "f60922a1ea553e80c21b9f0430935ec9f3f67362130e1569bb0cca10570aea89",
+    "core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp": "34bc61c667c8723a73636b59c46bdd927d1006040cc239f29a43aa97095771bf",
+    "core/fpdfapi/edit/cpdf_pagecontentgenerator.h": "3b1db83edac909e0114a2bc69dd84fa560ec1c1bda7520516690ff7f503244f1",
+    "core/fpdfapi/edit/cpdf_pagecontentgenerator_unittest.cpp": "1adb46465834d1e590ce3ea3862c5a84b40a83eee4ec6e0848c545f72a1044a1",
+    "core/fpdfapi/edit/cpdf_pagecontentmanager.cpp": "738f6eaad3aba4fb25af503db8dada7072adffe20b6238531d621b8184fe6d03",
+    "core/fpdfapi/edit/cpdf_pageorganizer.cpp": "30095d6797b40b2a8f7795e730910de66ed2081b3fdb68e42bd0fe25f8dff47e",
+    "core/fpdfapi/edit/cpdf_text_redactor.cpp": "9852d17a682941ef5ebc84df0e459e27714a624f6f73405aadc38a15485fe566",
+    "core/fpdfapi/page/cpdf_allstates.h": "3eda057b4a7b673c2d0af3f5818235c1fa8eabd0dc075215a041da3a7819848d",
+    "core/fpdfapi/page/cpdf_color.cpp": "9d519744555eba0ad27675967a0a15e857d4c64cae15bc53d408503e937cf919",
+    "core/fpdfapi/page/cpdf_color.h": "9a82b45ad37e7c50f09f37148f253d9f616d2a1c3219efb4567052bd53ec3b39",
+    "core/fpdfapi/page/cpdf_colorspace.h": "4e98377c16f39bb1ed74b3e6a617b76e439d8eb02209623d354ed879528e28fb",
+    "core/fpdfapi/page/cpdf_contentparser.cpp": "75527db791c56dd2e2d6315d5ec62d69da6636cdba662116ca3f04f97efa9457",
+    "core/fpdfapi/page/cpdf_contentparser.h": "232cdd91a22df922e715bb27c0af0fecbfe15ffb5441e46159a9eff52bd3497c",
+    "core/fpdfapi/page/cpdf_docpagedata.cpp": "3dae997c0a6c7d56d20fa1259b55194cfb68dc45428e58dba513f188dd31c736",
+    "core/fpdfapi/page/cpdf_form.cpp": "1588a789dc2b2f54be82a832451e038b4b3e3ce77cf719e88c5e0126e1be35f4",
+    "core/fpdfapi/page/cpdf_form.h": "8c59e2d3807189abe5e65de09d95154f8cc2b2bf783f6c92baa3cc7d22364143",
+    "core/fpdfapi/page/cpdf_formobject.cpp": "910451cc9cd975d47ceda3616ab34f638b221a1195ced4695a3398008cf0e456",
+    "core/fpdfapi/page/cpdf_formobject.h": "952ec562408aaeb07a65fb35136ee481664835abd62be2fd9a8d9bf7f1da1ac8",
+    "core/fpdfapi/page/cpdf_generalstate.cpp": "ec5c2b7dddde2b7f384def2634b420fa550639ff660b2180a08ecff3cbeb0aab",
+    "core/fpdfapi/page/cpdf_generalstate.h": "280ee1d7d0ba9b3be24b1483a9f82dd5b47a925fe18485adaa5491f4bbfbff0f",
+    "core/fpdfapi/page/cpdf_page.cpp": "e223c2aa8e545c5bd4bca4011c8255e7c27ab6cbe1bc8e810e44655beb43ac66",
+    "core/fpdfapi/page/cpdf_pageobject.h": "40c1bf899cb3d7c3efc6800dcee3ee58e8705226e71e9eb90a6da8217944f67d",
+    "core/fpdfapi/page/cpdf_pageobjectholder.cpp": "d212935ffed0979788dfa25b38031775e2fb87ae73381adc08454b3e27f72dd6",
+    "core/fpdfapi/page/cpdf_pageobjectholder.h": "7d66e648bd85927d82525875204c62af8edf538a689a39d868d77e782a933bc7",
+    "core/fpdfapi/page/cpdf_pathobject.cpp": "eb98ff66a6ebaa353f1185f5c014cc6e67d3979b603bcdb97bd8601f6b976a3c",
+    "core/fpdfapi/page/cpdf_pathobject.h": "c31c66b639deaf068ac591bfb21a44a1a6e81ee6d118920f1bf5d5ee524cfbb2",
+    "core/fpdfapi/page/cpdf_streamcontentparser.cpp": "1eb447e5f74479dbc28e0288c7a709b87f8f22856bc5667f9f400b8ee99f53bd",
+    "core/fpdfapi/page/cpdf_streamcontentparser.h": "89e15cdd557a7183934fc8c96203ce6ccb445022f926bb16a32921f6a047c13d",
+    "core/fpdfapi/page/cpdf_streamparser.cpp": "43f3984f34f3385b723fc71a6756e3a1dccd0bed55fb2b647f029e990c3e17fa",
+    "core/fpdfapi/page/cpdf_streamparser.h": "0a7132ac984cec491b0eda710c949638eca6d845260ab2635199dffcdc5bd4c9",
+    "core/fpdfapi/parser/cpdf_document.cpp": "8d6700b0f49d8743d8580142a572d9bf699a2f84460a87a6b9f79e612394e6eb",
+    "core/fpdfapi/parser/cpdf_document.h": "57ec9f9a393318d2fc47f7a410b5fd270424eba2687e48a6c47c008abe7822e8",
+    "core/fpdfapi/parser/cpdf_flateencoder.cpp": "86d72327a56263c6d10f344108bd5255929e7f3e055a3ed32f190572f438f0a2",
+    "core/fpdfapi/parser/cpdf_flateencoder.h": "aaf1c262a359d2a0fe159b1b157a90bf53077b06bd02a89215a2c4bdab3b93f4",
+    "core/fpdfapi/parser/cpdf_indirect_object_holder.cpp": "925c60b36c4af98531c092e9326cadbdda4a263b308f2329ef85f48ad44f594d",
+    "core/fpdfapi/parser/cpdf_indirect_object_holder.h": "1a21d380df09d452941704d504363e76fa83bf8e9726e8d2536f6f2af11dd023",
+    "core/fpdfapi/parser/cpdf_stream.cpp": "beb68c06041025d570d9c73da9852cb5e1641dc00659b561f4d3399420c2e9ee",
+    "core/fpdfapi/parser/cpdf_stream.h": "f3b4edc897b26ae34001272286e6019c9d9662bc7a15f0d46836fbf5330d7ac9",
+    "core/fpdfapi/parser/object_tree_traversal_util.cpp": "ef4c22688847bba42571b4565afe3fd018e2ef04f6758b626d35af7815618438",
+    "core/fpdfapi/parser/object_tree_traversal_util.h": "e07cda2716d86d141d2dfbf970b9f383c4ba86623b2b1cc028332ec44d2e55c6",
+    "core/fpdfdoc/cpdf_generateap.cpp": "7bd7aa75b7b4673b8bcbcd68ba52cb8550a10783788af3198e63bf0b487b9837",
+    "core/fpdfdoc/cpdf_interactiveform.cpp": "176954f99e487370cb74c89b87eaff589c6b5aa1ecf00eaba703507e705054ac",
+    "core/fxcodec/flate/flatemodule.cpp": "a1ce00f5f453e81b354ee090b9465f26daf3283ce73be1579c7cbaba728816c4",
+    "core/fxcodec/flate/flatemodule.h": "316d7706096a9625606915c5f96c0563101c1170a7fd194febc2b778830eb0d3",
+    "fpdfsdk/BUILD.gn": "3333f67026920f3f10b5da1781663ee1ab1de4aff5a6ac6c2fbdfd19ee2a9fbe",
+    "fpdfsdk/fernwork_annot_appearance_import_unittest.cpp": "4530aa0e2b2478c1c260f206ecb61723afab1a26bd514d7a610796fa665ac900",
+    "fpdfsdk/fernwork_content_stream_unittest.cpp": "9eb0731cf374b2fff3a179aa71099948df4a45e2556501a5d80c215b73d29ac3",
+    "fpdfsdk/fernwork_form_content_writer.cpp": "d0c1e83c147d1fd53cb136b4ddb639bf6c936a00cc949cf8694e8d52d667cf0e",
+    "fpdfsdk/fernwork_form_content_writer_unittest.cpp": "ff0935c3267cc5d50278560f1207af196dcffd7b8bbd18d093a419a3e3bcaaae",
+    "fpdfsdk/fernwork_inspect_api.cpp": "549b4ab45f4e94265c5c9d985008642a8aae88f772f09be2873800eb8560185f",
+    "fpdfsdk/fernwork_inspect_api_unittest.cpp": "398e75da8a2e762ebac64995a25562e850a2ed2dfbf4e29f4de64a93fa2224bd",
+    "fpdfsdk/fernwork_object_state.cpp": "d2c2a238b53dbf001589b705e0f5a13319fc694801fc74bad31bbac5f1c79b3a",
+    "fpdfsdk/fernwork_object_state.h": "4f1898b1b80baef3e2daae2519a2c597d3d6194df7611fa8fd2f3ed2fe37ee2f",
+    "fpdfsdk/fernwork_object_state_unittest.cpp": "c9c9df9443fb383b635577211d9930c003d623b2d86e210244febc6a763d4c06",
+    "fpdfsdk/fernwork_page_ops.cpp": "fdc199de36e744ac578a5c020f015a53f3518ef291cd2f65f62a32ba29f8b7f6",
+    "fpdfsdk/fernwork_page_ops.h": "60fe03b2f2db071786e6a50bdef85d8ab3adb2208278c9ea0fbc17d9e759fba1",
+    "fpdfsdk/fernwork_page_ops_unittest.cpp": "b262b7065a67178feeee7068196e4d3001f4f5c25cb10c70ba268764981b5d64",
+    "fpdfsdk/fernwork_partial_content.cpp": "636a0397a4f923695045b3b15d89d4fcbcfbe390b3a480e44ef2de8abf074adc",
+    "fpdfsdk/fernwork_partial_content_unittest.cpp": "3ce0b624c8498bb9ce520fb767e9c6d3337ed6a6e67a7ea197247ffaada0f29f",
+    "fpdfsdk/fernwork_save_api.cpp": "178338c2bd91e1fc0308f77eb984c56951695d5d1b9dea6019d63df6bf64bccf",
+    "fpdfsdk/fernwork_save_api_unittest.cpp": "6317c4ed426cb53a103f59fb33f12427882a9a2dac8cad461b1480fd904004e5",
+    "fpdfsdk/fernwork_standard_font_cache_unittest.cpp": "c83a4f682296e195e838074975109fdb751cf88293a5bda175e177c6f92a2d59",
+    "fpdfsdk/fernwork_text_envelope_api.cpp": "15e0cd3d4e8712394e063eb0d32294aed593c738422a738604a1b9e6c83d6228",
+    "fpdfsdk/fernwork_text_envelope_api_unittest.cpp": "9550c029bb6e74799f0b717fc35a79cfbeff52e8dc4e81fd5bb738db946406e4",
+    "fpdfsdk/fernwork_text_envelope_apply.cpp": "7b6978077207f26580a60dccafcab065f4537fd7d2853375f9f7396a63ea33aa",
+    "fpdfsdk/fernwork_text_envelope_apply.h": "6f7fc0e67e3ca35d3d243135832f20edcdc6198a8b3d99c3aed0a14f3635401f",
+    "fpdfsdk/fernwork_text_envelope_apply_unittest.cpp": "e494d5d3bec0ca4849d80c97ba58808320ade962e09b08013faa336e47093ada",
+    "fpdfsdk/fernwork_text_envelope_plan.cpp": "66ba223f274a7d985a7942cd0ebb06788d030f7ae230e26e9285fc13e86a2c3c",
+    "fpdfsdk/fernwork_text_envelope_plan.h": "29fbb02c8197d5adc4052da01094d806b0b8c1a6485f63f02175636fe55143ee",
+    "fpdfsdk/fernwork_text_envelope_plan_unittest.cpp": "63fec731cc432d386861aa086168b4b9b53618cf847ceac7edd2605687cbff21",
+    "fpdfsdk/fernwork_text_envelope_test_main.cpp": "d35af8224532216ddfdeaf6604ec81ecdc7d55ba876e4f6c8d516cce40d7fc9c",
+    "fpdfsdk/fernwork_text_isolation_api.cpp": "d637e0b0c2fdd730982d89b4193e9eb3aefbfb0cda4744382ac362378333e88f",
+    "fpdfsdk/fernwork_text_isolation_api_unittest.cpp": "407847d35b40e0bf36ead3aa1ee38d304cbd518718363f1fc80461b94c0f7ecf",
+    "fpdfsdk/fpdf_annot.cpp": "20ef559c9b8ab989bd9c9a7ed14b7922f0317add694731a9f2a5d70f84e56e01",
+    "fpdfsdk/fpdf_editimg.cpp": "76143186af8708afda74226aab1c79f96bd566fc27711f0105c9c85c5fbc18a7",
+    "fpdfsdk/fpdf_edittext.cpp": "4a1beec64eddb9e7ebd3a599550224253a048e490fc6a0f3ec7815396644987c",
+    "fpdfsdk/fpdf_view.cpp": "6c8e24cd1c1c97e9bac1558e376f0428603b8d014e2eb011c5fd830c6705fd42",
+    "public/fpdf_annot.h": "de1c30b946a8826df653e0ecb070ba594b8adc909fac423d09757b2451e323b6",
+    "public/fpdf_edit.h": "338c1dfafbd1f32bbc17410eb0028f0c427c122d8fbf392579c8e934031e587f",
+    "public/fpdf_fernwork.h": "db43d1fc47100b931b1af037cab5e06d863076fd595dcf30e77aff78e2caa694",
+    "fpdfsdk/fernwork_dictionary_entries.cpp": "3f5dfc2080c81e2384acad2bf8a40e459b37f8f9b5bbd77d82afef7969fd9c40",
+    "core/fpdfapi/font/cpdf_truetypefont.cpp": "00d7c1230df549d80aaa3be644bfac54067181b9703c6a9f70e751f4c927b52f",
+    "core/fpdfapi/font/cpdf_truetypefont.h": "bf817990c752884a51a2bc0162d5e9bd6ffa722b012a45467def1694bf1a010c",
+    "core/fpdfdoc/cpdf_formfield.h": "b4db3cdc453970900fef5e6e62a8ef80c49c85897dcd123f5e309910940e2db7",
+    "core/fpdfdoc/cpdf_formfield.cpp": "aa673d9f5ee810a43557f307340204c9cd33a7ae2d7f569ee11e5eb0e0d81292",
+    "fpdfsdk/cpdfsdk_widget.cpp": "f049a11f8a1b139477c7f97fc6d6ed532f38acf6cbd7a8193da89d401317c9c4",
+    "core/fpdfapi/edit/BUILD.gn": "c3ac1910f1ec3374370972058d552e42f6e2afa502c94ef40dbd4adf51c8a461",
+    "core/fpdfapi/render/cpdf_renderstatus.cpp": "01d9895607338bfa9bd22b756bd72202ef93e04299b161d228c34ea976fc7c43",
+    "core/fpdftext/cpdf_textpage.cpp": "ed25e49be6aa11a975e54d7cc6e59ab2c6b7977edcdc5cec16602c997767c855",
+    "core/fpdfapi/edit/cpdf_npagetooneexporter.cpp": "742aec0b7ccc8fb19206ee8cf80e639a34ccf532eb0bf067d17f2b3c72ca6656",
+    "core/fpdfapi/edit/cpdf_pageexporter.cpp": "6aeb86a117b2a46b88b28b1c3d062d62b24c7c896b9ed6a0392b9327ec7819a8",
+    "core/fpdfapi/edit/cpdf_pageorganizer.h": "fe601bf6e4f4b474d204d0378f6a069c037296c752120e9c2fde3dd3489478f8",
+    "core/fpdfapi/font/cpdf_simplefont.cpp": "c655802be55fce67a74b2afc1d4a95ffa60e01f6392647ad5eb681cf4e051e95",
+    "core/fpdfdoc/cpdf_bafontmap.cpp": "b9895400a1d580be0a9705f7ab1113bb462f52922149940c9158a8b7487d5add",
+    "core/fxge/cfx_face.cpp": "cd9a6f8e0b9113d4e8d2a1db74bff26dc17cb61fa86b85b8a123617a84780985",
+    "core/fxge/cfx_face.h": "e74975f2e2d5ad79b6c8a1e37ac72b6d53dd48937f92ecec793ff3300273937f",
+    "core/fxge/cfx_font.cpp": "949d2d15c2b4c4faf08c10544ed97a3b846bdae348ad39dfa7e1eb253206f150",
+    "fpdfsdk/cpdfsdk_baannot.cpp": "2a6f580ff6e5ffefc9a95361b024dda6e9378a65a01640be3227aa639fe8edc6"
+  },
+  "buildInputSha256": {
+    "apply-patch-series.sh": "8134de180f38825d5c447731d26b535e1c529a4cc8d25e8695793c7814ece4a0",
+    "args.gn": "6a88397f707b9b5d4f47c25b9c42d4cbf7ceb1a97ff5c2efe69e7fb1ed6f06ec",
+    "collect-runtime.mjs": "d783402b598a17cf48fb10959c0fb7f72a02148352bb346ad599f1fedadc9931",
+    "gclient": "f9c39898c6b8b00437b46c0854e378a8a6ee26bd74e3ed99c18ab696974dc98d",
+    "generate-bindings.mjs": "e63519f35155b206fea0bebab0a5453cfd8775c9a08b50b9733178feee92d316",
+    "link-diagnostic-runtime.sh": "184e5cd6253035cf4fa7f3b14718de9312c5e291ae4e69a2ec511f5411aa95f7",
+    "rebuild-runtime.sh": "07cf86701717870c7a71c965afcc21b0db198fd2caeade814ac7f22352d79c1e",
+    "sync-deps.sh": "3eafe8134ec989735097cd1c25ee1294bc5483d82ce8b121be27a1bf36833cbe",
+    "wasm-toolchain.gn": "6e8cde02d7ef0402ec945541f555fc4b430ec98507ae5fd69549478839d4b797",
+    "patches/annot-appearance-import-resources.patch": "b7db5d12a378e7c128afbc49b050109e374bb193e941ebf87f0d32cc823e352e",
+    "patches/annotation-array-cow.patch": "c8c40d85d9c7d7f7e6804231ae9644b01a25ee1df5619a1f43907fc98e0842ee",
+    "patches/annotation-remove-quads.patch": "0302dcd4516c474000357befffa94a53f79949e5eb2b2d1e0b19a1ab1c01719a",
+    "patches/content-stream-supersede.patch": "952ded4828f38988f1ddf1614359f58d0e4b745e201a785eeac1d5877cf39bf3",
+    "patches/core-state-persistence.patch": "99d298e75dde28c58eb05c33b471b98aff13f979fa5d82d8abef5c0036a31472",
+    "patches/ext-api-declarations.patch": "138c284d606421537aa3208d3c4c85cda49c2d9ac63b436990c76bee485ce045",
+    "patches/ext-api-paint-state-declaration.patch": "3fbd65e1ab9bddd02c49c85dde974f7b4e1190a2d932b3abe3406eed603fa2cd",
+    "patches/form-content-writer.patch": "9ea1f3a4a31dfa75247e775e65d33ae2b7f36412fbdbb428c4f71d698a6432a2",
+    "patches/form-matrix-output-space.patch": "39e12eebf3853d2e44f888ef6a1a2834613132366d90f0327fb7a591b75168b6",
+    "patches/form-object-insert.patch": "d150a41e745e768023fd023214a01a3ed4bcb4844c9d0c7d5847f320f965b0b0",
+    "patches/form-output-inverse-precision.patch": "35b8f4cfcf087c438f08708c3290c5e30ac8a1198597b5f5780422d8efeca617",
+    "patches/form-sharing-batch.patch": "acc3d60e9708b238cc0bc3d2bafa1704ff653ce42146b22d7b762fddfeef7711",
+    "patches/freetext-owned-frame-colors.patch": "33ce905b741679b1f7f680f1964f708cc64a25415b2657b10f003bd26de2b368",
+    "patches/freetext-transparent-ap-ring-removal.patch": "7b5965ab1b429543772d93d78dfbd4db4ca1a3f9228f4b0956a422032a810aca",
+    "patches/graphics-state-resource-compaction.patch": "7be3e4d6ccee8bf9f70ee9ff22c5a453038c6808ae41487d8b8593ad515c8683",
+    "patches/graphics-state-resource-import.patch": "eacdf2d50aa36504489a5a49890cb89d87fba3772d98e43fa7378ee599063c4f",
+    "patches/image-instance-isolation.patch": "4eef80d1f5b2e32271b232844328088210d5be34cbcdb4e33a0dbbbe38b6497e",
+    "patches/import-owned-reference-links.patch": "9065cd8854d72c7ca7003b71a1acf83200a08a4bc273551bc56add024b35f1bd",
+    "patches/nested-redaction-isolation.patch": "730282c6954da7f8e8b03f77c7e37ad419e380e35aebefc5489a0c6d6dfef140",
+    "patches/object-paint-state-copy.patch": "f55217da9905cd6d6651994a7316ba581311613f5671e8c1464c587e5b86d221",
+    "patches/object-state-extensions.patch": "1e23999898c274009f18fe4427f046ba0589457b75b4e8ba3927b69fe1717f8f",
+    "patches/owned-text-envelope.patch": "6300fe7a0c4067ba32923edaf06c55e9958c67c6e05df6f6d7b6264be288501b",
+    "patches/packed-object-inspection.patch": "192cc2c473b87ec522134b9a1e733432027405bd23bf40baacc2bbdc687b4dd4",
+    "patches/partial-page-content-writer.patch": "29a00afe5f539a5cf450bf90a6c3109f5b774f8c626f869f707219eaabc3ffca",
+    "patches/positioned-text-tj.patch": "4ec39544ada820e0e257daa7a48df999f0aef1bfbd468d45c73d1abfc5b397f0",
+    "patches/preserve-color-space-definitions.patch": "3ce9b5251bd54f81646a3e7aacf3b55a29853a03528f2ce90eb0373877cdd33e",
+    "patches/render-object-isolation-safety.patch": "d2b34e1e8275b590600134025323f1a64f03f6dfc8670a258b86198a55fa03ee",
+    "patches/render-object-isolation.patch": "62e3d52dcbfcffd0e88f223ce77aedb58d73ea651a3809d1ae10138c2c0ad44e",
+    "patches/resource-name-cursors.patch": "dc321fc6455a83cfc6524d52f30882939b9cb651d59bda7d2d5d45f2e864c2f5",
+    "patches/save-stream-encoding-cache.patch": "c21900fb89442ecf7597bb6dd844e83a833ad7386e1cf49815189850d3831c06",
+    "patches/standard-font-indirect-cache.patch": "4b800e41fdcf3bf7f80ec59ba797858498f5fe2e6cde5d69565bc4abed1b5e02",
+    "patches/structure-empty-page-parent-tree-repair.patch": "51f81e615a3722ca93fe2e9efc27a4de81dce51807d7ee0a8e17ceab3c208263",
+    "patches/structure-input-parent-tree.patch": "a21862d2700f86b8e05a06e50f74068069956a2be838c4b529d8dba4702db649",
+    "patches/structure-page-ops.patch": "c6c43f8946dc05cf0d76b4f3630360a70429c51e731774170eed5ad1147e24e3",
+    "patches/annotation-dictionary-entries.patch": "e6dab77adcbf2d8b91e91b291cbc0415c786dee55a6c74119a2d2eae10427036",
+    "patches/truetype-windows-code-page.patch": "86907db6abfebaf2cb771f60e49741448c731fd4dedcb404bbac47142aed15cc",
+    "patches/spliced-page-content-writer.patch": "fc7378578998955b46531ef768e66696bca04442013feee3cb1fa4c693fe612f",
+    "patches/path-rectangle-operator-exact.patch": "866ba26bd9aa51c79022bac8b5612cb0317b682fe9b04aa2f6adcbe16a59c206",
+    "patches/clip-run-grouping.patch": "1c916c8c69c5f8dd14694877973a9a6cc6e4a9a194c6e03cb5930ba404a13d45",
+    "patches/listbox-top-index.patch": "ca3610ac17a3cbfdbdcbb8056faeb9e82d0f205ba2f04db835bd2f54a396b239",
+    "patches/annotation-page-reference.patch": "e03ce00cdf6f0ac99f34b8dcec527be47067c9ab702c9576f2f53f4eda86bfbc",
+    "patches/canonical-path-runs.patch": "0e1e9fa5629c2632c01840a36edf937be0c60dd6f853ecf52f7d579263dd0703",
+    "patches/text-stroke-space-and-clips.patch": "21c3d59349e92e965d64ee068a5dc2e6d82e2cadb3e022c1715a048489b50eee",
+    "patches/word-gap-without-space-glyph.patch": "2f98457e61fe394be344734634055fe10946b2fc6ac8672c719a11306e7dc3ff",
+    "patches/shared-resource-entries.patch": "27fa2ff632428a1d629fc19aa8cec2e151f28d212170fe48d19c72ab1f4b6f29",
+    "patches/text-char-codes.patch": "04290a31b0daac187388746e48306d8405015008e290bc237b44a947aeaef646",
+    "patches/imported-page-layers.patch": "cdd6bf01b485ed1c2a9ce441ad8940103d0c14a7a6456ea7a8314ffa011592c4",
+    "patches/substitute-font-measure.patch": "f63c487a73e40bb3f029e4c5d30cb642ed7518a5fc052d2ef75cd9d27604933c",
+    "patches/form-field-latin-signs.patch": "7e1286b73b7baa3514f277bb988c48f354f4633f65dbca21ab6f74b8cfd37021",
+    "patches/form-field-thin-border.patch": "51b48dfbb9de8b31095188c369b0d2d1f890aed26949dc1effafedeac2048c54",
+    "patches/replacement-text-place.patch": "5b3f7bb275cb405069fb436795985b6fc990e3f651d4a3cbd262a7824925cb6e",
+    "patches/structure-size-limit.patch": "78ecf9db09225c17a9a7b71998b46d6eb2820725e8a270970089a2ff042ed0cb"
+  },
+  "artifactSha256": {
+    "functions.js": "ce2503fc9a2497c71eaafcbc1a8d0ade1e5a699b79428824f01dd8e39ee990b4",
+    "functions.ts": "f68938ecd3c6f053b24d8650b82e5603b5a3fad03148639c6c277b8d1b181cec",
+    "index.js": "85f98ffbbe0b6a6505f613f3bf051732238b35403035d3d3dfd9e096d6141345",
+    "pdfium.cjs": "8604c47ac9f17d5b85190b1c541b1d414e55a514aeecf737d2314e25b452e715",
+    "pdfium.js": "5a71884378b10364eacf3328c80912b3d5ca8de0299531c8372764a188ecd626",
+    "pdfium.wasm": "7071655591339c38d02092761aa68b39af570e5f0d524faa912d4d0f74e85634",
+    "runtime-methods.ts": "95265b81272a7227add74105c1083a6b08ccc0d31bd207df3508a0130251087b"
+  },
+  "isolatedGate": {
+    "candidateRuntime": "/home/usr/Workspace/fernwork-pdfium-perf/runtimes/item5",
+    "baselineRuntime": "/home/usr/source/fernwork-pdfium-perf/vendor/build/node_modules/@embedpdf/pdfium/dist",
+    "before": "25261131f71e4803167db7dc11e9314b4a7b13019240716f49197149f29cbd94",
+    "after": "25261131f71e4803167db7dc11e9314b4a7b13019240716f49197149f29cbd94",
+    "sourceUnchanged": true,
+    "abi": {
+      "matchingGlueAbiCompatible": true,
+      "shippedGlueDropInCompatible": true
+    },
+    "results": [
+      {
+        "name": "mandatory-corpus-raster-parity",
+        "ok": true,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "name": "retained-extgstate",
+        "ok": true,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "name": "object-state-extensions",
+        "ok": true,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "name": "copy-graphics-state",
+        "ok": true,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "name": "structure-and-raster",
+        "ok": true,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "name": "independent-poppler",
+        "ok": true,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "name": "nested-form-resource-scope",
+        "ok": true,
+        "exitCode": 0,
+        "signal": null
+      },
+      {
+        "name": "image-instance-isolation",
+        "ok": true,
+        "exitCode": 0,
+        "signal": null
+      }
+    ],
+    "ok": true,
+    "releaseApproved": false
+  },
+  "productIntegrated": true,
+  "note": "50 native patches. Moved top-level paths and images are wrapped in q/cm/Q; all other content bytes stay. The writer refuses unless the reopened matrix is bit-exact and no clip can cut the object; the worker then regenerates. 2026-11-06 (PDF-F43): truetype-windows-code-page reads symbolic TrueType subsets without /Encoding and /ToUnicode whose OS/2 table declares code page 1252 (or whose names are all Windows records) as WinAnsi; incremental rebuild of the series in ~/Workspace/fernwork-pdfium-perf/workspace, only pdfium.wasm changed. 2026-11-14 (PDF-P1/K7, w16-native): spliced-page-content-writer rewrites a page this handle wrote before by copying every object that is not dirty from that stream (the whole-page writer's program byte for byte, EPDFPage_GenerateSplicedContent, with a verify mode) and parses the objects it serialized from memory back from their written bytes (EPDFPage_ReparseRewrittenObjects); incremental rebuild in a reflink copy of ~/Workspace/fernwork-pdfium-perf/workspace (workspace-w16). 2026-11-27 (first-write-shortens-zero-height-paths): path-rectangle-operator-exact writes `re` only for the path `re` parses to (CPDF_PageContentGenerator::ProcessPathPoints used CFX_Path::IsRect() and wrote the rectangle of points 0 and 2, which shortened zero-height lines drawn as four points, closed open paths and turned rectangles with a repeated point into lines); every other path is written point by point. Incremental rebuild in a reflink copy of workspace-w16 (which built the shipped c12b85… byte for byte), only pdfium.wasm changed; 132 C++ tests. 2026-12-13 (erstedit, dense map first edit): clip-run-grouping writes one clip for a run of consecutive objects with the same path clip (\"q <clip> W n\" around their own q..Q, as a CAD source has it) instead of repeating it inside every object; a parse then gives the run one shared clip, which the renderer reuses instead of building a clip mask per object (Musterdorf-4681's map after its first write: one render 163 s, the original 0.8 s). The spliced writer copies object spans without the clip and writes the transitions; ReparseRewrittenObjects puts the clip back in front of a reparsed span. Incremental rebuild in a reflink copy of the 2026-11-27 workspace (which built the shipped 46eeea… byte for byte), only pdfium.wasm changed; 136 C++ tests (4 new). List boxes save the visible top index on the field. Incremental build from the clip-run-grouping workspace, 137 C++ tests passed. Only pdfium.wasm changed. PDF-A12 (2026-12-14): reattaching an annotation updates an existing /P reference to its destination. Incremental build from the listbox-top-index workspace, 138 C++ tests passed. Only pdfium.wasm changed. PDF-A1 (2026-12-15) shares identical graphics scopes across adjacent path placements and restores their logical bytes for splicing. 138 C++ tests passed. Only pdfium.wasm changed. 2026-12-22 (outlined-text-gets-heavy): text-stroke-space-and-clips writes the CTM of stroked text (Tr 1, 2, 5, 6) as a cm in front of its BT, with the Tm that parses back to the same matrix bit for bit, and text clips (Tr 4 to 7) as the glyphs' outlines in front of what they clip; the renderer reads that CTM in the right order and applies it to pattern strokes; PDFiumExt_CopyObjectPaintState takes it along. word-gap-without-space-glyph finds word gaps in fonts without a space glyph (cpdf_textpage.cpp). shared-resource-entries counts every reference to a resource dictionary before the writer removes entries from it: a page and a form (or a page elsewhere in the page tree) sharing one lost entries it still used. One incremental build of the three in a reflink copy of a workspace that built the shipped 352703… byte for byte; 138 C++ tests, 40 native Node tests and the eight gates passed. Only pdfium.wasm changed. 2026-12-22 (TEXT-EDIT-REAL): text-char-codes adds four functions (EPDFTextObj_GetCharCodes, EPDFText_SetPositionedCharCodes, EPDFFont_GetCharCodeWidth, EPDFFont_EncodeUnicode); no existing code changed; incremental rebuild on the 43-patch series. 2026-12-22: imported-page-layers (copied and inserted pages keep their layers), substitute-font-measure (text in fonts not embedded is measured the same after every drawing), form-field-latin-signs and form-field-thin-border. One incremental build of the four on top of text-char-codes.",
+  "rebuildRecipeSha256": {
+    "apply-patch-series.sh": "8134de180f38825d5c447731d26b535e1c529a4cc8d25e8695793c7814ece4a0",
+    "args.gn": "6a88397f707b9b5d4f47c25b9c42d4cbf7ceb1a97ff5c2efe69e7fb1ed6f06ec",
+    "collect-runtime.mjs": "d783402b598a17cf48fb10959c0fb7f72a02148352bb346ad599f1fedadc9931",
+    "gclient": "f9c39898c6b8b00437b46c0854e378a8a6ee26bd74e3ed99c18ab696974dc98d",
+    "generate-bindings.mjs": "e63519f35155b206fea0bebab0a5453cfd8775c9a08b50b9733178feee92d316",
+    "link-diagnostic-runtime.sh": "184e5cd6253035cf4fa7f3b14718de9312c5e291ae4e69a2ec511f5411aa95f7",
+    "rebuild-runtime.sh": "07cf86701717870c7a71c965afcc21b0db198fd2caeade814ac7f22352d79c1e",
+    "sync-deps.sh": "3eafe8134ec989735097cd1c25ee1294bc5483d82ce8b121be27a1bf36833cbe",
+    "wasm-toolchain.gn": "6e8cde02d7ef0402ec945541f555fc4b430ec98507ae5fd69549478839d4b797",
+    "patches/annot-appearance-import-resources.patch": "b7db5d12a378e7c128afbc49b050109e374bb193e941ebf87f0d32cc823e352e",
+    "patches/annotation-array-cow.patch": "c8c40d85d9c7d7f7e6804231ae9644b01a25ee1df5619a1f43907fc98e0842ee",
+    "patches/annotation-remove-quads.patch": "0302dcd4516c474000357befffa94a53f79949e5eb2b2d1e0b19a1ab1c01719a",
+    "patches/content-stream-supersede.patch": "952ded4828f38988f1ddf1614359f58d0e4b745e201a785eeac1d5877cf39bf3",
+    "patches/core-state-persistence.patch": "99d298e75dde28c58eb05c33b471b98aff13f979fa5d82d8abef5c0036a31472",
+    "patches/ext-api-declarations.patch": "138c284d606421537aa3208d3c4c85cda49c2d9ac63b436990c76bee485ce045",
+    "patches/ext-api-paint-state-declaration.patch": "3fbd65e1ab9bddd02c49c85dde974f7b4e1190a2d932b3abe3406eed603fa2cd",
+    "patches/form-content-writer.patch": "9ea1f3a4a31dfa75247e775e65d33ae2b7f36412fbdbb428c4f71d698a6432a2",
+    "patches/form-matrix-output-space.patch": "39e12eebf3853d2e44f888ef6a1a2834613132366d90f0327fb7a591b75168b6",
+    "patches/form-object-insert.patch": "d150a41e745e768023fd023214a01a3ed4bcb4844c9d0c7d5847f320f965b0b0",
+    "patches/form-output-inverse-precision.patch": "35b8f4cfcf087c438f08708c3290c5e30ac8a1198597b5f5780422d8efeca617",
+    "patches/form-sharing-batch.patch": "acc3d60e9708b238cc0bc3d2bafa1704ff653ce42146b22d7b762fddfeef7711",
+    "patches/freetext-owned-frame-colors.patch": "33ce905b741679b1f7f680f1964f708cc64a25415b2657b10f003bd26de2b368",
+    "patches/freetext-transparent-ap-ring-removal.patch": "7b5965ab1b429543772d93d78dfbd4db4ca1a3f9228f4b0956a422032a810aca",
+    "patches/graphics-state-resource-compaction.patch": "7be3e4d6ccee8bf9f70ee9ff22c5a453038c6808ae41487d8b8593ad515c8683",
+    "patches/graphics-state-resource-import.patch": "eacdf2d50aa36504489a5a49890cb89d87fba3772d98e43fa7378ee599063c4f",
+    "patches/image-instance-isolation.patch": "4eef80d1f5b2e32271b232844328088210d5be34cbcdb4e33a0dbbbe38b6497e",
+    "patches/import-owned-reference-links.patch": "9065cd8854d72c7ca7003b71a1acf83200a08a4bc273551bc56add024b35f1bd",
+    "patches/nested-redaction-isolation.patch": "730282c6954da7f8e8b03f77c7e37ad419e380e35aebefc5489a0c6d6dfef140",
+    "patches/object-paint-state-copy.patch": "f55217da9905cd6d6651994a7316ba581311613f5671e8c1464c587e5b86d221",
+    "patches/object-state-extensions.patch": "1e23999898c274009f18fe4427f046ba0589457b75b4e8ba3927b69fe1717f8f",
+    "patches/owned-text-envelope.patch": "6300fe7a0c4067ba32923edaf06c55e9958c67c6e05df6f6d7b6264be288501b",
+    "patches/packed-object-inspection.patch": "192cc2c473b87ec522134b9a1e733432027405bd23bf40baacc2bbdc687b4dd4",
+    "patches/partial-page-content-writer.patch": "29a00afe5f539a5cf450bf90a6c3109f5b774f8c626f869f707219eaabc3ffca",
+    "patches/positioned-text-tj.patch": "4ec39544ada820e0e257daa7a48df999f0aef1bfbd468d45c73d1abfc5b397f0",
+    "patches/preserve-color-space-definitions.patch": "3ce9b5251bd54f81646a3e7aacf3b55a29853a03528f2ce90eb0373877cdd33e",
+    "patches/render-object-isolation-safety.patch": "d2b34e1e8275b590600134025323f1a64f03f6dfc8670a258b86198a55fa03ee",
+    "patches/render-object-isolation.patch": "62e3d52dcbfcffd0e88f223ce77aedb58d73ea651a3809d1ae10138c2c0ad44e",
+    "patches/resource-name-cursors.patch": "dc321fc6455a83cfc6524d52f30882939b9cb651d59bda7d2d5d45f2e864c2f5",
+    "patches/save-stream-encoding-cache.patch": "c21900fb89442ecf7597bb6dd844e83a833ad7386e1cf49815189850d3831c06",
+    "patches/standard-font-indirect-cache.patch": "4b800e41fdcf3bf7f80ec59ba797858498f5fe2e6cde5d69565bc4abed1b5e02",
+    "patches/structure-empty-page-parent-tree-repair.patch": "51f81e615a3722ca93fe2e9efc27a4de81dce51807d7ee0a8e17ceab3c208263",
+    "patches/structure-input-parent-tree.patch": "a21862d2700f86b8e05a06e50f74068069956a2be838c4b529d8dba4702db649",
+    "patches/structure-page-ops.patch": "c6c43f8946dc05cf0d76b4f3630360a70429c51e731774170eed5ad1147e24e3",
+    "patches/annotation-dictionary-entries.patch": "e6dab77adcbf2d8b91e91b291cbc0415c786dee55a6c74119a2d2eae10427036",
+    "patches/truetype-windows-code-page.patch": "86907db6abfebaf2cb771f60e49741448c731fd4dedcb404bbac47142aed15cc",
+    "patches/spliced-page-content-writer.patch": "fc7378578998955b46531ef768e66696bca04442013feee3cb1fa4c693fe612f",
+    "patches/path-rectangle-operator-exact.patch": "866ba26bd9aa51c79022bac8b5612cb0317b682fe9b04aa2f6adcbe16a59c206",
+    "patches/clip-run-grouping.patch": "1c916c8c69c5f8dd14694877973a9a6cc6e4a9a194c6e03cb5930ba404a13d45",
+    "patches/listbox-top-index.patch": "ca3610ac17a3cbfdbdcbb8056faeb9e82d0f205ba2f04db835bd2f54a396b239",
+    "patches/annotation-page-reference.patch": "e03ce00cdf6f0ac99f34b8dcec527be47067c9ab702c9576f2f53f4eda86bfbc",
+    "patches/canonical-path-runs.patch": "0e1e9fa5629c2632c01840a36edf937be0c60dd6f853ecf52f7d579263dd0703",
+    "patches/text-stroke-space-and-clips.patch": "21c3d59349e92e965d64ee068a5dc2e6d82e2cadb3e022c1715a048489b50eee",
+    "patches/word-gap-without-space-glyph.patch": "2f98457e61fe394be344734634055fe10946b2fc6ac8672c719a11306e7dc3ff",
+    "patches/shared-resource-entries.patch": "27fa2ff632428a1d629fc19aa8cec2e151f28d212170fe48d19c72ab1f4b6f29",
+    "patches/text-char-codes.patch": "04290a31b0daac187388746e48306d8405015008e290bc237b44a947aeaef646",
+    "patches/imported-page-layers.patch": "cdd6bf01b485ed1c2a9ce441ad8940103d0c14a7a6456ea7a8314ffa011592c4",
+    "patches/substitute-font-measure.patch": "f63c487a73e40bb3f029e4c5d30cb642ed7518a5fc052d2ef75cd9d27604933c",
+    "patches/form-field-latin-signs.patch": "7e1286b73b7baa3514f277bb988c48f354f4633f65dbca21ab6f74b8cfd37021",
+    "patches/form-field-thin-border.patch": "51b48dfbb9de8b31095188c369b0d2d1f890aed26949dc1effafedeac2048c54",
+    "patches/replacement-text-place.patch": "5b3f7bb275cb405069fb436795985b6fc990e3f651d4a3cbd262a7824925cb6e",
+    "patches/structure-size-limit.patch": "78ecf9db09225c17a9a7b71998b46d6eb2820725e8a270970089a2ff042ed0cb"
+  },
+  "nativeEnvelopeTests": {
+    "tests": "132",
+    "failures": "0",
+    "disabled": "0",
+    "errors": "0",
+    "timestamp": "2026-11-27T07:19:45",
+    "name": "AllTests",
+    "evidence": "interne Notiz first-write-shortens-zero-height-paths"
+  },
+  "previousArtifactSha256": {
+    "functions.js": "ee6328ebaced94c1bb18675613baa2ddf9504659b610ccd3066e58c8f0ff15ad",
+    "functions.ts": "6aab894527820044c90453483ad7f7d1cfe668612dc68fcd0b852fbd070e1b0c",
+    "index.js": "85f98ffbbe0b6a6505f613f3bf051732238b35403035d3d3dfd9e096d6141345",
+    "pdfium.cjs": "aa061aab52b0dd65adaa3b5b8bb6558764a72a29fb2bc464e0d633f8ee6f250a",
+    "pdfium.js": "988ad8e5e429d2b1588e54f54612bf7b8de270cc76b774641e5476a5e640f902",
+    "pdfium.wasm": "c12b85957d328448a48f55c548b89f568e52ad7f156dec0a8b305692b2ea71d2",
+    "runtime-methods.ts": "95265b81272a7227add74105c1083a6b08ccc0d31bd207df3508a0130251087b"
+  },
+  "importedCandidate": {
+    "id": "20261105-annotation-dictionary-entries",
+    "importedAt": "2026-11-05T20:12:20.468289+00:00",
+    "patchesAdded": [
+      "patches/annotation-dictionary-entries.patch"
+    ],
+    "productGates": "Incremental rebuild of the 2026-10-30 series in the perf workspace (the unchanged series reproduced the shipped pdfium.wasm byte for byte first), plus EPDFAnnot_/EPDFPage_Set/GetEntrySyntax, EPDFPage_InsertAnnotObject and EPDFPage_LoadForAnnotations for native annotation writes (PDF-C1). Gates: npm run test:pdf-architecture (1424 passed, 0 unexpected failures), native-annotation-writes/comments-xfdf/measure unit tests through the actual worker, Playwright measure, comment, stamp, aftermath and time-budget specs."
+  },
+  "previousImportedCandidate": {
+    "id": "20261027-native-todo-paint-linux",
+    "importedAt": "2026-10-27T12:57:17.700179+00:00",
+    "patchesAdded": [
+      "patches/resource-name-cursors.patch",
+      "patches/annotation-array-cow.patch",
+      "patches/annotation-remove-quads.patch",
+      "patches/form-matrix-output-space.patch",
+      "patches/preserve-color-space-definitions.patch",
+      "patches/positioned-text-tj.patch",
+      "patches/form-sharing-batch.patch",
+      "patches/nested-redaction-isolation.patch",
+      "patches/structure-input-parent-tree.patch",
+      "patches/form-output-inverse-precision.patch",
+      "patches/graphics-state-resource-compaction.patch",
+      "patches/import-owned-reference-links.patch",
+      "patches/object-paint-state-copy.patch"
+    ],
+    "productGates": "1263 PDF units passed, 3 private/licensed-fixture skips; architecture/bindings/types/licenses passed; 5 full fixed-item corpus plans passed without skips (248 checks). Full Playwright: 1515 passed, 16 failed, 166 skipped, 0 unrun; 10 baseline-identical failures, 5 normal retry passes, 1 WebKit game passes only without artifact recording. Full corpus: 11 -> 2/1002 failed files (Conifer/Boston guarded history), no new failed files, 49099 checks with 0 failed checks; all 9 repaired cases without skipped steps. See interne Notiz REPORT."
+  },
+  "previousPreviousImportedCandidate": {
+    "id": "20261003-structure-page-ops",
+    "importedAt": "2026-10-04",
+    "candidateManifest": "vendor/pdfium/candidates/20261003-structure-page-ops/candidate-manifest.json",
+    "evidence": "docs/architecture/pdf-editor/PDFIUM_REBUILD_2026-10-03.md",
+    "patchesAdded": [
+      "structure-page-ops.patch"
+    ],
+    "productGates": "See interne Notiz 2026-10-03-structure-page-ops."
+  },
+  "previousPreviousPreviousImportedCandidate": {
+    "id": "20260929-graphics-state-import",
+    "importedAt": "2026-09-29",
+    "candidateManifest": "vendor/pdfium/candidates/20260929-graphics-state-import/candidate-manifest.json",
+    "evidence": "docs/architecture/pdf-editor/PDFIUM_REBUILD_2026-09-29.md",
+    "patchesAdded": [
+      "graphics-state-resource-import.patch"
+    ],
+    "productGates": "See interne Notiz for the browser suite on this runtime."
+  },
+  "previousPreviousPreviousPreviousImportedCandidate": {
+    "id": "20260917-supersede-apimport",
+    "importedAt": "2026-09-17T20:22:40.572Z",
+    "candidateManifest": "vendor/pdfium/candidates/20260917-supersede-apimport/candidate-manifest.json",
+    "evidence": "docs/architecture/pdf-editor/PDFIUM_REBUILD_2026-09-17.md",
+    "patchesAdded": [
+      "content-stream-supersede.patch",
+      "annot-appearance-import-resources.patch"
+    ],
+    "productGates": "Laptop 2026-09-17: unit 816/816, tsc clean, PDF e2e subset plus operation matrix, mandatory corpus, verified-forward, native combination, edit rejection: 212 passed; two load-related failures passed twice in isolation. Snapshot save on the Sichtlinien plan stays ~60 ms over ten nudges (was 63 to 619 ms)."
+  },
+  "builder": {
+    "workspace": "~/Workspace/fernwork-pdfium-perf/workspace (pc-hostname)",
+    "toolchain": "~/Workspace/fernwork-pdfium-perf/toolchain",
+    "memoryMax": "4G",
+    "jobs": 2,
+    "testFontsSha1": "cd96fc55dc243f6c6f4cb63ad117cad6cd48dceb"
+  },
+  "superprojectSourceSha256": {
+    "packages/pdfium/build/code/cpp/ext_api.h": "8069dbf3f2b9754e73090d528ed150cf71accf426a540a6647d0e0d71f64b6b1"
+  },
+  "nativeBuildArtifactSha256": {
+    "archive": "3cfb66f4b5fa6828f82c053b243fe30d5e19aab7292373a57e70ca4750b9c840",
+    "cppTestsWasm": "ce0c393b90d93d6b9a08107785971e1276e2ba5e6a4566ec9fef7471693aa099"
+  },
+  "previousAcceptance": {
+    "nativeEnvelopeAcceptance": {
+      "native": {
+        "ok": true,
+        "width": 3374,
+        "height": 2387,
+        "results": [
+          {
+            "replacement": "XXXXX",
+            "oldCount": 1093,
+            "newCount": 1089,
+            "delta": {
+              "inside": 580,
+              "outside": 0
+            }
+          },
+          {
+            "replacement": "581.7",
+            "oldCount": 1089,
+            "newCount": 1089,
+            "delta": {
+              "inside": 554,
+              "outside": 0
+            }
+          }
+        ]
+      },
+      "worker": {
+        "ok": true,
+        "generated": 0,
+        "unchangedSiblingCount": 1088,
+        "first": {
+          "commandId": "bp-first-command",
+          "stableId": "pdf-object-4bc51c2c",
+          "action": "text.replace",
+          "typeName": "text",
+          "beforeBounds": {
+            "left": 502.69384765625,
+            "bottom": 19.578630447387695,
+            "right": 523.0324096679688,
+            "top": 33.70344924926758
+          },
+          "afterBounds": {
+            "left": 496.39007568359375,
+            "bottom": 19.312320709228516,
+            "right": 523.0614624023438,
+            "top": 36.5922737121582
+          },
+          "removedObjectCount": 4,
+          "insertedObjectCount": 1,
+          "structuralReplacement": true,
+          "fontPolicy": "source-font-reuse",
+          "fontWarning": "",
+          "script": "latin",
+          "nativeTextPolicy": "owned-content-envelope",
+          "semanticSourceId": "bp-native-envelope-source",
+          "afterBinding": {
+            "stableId": "pdf-object-4bc51c2c",
+            "pageId": "bp-envelope-worker-b205:page-0",
+            "pageIndex": 0,
+            "pageEpoch": 1,
+            "kind": "text",
+            "locator": {
+              "objectId": "p0:o458",
+              "objectIndex": 458,
+              "parentObjectId": "",
+              "parentObjectIndex": null,
+              "formPath": [],
+              "nested": false,
+              "typeName": "text"
+            },
+            "fingerprint": {
+              "kind": "text",
+              "matrix": [
+                -0.8941540122032166,
+                0.4477590024471283,
+                -0.4477590024471283,
+                -0.8941540122032166,
+                523.2000732421875,
+                24.480121612548828
+              ],
+              "bounds": [
+                496.39007568359375,
+                19.312320709228516,
+                523.0614624023438,
+                36.5922737121582
+              ],
+              "contentHash": "80999e84",
+              "resourceHashes": [],
+              "formPath": []
+            },
+            "status": "bound",
+            "conflicts": [],
+            "descriptor": {
+              "objectId": "p0:o458",
+              "objectIndex": 458,
+              "parentObjectId": "",
+              "parentObjectIndex": null,
+              "formPath": [],
+              "nested": false,
+              "type": 1,
+              "typeName": "text",
+              "bounds": {
+                "left": 496.39007568359375,
+                "bottom": 19.312320709228516,
+                "right": 523.0614624023438,
+                "top": 36.5922737121582
+              },
+              "rotatedBounds": [
+                {
+                  "x": 523.0614624023438,
+                  "y": 24.549522399902344
+                },
+                {
+                  "x": 499.0126647949219,
+                  "y": 36.5922737121582
+                },
+                {
+                  "x": 496.39007568359375,
+                  "y": 31.355072021484375
+                },
+                {
+                  "x": 520.4389038085938,
+                  "y": 19.312320709228516
+                }
+              ],
+              "matrix": {
+                "a": -0.8941540122032166,
+                "b": 0.4477590024471283,
+                "c": -0.4477590024471283,
+                "d": -0.8941540122032166,
+                "e": 523.2000732421875,
+                "f": 24.480121612548828
+              },
+              "parentPageMatrix": {
+                "a": 1,
+                "b": 0,
+                "c": 0,
+                "d": 1,
+                "e": 0,
+                "f": 0
+              },
+              "pageMatrix": {
+                "a": -0.8941540122032166,
+                "b": 0.4477590024471283,
+                "c": -0.4477590024471283,
+                "d": -0.8941540122032166,
+                "e": 523.2000732421875,
+                "f": 24.480121612548828
+              },
+              "pageBounds": {
+                "left": 496.39007568359375,
+                "bottom": 19.312320709228516,
+                "right": 523.0614624023438,
+                "top": 36.5922737121582
+              },
+              "pageQuad": [
+                {
+                  "x": 523.0614624023438,
+                  "y": 24.549522399902344
+                },
+                {
+                  "x": 499.0126647949219,
+                  "y": 36.5922737121582
+                },
+                {
+                  "x": 496.39007568359375,
+                  "y": 31.355072021484375
+                },
+                {
+                  "x": 520.4389038085938,
+                  "y": 19.312320709228516
+                }
+              ],
+              "nestedEditBlockedReason": "",
+              "fillColor": {
+                "r": 0,
+                "g": 0,
+                "b": 0,
+                "a": 255
+              },
+              "strokeColor": {
+                "r": 205,
+                "g": 96,
+                "b": 0,
+                "a": 255
+              },
+              "opacity": 1,
+              "fillOpacity": 1,
+              "strokeOpacity": 1,
+              "opacityChannelsSupported": true,
+              "strokeWidth": 0.47999998927116394,
+              "lineStyle": null,
+              "active": true,
+              "hasTransparency": false,
+              "clipPathCount": 0,
+              "markCount": 0,
+              "markedContentId": -1,
+              "markNames": [],
+              "text": "XXXXX",
+              "fontSize": 8.157600402832031,
+              "renderMode": 0,
+              "editPolicy": "pdfium-text-replace-or-delete",
+              "stableId": "pdf-object-4bc51c2c",
+              "bindingStatus": "bound"
+            },
+            "page": {
+              "pageId": "bp-envelope-worker-b205:page-0",
+              "pageIndex": 0,
+              "pageEpoch": 1,
+              "pageBox": {
+                "left": 0,
+                "bottom": 0,
+                "right": 1686.719970703125,
+                "top": 1193.280029296875
+              },
+              "unrotatedWidth": 1686.719970703125,
+              "unrotatedHeight": 1193.280029296875,
+              "width": 1686.719970703125,
+              "height": 1193.280029296875,
+              "rotation": 0,
+              "objectCount": 1089
+            }
+          }
+        },
+        "second": {
+          "commandId": "bp-second-command",
+          "stableId": "pdf-object-4bc51c2c",
+          "action": "text.replace",
+          "typeName": "text",
+          "beforeBounds": {
+            "left": 496.39007568359375,
+            "bottom": 19.312320709228516,
+            "right": 523.0614624023438,
+            "top": 36.5922737121582
+          },
+          "afterBounds": {
+            "left": 502.6230163574219,
+            "bottom": 19.46921730041504,
+            "right": 523.0324096679688,
+            "top": 33.629783630371094
+          },
+          "removedObjectCount": 0,
+          "insertedObjectCount": 1,
+          "structuralReplacement": true,
+          "fontPolicy": "source-font-reuse",
+          "fontWarning": "",
+          "script": "neutral",
+          "nativeTextPolicy": "owned-content-envelope",
+          "semanticSourceId": "bp-native-envelope-source",
+          "afterBinding": {
+            "stableId": "pdf-object-4bc51c2c",
+            "pageId": "bp-envelope-worker-b205:page-0",
+            "pageIndex": 0,
+            "pageEpoch": 2,
+            "kind": "text",
+            "locator": {
+              "objectId": "p0:o458",
+              "objectIndex": 458,
+              "parentObjectId": "",
+              "parentObjectIndex": null,
+              "formPath": [],
+              "nested": false,
+              "typeName": "text"
+            },
+            "fingerprint": {
+              "kind": "text",
+              "matrix": [
+                -0.8941540122032166,
+                0.4477590024471283,
+                -0.4477590024471283,
+                -0.8941540122032166,
+                523.2000732421875,
+                24.480121612548828
+              ],
+              "bounds": [
+                502.6230163574219,
+                19.46921730041504,
+                523.0324096679688,
+                33.629783630371094
+              ],
+              "contentHash": "4dae9375",
+              "resourceHashes": [],
+              "formPath": []
+            },
+            "status": "bound",
+            "conflicts": [],
+            "descriptor": {
+              "objectId": "p0:o458",
+              "objectIndex": 458,
+              "parentObjectId": "",
+              "parentObjectIndex": null,
+              "formPath": [],
+              "nested": false,
+              "type": 1,
+              "typeName": "text",
+              "bounds": {
+                "left": 502.6230163574219,
+                "bottom": 19.46921730041504,
+                "right": 523.0324096679688,
+                "top": 33.629783630371094
+              },
+              "rotatedBounds": [
+                {
+                  "x": 523.0324096679688,
+                  "y": 24.728300094604492
+                },
+                {
+                  "x": 505.2565612792969,
+                  "y": 33.629783630371094
+                },
+                {
+                  "x": 502.6230163574219,
+                  "y": 28.370698928833008
+                },
+                {
+                  "x": 520.3988647460938,
+                  "y": 19.46921730041504
+                }
+              ],
+              "matrix": {
+                "a": -0.8941540122032166,
+                "b": 0.4477590024471283,
+                "c": -0.4477590024471283,
+                "d": -0.8941540122032166,
+                "e": 523.2000732421875,
+                "f": 24.480121612548828
+              },
+              "parentPageMatrix": {
+                "a": 1,
+                "b": 0,
+                "c": 0,
+                "d": 1,
+                "e": 0,
+                "f": 0
+              },
+              "pageMatrix": {
+                "a": -0.8941540122032166,
+                "b": 0.4477590024471283,
+                "c": -0.4477590024471283,
+                "d": -0.8941540122032166,
+                "e": 523.2000732421875,
+                "f": 24.480121612548828
+              },
+              "pageBounds": {
+                "left": 502.6230163574219,
+                "bottom": 19.46921730041504,
+                "right": 523.0324096679688,
+                "top": 33.629783630371094
+              },
+              "pageQuad": [
+                {
+                  "x": 523.0324096679688,
+                  "y": 24.728300094604492
+                },
+                {
+                  "x": 505.2565612792969,
+                  "y": 33.629783630371094
+                },
+                {
+                  "x": 502.6230163574219,
+                  "y": 28.370698928833008
+                },
+                {
+                  "x": 520.3988647460938,
+                  "y": 19.46921730041504
+                }
+              ],
+              "nestedEditBlockedReason": "",
+              "fillColor": {
+                "r": 0,
+                "g": 0,
+                "b": 0,
+                "a": 255
+              },
+              "strokeColor": {
+                "r": 205,
+                "g": 96,
+                "b": 0,
+                "a": 255
+              },
+              "opacity": 1,
+              "fillOpacity": 1,
+              "strokeOpacity": 1,
+              "opacityChannelsSupported": true,
+              "strokeWidth": 0.47999998927116394,
+              "lineStyle": null,
+              "active": true,
+              "hasTransparency": false,
+              "clipPathCount": 0,
+              "markCount": 0,
+              "markedContentId": -1,
+              "markNames": [],
+              "text": "581.7",
+              "fontSize": 8.157600402832031,
+              "renderMode": 0,
+              "editPolicy": "pdfium-text-replace-or-delete",
+              "stableId": "pdf-object-4bc51c2c",
+              "bindingStatus": "bound"
+            },
+            "page": {
+              "pageId": "bp-envelope-worker-b205:page-0",
+              "pageIndex": 0,
+              "pageEpoch": 2,
+              "pageBox": {
+                "left": 0,
+                "bottom": 0,
+                "right": 1686.719970703125,
+                "top": 1193.280029296875
+              },
+              "unrotatedWidth": 1686.719970703125,
+              "unrotatedHeight": 1193.280029296875,
+              "width": 1686.719970703125,
+              "height": 1193.280029296875,
+              "rotation": 0,
+              "objectCount": 1089
+            }
+          }
+        }
+      }
+    },
+    "standardFontCacheAcceptance": {
+      "runtimeDir": "C:\\codex-worktrees\\fernwork-ux-audit-20260910\\.audit-tools\\native-candidate-render-b246",
+      "wasmPath": "C:\\codex-worktrees\\fernwork-ux-audit-20260910\\.audit-tools\\native-candidate-render-b246\\pdfium.wasm",
+      "createdAction": "insert",
+      "checkpointBytes": 94667,
+      "appearanceGenerated": true,
+      "ownerSet": true,
+      "warning": null,
+      "savedBytes": 95718,
+      "appearanceStreamPresent": true,
+      "fontRefs": [
+        {
+          "name": "/FXF_Times-Italic",
+          "reference": "22 0 R",
+          "valid": true
+        },
+        {
+          "name": "/Helv",
+          "reference": "5 0 R",
+          "valid": true
+        }
+      ]
+    },
+    "nativeRenderIsolationAcceptance": {
+      "ok": true,
+      "runtimeDir": "C:\\codex-worktrees\\fernwork-ux-audit-20260910\\.audit-tools\\native-candidate-render-b246",
+      "wasmPath": "C:\\codex-worktrees\\fernwork-ux-audit-20260910\\.audit-tools\\native-candidate-render-b246\\pdfium.wasm",
+      "results": [
+        {
+          "name": "full-r0-flags0",
+          "painted": 2809,
+          "outside": 13575,
+          "maxDelta": 1
+        },
+        {
+          "name": "full-r1-flags0",
+          "painted": 2644,
+          "outside": 13740,
+          "maxDelta": 1
+        },
+        {
+          "name": "full-r2-flags0",
+          "painted": 2668,
+          "outside": 13716,
+          "maxDelta": 1
+        },
+        {
+          "name": "full-r3-flags0",
+          "painted": 2644,
+          "outside": 13740,
+          "maxDelta": 1
+        },
+        {
+          "name": "full-r0-flags2",
+          "painted": 2809,
+          "outside": 13575,
+          "maxDelta": 1
+        },
+        {
+          "name": "full-r1-flags2",
+          "painted": 2644,
+          "outside": 13740,
+          "maxDelta": 1
+        },
+        {
+          "name": "full-r2-flags2",
+          "painted": 2668,
+          "outside": 13716,
+          "maxDelta": 1
+        },
+        {
+          "name": "full-r3-flags2",
+          "painted": 2644,
+          "outside": 13740,
+          "maxDelta": 1
+        },
+        {
+          "name": "tile-r0-flags0",
+          "painted": 1014,
+          "outside": 2570,
+          "maxDelta": 1
+        },
+        {
+          "name": "tile-r1-flags0",
+          "painted": 951,
+          "outside": 2633,
+          "maxDelta": 1
+        },
+        {
+          "name": "tile-r2-flags0",
+          "painted": 1142,
+          "outside": 2442,
+          "maxDelta": 1
+        },
+        {
+          "name": "tile-r3-flags0",
+          "painted": 1080,
+          "outside": 2504,
+          "maxDelta": 1
+        },
+        {
+          "name": "tile-r0-flags2",
+          "painted": 1014,
+          "outside": 2570,
+          "maxDelta": 1
+        },
+        {
+          "name": "tile-r1-flags2",
+          "painted": 951,
+          "outside": 2633,
+          "maxDelta": 1
+        },
+        {
+          "name": "tile-r2-flags2",
+          "painted": 1142,
+          "outside": 2442,
+          "maxDelta": 1
+        },
+        {
+          "name": "tile-r3-flags2",
+          "painted": 1080,
+          "outside": 2504,
+          "maxDelta": 1
+        }
+      ],
+      "evidenceScope": "Historical B246 bitmap matrix on unchanged isolation source; B282 has fresh 53 native tests and eight compatibility groups."
+    },
+    "freeTextFrameAcceptance": {
+      "tests": 7,
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "wasmSha256": "7b59b32ff710c632a596809beea26d854566639e0a6e913a5ea22eebffae7381",
+      "testSourceSha256": "c33b633069cae32a9bf4c28a04ffc2ae2f23674b24a0e2cec1a46bfe33370e9a",
+      "logSha256": "6e8dfb2e5b3bebd0f87607a56c3342d7e259b720d8d6a19fe114459415511997",
+      "coverage": "Independent white background/red border/dark glyph RGBA, opacity preservation, cold full-graph proof and 27th annotation selection, exact custom AP undo, fail-closed ownership."
+    }
+  },
+  "priorNativeTodoEvidence": {
+    "fullCorpusEvidence": "docs/pdf/native-todo-evidence/full-corpus.json",
+    "browserComparisonEvidence": "docs/pdf/native-todo-evidence/browser-comparison.json",
+    "reproducibleRebuild": {
+      "generatedArtifactsByteIdentical": true,
+      "evidence": "docs/pdf/native-todo-evidence/recipe-rebuild.json"
+    }
+  },
+  "remainingCorpusEvidence": {
+    "inputs": {
+      "commit": "a0fdc0c0eaf39721de6836008608befc90484c60",
+      "runtimeSha256": "ddb4dc04f06124cd097f583a6fea1193e70ecebabeef099f51d715052c1c1ca3",
+      "workerSourceSha256": "64dafd7f6478bcd3667cb66e6c0b1be754e790bc0383bf55f3535feea2191437",
+      "workerBundleSha256": "0e765316e3a35b87530a2d48e141a6016c8d78a3b5af52e52d3e92d8731441d4",
+      "sourceTreeSha256": "849f0ca776506f42706707215bcd8981ce826806d7754f3fd3556ff2631934df"
+    },
+    "tier": "full",
+    "jobs": 1,
+    "fileCount": 4,
+    "allPlansComplete": true,
+    "failedFiles": 0,
+    "skippedSteps": 0,
+    "checkCount": 190,
+    "resultsSha256": "c57668d472690a44aecbffbdada2d37506ed8ab800df6292a05f183b7f02b7d2",
+    "logSha256": "aa895a34c0528a0afa6eafde5aeb21ffb07eb349535e6f5454086a8bc34b248b",
+    "files": [
+      {
+        "id": "usgs-topo/CO_Conifer_20110311_TM_geo.pdf",
+        "seed": 145380399,
+        "wallMs": 261527,
+        "checks": 44,
+        "steps": 25,
+        "history": [
+          {
+            "op": "history.undoAll",
+            "status": "ok",
+            "ms": 41586,
+            "detail": {
+              "undone": 6
+            }
+          },
+          {
+            "op": "history.redoAll",
+            "status": "ok",
+            "ms": 54990,
+            "detail": {
+              "redone": 6
+            }
+          }
+        ],
+        "failures": []
+      },
+      {
+        "id": "usgs-topo/MA_Boston_353156_1989_100000_geo.pdf",
+        "seed": 2643149822,
+        "wallMs": 344802,
+        "checks": 50,
+        "steps": 26,
+        "history": [
+          {
+            "op": "history.undoAll",
+            "status": "ok",
+            "ms": 21092,
+            "detail": {
+              "undone": 7
+            }
+          },
+          {
+            "op": "history.redoAll",
+            "status": "ok",
+            "ms": 39893,
+            "detail": {
+              "redone": 7
+            }
+          }
+        ],
+        "failures": []
+      },
+      {
+        "id": "verapdf/veraPDF_test_suite_6-8-3-3-t01-fail-a.pdf",
+        "seed": 48121208,
+        "wallMs": 1259,
+        "checks": 48,
+        "steps": 25,
+        "history": [
+          {
+            "op": "history.undoAll",
+            "status": "ok",
+            "ms": 65,
+            "detail": {
+              "undone": 6
+            }
+          },
+          {
+            "op": "history.redoAll",
+            "status": "ok",
+            "ms": 67,
+            "detail": {
+              "redone": 6
+            }
+          }
+        ],
+        "failures": []
+      },
+      {
+        "id": "verapdf/veraPDF_test_suite_6-8-3-3-t01-fail-b.pdf",
+        "seed": 1127889397,
+        "wallMs": 1125,
+        "checks": 48,
+        "steps": 25,
+        "history": [
+          {
+            "op": "history.undoAll",
+            "status": "ok",
+            "ms": 27,
+            "detail": {
+              "undone": 5
+            }
+          },
+          {
+            "op": "history.redoAll",
+            "status": "ok",
+            "ms": 29,
+            "detail": {
+              "redone": 5
+            }
+          }
+        ],
+        "failures": []
+      }
+    ]
+  },
+  "remainingBrowserEvidence": {
+    "fullSuite": {
+      "startTime": "2026-10-27T19:11:05.058Z",
+      "duration": 6106315.515,
+      "expected": 1515,
+      "skipped": 166,
+      "unexpected": 16,
+      "flaky": 0
+    },
+    "total": 1697,
+    "didNotRun": 0,
+    "classificationCounts": {
+      "baseline-identical": 10,
+      "baseline-intermittent": 1,
+      "passed-in-targeted-retry": 5
+    },
+    "evidence": "docs/pdf/remaining-evidence/browser-comparison.json",
+    "evidenceSha256": "a1fa98144943390052558c6b7488323897b053cde774cd0e256ea8fa508fa153",
+    "fullReportSha256": "893db38d898a92db825e2dd8a2e8608b13b4bc716c01d15f9f50d13f27af30c5"
+  },
+  "reviewerQuickEvidence": {
+    "exitCode": 0,
+    "summaryLines": 10,
+    "evidence": "docs/pdf/remaining-evidence/reviewer-quick.json",
+    "evidenceSha256": "ae934430aa062591811937a8e3daf9e5cf2e9710a624fa34e7a130352636a518"
+  },
+  "earlierImportedCandidates": [
+    {
+      "id": "20261030-partial-page-writer",
+      "importedAt": "2026-10-30T10:54:18.059142+00:00",
+      "patchesAdded": [
+        "patches/partial-page-content-writer.patch"
+      ],
+      "productGates": "8 native gates; 131 C++ tests; native regression tests; Go/No-Go on plan, Skia PDF and map: untouched operators byte-identical, 0 pixels differ against the canonical writer; npm run verify green. Playwright 93 passed, 13 skipped, 2 load-dependent failures."
+    },
+    {
+      "id": "20261030-packed-inspection",
+      "importedAt": "2026-10-30T09:04:09.399579+00:00",
+      "patchesAdded": [
+        "patches/packed-object-inspection.patch"
+      ],
+      "productGates": "8 native gates; 116 C++ tests; native regression tests; packed inspection equal to individual getters on 9,345 objects; npm run verify green. Playwright 78 passed, 13 skipped, 2 load-dependent failures."
+    },
+    {
+      "id": "20261030-save-encoding-cache",
+      "importedAt": "2026-10-30T08:40:45.572502+00:00",
+      "patchesAdded": [
+        "patches/save-stream-encoding-cache.patch"
+      ],
+      "productGates": "8 native gates; 113 C++ tests; 28 native regression tests (6 skipped for missing corpus files); 3 save-compression tests; npm run verify green. Playwright as for the flags import: 78 passed, 13 skipped, the same 2 load-dependent specs failed, which also fail on the baseline bundle here."
+    },
+    {
+      "id": "20261030-perf-flags",
+      "importedAt": "2026-10-30T08:17:51.400578+00:00",
+      "patchesAdded": [],
+      "productGates": "8 native gates; 109 C++ tests; 28 native regression tests (6 skipped for missing corpus files); npm run verify green (1272 unit tests, 161 game tests). Playwright: worker smoke, verified-forward, fidelity-inverse, true-edit diagnostics, live-edit matrix and regressions, plan performance on system Chrome, one worker: 78 passed, 13 skipped, 2 failed; both fail or flake identically on the baseline bundle under this machine load."
+    },
+    {
+      "id": "20261027-native-remaining",
+      "importedAt": "2026-10-27T18:56:14.469606+00:00",
+      "patchesAdded": [
+        "patches/structure-empty-page-parent-tree-repair.patch"
+      ],
+      "productGates": "109 C++ tests; 34 native regression tests; eight native gates; 1271 unit tests passed, 3 skipped; architecture, source-binding and type checks passed; four full corpus plans with 190 checks and no skipped steps or failures. Full Playwright: 1515 passed, 16 failed, 166 skipped, 0 unrun. Ten failures match ca57d080, five pass targeted retries, one shading/warmup case fails 2/4 on both baseline and candidate. Full browser suite remains red."
+    }
+  ]
+}

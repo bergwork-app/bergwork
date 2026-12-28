@@ -1,0 +1,416 @@
+/* ===================================================================================================
+ * Office command UI (src/ui/): the ribbon, the command palette and the command form. Built on the PDF editor's
+ * building blocks (packages/pdf-editor/src/pdf-editor/ui/ui.css must be loaded first) and its theme tokens
+ * (--pdf-*, --pdf-ui-*): no colour or size of its own except the swatch data.
+ * =========================================================================================================== */
+
+.oo-office-ribbon {
+  --oo-office-body-h: 84px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  border-bottom: 1px solid var(--pdf-border);
+  background: var(--pdf-panel);
+  color: var(--pdf-text);
+  font-size: var(--pdf-ui-text-body);
+}
+
+/* ── Desktop: tab strip + groups ─────────────────────────────────────────────────────────────────────── */
+
+.oo-office-tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--pdf-ui-space-2);
+  padding: var(--pdf-ui-space-1) var(--pdf-ui-space-2) 0;
+  border-bottom: 1px solid var(--pdf-border);
+}
+
+.oo-office-quick {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--pdf-ui-space-1);
+  padding-right: var(--pdf-ui-space-2);
+  border-right: 1px solid var(--pdf-border);
+}
+
+.oo-office-tablist {
+  display: flex;
+  min-width: 0;
+  gap: var(--pdf-ui-space-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.oo-office-tablist::-webkit-scrollbar { display: none; }
+
+.oo-ui-button.oo-office-tab {
+  --_fg: var(--pdf-muted);
+  border-radius: var(--pdf-ui-radius) var(--pdf-ui-radius) 0 0 !important;
+}
+
+.oo-ui-button.oo-office-tab.is-active { --_fg: var(--pdf-text); --_bg: var(--pdf-hover); }
+
+.oo-ui-button.oo-office-tab.is-active::after {
+  content: "";
+  position: absolute;
+  right: var(--pdf-ui-space-2);
+  bottom: 0;
+  left: var(--pdf-ui-space-2);
+  height: 2px;
+  border-radius: 2px;
+  background: var(--pdf-accent);
+}
+
+.oo-office-panel {
+  display: flex;
+  align-items: stretch;
+  gap: var(--pdf-ui-space-1);
+  padding: var(--pdf-ui-space-2);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.oo-office-panel[data-overflow-end] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
+.oo-office-panel[data-overflow-start] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); }
+.oo-office-panel[data-overflow-start][data-overflow-end] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+}
+
+.oo-office-ribbon .oo-ui-button:not(.oo-office-tab) { font-weight: var(--pdf-ui-weight-label) !important; }
+
+/* A switched-on ribbon control (Bold, the alignment, the view, the paragraph's style) is a soft accent fill with an
+   accent rim, as in Word: dozens of controls sit side by side here, and full green blocks would shout. */
+.oo-office-ribbon .oo-ui-button.is-pressed,
+.oo-office-ribbon .oo-ui-button.is-pressed:is(:hover, [data-ui-force~="hover"]):not(:disabled) {
+  --_bg: color-mix(in srgb, var(--pdf-accent) 18%, transparent);
+  --_border: color-mix(in srgb, var(--pdf-accent) 55%, transparent);
+  --_fg: var(--pdf-text);
+}
+
+.oo-office-group {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--pdf-ui-space-1);
+}
+
+.oo-office-group-body {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: stretch;
+  gap: var(--pdf-ui-space-1);
+  /* Every group is exactly as tall as three small rows, as in Word: the ribbon is one calm band. */
+  height: var(--oo-office-body-h);
+  min-height: var(--oo-office-body-h);
+}
+
+.oo-office-group-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pdf-ui-space-1);
+  min-height: 20px;
+}
+
+.oo-office-group-label {
+  color: var(--pdf-muted);
+  font-size: var(--pdf-ui-text);
+  font-weight: var(--pdf-ui-weight-label);
+  white-space: nowrap;
+}
+
+.oo-office-divider {
+  flex: none;
+  width: 1px;
+  margin: var(--pdf-ui-space-1) var(--pdf-ui-space-1);
+  background: var(--pdf-border);
+}
+
+.oo-office-stack {
+  display: flex;
+  flex-direction: column;
+  /* Rows sit on the same lines in every group: three rows fill the height, two (Font, Paragraph) take the top two
+     thirds' centres – Word's grid. */
+  justify-content: space-evenly;
+  gap: 2px;
+  height: 100%;
+}
+
+.oo-office-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 28px;
+}
+
+/* Styles gallery: framed sample tiles and the full list. */
+.oo-office-gallery {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+  border: 1px solid var(--pdf-border);
+  border-radius: var(--pdf-ui-radius, 6px);
+  background: var(--pdf-input-bg);
+  overflow: hidden;
+}
+
+.oo-office-gallery-tiles {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 2px;
+  max-width: 400px;
+  overflow: hidden;
+}
+
+.oo-office-ribbon .oo-ui-button.oo-office-gallery-tile {
+  justify-content: center !important;
+  width: 72px;
+  min-width: 72px;
+  height: auto !important;
+  padding: 2px 4px !important;
+}
+
+/* The sample over the style's name, as in Word's gallery. */
+.oo-office-gallery-tile .oo-ui-button-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+}
+
+.oo-office-gallery-sample { overflow: hidden; max-width: 100%; color: var(--pdf-text); font-size: 14px; line-height: 1.2; white-space: nowrap; }
+.oo-office-gallery-tile[data-style^="Heading"] .oo-office-gallery-sample { color: var(--pdf-accent-strong); font-weight: 600; }
+.oo-office-gallery-tile[data-style="Title"] .oo-office-gallery-sample { font-size: 19px; }
+.oo-office-gallery-tile[data-style="Quote"] .oo-office-gallery-sample { font-style: italic; }
+.oo-office-gallery-name { overflow: hidden; max-width: 100%; color: var(--pdf-muted); font-size: 11px; white-space: nowrap; text-overflow: ellipsis; }
+
+.oo-office-ribbon .oo-ui-button.oo-office-gallery-more {
+  height: auto !important;
+  border-left: 1px solid var(--pdf-border) !important;
+  border-radius: 0 !important;
+}
+
+/* Large controls: the icon over its label, as tall as the group body (three small rows). */
+.oo-office-ribbon .oo-ui-button.oo-office-large {
+  --_pad: var(--pdf-ui-space-2);
+  flex-direction: column !important;
+  gap: var(--pdf-ui-space-1) !important;
+  align-self: stretch;
+  height: var(--oo-office-body-h) !important;
+  min-height: var(--oo-office-body-h) !important;
+  min-width: 56px !important;
+  font-weight: var(--pdf-ui-weight-label) !important;
+  line-height: 1.15 !important;
+}
+
+.oo-office-ribbon .oo-office-large .oo-ui-icon { width: 24px; height: 24px; }
+.oo-office-ribbon .oo-office-large .oo-ui-button-label { overflow: visible; max-width: 76px; white-space: normal; text-align: center; }
+.oo-office-ribbon .oo-office-large .oo-ui-icon:last-child:not(:first-child) { width: 12px; height: 12px; }
+
+.oo-office-split-large {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 56px;
+  height: var(--oo-office-body-h);
+}
+
+.oo-ui-button.oo-office-split-top { min-height: 52px !important; border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+.oo-ui-button.oo-office-split-bottom { border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; font-weight: var(--pdf-ui-weight-label) !important; }
+.oo-office-ribbon .oo-office-split-large .oo-ui-button.oo-office-large.oo-office-split-top { height: 54px !important; min-height: 54px !important; }
+.oo-office-ribbon .oo-office-split-large .oo-ui-button.oo-office-split-bottom { flex: 1; height: auto !important; min-height: 0 !important; justify-content: center !important; }
+
+.oo-office-select { flex: none; }
+.oo-office-select.is-lg { width: 148px; }
+.oo-office-select.is-md { width: 120px; }
+.oo-office-select.is-sm { width: 72px; }
+/* The size field: "10.5" stays readable next to its stepper and list button. */
+.oo-office-size { flex: none; width: 96px; }
+/* A dense group (narrow window): the font field gives way a little, as Word's does. */
+.oo-office-group.is-dense .oo-office-select.is-lg { width: 116px; }
+
+/* Font colour: the colour button with its current colour as a bar under the icon, and its arrow. */
+.oo-office-color { display: inline-flex; flex: none; align-items: stretch; }
+.oo-office-color .oo-office-color-main { border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+.oo-office-color .oo-office-color-main::after {
+  content: "";
+  position: absolute;
+  right: 6px;
+  bottom: 3px;
+  left: 6px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--oo-office-underline, var(--pdf-muted));
+}
+.oo-office-color .oo-office-color-arrow {
+  --_pad: 0px;
+  width: 16px !important;
+  min-width: 16px !important;
+  border-top-left-radius: 0 !important;
+  border-bottom-left-radius: 0 !important;
+}
+.oo-office-color .oo-office-color-arrow .oo-ui-icon { width: 12px; height: 12px; }
+@media (pointer: coarse) { .oo-office-color .oo-office-color-arrow { width: 28px !important; min-width: 28px !important; } }
+
+.oo-office-swatches {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--pdf-ui-space-1);
+  margin-bottom: var(--pdf-ui-space-2);
+}
+
+.oo-office-swatches .oo-office-swatch { width: 100% !important; }
+.oo-office-swatch.is-current { --_border: var(--pdf-accent); }
+.oo-office-swatch-dot {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--pdf-border-strong);
+  border-radius: 50%;
+  background: var(--oo-office-swatch);
+}
+
+/* ── Phone: one scrolling row ───────────────────────────────────────────────────────────────────────── */
+
+.oo-office-phone-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--pdf-ui-space-1);
+  box-sizing: border-box;
+  height: calc(var(--pdf-ui-bar-control-h) + 2 * var(--pdf-ui-bar-inset));
+  padding: 0 var(--pdf-ui-space-1);
+}
+
+.oo-office-phone-bar .oo-office-quick {
+  scroll-snap-align: start; flex: none; padding-right: 0; border-right: 0; }
+.oo-office-phone-tab { flex: none; width: 96px; }
+/* The scrolling row: groups snap at their edges and the hidden side fades, like the PDF editor's bars (ui.css .oo-ui-bar-groups). */
+.oo-office-phone-row {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--pdf-ui-space-1);
+  min-width: 0;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--pdf-ui-space-1);
+  scrollbar-width: none;
+}
+.oo-office-phone-row::-webkit-scrollbar { display: none; }
+.oo-office-phone-row[data-overflow-end] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); }
+.oo-office-phone-row[data-overflow-start] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 56px), transparent); }
+.oo-office-phone-row[data-overflow-start][data-overflow-end] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+}
+.oo-office-phone-group { display: flex; flex: none; align-items: center; gap: var(--pdf-ui-space-1); scroll-snap-align: start; }
+.oo-office-phone-divider { flex: none; align-self: stretch; width: 1px; margin: 6px 0; background: var(--pdf-border); }
+.oo-office-phone-row .oo-office-select.is-lg { width: 132px; }
+.oo-office-phone-row .oo-office-size { width: 104px; }
+
+.oo-office-more-group { display: grid; gap: var(--pdf-ui-space-1); margin-bottom: var(--pdf-ui-space-2); }
+.oo-office-more-group .oo-office-group-label { padding: 0 var(--pdf-ui-space-1); }
+
+/* ── Form ────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.oo-office-form { display: grid; gap: var(--pdf-ui-space-3); }
+.oo-office-form-row { min-width: 0; }
+.oo-office-form-actions { display: flex; justify-content: flex-end; gap: var(--pdf-ui-space-2); padding-top: var(--pdf-ui-space-1); }
+
+/* ── Command palette ─────────────────────────────────────────────────────────────────────────────────── */
+
+.oo-ui-dialog.oo-office-palette {
+  width: min(560px, calc(100vw - 2 * var(--pdf-ui-space-2)));
+  margin-top: 12vh;
+}
+
+.oo-office-palette-body,
+.oo-office-palette-step { display: grid; gap: var(--pdf-ui-space-2); min-width: 0; }
+
+.oo-office-palette-list {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  max-height: min(420px, 50vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.oo-office-palette-heading {
+  padding: var(--pdf-ui-space-2) var(--pdf-ui-space-3) var(--pdf-ui-space-1);
+  color: var(--pdf-muted);
+  font-size: var(--pdf-ui-text);
+  font-weight: var(--pdf-ui-weight-label);
+}
+
+.oo-office-palette-row {
+  display: flex;
+  align-items: center;
+  gap: var(--pdf-ui-space-3);
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: var(--pdf-ui-space-1) var(--pdf-ui-space-3);
+  border-radius: var(--pdf-ui-radius);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.oo-office-palette-row[aria-selected="true"] { background: var(--pdf-hover-strong); box-shadow: inset 3px 0 0 var(--pdf-accent); }
+.oo-office-palette-row[aria-disabled="true"] { cursor: not-allowed; }
+.oo-office-palette-row[aria-disabled="true"] .oo-office-palette-label { opacity: 0.55; }
+
+.oo-office-palette-text { display: grid; flex: 1 1 auto; gap: 2px; min-width: 0; }
+
+.oo-office-palette-label {
+  overflow: hidden;
+  font-size: var(--pdf-ui-text-body);
+  font-weight: var(--pdf-ui-weight-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oo-office-palette-where {
+  overflow: hidden;
+  color: var(--pdf-muted);
+  font-size: var(--pdf-ui-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oo-office-kbd {
+  flex: none;
+  padding: 2px var(--pdf-ui-space-2);
+  border: 1px solid var(--pdf-border);
+  border-radius: var(--pdf-ui-radius-xs);
+  color: var(--pdf-muted);
+  font-size: var(--pdf-ui-text);
+  font-weight: var(--pdf-ui-weight-label);
+  white-space: nowrap;
+}
+
+.oo-office-palette-stephead { display: flex; align-items: center; gap: var(--pdf-ui-space-2); }
+.oo-office-palette-steptitle .oo-office-palette-where { font-weight: var(--pdf-ui-weight-label); }
+.oo-office-palette-steptitle { display: grid; min-width: 0; font-size: var(--pdf-ui-text-title); font-weight: var(--pdf-ui-weight); }
+
+@media (max-width: 640px) {
+  .oo-ui-dialog.oo-office-palette { margin-top: var(--pdf-ui-space-2); }
+  .oo-office-palette-list { max-height: min(360px, 45vh); }
+}
+
+/* ── Table size grid (Insert › Table) ──────────────────────────────────────────────────────────────── */
+
+.oo-office-tablegrid { display: grid; gap: 2px; justify-content: center; }
+.oo-office-tablegrid-row { display: flex; gap: 2px; }
+.oo-office-tablegrid-cell.oo-ui-button { width: 20px; min-width: 20px; height: 20px; min-height: 20px; padding: 0; border: 1px solid var(--pdf-border); border-radius: 2px; background: var(--pdf-hover); }
+.oo-office-tablegrid-cell.is-hot { border-color: var(--pdf-accent-strong); background: color-mix(in srgb, var(--pdf-accent-strong) 30%, transparent); }
+.oo-office-tablegrid-foot { padding: var(--pdf-ui-space-2) 0; color: var(--pdf-muted); text-align: center; }
+
+/* A folded group: one large button in the band, the group's controls in a panel under it. */
+.oo-office-group.is-collapsed .oo-office-group-body { justify-content: center; }
+.oo-office-group-panel { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--pdf-ui-space-1); }

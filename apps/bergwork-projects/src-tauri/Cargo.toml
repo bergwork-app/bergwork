@@ -1,0 +1,145 @@
+[package]
+name = "bergwork-projects"
+version = "0.1.103"
+description = "berg:work Projects: Projekt-Hauptebene über Microsoft 365 (Desktop-Hülle)"
+authors = ["berg:work"]
+edition = "2021"
+rust-version = "1.88"
+license = "BUSL-1.1"
+publish = false
+
+# Eigene Workspace-Wurzel: Bergwork Projects baut unabhängig vom Monorepo-Workspace (dessen Crates bleiben unberührt).
+# Cargo.lock startete als Kopie des Monorepo-Lockfiles, damit Tauri dieselben Versionen wie berg:work PDF nutzt.
+[workspace]
+
+[lib]
+# staticlib/cdylib braucht später `tauri android|ios`; das Desktop-Programm nutzt die rlib.
+name = "bergwork_projects_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+# tray-icon: Symbol im Infobereich für den Hintergrundbetrieb der Automationen (src/background.rs)
+# devtools: versteckte Entwicklerwerkzeuge im Release (Strg+Umschalt+Alt+I, src/applog.rs) zur Fehlersuche beim Kunden
+tauri = { version = "2", features = ["devtools", "tray-icon"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Versionsvergleich für den Rückweg auf die vorige Version (src/update.rs); kommt ohnehin mit tauri-plugin-updater
+semver = "1"
+dunce = "1"
+# „KI-Assistent verbinden“: Eintrag in Claude Code, Codex, Claude Desktop, VS Code (textuell, src/api/connect.rs)
+bergwork-agent-connect = { path = "../../../crates/agent-connect" }
+# Microsoft-Anmeldung (src/auth, E2): OAuth/PKCE über HTTPS ohne C-Abhängigkeiten
+ureq = { version = "~3.4", default-features = false, features = ["rustls"] }
+sha2 = "0.10"
+base64 = "0.22"
+getrandom = "0.3"
+# Lokale Schnittstelle REST + MCP (src/api): kleiner synchroner HTTP-Server nur auf 127.0.0.1
+tiny_http = "0.12"
+# Datei-Index (src/index.rs): schnelle Teilwortsuche
+memchr = "2"
+# Zustand komprimiert ans Fenster (src/statefile.rs `gzip`): 55 MB über IPC dauern unter WebKitGTK > 1 s, 8 MB nicht;
+# schon über Tauri (png) im Baum, Rust-Backend wie dort
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
+# Volltext lokal vorhandener Textdateien (src/fulltext.rs); ohne zstd/Stemmer (keine C-Abhängigkeit, kleiner)
+tantivy = { version = "0.27", default-features = false, features = ["mmap", "lz4-compression"] }
+# Updates aus der App (src/update.rs): signiert (minisign), Windows NSIS / Linux AppImage; rustls statt OpenSSL
+tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls"] }
+# Wächter beim Prüfen/Laden der Updates (src/update.rs `guarded`, #268): Takt, Abbruch; ohnehin über Tauri im Baum
+tokio = { version = "1", default-features = false, features = ["sync", "time"] }
+# Inhaltssuche (src/extract.rs, src/tokenize.rs, src/pdf.rs, src/dwg.rs): Office über Zip+XML, Mails (.eml/.msg),
+# deutscher Wortstamm, PDF über pdfium (Bibliothek liegt neben dem Programm, scripts/fetch-pdfium.mjs). DWG für Suche
+# und Vorschau über acadrust (MPL-2.0, unverändert, Rückmeldung 20.11.2026 freigegeben; nur src/dwg.rs kennt es).
+# Alles reines Rust, ohne C-Bau.
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+cfb = "0.7"
+mail-parser = { version = "1", features = ["full_encoding"] }
+encoding_rs = "0.8"
+rust-stemmers = "1.2"
+pdfium-render = { version = "0.9.5", default-features = false, features = ["pdfium_latest", "thread_safe"] }
+acadrust = { version = "=0.6.8", default-features = false }
+# Vorschau (src/preview): Punktwolken las (MIT) mit laz (Apache-2.0), e57 (MIT)
+las = { version = "0.9.11", features = ["laz"] }
+# LAZ-Chunks direkt (Chunk-Tabelle, Sprung an Chunk-Anfänge), dieselbe Version wie über las
+laz = "0.12.2"
+e57 = "0.11.13"
+# Seitenbild als PNG für Tesseract (Linux/macOS, src/ocr.rs); Symbol → PNG (Windows); schon im Baum (ico/Tauri)
+png = "0.17"
+
+[target.'cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))'.dependencies]
+tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
+# Links auf berg:work-Objekte (bergwork://o/…, src/links.rs); mobil zusätzlich der Anmelde-Rückweg (unten)
+tauri-plugin-deep-link = "~2.4.10"
+notify = "8"
+trash = "5"
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.55"
+# Abgestürzten WebView2-Renderer erkennen (src/applog.rs, ProcessFailed); dieselbe Version wie in wry/Tauri
+webview2-com = "0.38"
+# Schnittstellen der WebView2-Bindungen (gleiche windows-core-Version wie webview2-com 0.38; src/dropweg.rs)
+windows-core-061 = { package = "windows-core", version = "0.61" }
+keyring = { version = "3.6", features = ["windows-native"] }
+# „Öffnen mit“ und Programm-Symbole (src/openwith.rs): Shell-Aufrufe; dieselbe Version wie trash/tao im Baum
+windows = { version = "0.62", features = [
+  "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Registry",
+  "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_WindowsAndMessaging",
+  # Inhaltssuche: Texterkennung (src/ocr.rs) und Last-Regeln (src/load.rs)
+  "Foundation", "Foundation_Collections", "Graphics_Imaging", "Media_Ocr", "Security_Cryptography", "Storage_Streams",
+  "Win32_System_Power", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_System_WinRT",
+  "Win32_UI_Input_KeyboardAndMouse",
+  # „Sicher entfernen“ eines Wechseldatenträgers (src/drives.rs; CreateFileW braucht Win32_Security)
+  "Win32_System_IO", "Win32_Security",
+  # Dateien hinausziehen (src/dragout.rs), Zwischenablage-Nummer (Strg C/Strg V mit dem Explorer)
+  "Win32_System_Ole", "Win32_System_DataExchange",
+  # gesperrte Dateien: welches Programm sie offen hält (src/locks.rs); Explorer-Schnellzugriff (src/quickaccess.rs)
+  "Win32_System_RestartManager", "Win32_System_Variant",
+  # Windows-Kontextmenü der Auswahl im Hilfsprozess (src/shellmenu.rs): Fensterklasse, Modul
+  "Win32_System_LibraryLoader",
+  # tragbare Geräte ohne Laufwerksbuchstaben (MTP/WPD, src/devices.rs): Schnittstellenliste, Shell-Eigenschaften
+  "Win32_Devices_DeviceAndDriverInstallation", "Win32_Storage_EnhancedStorage", "Win32_System_SystemServices",
+  # Windows-Benachrichtigungen (src/toast.rs, #250)
+  "UI_Notifications", "Data_Xml_Dom",
+] }
+
+# Refresh-Token im Schlüsselbund des Betriebssystems (src/auth/store.rs)
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3.6", features = ["apple-native"] }
+# Freier Platz der Laufwerke (src/drives.rs)
+libc = "0.2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Symbol im Infobereich nur, wenn libappindicator da ist (src/background.rs); dieselbe Version wie im Baum
+libloading = "0.7"
+# Hintergrund-Priorität des Inhaltslesers (src/load.rs), freier Platz der Laufwerke (src/drives.rs)
+libc = "0.2"
+keyring = { version = "3.6", features = ["async-secret-service", "async-io", "crypto-rust"] }
+
+# Handy (Android, später iOS): Anmelde-Rückweg per Deep-Link, lokale Erinnerungen (geplante Benachrichtigungen);
+# Versionen passend zu tauri 2.11 (neuere verlangen 2.12 und zögen den halben Baum mit)
+[target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
+tauri-plugin-deep-link = "~2.4.10"
+tauri-plugin-notification = "~2.4.0"
+# Zeitpunkt geplanter Meldungen (Typ des Notification-Plugins; schon im Baum)
+time = "0.3"
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+rust_2018_idioms = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+
+# LAZ entpacken auch in Entwicklung und Tests optimiert (Vorschau-Tests #311 entpacken Millionen Punkte)
+[profile.dev.package.laz]
+opt-level = 3
+
+# wry 0.55.1 mit Android-Fix (#399, vendor/wry-0.55.1/README-bergwork.md): der Haupt-Thread blockierte beim Neuerzeugen der
+# Activity in einem vollen Kanal. Unterschied nur unter src/android (cfg(target_os = "android")), Desktop unverändert.
+# Gilt nur für genau 0.55.1: hebt tauri wry an, greift der Patch nicht mehr (Schutztest scripts/wry-patch.test.mjs).
+[patch.crates-io]
+wry = { path = "../vendor/wry-0.55.1" }

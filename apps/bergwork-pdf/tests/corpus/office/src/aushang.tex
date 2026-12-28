@@ -1,0 +1,14 @@
+% The same way of writing with a sans font, large type and a coloured box. Everything invented.
+\documentclass[14pt]{extarticle}
+\usepackage[a4paper,margin=26mm]{geometry}
+\usepackage{fontspec,xcolor}
+\setmainfont{LiberationSans}[Path=/usr/share/fonts/liberation/,Extension=.ttf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic]
+\setlength{\parindent}{0pt}\setlength{\parskip}{10pt}\pagestyle{empty}
+\begin{document}
+{\Huge\bfseries Aufzug außer Betrieb\par}
+Von Montag, 8. Juni, bis Mittwoch, 10. Juni, wird der Aufzug gewartet. Bitte benutzen Sie das Treppenhaus.
+
+\colorbox{yellow!40}{\parbox{0.9\textwidth}{Für Transporte hilft der Hausmeister: Zimmer 012, täglich von 7:30 bis 15:00 Uhr.}}
+
+Vielen Dank für Ihr Verständnis!\\ Die Hausverwaltung
+\end{document}

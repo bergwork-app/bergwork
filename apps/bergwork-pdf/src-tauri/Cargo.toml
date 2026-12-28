@@ -1,0 +1,53 @@
+[package]
+name = "bergwork-pdf"
+version = "0.1.4"
+description = "berg:work PDF: native shell around the Fernwork PDF editor"
+authors = ["berg:work"]
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+# staticlib/cdylib are what `tauri android|ios` link against; the desktop binary uses the rlib.
+name = "bergwork_pdf_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+serde = { workspace = true }
+serde_json = "1"
+dunce = "1"
+same-file = "1"
+tempfile = "3"
+
+[target.'cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))'.dependencies]
+tauri-plugin-single-instance = "2"
+# `bergwork-pdf --mcp-stdio`: MCP for AI assistants, tools in a hidden window of dist/mcp/ (crates/agent-mcp)
+bergwork-agent-mcp = { path = "../../../crates/agent-mcp" }
+# Updates from inside the app (crates/bergwork-update, docs/bergwork/RELEASE.md): signed packages, rustls instead of
+# OpenSSL, the same plugin version as berg:work Projects. Desktop only (Android gets APKs without auto-update).
+bergwork-update = { path = "../../../crates/bergwork-update" }
+tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls"] }
+
+# Platform permission copying in packages/host-tauri/src/atomic_file.rs.
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix = { version = "1", features = ["fs"] }
+# Print (src/print.rs), in the versions Tauri uses; cairo reads the pages as PNG.
+gtk = "0.18"
+cairo-rs = { version = "0.18", features = ["png"] }
+
+[target.'cfg(windows)'.dependencies]
+png = "0.18"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Memory", "Win32_Graphics_Gdi", "Win32_System_DataExchange", "Win32_UI_WindowsAndMessaging"] }
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+png = "0.18"

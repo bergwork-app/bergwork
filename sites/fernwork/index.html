@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Fernwork — Private browser tools for remote work</title>
+  <meta name="description" content="Free, private productivity tools that run entirely in your browser. Convert files, edit PDFs, hash data, and more — zero backend, zero tracking.">
+  <script src="assets/theme.js?v=20260419p"></script>
+  <link rel="stylesheet" href="assets/kit/tokens.css?v=20261023t">
+  <link rel="stylesheet" href="assets/style.css?v=20261023t">
+  <link rel="stylesheet" href="assets/kit/components.css?v=20261106a">
+  <!-- oo:seo-block -->
+  <!-- ─── SEO + PWA — see assets/seo.js ─────────────────────────────
+       Static OG/Twitter tags below are the source of truth for crawlers
+       that don't execute JavaScript (WhatsApp, Telegram, Twitterbot,
+       Facebook external hit, LinkedIn). seo.js adds the per-runtime
+       extras (canonical normalization, JSON-LD, icons, PWA meta) once
+       the page mounts in a real browser. -->
+  <link rel="canonical" href="https://fernwork.net/">
+
+  <!-- Open Graph (Facebook, LinkedIn, WhatsApp, Discord, Slack, Telegram, …) -->
+  <meta property="og:site_name" content="Fernwork">
+  <meta property="og:title" content="Fernwork — Private browser tools for remote work">
+  <meta property="og:description" content="Free, private productivity tools that run entirely in your browser. Convert files, edit PDFs, hash data, and more — zero backend, zero tracking.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://fernwork.net/">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://fernwork.net/assets/icons/og-image.png">
+  <meta property="og:image:secure_url" content="https://fernwork.net/assets/icons/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Fernwork — Private browser tools for remote work.">
+
+  <!-- Twitter / X -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Fernwork — Private browser tools for remote work">
+  <meta name="twitter:description" content="Free, private productivity tools that run entirely in your browser. Convert files, edit PDFs, hash data, and more — zero backend, zero tracking.">
+  <meta name="twitter:image" content="https://fernwork.net/assets/icons/og-image.png">
+  <meta name="twitter:image:alt" content="Fernwork — Private browser tools for remote work.">
+
+  <!-- Favicons (PNG first for search-result crawlers, SVG as browser fallback) -->
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/icon-48.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/icon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+  <link rel="mask-icon" href="assets/icons/favicon.svg" color="#15803d">
+
+  <!-- PWA: install to home screen, run as standalone app on iOS/Android -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="color-scheme" content="dark light">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Fernwork">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="msapplication-TileColor" content="#0a0a0a">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="author" content="Fernwork">
+  <meta name="application-name" content="Fernwork">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+
+  <!-- JSON-LD + service-worker registration. Inert if JS is disabled. -->
+  <script type="module">
+    import { injectSeo, registerServiceWorker } from './assets/seo.js?v=20260628c';
+    injectSeo();
+    registerServiceWorker();
+  </script>
+</head>
+<body>
+  <main class="main-content fw-home-main">
+
+    <!-- oo:seo-content
+         Crawler / screen-reader content. The visible UI is JS-rendered
+         (the tool map is injected from the shell registry below), so we
+         duplicate the essential page summary here in static HTML so:
+           - Googlebot indexes it on the first crawl pass without paying
+             the rendering-tier penalty.
+           - Crawlers that don't run JS (WhatsApp's preview fetcher,
+             Telegram, Slack's unfurler, LinkedIn) get a real description.
+           - Screen-reader users hear a meaningful page heading. -->
+    <h1 class="sr-only">Fernwork — Free, Private, Browser-Based Productivity Tools</h1>
+    <p class="sr-only">
+      Fernwork is a free suite of in-browser productivity tools. Edit and OCR PDFs,
+      convert images, video, audio, documents and spreadsheets, view and edit DXF drawings, IFC building
+      models, STL 3D meshes, XLSX, ODS, CSV, JSON, Markdown and SQLite files,
+      generate hashes, JWTs, QR codes, passwords and UUIDs, format JSON, diff text,
+      test regular expressions, convert units, calculate expressions, plot functions, pick colors and edit drawings. Everything runs locally
+      in your browser — no upload, no backend, no tracking, no sign-up.
+    </p>
+
+    <div class="fw-home">
+      <section class="fw-home-hero" aria-labelledby="home-title">
+        <h2 class="fw-home-hero__title" id="home-title">Do anything with a file.</h2>
+        <p class="fw-home-hero__lede">Convert, view and edit files, or pick a tool below.</p>
+        <div class="fw-home-hero__box">
+          <div class="fw-intake fw-home-drop" id="home-drop" aria-label="Choose a file, or drop one here">
+            <span class="fw-intake__icon" data-icon="upload" data-size="22"></span>
+            <span class="fw-home-drop__text">
+              <span class="fw-intake__title"><span class="fw-pointer-copy">Drop a file here</span><span class="fw-touch-copy">Choose a file</span></span>
+              <span class="fw-intake__sub">
+                <span class="fw-intake__actions fw-pointer-copy"><button class="fw-btn fw-btn--sm" type="button" data-pick>Choose file</button></span>
+                <span class="fw-pointer-copy">or paste <span data-kbd="mod+v"></span></span>
+                <span class="fw-touch-copy">Photo, PDF, video, spreadsheet, CAD…</span>
+              </span>
+            </span>
+          </div>
+          <div class="fw-query fw-home-search">
+            <span data-icon="search" data-size="20"></span>
+            <input class="fw-query__input" id="home-search" type="text" autocomplete="off" spellcheck="false"
+              placeholder="Search tools, e.g. “merge pdf” or “heic”" aria-label="Search tools">
+            <span class="fw-hide-mobile fw-home-search__kbd" data-kbd="/"></span>
+          </div>
+          <p class="fw-local fw-home-hero__local"><span data-icon="lock" data-size="12"></span><span>Files never leave your device.<span class="fw-hide-mobile"> Everything runs in your browser.</span></span></p>
+        </div>
+      </section>
+
+      <section class="fw-home-section" aria-labelledby="continue-title" id="continue-section" hidden>
+        <div class="fw-home-section__head"><h2 class="fw-home-section__title" id="continue-title">Continue</h2>
+          <button class="fw-btn fw-btn--ghost fw-btn--sm" type="button" id="clear-recent">Clear</button></div>
+        <div class="fw-continue" id="continue"></div>
+      </section>
+
+      <section class="fw-home-section" aria-labelledby="all-title" id="all-tools">
+        <div class="fw-home-section__head"><h2 class="fw-home-section__title" id="all-title">All tools</h2></div>
+        <div id="tool-map"></div>
+      </section>
+    </div>
+
+    <noscript>
+      <section style="max-width:800px;margin:24px auto;padding:16px;border:1px solid #444;border-radius:8px;font-family:system-ui,sans-serif;line-height:1.5;">
+        <h2 style="margin-top:0;">Enable JavaScript to use Fernwork</h2>
+        <p>Fernwork runs entirely in your browser, which requires JavaScript. Once enabled, the following tools become available:</p>
+        <ul>
+          <li><a href="tools/converters">File converters</a> — images, video, audio, documents, spreadsheets, data formats.</li>
+          <li><a href="tools/pdf-tools">PDF tools</a> — merge, split, sign, OCR, edit existing text, redact, edit metadata.</li>
+          <li><a href="tools/image-tools">Image tools</a> — compress, resize, crop, background remove, EXIF.</li>
+          <li><a href="tools/image-pro">Image Pro</a> — layers, masks, adjustment layers, text and shapes.</li>
+          <li><a href="tools/viewers">File viewers</a> — spreadsheets, CSV, Markdown, SVG, DXF, IFC, STL, SQLite.</li>
+          <li><a href="tools/unit-converter">Unit converter</a> — length, weight, temperature, speed and more.</li>
+          <li><a href="tools/calculator">Calculator</a> — scientific expressions, variables, units and function graphs.</li>
+          <li><a href="tools/text-tools">Text tools</a> — JSON formatter, diff, regex, word count, case convert.</li>
+          <li><a href="tools/crypto">Security tools</a> — hashes, passwords, UUIDs, JWT decode.</li>
+          <li><a href="tools/utilities">Utilities</a> — QR codes, color picker, timestamps.</li>
+          <li><a href="tools/canvas">Canvas</a> — whiteboards, mind maps, and Mermaid diagrams.</li>
+          <li><a href="tools/games">Games</a> — Fern Rangers and Pip’s Tower, playable on phone and desktop.</li>
+        </ul>
+      </section>
+    </noscript>
+  </main>
+
+  <script type="module">
+    import { initNav } from './assets/nav.js?v=20261023t';
+    import { renderCatalog, getRecent, getLeaf, hrefFor, attachSearch, esc, icon, kbd, clearRecent, toast, mountIntake, openChooser, enhance } from './assets/kit/shell.js';
+    initNav();
+
+    document.querySelectorAll('[data-kbd]').forEach((el) => { el.innerHTML = kbd(el.dataset.kbd); });
+    document.getElementById('tool-map').innerHTML = renderCatalog();
+    enhance(document.querySelector('.fw-home'));
+    mountIntake(document.getElementById('home-drop'), { onFiles: (files, options) => openChooser(files, options) });
+
+    function renderContinue() {
+      const recent = getRecent().slice(0, 6);
+      document.getElementById('continue').innerHTML = recent.map((r) => {
+        const leaf = getLeaf(r.leaf);
+        return `<a class="fw-continue__item" href="${esc(hrefFor(leaf))}" data-leaf="${esc(leaf.id)}">
+          <span class="fw-continue__icon">${icon(leaf.icon, { size: 16 })}</span><span class="fw-continue__name">${esc(leaf.name)}</span></a>`;
+      }).join('');
+      document.getElementById('continue-section').hidden = !recent.length;
+    }
+    renderContinue();
+    // Recent can also be cleared (or restored) from the app-bar Recent popover and ⌘K.
+    window.addEventListener('fw-recent-change', renderContinue);
+    document.getElementById('clear-recent').addEventListener('click', () => {
+      const undo = clearRecent();
+      toast('Recent cleared', { type: 'neutral', action: { label: 'Undo', onClick: undo } });
+    });
+    const search = document.getElementById('home-search');
+    attachSearch(search, { showEmpty: true });
+    if (matchMedia('(max-width: 767px)').matches) search.placeholder = 'Search tools';
+  </script>
+</body>
+</html>

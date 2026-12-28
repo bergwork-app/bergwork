@@ -1,0 +1,1174 @@
+/* Bergwork Projects – Schliff-Regeln nur dieser App (Rahmen, Projektleiste, Reiter, Zeitleiste, Aufgaben, Mail, Dateien,
+ * Kalender, Mobil). Tokens, Schriften und Bausteine liegen in der UI-Core packages/ui-bergwork/schliff
+ * (tokens.css, fonts.css, components.css). Regeln und Maße: docs/DESIGN-SCHLIFF.md. */
+
+/* Dunkel ist --tc-red hell (#f2716b): weiße Zahl im Reiter-Zähler nur 2,9 : 1 – eine Stufe tiefer erreicht AA wie hell */
+html:root.hc-theme-dark .tab-count {
+  background: color-mix(in oklab, var(--tc-red) 80%, #000);
+}
+/* Hell liegt „Strg K“ auf zwei Grauflächen übereinander: Text 3 kam nur auf 3,4 : 1 */
+html:root.hc-theme-light .titlebar-search .app-kbd {
+  color: var(--ui-fg-secondary);
+}
+
+html:root {
+  /* ------------------------------------------------------------ Rahmen */
+  .app,
+  .workspace {
+    background: var(--ui-bg-chrome);
+  }
+  .main {
+    border-radius: var(--look-sheet-radius) 0 0 var(--look-sheet-radius);
+    box-shadow: var(--look-sheet-edge);
+    overflow: hidden;
+  }
+  .app.no-timebar .main {
+    border-bottom-left-radius: 0;
+  }
+  .app-num,
+  .app-count,
+  .tab-count,
+  .time-value {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ------------------------------------------------------------ Titelleiste */
+  .titlebar {
+    position: relative;
+    gap: 2px;
+  }
+  /* Wortmarke: Brand-Komponente (shell/Brand.tsx) setzt Zeichen 16, Wortmarke 11, „Projects“ 12. */
+  .titlebar-search {
+    position: absolute;
+    left: 50%;
+    width: min(440px, 34vw);
+    transform: translateX(-50%);
+    height: 28px;
+    border-radius: var(--ui-radius-field);
+    background: var(--ui-state-hover);
+    box-shadow: inset 0 0 0 1px var(--ui-line-separator);
+    color: var(--ui-fg-tertiary);
+    font-size: var(--ui-text-body);
+  }
+  .titlebar-search:hover {
+    background: var(--ui-state-selected);
+    color: var(--ui-fg-secondary);
+  }
+  /* schmales Fenster (z. B. linke Bildschirmhälfte bei 1920/125 %, #320): die Mitte reicht nicht mehr – das Suchfeld
+     rückt in die Zeile und wird schmaler, statt unter Rückgängig/Wiederholen und die Fensterknöpfe zu rutschen;
+     der Kürzel-Hinweis fällt weg */
+  @media (max-width: 1100px) {
+    .titlebar-search {
+      position: static;
+      transform: none;
+      flex: 0 1 240px;
+      width: auto;
+      min-width: 40px;
+      overflow: hidden;
+    }
+    .titlebar-search span {
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .titlebar-search .app-kbd {
+      display: none;
+    }
+  }
+  /* „Update bereit – neu starten“ (#363) braucht rechts ~200 px mehr: bis 1600 px reicht die Mitte dann nicht (bei
+     1186 px lag der Knopf über „Strg K“, Rückgängig/Wiederholen unter dem Suchfeld) – das Suchfeld rückt in die Zeile */
+  @media (max-width: 1599px) {
+    .titlebar:has(.titlebar-update) .titlebar-search {
+      position: static;
+      transform: none;
+      flex: 0 1 300px;
+      width: auto;
+      min-width: 40px;
+      overflow: hidden;
+    }
+    .titlebar:has(.titlebar-update) .titlebar-search span {
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+  }
+  /* „Für Firmen“ (schliff/enterprise/EnterpriseButton): die gesuchte Mitte (Suchfeld absolut zentriert) bleibt frei –
+     erst ab 1300 px und nie neben „Update bereit“ (#363); darunter steht es im Kontomenü */
+  .titlebar-enterprise {
+    display: none;
+  }
+  @media (min-width: 1300px) {
+    .titlebar:not(:has(.titlebar-update)) .titlebar-enterprise {
+      display: inline-block;
+    }
+  }
+  .titlebar-account {
+    width: 32px;
+    height: 32px;
+  }
+
+  /* ------------------------------------------------------------ Projektleiste */
+  .sidebar-areas {
+    padding-top: 6px;
+  }
+  .area-row {
+    height: 32px;
+    font-size: var(--ui-text-body);
+    font-weight: 500;
+    color: var(--ui-fg-primary);
+  }
+  .area-row.is-selected {
+    color: var(--app-fg-strong);
+  }
+  .sidebar-title {
+    color: var(--ui-fg-tertiary);
+    font-size: var(--ui-text-caption);
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+  .list-filter {
+    height: 28px;
+    padding: 2px;
+    border-radius: var(--ui-radius-small);
+    background: var(--ui-state-hover);
+  }
+  .list-filter button {
+    height: 24px;
+    border-radius: var(--ui-radius-field);
+    font-size: var(--ui-text-dense);
+    font-weight: 500;
+  }
+  .list-filter button.is-on {
+    background: var(--ui-bg-thumb);
+    box-shadow: var(--ui-shadow-chip);
+    color: var(--app-fg-strong);
+  }
+  .project-row {
+    padding-top: 6px;
+    padding-bottom: 7px;
+    border-radius: var(--ui-radius-small);
+  }
+  .project-name {
+    font-size: var(--ui-text-body);
+    font-weight: 500;
+    color: var(--ui-fg-primary);
+  }
+  .project-row:hover .project-name,
+  .project-row.is-selected .project-name {
+    color: var(--app-fg-strong);
+  }
+  .project-row .app-count,
+  .area-row .app-count {
+    min-width: 18px;
+    height: 16px;
+    background: transparent;
+    color: var(--ui-fg-tertiary);
+    font-size: var(--ui-text-caption);
+    font-weight: 500;
+  }
+  .project-row.is-selected .app-count,
+  .area-row.is-selected .app-count {
+    color: var(--ui-fg-secondary);
+  }
+  .project-progress {
+    margin-top: 3px;
+    font-size: var(--ui-text-caption);
+    color: var(--ui-fg-tertiary);
+  }
+  .project-progress .app-progress {
+    height: 3px;
+    background: var(--ui-line-control);
+  }
+  .new-project {
+    font-size: var(--ui-text-body);
+    font-weight: 500;
+    color: var(--ui-fg-secondary);
+  }
+  .sidebar-foot {
+    border-top: 0;
+  }
+
+  /* ------------------------------------------------------------ Reiter */
+  .tabbar {
+    border-bottom: 1px solid var(--ui-line-control);
+    padding-left: calc(var(--app-page-pad) - 10px);
+  }
+  .tabs {
+    gap: 2px;
+    /* Platz für den Fokusring des ersten/letzten Reiters (die Leiste scrollt und schneidet sonst ab) */
+    padding-inline: 4px;
+    margin-inline: -4px;
+  }
+  .tab {
+    height: 32px;
+    padding: 0 10px;
+    gap: 7px;
+    border-radius: var(--ui-radius-field);
+    color: var(--ui-fg-secondary);
+    font-size: var(--ui-text-body);
+    font-weight: 500;
+  }
+  /* Reiter sind die Hauptdinge: jeder trägt dauerhaft seine Farbe im Symbol, der aktive dazu eine getönte Fläche
+   * und eine Unterkante in seiner Farbe, die auf der Trennlinie der Leiste sitzt. */
+  .tab .tab-icon,
+  .tab:not(.is-on) .tab-icon {
+    color: var(--tab-c);
+  }
+  .tab:hover {
+    color: var(--ui-fg-primary);
+  }
+  .tab.is-on {
+    background: color-mix(in oklab, var(--tab-c) var(--look-tab), transparent);
+    color: var(--app-fg-strong);
+    font-weight: 600;
+  }
+  .tab.is-on::after {
+    display: block;
+    left: 8px;
+    right: 8px;
+    bottom: calc((32px - var(--app-tabs-h)) / 2);
+    height: 2px;
+    background: var(--tab-c);
+  }
+  .tab-icon {
+    width: 16px;
+    height: 16px;
+  }
+  .tab-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+  /* Zahl mittig im Kreis: Flex statt Zeilenhöhe (die 18px aus shell.css saßen in 16px hoch zu tief) */
+  .tab-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    line-height: 1;
+    border-radius: 8px;
+    background: var(--tc-red);
+    color: #ffffff;
+    font-size: var(--ui-text-caption);
+    font-weight: 600;
+  }
+
+  /* ------------------------------------------------------------ Zeitleiste: eine Statuszeile */
+  .timebar {
+    font-size: var(--ui-text-dense);
+  }
+  .time-text {
+    flex-direction: row-reverse;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .time-label {
+    font-size: var(--ui-text-caption);
+    color: var(--ui-fg-tertiary);
+  }
+  .time-value {
+    font-size: var(--ui-text-body);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+  .activity-project {
+    font-size: var(--ui-text-body);
+    font-weight: 500;
+  }
+  .activity-task {
+    font-size: var(--ui-text-body);
+    color: var(--ui-fg-secondary);
+  }
+  .timebar .app-icon-btn {
+    width: 26px;
+    height: 26px;
+  }
+
+  :is(.fx-th, .fx-crumb, .fx-crumb-sep, .fx-more, .cal-dayhead, .cht-section-head, .pe-row, .ct-row-more):focus-visible {
+    outline: none;
+    box-shadow: var(--look-focus-inset);
+  }
+  /* ------------------------------------------------------------ Aufgaben */
+  .tk-board {
+    gap: 8px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  /* Spalten ohne eigene Fläche: Karten liegen direkt auf der Seite, damit es nur eine Grauebene gibt. Die Spalte
+   * bleibt trotzdem volle Höhe (unsichtbar), damit der Leerraum darunter Ablageziel und Rechtsklickfläche ist;
+   * „+ Aufgabe“ folgt direkt den Karten. */
+  .tk-col {
+    padding: 4px 0 4px;
+    background: transparent;
+  }
+  .tk-col-body {
+    flex: 0 1 auto;
+  }
+  .tk-col-head {
+    padding-left: 8px;
+    padding-right: 4px;
+  }
+  .tk-col-tag {
+    font-size: var(--ui-text-dense);
+    height: 22px;
+  }
+  .tk-col-tag .tk-col-title {
+    font-weight: 600;
+  }
+  .tk-col-count {
+    color: var(--ui-fg-tertiary);
+    font-size: var(--ui-text-dense);
+  }
+  .tk-card {
+    gap: 8px;
+    padding: 10px 10px 8px 12px;
+    border-radius: var(--ui-radius-small);
+    border-color: var(--ui-line-separator);
+    background: var(--look-card);
+    box-shadow: var(--ui-shadow-chip);
+  }
+  /* Farbige Karte: durchgehende, kräftige Fläche mit Kante im selben Ton – Text bleibt Tinte */
+  .tk-card.has-color {
+    border-color: color-mix(in oklab, var(--tk-color) var(--look-fill-edge), var(--ui-bg-view));
+    background: color-mix(in oklab, var(--tk-color) var(--look-fill), var(--ui-bg-view));
+  }
+  .tk-card:hover {
+    border-color: var(--ui-line-strong);
+  }
+  .tk-card.has-color:hover {
+    border-color: color-mix(in oklab, var(--tk-color) calc(var(--look-fill-edge) + 20%), var(--ui-bg-view));
+  }
+  .tk-card.is-selected,
+  .tk-card.has-color.is-selected {
+    border-color: var(--app-accent);
+    box-shadow: 0 0 0 3px var(--app-accent-soft);
+  }
+  .tk-card-title {
+    font-size: var(--ui-text-body);
+    font-weight: 500;
+    color: var(--app-fg-strong);
+  }
+  .tk-card-project,
+  .tk-card-notes {
+    color: var(--ui-fg-secondary);
+  }
+  .tk-col-add {
+    font-size: var(--ui-text-body);
+    color: var(--ui-fg-tertiary);
+  }
+
+  /* ------------------------------------------------------------ Mail */
+  .ml-row {
+    border-radius: var(--ui-radius-small);
+  }
+  .ml-row-from {
+    font-size: var(--ui-text-body);
+    color: var(--ui-fg-primary);
+  }
+  .ml-row-subject {
+    font-size: var(--ui-text-body);
+  }
+  .ml-row.is-unread .ml-row-from,
+  .ml-row.is-unread .ml-row-subject {
+    font-weight: 600;
+    color: var(--app-fg-strong);
+  }
+  .ml-row-snippet {
+    font-size: var(--ui-text-dense);
+    color: var(--ui-fg-secondary);
+  }
+  .ml-row.is-unread::before,
+  .ml-unread-dot {
+    background: var(--app-accent);
+  }
+  .ml-row-time {
+    font-size: var(--ui-text-caption);
+    color: var(--ui-fg-tertiary);
+  }
+  .ml-reader-title {
+    font-size: var(--app-title3);
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+  .ml-msg-body {
+    font-size: var(--app-content);
+    line-height: 1.55;
+  }
+  .ml-att {
+    border-radius: var(--ui-radius-small);
+    background: var(--look-card);
+    box-shadow: var(--ui-shadow-chip);
+  }
+  .ml-quick-reply {
+    border-radius: var(--ui-radius-small);
+  }
+
+  /* ------------------------------------------------------------ Dateien */
+  .fx-address {
+    height: 28px;
+    border-color: var(--ui-line-separator);
+    background: var(--ui-state-hover);
+  }
+  .fx-crumb {
+    font-weight: 500;
+  }
+  .fx-th {
+    font-size: var(--ui-text-caption);
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--ui-fg-tertiary);
+  }
+  .fx-item {
+    border-radius: var(--ui-radius-field);
+  }
+  .fx-tree-label {
+    font-weight: 400;
+  }
+  .fx-tree-row.is-strong .fx-tree-label {
+    font-weight: 600;
+  }
+  .fx-status {
+    font-size: var(--ui-text-caption);
+  }
+
+  /* ------------------------------------------------------------ Kalender */
+  .cal-title {
+    font-size: var(--app-text-sub);
+    font-weight: 600;
+  }
+  .cal-dayhead-num {
+    font-size: var(--app-text-sub);
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+  }
+  .cal-dayhead-wd {
+    font-size: var(--ui-text-caption);
+    font-weight: 500;
+    color: var(--ui-fg-tertiary);
+  }
+  .cal-dayhead.is-today .cal-dayhead-num {
+    background: var(--look-ink);
+    color: var(--look-ink-fg);
+  }
+  .cal-block {
+    border-radius: 5px;
+    font-size: var(--ui-text-dense);
+  }
+  /* Termine wie Aufgabenkarten: durchgehende Fläche mit Kante im selben Ton, kein Balken links. Erfasste Zeit
+   * (Tätigkeit) ist dieselbe Karte, nur halb so kräftig. */
+  .cal-block.is-event::before,
+  .cal-block.is-activity::before {
+    display: none;
+  }
+  .cal-block.is-event:not(.is-running),
+  .cal-block.is-activity:not(.is-running) {
+    padding-left: 7px;
+    border: 1px solid color-mix(in oklab, var(--c, var(--ui-fg-tertiary)) var(--look-fill-edge), var(--ui-bg-view));
+    background: color-mix(in oklab, var(--c, var(--ui-fg-tertiary)) var(--look-fill), var(--ui-bg-view));
+    color: var(--app-fg-strong);
+  }
+  .cal-block.is-activity:not(.is-running) {
+    border-color: color-mix(in oklab, var(--c, var(--ui-fg-tertiary)) calc(var(--look-fill-edge) * 0.6), var(--ui-bg-view));
+    background: color-mix(in oklab, var(--c, var(--ui-fg-tertiary)) calc(var(--look-fill) * 0.5), var(--ui-bg-view));
+    color: var(--ui-fg-primary);
+  }
+  .cal-block.is-event.is-selected,
+  .cal-block.is-activity.is-selected:not(.is-running) {
+    border-color: var(--app-accent);
+    outline: 0;
+    box-shadow: 0 0 0 3px var(--app-accent-soft);
+  }
+  .cal-block-title {
+    font-weight: 600;
+  }
+  .cal-block.is-activity .cal-block-title {
+    font-weight: 500;
+  }
+  .cal-block-time {
+    color: var(--ui-fg-secondary);
+  }
+  /* Raster: nur Stunden, sehr leise, keine Wochenendfläche. Unter der Maus wird die Spalte deutlicher, damit man beim
+   * Ziehen die Stunde trifft; die Uhrzeitleiste links bleibt immer sichtbar. */
+  .cal-lane {
+    border-left-color: color-mix(in srgb, var(--ui-line-separator) 70%, transparent);
+    background-image: linear-gradient(color-mix(in srgb, var(--ui-line-separator) 45%, transparent) 1px, transparent 1px);
+  }
+  .cal-lane.is-weekend {
+    background-color: transparent;
+  }
+  .cal-lane.is-today {
+    background-color: color-mix(in srgb, var(--app-accent) 3%, transparent);
+  }
+  @media (hover: hover) {
+    .cal-lane:hover {
+      background-image: linear-gradient(var(--ui-line-control) 1px, transparent 1px);
+    }
+  }
+  .cal-now,
+  .cal-now::before {
+    background: var(--app-accent);
+  }
+  .cal-lane.is-today {
+    background-color: color-mix(in srgb, var(--app-accent) 4%, transparent);
+  }
+}
+
+/* Ruhe: weniger ständig sichtbare Nebeninfos – Projektleiste mit Symbolkachel, Zeitleiste und Dateien. */
+html:root {
+  /* Projektleiste: Symbol als Kachel über beide Zeilen, Anzahl offener Aufgaben als farbige Marke in Projektfarbe,
+   * Fortschritt in Projektfarbe statt Ampel; Prozent nur im Tooltip. */
+  .project-row {
+    position: relative;
+    gap: 6px;
+    padding: 8px 8px 9px 48px;
+  }
+  .project-icon {
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    width: 30px;
+    height: 30px;
+    border-radius: var(--ui-radius-small);
+    background: color-mix(in oklab, var(--pc, var(--tc-grey)) var(--look-tab), transparent);
+    transform: translateY(-50%);
+  }
+  .project-icon svg {
+    width: 17px;
+    height: 17px;
+  }
+  .project-row.is-selected .project-icon {
+    background: color-mix(in oklab, var(--pc, var(--tc-grey)) calc(var(--look-tab) * 1.6), transparent);
+  }
+  .project-row .project-open {
+    min-width: 20px;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 9px;
+    background: color-mix(in oklab, var(--pc, var(--tc-grey)) calc(var(--look-tab) * 1.4), transparent);
+    color: color-mix(in oklab, var(--pc, var(--tc-grey)) 70%, var(--app-fg-strong));
+    font-weight: 600;
+  }
+  .project-progress {
+    padding-left: 0;
+  }
+  .project-progress > span:last-child {
+    display: none;
+  }
+  .app-progress > span[style*="--pc"] {
+    background: var(--pc) !important;
+  }
+  .project-progress .app-progress {
+    height: 3px !important;
+  }
+
+  /* Zeitleiste: nur Punkt, Zeiten und Tätigkeit. „Seit …“ steht im Tooltip, Knöpfe erscheinen beim Überfahren. */
+  .timebar-work.is-working .time-label {
+    display: none;
+  }
+  @media (hover: hover) {
+    .timebar :is(.timebar-work, .timebar-activity) > .app-icon-btn:not(.is-go) {
+      opacity: 0;
+      transition: opacity var(--ui-motion-fast);
+    }
+    .timebar :is(.timebar-work, .timebar-activity):is(:hover, :focus-within) > .app-icon-btn {
+      opacity: 1;
+    }
+  }
+
+  /* Mail-Leseleiste: Antworten, Erledigen, Kennzeichnen, Archivieren, Löschen. Zuordnen, Kategorien und Drucken
+   * stehen unter „…“. */
+  .ml-reader-bar .ml-opt {
+    display: none;
+  }
+
+  /* Dateien: keine dauerhafte Statuszeile (Anzahl, Auswahl, Speicherort) – das steht in Auswahl und Vorschau. */
+  .fx-status {
+    display: none;
+  }
+}
+
+/* Karten ohne Fußinhalt bleiben kompakt: die Schnellaktionen erscheinen beim Überfahren unten rechts in der
+ * Karte, statt dauerhaft eine leere Zeile zu reservieren. */
+@media (hover: hover) {
+  html:root .tk-card-foot:not(:has(> .tk-people:not(.is-empty), > .tk-due:not(.is-none), > .tk-badges, > .tk-time .app-num)) {
+    position: absolute;
+    right: 6px;
+    bottom: 5px;
+    min-height: 0;
+    margin: 0;
+    border-radius: var(--ui-radius-field);
+  }
+  html:root .tk-card:is(:hover, :focus-within) > .tk-card-foot {
+    background: var(--look-card);
+  }
+}
+
+/* Mobil (≤ 760 px): Aufbau wie eine native App, eigene Schriftleiter nach iOS HIG / Material 3 statt einer
+ * verkleinerten Desktop-Skala. Kopfleiste 52 px (Navigationstitel, Symbole 22 px in 44-px-Flächen) → großer
+ * Seitentitel 32/700 (schrumpft beim Scrollen in den Navigationstitel) → Werkzeugleiste → Inhalt → Tab-Leiste unten
+ * (höchstens vier Bereiche + „Mehr“, alle beschriftet 11/500, aktiver Bereich mit getönter Pille).
+ * Schriftleiter: Listentitel/Bedienung 17 · Nebentext 15 · Meta/Zeit 13 · Etikett 12 · Tab 11, Lesetext 17,
+ * Abschnittsköpfe 13/600 ohne Versalien. Zeilen 48–56 px, Seitenrand 16, Trefferflächen 44 px (mobile.css). */
+@media (--phone) {
+  html:root {
+    /* Schriftleiter: @bergwork/schliff/mobile.css */
+    --app-row-h: 48px;
+    /* etwas höher als die Tab-Leiste unten (60), sonst wirkt oben kleiner (Rückmeldung 11.11.); dazu der sichere Bereich
+     * oben (Notch, viewport-fit=cover) */
+    --app-titlebar-h: calc(64px + env(safe-area-inset-top, 0px));
+    --app-timebar-h: 48px;
+    --app-page-pad: 16px;
+    --look-nav-h: calc(60px + env(safe-area-inset-bottom, 0px));
+
+    /* Großer Seitentitel (Bereich) – eingeklappt beim Scrollen und in Detailansichten */
+    .large-title {
+      flex: none;
+      height: 46px;
+      padding: 0 var(--app-page-pad);
+      overflow: hidden;
+      transition: height 180ms ease, opacity 140ms ease;
+    }
+    .large-title h1 {
+      margin: 0;
+      overflow: hidden;
+      color: var(--app-fg-strong);
+      font-size: var(--app-large-title);
+      font-weight: 700;
+      line-height: 38px;
+      letter-spacing: -0.02em;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .large-title.is-collapsed {
+      height: 0;
+      opacity: 0;
+    }
+    /* Haarlinie unter der Kopfleiste erst, wenn der große Titel eingeklappt ist */
+    .titlebar {
+      border-bottom-color: transparent;
+      transition: border-color 140ms ease;
+    }
+    .app:has(.large-title.is-collapsed) .titlebar {
+      border-bottom-color: var(--ui-line-separator);
+    }
+
+    .main {
+      border-radius: 0;
+      box-shadow: none;
+      /* Kein Container am Handy (nur die Desktop-Reiterleiste fragt ihn ab, shell.css): ältere Android-Webviews
+       * (Chrome ≤ 124) machen ihn zum Bezugsrahmen für `position: fixed` – Reiter- und Auswahlleiste hingen dann
+       * 60 px über dem Rand (Emulator, Handy-Etappe 4) */
+      container-type: normal;
+    }
+
+    /* Kopfleiste */
+    .titlebar {
+      padding-top: env(safe-area-inset-top, 0px);
+      background: var(--ui-bg-view);
+    }
+    /* Navigationstitel: ausgeklappt der Kontext (15/600, Text 2); eingeklappt Bereich 17/600 über Kontext 12 */
+    .titlebar-context {
+      flex: 0 1 auto;
+      height: 44px;
+      gap: 8px;
+      padding: 0 6px;
+      color: var(--ui-fg-secondary);
+      font-size: var(--ui-text-dense);
+      font-weight: 600;
+    }
+    .titlebar-context-text {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      min-width: 0;
+    }
+    .titlebar-scope {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .titlebar-context:not(.is-compact) .titlebar-screen {
+      display: none;
+    }
+    /* Android (Material 3, Größenabgleich 21.11.2026): kein großer Titel, der Bereich steht immer oben zweizeilig –
+     * als CSS über `data-os` (shell/theme.ts) statt im Startpfad-JS */
+    &[data-os="android"] .large-title {
+      display: none;
+    }
+    &[data-os="android"] .titlebar-context .titlebar-screen {
+      display: block;
+    }
+    :is(.titlebar-context.is-compact, [data-os="android"] .titlebar-context) .titlebar-screen {
+      max-width: 100%;
+      color: var(--app-fg-strong);
+      font-size: var(--ui-text-title);
+      line-height: 20px;
+    }
+    :is(.titlebar-context.is-compact, [data-os="android"] .titlebar-context) .titlebar-scope {
+      color: var(--ui-fg-tertiary);
+      font-size: var(--ui-text-caption);
+      font-weight: 500;
+      line-height: 15px;
+    }
+    .titlebar .app-icon-btn,
+    .titlebar-search {
+      position: static;
+      flex: none;
+      width: 44px;
+      height: 44px;
+      transform: none;
+      background: transparent;
+      box-shadow: none;
+    }
+    .titlebar :is(.app-icon-btn, .titlebar-search) svg {
+      width: 22px;
+      height: 22px;
+    }
+    /* Konto-Bild bleibt 32, die Tippfläche wird 44 wie die Symbole daneben (Abnahme 0.1.17: war 32 × 32) */
+    .titlebar-account {
+      width: 44px;
+      height: 44px;
+      margin-left: 0;
+    }
+
+    /* Bereiche als Tab-Leiste unten */
+    .app {
+      grid-template-rows: var(--app-titlebar-h) minmax(0, 1fr) 0;
+      padding-bottom: var(--look-nav-h);
+    }
+    .tabbar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      height: var(--look-nav-h);
+      padding: 0 4px env(safe-area-inset-bottom, 0px);
+      border-top: 1px solid var(--ui-line-separator);
+      border-bottom: 0;
+      background: var(--ui-bg-view);
+    }
+    .tabs {
+      gap: 0;
+      height: 60px;
+      justify-content: space-between;
+    }
+    .tab,
+    .tab.is-on {
+      flex: 1 1 0;
+      min-width: 0;
+      height: 60px;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      padding: 0 2px;
+      border-radius: 0;
+      background: transparent;
+      color: var(--ui-fg-tertiary);
+      font-size: var(--app-tab-label);
+      font-weight: 500;
+      letter-spacing: 0.01em;
+    }
+    .tab .tab-icon {
+      width: 56px;
+      height: 30px;
+      border-radius: 15px;
+    }
+    .tab .tab-icon svg {
+      width: 24px;
+      height: 24px;
+    }
+    /* Ruhig: inaktive Bereiche einfarbig in Text 3, nur der aktive trägt seine Farbe und eine getönte Pille */
+    .tab:not(.is-on) .tab-icon {
+      color: var(--ui-fg-tertiary);
+    }
+    .tab.is-on {
+      color: var(--app-fg-strong);
+      font-weight: 600;
+    }
+    /* Kalender: „…“ (Outlook-Links) mobil weglassen, damit der Zeitraum ganz lesbar bleibt */
+    .cal-toolbar > .app-icon-btn:has(+ .app-btn.is-primary) {
+      display: none;
+    }
+    .tab.is-on .tab-icon {
+      background: color-mix(in oklab, var(--tab-c) calc(var(--look-tab) * 0.8), transparent);
+    }
+    .tab.tab-more.is-on .tab-icon {
+      background: var(--ui-state-selected);
+      color: var(--app-fg-strong);
+    }
+    .tab.is-on::after {
+      display: none;
+    }
+    .tab .tab-label,
+    .tab:not(.is-on) .tab-label {
+      display: block;
+      max-width: 100%;
+      overflow: hidden;
+      line-height: 13px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .tab .tab-count,
+    .tab:not(.is-on) .tab-count {
+      position: absolute;
+      top: 4px;
+      left: calc(50% + 6px);
+      right: auto;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      font-size: var(--app-text-label);
+      line-height: 1;
+      box-shadow: 0 0 0 2px var(--ui-bg-view);
+    }
+    .tabbar-more {
+      display: none;
+    }
+
+    /* „Mehr“-Blatt: übrige Bereiche als Liste (Zeile 52, Symbolkachel 30 in Bereichsfarbe) */
+    .tabs-more-sheet .app-dialog-body {
+      padding: 4px 0 8px;
+    }
+    .tabs-more-list {
+      display: flex;
+      flex-direction: column;
+    }
+    .tabs-more-row {
+      --tab-c: var(--tc-grey);
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      min-height: 52px;
+      padding: 0 var(--app-page-pad);
+      border: 0;
+      background: transparent;
+      color: var(--ui-fg-primary);
+      font-size: var(--ui-text-body);
+      text-align: left;
+    }
+    .tabs-more-row + .tabs-more-row::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: calc(var(--app-page-pad) + 44px);
+      right: 0;
+      border-top: 1px solid var(--ui-line-separator);
+    }
+    .tabs-more-row:active,
+    .tabs-more-row.is-on {
+      background: var(--ui-state-hover);
+    }
+    .tabs-more-row.is-disabled {
+      opacity: 0.45;
+    }
+    .tabs-more-row.is-brown { --tab-c: var(--tc-brown); }
+    .tabs-more-row.is-orange { --tab-c: var(--tc-orange); }
+    .tabs-more-row.is-yellow { --tab-c: var(--tc-yellow); }
+    .tabs-more-row.is-green { --tab-c: var(--tc-green); }
+    .tabs-more-row.is-blue { --tab-c: var(--tc-blue); }
+    .tabs-more-row.is-purple { --tab-c: var(--tc-purple); }
+    .tabs-more-row.is-pink { --tab-c: var(--tc-pink); }
+    .tabs-more-row.is-red { --tab-c: var(--tc-red); }
+    .tabs-more-icon {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border-radius: var(--ui-radius-small);
+      background: color-mix(in oklab, var(--tab-c) var(--look-tab), transparent);
+      color: var(--tab-c);
+    }
+    .tabs-more-label {
+      flex: 1;
+      min-width: 0;
+    }
+    .tabs-more-row .tab-count {
+      position: static;
+    }
+    .tabs-more-sheet .app-dialog-foot .app-btn {
+      flex: 1;
+      justify-content: center;
+    }
+    .tabbar-actions {
+      display: none;
+    }
+
+    /* Schriftleiter in den Ansichten – Rangfolge statt Einheitsgröße:
+     * Titel 17 · Nebentext 15 · Meta/Zeit 13 · Marke/Zahl 12 · Abschnittskopf 13/600 (ohne Versalien) */
+    :is(.app-group-head, .sidebar-title, .app-peek-section, .ml-list-group) {
+      color: var(--ui-fg-secondary);
+      font-size: var(--app-text-meta);
+      font-weight: 600;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+    .ml-view.is-mobile .ml-list-group {
+      padding-left: 12px;
+    }
+    .app-tag {
+      font-size: var(--ui-text-caption);
+      font-weight: 600;
+    }
+    .app-count {
+      font-size: var(--ui-text-caption);
+    }
+    /* Meta: Zeiten, Daten, Nummern, Anzahl */
+    :is(.ml-row-time, .ml-row-n, .fx-sub, .pv-card-meta, .tk-col-count, .cht-msg-time, .cht-row-time, .cht-replies-last, .cht-day span, .ins-stat-label, .ins-stat-sub, .ins-legend-item, .ct-letter) {
+      font-size: var(--app-text-meta);
+    }
+    .pv-card .app-num,
+    .tk-card :is(.tk-due, .tk-time, .app-num) {
+      font-size: var(--app-text-meta);
+      white-space: nowrap;
+    }
+    .cht-day span {
+      font-weight: 600;
+    }
+    /* Mail: Absender 17 (ungelesen halbfett), Betreff 15, Vorschau 15 in Text 3, Zeit 13 */
+    .ml-row-subject {
+      font-size: var(--ui-text-dense);
+    }
+    .ml-row-from {
+      color: var(--ui-fg-primary);
+    }
+    /* Chat: Name 15/600, Zeit 13 */
+    .cht-msg-author {
+      font-size: var(--ui-text-dense);
+    }
+    /* Projektleiste ☰: aufklappbare Gruppen als Nebentext */
+    .sidebar-group .app-group-head button {
+      font-size: var(--ui-text-dense);
+      font-weight: 500;
+    }
+    /* Eigenschaften (Blätter): Beschriftung 15 in Text 3, Wert 17; Spalte breit genug für „Projektleitung“ */
+    .app-props {
+      grid-template-columns: 148px minmax(0, 1fr);
+    }
+    .app-prop-label {
+      font-size: var(--ui-text-dense);
+    }
+    .app-peek-title {
+      font-size: var(--app-title2);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    /* Auswertung: Kennzahl 22/700, Kartentitel 17/600 */
+    .ins-stat-value {
+      font-size: var(--app-title2);
+      font-weight: 700;
+    }
+    .ins-section-head h3 {
+      font-size: var(--ui-text-title);
+    }
+    /* Kalender: Zeitraum in der Leiste 15/600 */
+    .cal-toolbar .app-btn {
+      padding: 0 8px;
+    }
+    .cal-title {
+      margin-left: 4px;
+      font-size: var(--ui-text-dense);
+    }
+
+    /* Knöpfe: Text 17 braucht Höhe – 40 px, in Blatt-Fußleisten 44, Anmeldung 50 (iOS-Standard) */
+    .app-btn {
+      height: 40px;
+      padding: 0 14px;
+      border-radius: var(--ui-radius-small);
+    }
+    .app-dialog-foot .app-btn {
+      height: 44px;
+    }
+    .signin-ms {
+      height: 50px;
+      font-size: var(--ui-text-body);
+      font-weight: 600;
+    }
+
+    /* Zeitlisten (Kalender-Detail): Zeitspanne ohne feste Breite, Zeilen 44 px, Dauer als Meta */
+    .cal-list-row {
+      min-height: 44px;
+      font-size: var(--ui-text-dense);
+    }
+    .cal-list-time {
+      width: auto;
+      min-width: 96px;
+      white-space: nowrap;
+    }
+    .fx-full-count {
+      flex: none;
+      font-size: var(--app-text-meta);
+      white-space: nowrap;
+    }
+
+    /* Werkzeugleiste: 48 px, Symbole 20 px in 40-px-Flächen */
+    .app-toolbar {
+      min-height: 52px;
+      padding-top: 6px;
+      padding-bottom: 6px;
+      gap: 2px;
+    }
+    .app-toolbar .app-icon-btn {
+      width: 40px;
+      height: 40px;
+    }
+    .app-toolbar .app-icon-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+    .app-toolbar :is(.app-btn, .app-segments) {
+      height: 36px;
+    }
+    .app-toolbar .app-btn {
+      padding: 0 10px;
+    }
+    .app-toolbar .app-segments button {
+      height: 32px;
+      min-width: 40px;
+    }
+
+    /* Zeiterfassung nicht dauerhaft: sie erscheint unten in der Projektleiste (☰), solange die offen ist. Läuft
+     * eine Tätigkeit, zeigt ein grüner Punkt am ☰-Knopf das an. */
+    .timebar {
+      display: none;
+    }
+    .app:has(.drawer-backdrop) .timebar {
+      position: fixed;
+      left: 0;
+      bottom: 0;
+      z-index: 1501;
+      display: flex;
+      flex-direction: column;
+      width: min(330px, 88vw);
+      height: calc(104px + env(safe-area-inset-bottom, 0px));
+      padding: 2px 0 env(safe-area-inset-bottom, 0px);
+      border-top: 1px solid var(--ui-line-separator);
+      background: var(--ui-bg-chrome);
+      font-size: var(--ui-text-dense);
+    }
+    .drawer-backdrop .sidebar {
+      padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+    }
+    /* Zwei Zeilen: Arbeitszeit, darunter die Tätigkeit mit Projektname (sauber gekürzt) */
+    .timebar .timebar-work,
+    .timebar .timebar-activity {
+      flex: none;
+      height: 48px;
+      padding: 0 6px 0 8px;
+    }
+    /* Tätigkeit: Projektname oben, laufende Zeit darunter – so bleibt dem Namen fast die ganze Breite */
+    .timebar .timebar-activity {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      grid-template-rows: 24px 18px;
+      align-content: center;
+      height: 52px;
+    }
+    .timebar-activity > :is(.activity-target, .activity-none) {
+      grid-area: 1 / 1;
+    }
+    .timebar-activity > .app-icon-btn {
+      grid-row: 1 / span 2;
+    }
+    .timebar .timebar-activity > .time-value {
+      grid-area: 2 / 1;
+      margin: 0 0 0 36px;
+      font-size: var(--app-text-meta);
+      line-height: 18px;
+    }
+    .timebar .timebar-work::after {
+      display: none;
+    }
+    .work-mobile {
+      flex: 1;
+      gap: 0;
+      height: 44px;
+      padding: 0 10px 0 8px;
+      color: var(--ui-fg-secondary);
+      font-size: var(--ui-text-dense);
+    }
+    .work-mobile .time-dot {
+      margin-right: 12px;
+    }
+    .work-mobile .time-value {
+      margin-left: auto;
+    }
+    .timebar .activity-target {
+      flex: 1 1 auto;
+      gap: 12px;
+      height: 24px;
+      margin-left: 0;
+      padding: 0 8px;
+      font-size: var(--ui-text-dense);
+    }
+    .timebar .activity-project {
+      font-size: var(--ui-text-dense);
+      font-weight: 600;
+    }
+    .timebar .timebar-activity .titlebar-spacer {
+      display: none;
+    }
+    .app:has(.timebar-activity.is-running) .titlebar > .app-icon-btn:first-child {
+      position: relative;
+    }
+    .app:has(.timebar-activity.is-running) .titlebar > .app-icon-btn:first-child::after {
+      content: "";
+      position: absolute;
+      top: 9px;
+      right: 8px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--app-ok);
+      box-shadow: 0 0 0 2px var(--ui-bg-view);
+    }
+    .timebar .time-value {
+      flex: none;
+      font-size: var(--ui-text-dense);
+    }
+    .timebar .app-icon-btn {
+      width: 40px;
+      height: 40px;
+      opacity: 1;
+    }
+    .timebar .app-icon-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+  }
+}
+
+/* Dateien: Neu als quadratischer Symbolknopf in der Adresszeile */
+html:root .fx-new-icon {
+  width: 32px;
+  min-width: 32px;
+  padding: 0;
+  justify-content: center;
+}
+
+/* Eigenschaften (Aufgabe, Termin, Kontakt) mit dem Finger: Zeilen 44 hoch statt 34 (Tippfläche, iOS-Einstellungen/
+ * Material-Liste), ohne Lücke dazwischen. Abnahme 0.1.17 („Aufgaben brauchbar am Handy“) */
+@media (--phone) and (pointer: coarse) {
+  html:root {
+    .app-props {
+      row-gap: 0;
+    }
+    .app-prop-label {
+      height: 44px;
+    }
+    .app-prop-value {
+      min-height: 44px;
+    }
+  }
+}

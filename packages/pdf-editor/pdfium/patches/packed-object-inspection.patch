@@ -1,0 +1,432 @@
+--- a/public/fpdf_fernwork.h
++++ b/public/fpdf_fernwork.h
+@@ -106,6 +106,60 @@
+ // changes, so a save re-encodes only streams written since the last save.
+ // Affects serialization only, never the document.
+ FPDF_EXPORT int FPDF_CALLCONV EPDF_SetSaveCompressionLevel(int level);
++// Packed page-object inspection (record version 1). Slots are 32-bit; float
++// slots hold IEEE-754 binary32 values. Every field is filled by the same public
++// getter (FPDFPageObj_GetFillColor, ..._GetBounds, FPDFPath_GetPathSegment, ...)
++// and is only meaningful when its *_OK flag is set.
++#define EPDF_INSPECT_VERSION 0
++#define EPDF_INSPECT_TYPE 1
++#define EPDF_INSPECT_FLAGS 2
++#define EPDF_INSPECT_FILL 3
++#define EPDF_INSPECT_STROKE 7
++#define EPDF_INSPECT_OPACITY 11
++#define EPDF_INSPECT_BOUNDS 13
++#define EPDF_INSPECT_MATRIX 17
++#define EPDF_INSPECT_ROTATED 23
++#define EPDF_INSPECT_STROKE_WIDTH 31
++#define EPDF_INSPECT_LINE_CAP 32
++#define EPDF_INSPECT_LINE_JOIN 33
++#define EPDF_INSPECT_DASH_COUNT 34
++#define EPDF_INSPECT_DASH_PHASE 35
++#define EPDF_INSPECT_CLIP_COUNT 36
++#define EPDF_INSPECT_MARK_COUNT 37
++#define EPDF_INSPECT_MARKED_CONTENT_ID 38
++#define EPDF_INSPECT_IMAGE_SIZE 39
++#define EPDF_INSPECT_FILL_MODE 41
++#define EPDF_INSPECT_FONT_SIZE 42
++#define EPDF_INSPECT_RENDER_MODE 43
++#define EPDF_INSPECT_SEGMENT_COUNT 44
++#define EPDF_INSPECT_SEGMENTS_WRITTEN 45
++#define EPDF_INSPECT_SEGMENT_OFFSET 46
++#define EPDF_INSPECT_USED_SLOTS 47
++// Path dash values start here, followed by the sampled path segments.
++#define EPDF_INSPECT_HEADER_SLOTS 48
++// Per segment: present, type, close, point_ok, x, y.
++#define EPDF_INSPECT_SEGMENT_SLOTS 6
++#define EPDF_INSPECT_FILL_OK (1u << 0)
++#define EPDF_INSPECT_STROKE_OK (1u << 1)
++#define EPDF_INSPECT_OPACITY_OK (1u << 2)
++#define EPDF_INSPECT_BOUNDS_OK (1u << 3)
++#define EPDF_INSPECT_MATRIX_OK (1u << 4)
++#define EPDF_INSPECT_ROTATED_OK (1u << 5)
++#define EPDF_INSPECT_STROKE_WIDTH_OK (1u << 6)
++#define EPDF_INSPECT_ACTIVE_OK (1u << 7)
++#define EPDF_INSPECT_ACTIVE (1u << 8)
++#define EPDF_INSPECT_TRANSPARENT (1u << 9)
++#define EPDF_INSPECT_DASH_PHASE_OK (1u << 10)
++#define EPDF_INSPECT_DASH_ARRAY_OK (1u << 11)
++#define EPDF_INSPECT_IMAGE_SIZE_OK (1u << 12)
++#define EPDF_INSPECT_DRAW_MODE_OK (1u << 13)
++#define EPDF_INSPECT_DRAW_STROKE (1u << 14)
++#define EPDF_INSPECT_FONT_SIZE_OK (1u << 15)
++// Writes one packed record for `object` into `buffer` (`buffer_slots` 32-bit
++// slots) and returns the number of slots used. Paths sample at most
++// `max_segments` segments. Returns -1 for invalid input and -(required slots)
++// when the dash array or segments do not fit. Read-only.
++FPDF_EXPORT int FPDF_CALLCONV EPDFPageObj_Inspect(FPDF_PAGEOBJECT object,int max_segments,uint32_t* buffer,int buffer_slots);
+ #ifdef __cplusplus
+ }  // extern "C"
+ #endif
+--- a/fpdfsdk/BUILD.gn
++++ b/fpdfsdk/BUILD.gn
+@@ -59,6 +59,7 @@
+     "fernwork_text_envelope_api.cpp",
+     "fernwork_text_isolation_api.cpp",
+     "fernwork_save_api.cpp",
++    "fernwork_inspect_api.cpp",
+     "fpdf_ext.cpp",
+     "fpdf_flatten.cpp",
+     "fpdf_formfill.cpp",
+--- a/BUILD.gn
++++ b/BUILD.gn
+@@ -321,6 +321,7 @@
+     "fpdfsdk/fernwork_object_state_unittest.cpp",
+     "fpdfsdk/fernwork_standard_font_cache_unittest.cpp",
+     "fpdfsdk/fernwork_save_api_unittest.cpp",
++    "fpdfsdk/fernwork_inspect_api_unittest.cpp",
+   ]
+   deps = [
+     ":pdfium",
+--- /dev/null
++++ b/fpdfsdk/fernwork_inspect_api.cpp
+@@ -0,0 +1,212 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++//
++// Packed, read-only page-object inspection. Every value is produced by the
++// same public FPDF* getter a caller would otherwise invoke one by one, so the
++// packed record is identical to the individual calls by construction; it only
++// removes the per-call JS<->WASM transitions and scratch allocations.
++
++#include <stdint.h>
++
++#include <cstring>
++
++#include "fpdfsdk/fernwork_object_state.h"
++#include "public/fpdf_edit.h"
++#include "public/fpdf_fernwork.h"
++#include "public/fpdf_transformpage.h"
++
++namespace {
++
++class SlotWriter {
++ public:
++  SlotWriter(uint32_t* buffer, int capacity)
++      : buffer_(buffer), capacity_(capacity) {}
++  void Int(int slot, int32_t value) {
++    if (slot < capacity_) {
++      std::memcpy(&buffer_[slot], &value, sizeof(value));
++    }
++  }
++  void Uint(int slot, uint32_t value) {
++    if (slot < capacity_) {
++      buffer_[slot] = value;
++    }
++  }
++  void Float(int slot, float value) {
++    if (slot < capacity_) {
++      std::memcpy(&buffer_[slot], &value, sizeof(value));
++    }
++  }
++
++ private:
++  uint32_t* const buffer_;
++  const int capacity_;
++};
++
++}  // namespace
++
++FPDF_EXPORT int FPDF_CALLCONV EPDFPageObj_Inspect(FPDF_PAGEOBJECT object,
++                                                  int max_segments,
++                                                  uint32_t* buffer,
++                                                  int buffer_slots) {
++  if (!object || !buffer || buffer_slots < EPDF_INSPECT_HEADER_SLOTS ||
++      max_segments < 0) {
++    return -1;
++  }
++  SlotWriter out(buffer, buffer_slots);
++  std::memset(buffer, 0, sizeof(uint32_t) * EPDF_INSPECT_HEADER_SLOTS);
++  uint32_t flags = 0;
++  const int type = FPDFPageObj_GetType(object);
++  out.Int(EPDF_INSPECT_VERSION, 1);
++  out.Int(EPDF_INSPECT_TYPE, type);
++
++  unsigned int r = 0, g = 0, b = 0, a = 0;
++  if (FPDFPageObj_GetFillColor(object, &r, &g, &b, &a)) {
++    flags |= EPDF_INSPECT_FILL_OK;
++    out.Uint(EPDF_INSPECT_FILL, r);
++    out.Uint(EPDF_INSPECT_FILL + 1, g);
++    out.Uint(EPDF_INSPECT_FILL + 2, b);
++    out.Uint(EPDF_INSPECT_FILL + 3, a);
++  }
++  r = g = b = a = 0;
++  if (FPDFPageObj_GetStrokeColor(object, &r, &g, &b, &a)) {
++    flags |= EPDF_INSPECT_STROKE_OK;
++    out.Uint(EPDF_INSPECT_STROKE, r);
++    out.Uint(EPDF_INSPECT_STROKE + 1, g);
++    out.Uint(EPDF_INSPECT_STROKE + 2, b);
++    out.Uint(EPDF_INSPECT_STROKE + 3, a);
++  }
++  float opacity[2] = {0, 0};
++  if (PDFiumExt_GetObjectOpacity(object, &opacity[0], &opacity[1])) {
++    flags |= EPDF_INSPECT_OPACITY_OK;
++    out.Float(EPDF_INSPECT_OPACITY, opacity[0]);
++    out.Float(EPDF_INSPECT_OPACITY + 1, opacity[1]);
++  }
++  float left = 0, bottom = 0, right = 0, top = 0;
++  if (FPDFPageObj_GetBounds(object, &left, &bottom, &right, &top)) {
++    flags |= EPDF_INSPECT_BOUNDS_OK;
++    out.Float(EPDF_INSPECT_BOUNDS, left);
++    out.Float(EPDF_INSPECT_BOUNDS + 1, bottom);
++    out.Float(EPDF_INSPECT_BOUNDS + 2, right);
++    out.Float(EPDF_INSPECT_BOUNDS + 3, top);
++  }
++  FS_MATRIX matrix = {};
++  if (FPDFPageObj_GetMatrix(object, &matrix)) {
++    flags |= EPDF_INSPECT_MATRIX_OK;
++    const float values[6] = {matrix.a, matrix.b, matrix.c,
++                             matrix.d, matrix.e, matrix.f};
++    for (int i = 0; i < 6; ++i) {
++      out.Float(EPDF_INSPECT_MATRIX + i, values[i]);
++    }
++  }
++  FS_QUADPOINTSF quad = {};
++  if (FPDFPageObj_GetRotatedBounds(object, &quad)) {
++    flags |= EPDF_INSPECT_ROTATED_OK;
++    const float values[8] = {quad.x1, quad.y1, quad.x2, quad.y2,
++                             quad.x3, quad.y3, quad.x4, quad.y4};
++    for (int i = 0; i < 8; ++i) {
++      out.Float(EPDF_INSPECT_ROTATED + i, values[i]);
++    }
++  }
++  float stroke_width = 0;
++  if (FPDFPageObj_GetStrokeWidth(object, &stroke_width)) {
++    flags |= EPDF_INSPECT_STROKE_WIDTH_OK;
++    out.Float(EPDF_INSPECT_STROKE_WIDTH, stroke_width);
++  }
++  FPDF_BOOL active = 0;
++  if (FPDFPageObj_GetIsActive(object, &active)) {
++    flags |= EPDF_INSPECT_ACTIVE_OK;
++    if (active) {
++      flags |= EPDF_INSPECT_ACTIVE;
++    }
++  }
++  if (FPDFPageObj_HasTransparency(object)) {
++    flags |= EPDF_INSPECT_TRANSPARENT;
++  }
++  FPDF_CLIPPATH clip = FPDFPageObj_GetClipPath(object);
++  out.Int(EPDF_INSPECT_CLIP_COUNT, clip ? FPDFClipPath_CountPaths(clip) : 0);
++  out.Int(EPDF_INSPECT_MARK_COUNT, FPDFPageObj_CountMarks(object));
++  out.Int(EPDF_INSPECT_MARKED_CONTENT_ID,
++          FPDFPageObj_GetMarkedContentID(object));
++
++  int slot = EPDF_INSPECT_HEADER_SLOTS;
++  if (type == FPDF_PAGEOBJ_PATH) {
++    out.Int(EPDF_INSPECT_LINE_CAP, FPDFPageObj_GetLineCap(object));
++    out.Int(EPDF_INSPECT_LINE_JOIN, FPDFPageObj_GetLineJoin(object));
++    const int dash_count = FPDFPageObj_GetDashCount(object);
++    out.Int(EPDF_INSPECT_DASH_COUNT, dash_count);
++    float phase = 0;
++    if (FPDFPageObj_GetDashPhase(object, &phase)) {
++      flags |= EPDF_INSPECT_DASH_PHASE_OK;
++      out.Float(EPDF_INSPECT_DASH_PHASE, phase);
++    }
++    if (dash_count > 0 && dash_count <= 4096) {
++      if (slot + dash_count > buffer_slots) {
++        return -(slot + dash_count);
++      }
++      if (FPDFPageObj_GetDashArray(
++              object, reinterpret_cast<float*>(buffer + slot),
++              static_cast<size_t>(dash_count))) {
++        flags |= EPDF_INSPECT_DASH_ARRAY_OK;
++      }
++      slot += dash_count;
++    }
++    int fill_mode = 0;
++    FPDF_BOOL stroke = 0;
++    if (FPDFPath_GetDrawMode(object, &fill_mode, &stroke)) {
++      flags |= EPDF_INSPECT_DRAW_MODE_OK;
++      if (stroke) {
++        flags |= EPDF_INSPECT_DRAW_STROKE;
++      }
++      out.Int(EPDF_INSPECT_FILL_MODE, fill_mode);
++    }
++    const int segment_count = FPDFPath_CountSegments(object);
++    out.Int(EPDF_INSPECT_SEGMENT_COUNT, segment_count);
++    const int sampled =
++        segment_count > 0 ? (segment_count < max_segments ? segment_count
++                                                          : max_segments)
++                          : 0;
++    if (slot + sampled * EPDF_INSPECT_SEGMENT_SLOTS > buffer_slots) {
++      return -(slot + sampled * EPDF_INSPECT_SEGMENT_SLOTS);
++    }
++    out.Int(EPDF_INSPECT_SEGMENT_OFFSET, slot);
++    for (int index = 0; index < sampled; ++index) {
++      FPDF_PATHSEGMENT segment = FPDFPath_GetPathSegment(object, index);
++      const int base = slot + index * EPDF_INSPECT_SEGMENT_SLOTS;
++      for (int i = 0; i < EPDF_INSPECT_SEGMENT_SLOTS; ++i) {
++        out.Int(base + i, 0);
++      }
++      if (!segment) {
++        continue;
++      }
++      float x = 0, y = 0;
++      const bool point_ok = FPDFPathSegment_GetPoint(segment, &x, &y);
++      out.Int(base, 1);
++      out.Int(base + 1, FPDFPathSegment_GetType(segment));
++      out.Int(base + 2, FPDFPathSegment_GetClose(segment) ? 1 : 0);
++      out.Int(base + 3, point_ok ? 1 : 0);
++      if (point_ok) {
++        out.Float(base + 4, x);
++        out.Float(base + 5, y);
++      }
++    }
++    out.Int(EPDF_INSPECT_SEGMENTS_WRITTEN, sampled);
++    slot += sampled * EPDF_INSPECT_SEGMENT_SLOTS;
++  } else if (type == FPDF_PAGEOBJ_IMAGE) {
++    unsigned int width = 0, height = 0;
++    if (FPDFImageObj_GetImagePixelSize(object, &width, &height)) {
++      flags |= EPDF_INSPECT_IMAGE_SIZE_OK;
++      out.Uint(EPDF_INSPECT_IMAGE_SIZE, width);
++      out.Uint(EPDF_INSPECT_IMAGE_SIZE + 1, height);
++    }
++  } else if (type == FPDF_PAGEOBJ_TEXT) {
++    float size = 0;
++    if (FPDFTextObj_GetFontSize(object, &size)) {
++      flags |= EPDF_INSPECT_FONT_SIZE_OK;
++      out.Float(EPDF_INSPECT_FONT_SIZE, size);
++    }
++    out.Int(EPDF_INSPECT_RENDER_MODE, FPDFTextObj_GetTextRenderMode(object));
++  }
++  out.Uint(EPDF_INSPECT_FLAGS, flags);
++  out.Int(EPDF_INSPECT_USED_SLOTS, slot);
++  return slot;
++}
+--- /dev/null
++++ b/fpdfsdk/fernwork_inspect_api_unittest.cpp
+@@ -0,0 +1,131 @@
++// Copyright 2026 The Fernwork Authors
++// Use of this source code is governed by a BSD-style license.
++
++#include <stdint.h>
++
++#include <cstring>
++#include <vector>
++
++#include "core/fpdfapi/page/test_with_page_module.h"
++#include "public/fpdf_edit.h"
++#include "public/fpdf_fernwork.h"
++#include "public/fpdfview.h"
++#include "testing/gtest/include/gtest/gtest.h"
++
++namespace {
++
++float SlotFloat(const std::vector<uint32_t>& slots, int index) {
++  float value = 0;
++  std::memcpy(&value, &slots[index], sizeof(value));
++  return value;
++}
++
++class FernworkInspectApiTest : public TestWithPageModule {
++ protected:
++  void SetUp() override {
++    TestWithPageModule::SetUp();
++    document_ = FPDF_CreateNewDocument();
++    page_ = FPDFPage_New(document_, 0, 200, 200);
++  }
++  void TearDown() override {
++    FPDF_ClosePage(page_);
++    FPDF_CloseDocument(document_);
++    TestWithPageModule::TearDown();
++  }
++  FPDF_DOCUMENT document_ = nullptr;
++  FPDF_PAGE page_ = nullptr;
++};
++
++TEST_F(FernworkInspectApiTest, RejectsInvalidInput) {
++  std::vector<uint32_t> slots(EPDF_INSPECT_HEADER_SLOTS);
++  EXPECT_EQ(-1, EPDFPageObj_Inspect(nullptr, 8, slots.data(), slots.size()));
++  FPDF_PAGEOBJECT rect = FPDFPageObj_CreateNewRect(10, 10, 20, 20);
++  EXPECT_EQ(-1, EPDFPageObj_Inspect(rect, 8, nullptr, 0));
++  EXPECT_EQ(-1, EPDFPageObj_Inspect(rect, 8, slots.data(),
++                                    EPDF_INSPECT_HEADER_SLOTS - 1));
++  EXPECT_EQ(-1, EPDFPageObj_Inspect(rect, -1, slots.data(), slots.size()));
++  FPDFPageObj_Destroy(rect);
++}
++
++TEST_F(FernworkInspectApiTest, PathRecordMatchesGetters) {
++  FPDF_PAGEOBJECT path = FPDFPageObj_CreateNewPath(10, 20);
++  ASSERT_TRUE(FPDFPath_LineTo(path, 60, 80));
++  ASSERT_TRUE(FPDFPath_BezierTo(path, 70, 90, 80, 95, 100, 100));
++  ASSERT_TRUE(FPDFPath_Close(path));
++  ASSERT_TRUE(FPDFPageObj_SetStrokeColor(path, 10, 20, 30, 200));
++  ASSERT_TRUE(FPDFPageObj_SetFillColor(path, 40, 50, 60, 255));
++  ASSERT_TRUE(FPDFPageObj_SetStrokeWidth(path, 2.5f));
++  const float dashes[] = {3.0f, 1.5f};
++  ASSERT_TRUE(FPDFPageObj_SetDashArray(path, dashes, 2, 0.75f));
++  ASSERT_TRUE(FPDFPath_SetDrawMode(path, FPDF_FILLMODE_WINDING, true));
++  FPDFPage_InsertObject(page_, path);
++
++  // Too small for the two dash values: reports the required size.
++  std::vector<uint32_t> small(EPDF_INSPECT_HEADER_SLOTS + 1);
++  EXPECT_EQ(-(EPDF_INSPECT_HEADER_SLOTS + 2),
++            EPDFPageObj_Inspect(path, 512, small.data(), small.size()));
++
++  std::vector<uint32_t> slots(EPDF_INSPECT_HEADER_SLOTS + 2 +
++                              8 * EPDF_INSPECT_SEGMENT_SLOTS);
++  const int used = EPDFPageObj_Inspect(path, 512, slots.data(), slots.size());
++  const int segments = FPDFPath_CountSegments(path);
++  ASSERT_EQ(EPDF_INSPECT_HEADER_SLOTS + 2 + segments * EPDF_INSPECT_SEGMENT_SLOTS,
++            used);
++  EXPECT_EQ(1u, slots[EPDF_INSPECT_VERSION]);
++  EXPECT_EQ(static_cast<uint32_t>(FPDF_PAGEOBJ_PATH), slots[EPDF_INSPECT_TYPE]);
++  const uint32_t flags = slots[EPDF_INSPECT_FLAGS];
++  EXPECT_TRUE(flags & EPDF_INSPECT_FILL_OK);
++  EXPECT_TRUE(flags & EPDF_INSPECT_STROKE_OK);
++  EXPECT_TRUE(flags & EPDF_INSPECT_DASH_ARRAY_OK);
++  EXPECT_TRUE(flags & EPDF_INSPECT_DRAW_STROKE);
++  EXPECT_EQ(10u, slots[EPDF_INSPECT_STROKE]);
++  EXPECT_EQ(200u, slots[EPDF_INSPECT_STROKE + 3]);
++  EXPECT_EQ(60u, slots[EPDF_INSPECT_FILL + 2]);
++  EXPECT_FLOAT_EQ(2.5f, SlotFloat(slots, EPDF_INSPECT_STROKE_WIDTH));
++  EXPECT_EQ(2u, slots[EPDF_INSPECT_DASH_COUNT]);
++  EXPECT_FLOAT_EQ(0.75f, SlotFloat(slots, EPDF_INSPECT_DASH_PHASE));
++  EXPECT_FLOAT_EQ(3.0f, SlotFloat(slots, EPDF_INSPECT_HEADER_SLOTS));
++  EXPECT_FLOAT_EQ(1.5f, SlotFloat(slots, EPDF_INSPECT_HEADER_SLOTS + 1));
++  float left = 0, bottom = 0, right = 0, top = 0;
++  ASSERT_TRUE(FPDFPageObj_GetBounds(path, &left, &bottom, &right, &top));
++  EXPECT_EQ(left, SlotFloat(slots, EPDF_INSPECT_BOUNDS));
++  EXPECT_EQ(top, SlotFloat(slots, EPDF_INSPECT_BOUNDS + 3));
++  EXPECT_EQ(static_cast<uint32_t>(segments), slots[EPDF_INSPECT_SEGMENT_COUNT]);
++  EXPECT_EQ(static_cast<uint32_t>(segments),
++            slots[EPDF_INSPECT_SEGMENTS_WRITTEN]);
++  const int offset = static_cast<int>(slots[EPDF_INSPECT_SEGMENT_OFFSET]);
++  for (int index = 0; index < segments; ++index) {
++    FPDF_PATHSEGMENT segment = FPDFPath_GetPathSegment(path, index);
++    const int base = offset + index * EPDF_INSPECT_SEGMENT_SLOTS;
++    float x = 0, y = 0;
++    ASSERT_TRUE(FPDFPathSegment_GetPoint(segment, &x, &y));
++    EXPECT_EQ(1u, slots[base]);
++    EXPECT_EQ(static_cast<uint32_t>(FPDFPathSegment_GetType(segment)),
++              slots[base + 1]);
++    EXPECT_EQ(FPDFPathSegment_GetClose(segment) ? 1u : 0u, slots[base + 2]);
++    EXPECT_EQ(x, SlotFloat(slots, base + 4));
++    EXPECT_EQ(y, SlotFloat(slots, base + 5));
++  }
++
++  // Sampling stops at max_segments.
++  EXPECT_EQ(EPDF_INSPECT_HEADER_SLOTS + 2 + 2 * EPDF_INSPECT_SEGMENT_SLOTS,
++            EPDFPageObj_Inspect(path, 2, slots.data(), slots.size()));
++  EXPECT_EQ(2u, slots[EPDF_INSPECT_SEGMENTS_WRITTEN]);
++}
++
++TEST_F(FernworkInspectApiTest, TextRecordCarriesFontSizeAndRenderMode) {
++  FPDF_PAGEOBJECT text = FPDFPageObj_NewTextObj(document_, "Helvetica", 14.0f);
++  ASSERT_TRUE(text);
++  ASSERT_TRUE(FPDFTextObj_SetTextRenderMode(text, FPDF_TEXTRENDERMODE_STROKE));
++  FPDFPage_InsertObject(page_, text);
++  std::vector<uint32_t> slots(EPDF_INSPECT_HEADER_SLOTS);
++  ASSERT_EQ(EPDF_INSPECT_HEADER_SLOTS,
++            EPDFPageObj_Inspect(text, 512, slots.data(), slots.size()));
++  EXPECT_EQ(static_cast<uint32_t>(FPDF_PAGEOBJ_TEXT), slots[EPDF_INSPECT_TYPE]);
++  EXPECT_TRUE(slots[EPDF_INSPECT_FLAGS] & EPDF_INSPECT_FONT_SIZE_OK);
++  EXPECT_FLOAT_EQ(14.0f, SlotFloat(slots, EPDF_INSPECT_FONT_SIZE));
++  EXPECT_EQ(static_cast<uint32_t>(FPDF_TEXTRENDERMODE_STROKE),
++            slots[EPDF_INSPECT_RENDER_MODE]);
++}
++
++}  // namespace

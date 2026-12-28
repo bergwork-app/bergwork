@@ -1,0 +1,129 @@
+--- a/core/fpdfapi/font/cpdf_truetypefont.cpp
++++ b/core/fpdfapi/font/cpdf_truetypefont.cpp
+@@ -11,6 +11,9 @@
+ #include <utility>
+ 
+ #include "core/fpdfapi/parser/cpdf_dictionary.h"
++#include "core/fxcrt/data_vector.h"
++#include "core/fxcrt/span.h"
++#include "core/fxge/cfx_face.h"
+ #include "core/fxge/fx_font.h"
+ 
+ namespace {
+@@ -34,6 +37,54 @@ bool IsWinAnsiOrMacRomanEncoding(FontEncoding encoding) {
+          encoding == FontEncoding::kMacRoman;
+ }
+ 
++uint16_t ReadUint16(pdfium::span<const uint8_t> data, size_t offset) {
++  return static_cast<uint16_t>(data[offset] << 8 | data[offset + 1]);
++}
++
++// Fernwork (PDF-F43): the font program of a symbolic TrueType without
++// /Encoding and /ToUnicode says when its codes are the Windows code page:
++// its OS/2 table declares code page 1252 (Latin 1) and not the symbol set, or
++// all its names are Windows records (the test PDF.js's
++// adjustTrueTypeToUnicode() makes). Ghostscript (and PDF24 with it) writes
++// Windows text this way, with a (3,0) symbol and a (1,0) Mac cmap; Ghostscript,
++// Poppler and Acrobat read the codes as WinAnsi, not as Mac Roman.
++bool FaceDeclaresWindowsCodePage(const RetainPtr<CFX_Face>& face) {
++  constexpr uint32_t kOs2Tag = 0x4f532f32;   // 'OS/2'
++  constexpr uint32_t kNameTag = 0x6e616d65;  // 'name'
++  const size_t os2_size = face->GetSfntTable(kOs2Tag, {});
++  if (os2_size >= 86) {
++    DataVector<uint8_t> os2(os2_size);
++    if (face->GetSfntTable(kOs2Tag, os2) && ReadUint16(os2, 0) >= 1) {
++      const uint32_t code_pages = static_cast<uint32_t>(ReadUint16(os2, 78))
++                                      << 16 |
++                                  ReadUint16(os2, 80);
++      if ((code_pages & 1u) && !(code_pages & 0x80000000u)) {
++        return true;
++      }
++    }
++  }
++  const size_t name_size = face->GetSfntTable(kNameTag, {});
++  if (name_size < 6) {
++    return false;
++  }
++  DataVector<uint8_t> name(name_size);
++  if (!face->GetSfntTable(kNameTag, name)) {
++    return false;
++  }
++  const size_t count = ReadUint16(name, 2);
++  if (count == 0 || 6 + count * 12 > name_size) {
++    return false;
++  }
++  for (size_t index = 0; index < count; ++index) {
++    const size_t record = 6 + index * 12;
++    if (ReadUint16(name, record) != 3 || ReadUint16(name, record + 2) != 1 ||
++        ReadUint16(name, record + 4) != 0x409) {
++      return false;
++    }
++  }
++  return true;
++}
++
+ }  // namespace
+ 
+ CPDF_TrueTypeFont::CPDF_TrueTypeFont(CPDF_Document* document,
+@@ -138,6 +189,7 @@ void CPDF_TrueTypeFont::LoadGlyphMap() {
+                                UnicodeFromAppleRomanCharCode(charcode));
+         }
+       }
++      SetWindowsCodePageUnicodes(face);
+       return;
+     }
+   }
+@@ -146,6 +198,7 @@ void CPDF_TrueTypeFont::LoadGlyphMap() {
+       glyph_index_[charcode] = face->GetCharIndex(charcode);
+       encoding_.SetUnicode(charcode, UnicodeFromAppleRomanCharCode(charcode));
+     }
++    SetWindowsCodePageUnicodes(face);
+     if (font_file_ || HasAnyGlyphIndex()) {
+       return;
+     }
+@@ -177,6 +230,24 @@ void CPDF_TrueTypeFont::LoadGlyphMap() {
+   }
+ }
+ 
++void CPDF_TrueTypeFont::SetWindowsCodePageUnicodes(
++    const RetainPtr<CFX_Face>& face) {
++  // Only the font's own program may say what its codes mean, and only when the
++  // PDF says nothing: no /Encoding (name or /Differences), no /ToUnicode.
++  if (!font_file_ || !FontStyleIsSymbolic(flags_) ||
++      font_dict_->KeyExist("Encoding") || font_dict_->KeyExist("ToUnicode") ||
++      !FaceDeclaresWindowsCodePage(face)) {
++    return;
++  }
++  for (uint32_t charcode = 0; charcode < 256; charcode++) {
++    const char* name =
++        GetAdobeCharName(FontEncoding::kWinAnsi, {}, charcode);
++    if (name) {
++      encoding_.SetUnicode(charcode, UnicodeFromAdobeName(name));
++    }
++  }
++}
++
+ bool CPDF_TrueTypeFont::HasAnyGlyphIndex() const {
+   for (uint32_t charcode = 0; charcode < kInternalTableSize; charcode++) {
+     if (glyph_index_[charcode]) {
+--- a/core/fpdfapi/font/cpdf_truetypefont.h
++++ b/core/fpdfapi/font/cpdf_truetypefont.h
+@@ -10,6 +10,8 @@
+ #include "core/fpdfapi/font/cpdf_simplefont.h"
+ #include "core/fxcrt/retain_ptr.h"
+ 
++class CFX_Face;
++
+ class CPDF_TrueTypeFont final : public CPDF_SimpleFont {
+  public:
+   CONSTRUCT_VIA_MAKE_RETAIN;
+@@ -33,6 +35,9 @@ class CPDF_TrueTypeFont final : public CPDF_SimpleFont {
+   void LoadGlyphMap() override;
+ 
+   bool HasAnyGlyphIndex() const;
++  // Fernwork (PDF-F43): WinAnsi Unicode for a symbolic font whose program
++  // declares the Windows code page.
++  void SetWindowsCodePageUnicodes(const RetainPtr<CFX_Face>& face);
+   CharmapType DetermineCharmapType() const;
+   FontEncoding DetermineEncoding() const;
+   void SetGlyphIndicesFromFirstChar();

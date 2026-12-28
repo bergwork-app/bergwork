@@ -1,0 +1,8 @@
+{
+  "$comment": "Release der Desktop-App (scripts/release.mjs, docs/bergwork/RELEASE.md). Keine Geheimnisse hier: der private Signaturschlüssel liegt außerhalb des Repos (nur am PC), das Passwort im Schlüsselbund (service bergwork-image-updater). Gleicher R2-Bucket wie berg:work Projects, eigener Pfad image/.",
+  "channel": "test",
+  "updateBaseUrl": "https://updates.bergwork.app/image",
+  "artifactBaseUrl": "{updateBaseUrl}/{channel}/{version}",
+  "signingKey": "~/.config/bergwork-image/updater/bergwork-image.key",
+  "publish": { "bucket": "bergwork-updates", "prefix": "image", "keep": 5 }
+}

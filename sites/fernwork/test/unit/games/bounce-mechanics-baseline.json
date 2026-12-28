@@ -1,0 +1,801 @@
+{
+  "baseline": "efd2beab7f654ee500aae48aa0334447f020700e",
+  "method": "SHA256 of every 60 Hz canonical physics frame; same fixed tanks-bot controller; max 240 seconds. Generated from pre-port modules, not the current implementation.",
+  "levelsDigest": "8fe113c57188fba2ab3692a8f79d89ed7d74b34b35273f03a5c8a3282d3e7ba1",
+  "bossesDigest": "3d22c7bfe65a3e1740e3cc6a1a6d8630ab390c76320bf124cd716d120613babb",
+  "typesDigest": "d7a457a9b31db665a964a8dee2409555eedcff2ca37e7956917bf3ef79619ab0",
+  "traces": [
+    {
+      "index": 0,
+      "mode": "bot",
+      "digest": "d3f8fc90cc706f428328964141cbae888d6e7a28ec743d68d54fff62eed6686a",
+      "frames": 152,
+      "t": 2.533333333333329,
+      "shots": 5,
+      "kills": 1
+    },
+    {
+      "index": 0,
+      "mode": "idle",
+      "digest": "5bb088c15c5ca38d06fbf51f250837ec156361e28dfb61f6735d7852f83004e0",
+      "frames": 286,
+      "t": 4.766666666666655,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 1,
+      "mode": "bot",
+      "digest": "bb4d97b04c301a042b9934be45fb72eaa4a5691111be9cec2d0f1bf153c59984",
+      "frames": 460,
+      "t": 7.666666666666645,
+      "shots": 12,
+      "kills": 2
+    },
+    {
+      "index": 1,
+      "mode": "idle",
+      "digest": "b2a809bc9587d0321e4c5a2622230eb9a441043a86a56d406d1fdd208d11b618",
+      "frames": 14400,
+      "t": 240.00000000008313,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 2,
+      "mode": "bot",
+      "digest": "fd9954bd03a28a00ac90a1a62981314a94984043e5e8cde6b965d072425f461f",
+      "frames": 362,
+      "t": 6.033333333333317,
+      "shots": 5,
+      "kills": 1
+    },
+    {
+      "index": 2,
+      "mode": "idle",
+      "digest": "a9df5b9672ed40986fe35d7d104a7b3345ec9e70c7436e8a7385319f81e32f7e",
+      "frames": 14400,
+      "t": 240.00000000008313,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 3,
+      "mode": "bot",
+      "digest": "b83559e98f7eeb840f8835010c13053382fd07c7b7ee41ce652c2d3328dc1bd6",
+      "frames": 638,
+      "t": 10.633333333333441,
+      "shots": 13,
+      "kills": 2
+    },
+    {
+      "index": 3,
+      "mode": "idle",
+      "digest": "27708e68eda4a75f9be99e295eb4772ea5a8167d7bf10453102fa24673805538",
+      "frames": 812,
+      "t": 13.533333333333585,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 4,
+      "mode": "bot",
+      "digest": "ac6d7d358e1e8e8f99c5ee94a05231298ca7997ece6690a8733e961e786a842c",
+      "frames": 1177,
+      "t": 19.616666666666834,
+      "shots": 13,
+      "kills": 2
+    },
+    {
+      "index": 4,
+      "mode": "idle",
+      "digest": "e1f964f4fa235b3d7b9546cabcb1edb32237a7166d1c3134e632f3b661fa0471",
+      "frames": 14400,
+      "t": 240.00000000008313,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 5,
+      "mode": "bot",
+      "digest": "197bb1c0b63e8c8a14aeb69594b3f8e2f58f0cff1819587843a0d0f85bee0e4a",
+      "frames": 509,
+      "t": 8.483333333333334,
+      "shots": 18,
+      "kills": 3
+    },
+    {
+      "index": 5,
+      "mode": "idle",
+      "digest": "378a8f4aeb7961a2089b8033878554e5f722907e9eace85aac94b3465f1858a3",
+      "frames": 354,
+      "t": 5.899999999999984,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 6,
+      "mode": "bot",
+      "digest": "bccbaf5089af0d0d3ae69d71566d5cac609a949c119204c4f2a7bdd60a78c08f",
+      "frames": 458,
+      "t": 7.6333333333333115,
+      "shots": 20,
+      "kills": 3
+    },
+    {
+      "index": 6,
+      "mode": "idle",
+      "digest": "f9da24b4f980f6a4cfbb52d84a2f4874d11a29ec5ae0d18af4e6fd9eaa0bbe2a",
+      "frames": 567,
+      "t": 9.450000000000049,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 7,
+      "mode": "bot",
+      "digest": "28f91f2c0630fc680afe269f621f3dac836dc3ae78493fda8610119bdb789190",
+      "frames": 1734,
+      "t": 28.89999999999964,
+      "shots": 72,
+      "kills": 4
+    },
+    {
+      "index": 7,
+      "mode": "idle",
+      "digest": "de98b8e421d50fe4cba1da41d9d541c04d719906eda9d8bf7540198d94319314",
+      "frames": 1297,
+      "t": 21.61666666666672,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 8,
+      "mode": "bot",
+      "digest": "06f6e45156bff328ca8ca65ec880852c9edec6c86c487699c8486f198499534d",
+      "frames": 1873,
+      "t": 31.216666666666175,
+      "shots": 73,
+      "kills": 3
+    },
+    {
+      "index": 8,
+      "mode": "idle",
+      "digest": "ba6121e2fecc24c9d78c80730e6235b665c11fbb97deb92f38286108273739ad",
+      "frames": 557,
+      "t": 9.283333333333374,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 9,
+      "mode": "bot",
+      "digest": "5257e86ad0e3c1bce4e3dec4b95e53eb605ec195eb3f79a2ca467c1d1db1ed74",
+      "frames": 1402,
+      "t": 23.36666666666662,
+      "shots": 62,
+      "kills": 5
+    },
+    {
+      "index": 9,
+      "mode": "idle",
+      "digest": "6631cf42da8742e3b68429723abaf3c0b068054bad34ae4d93302ab0eee217ad",
+      "frames": 237,
+      "t": 3.949999999999991,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 10,
+      "mode": "bot",
+      "digest": "98490af53f6beddcefc472fe49cc272814b2380cc707af0e8e0347dae611f6bb",
+      "frames": 1206,
+      "t": 20.10000000000014,
+      "shots": 85,
+      "kills": 3
+    },
+    {
+      "index": 10,
+      "mode": "idle",
+      "digest": "dd5542db31b0879157e2a001c0c2c4affdff6fc07ccae4071e899e389c93433a",
+      "frames": 261,
+      "t": 4.34999999999999,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 11,
+      "mode": "bot",
+      "digest": "a5d7d9207933f7c0e993f5266e68b076ef256bdb77ed946d21bab0795aaed7cf",
+      "frames": 478,
+      "t": 7.966666666666644,
+      "shots": 16,
+      "kills": 2
+    },
+    {
+      "index": 11,
+      "mode": "idle",
+      "digest": "b4a9ac3b897708068d66002e4474466a556066272ecc96d742528c43257cc904",
+      "frames": 436,
+      "t": 7.266666666666646,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 12,
+      "mode": "bot",
+      "digest": "caa63d8eadf23bb3b47978fba3aaaef27c2402456b309822dac80ed5b310ac47",
+      "frames": 878,
+      "t": 14.63333333333364,
+      "shots": 30,
+      "kills": 2
+    },
+    {
+      "index": 12,
+      "mode": "idle",
+      "digest": "5d261842d5938e6cbb9c029172f5891ac34d761d94777e4f65150f9b739c5d0e",
+      "frames": 589,
+      "t": 9.816666666666734,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 13,
+      "mode": "bot",
+      "digest": "8a3eea97df48a6fd60347a1dce63a76e626d4ebe40b147abe7cc86f2fe506afb",
+      "frames": 928,
+      "t": 15.466666666667015,
+      "shots": 32,
+      "kills": 2
+    },
+    {
+      "index": 13,
+      "mode": "idle",
+      "digest": "6d011fe7a8a2ab179a2eb615d7a035f5f9054765f99f14177b8df792a8c7c6f8",
+      "frames": 288,
+      "t": 4.799999999999988,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 14,
+      "mode": "bot",
+      "digest": "e5430bef636a5c8954dd40aac811d0ce756961df27ef7d33198c7bb980fb135f",
+      "frames": 1521,
+      "t": 25.34999999999984,
+      "shots": 59,
+      "kills": 3
+    },
+    {
+      "index": 14,
+      "mode": "idle",
+      "digest": "167a8759515a427ff4f5f7b33b27ac767895ba2252893ae03becc61980f94a46",
+      "frames": 279,
+      "t": 4.649999999999989,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 15,
+      "mode": "bot",
+      "digest": "0dd4482080cd951e3c09a952c691d645c86b8e3e1117b803e8f41f16cfa791ab",
+      "frames": 568,
+      "t": 9.466666666666717,
+      "shots": 23,
+      "kills": 3
+    },
+    {
+      "index": 15,
+      "mode": "idle",
+      "digest": "6eb1f5e8bd307c0d3a1bb0317cb3adcf780bf4dabfc9c9dd2bd69d8c91b6f949",
+      "frames": 248,
+      "t": 4.133333333333324,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 16,
+      "mode": "bot",
+      "digest": "6402e8e5033b131f7c143c26580acd4755fee1dc7b5fbd34bcbe67c897b15e38",
+      "frames": 1234,
+      "t": 20.56666666666678,
+      "shots": 36,
+      "kills": 4
+    },
+    {
+      "index": 16,
+      "mode": "idle",
+      "digest": "ffec79f8aa296537f459f13c0a97a2c2822007e95220f0cde44b97a0e64d4e14",
+      "frames": 325,
+      "t": 5.416666666666653,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 17,
+      "mode": "bot",
+      "digest": "3d1e87fd14b531fbc7ee83398348d18fac04606a32415e5cfdeb615c8026fdb6",
+      "frames": 757,
+      "t": 12.616666666666873,
+      "shots": 30,
+      "kills": 3
+    },
+    {
+      "index": 17,
+      "mode": "idle",
+      "digest": "99fcbc2c9b397be484b686a358a19ec89886b310141a16bf633aa86892f7e265",
+      "frames": 254,
+      "t": 4.233333333333324,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 18,
+      "mode": "bot",
+      "digest": "4f2e9cb37b555d9d64d790ccf6c145b8ac6c9f6e96434c948ae9e9421c9971ae",
+      "frames": 758,
+      "t": 12.63333333333354,
+      "shots": 22,
+      "kills": 3
+    },
+    {
+      "index": 18,
+      "mode": "idle",
+      "digest": "a43ba5377924caa09d19d6906ffae3afa7b5dd33a7f28b5208c437ed88a9358a",
+      "frames": 419,
+      "t": 6.983333333333314,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 19,
+      "mode": "bot",
+      "digest": "1dffac64d3f682642dfe3bde7d68cc625dda793ad277d6b637ed936930aba341",
+      "frames": 1354,
+      "t": 22.566666666666666,
+      "shots": 46,
+      "kills": 4
+    },
+    {
+      "index": 19,
+      "mode": "idle",
+      "digest": "44ae981e13a92d6d0734ed097ef943ae85e6b589cda19c4240355dd4ff1b0787",
+      "frames": 294,
+      "t": 4.899999999999988,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 20,
+      "mode": "bot",
+      "digest": "58fded71c3f417516d457aa074860528039c54c66870086d91b04f25b6af4ab4",
+      "frames": 2218,
+      "t": 36.96666666666585,
+      "shots": 84,
+      "kills": 5
+    },
+    {
+      "index": 20,
+      "mode": "idle",
+      "digest": "13b5e0231d0bb8e743069ecb1f2c975f6119b2d275c74287ec2d6dd81755cbd4",
+      "frames": 242,
+      "t": 4.033333333333324,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 21,
+      "mode": "bot",
+      "digest": "23ab59799b28ccb24a185f6a993af6ec5b35f9230b48402db2b03c276bd04017",
+      "frames": 1403,
+      "t": 23.383333333333287,
+      "shots": 103,
+      "kills": 2
+    },
+    {
+      "index": 21,
+      "mode": "idle",
+      "digest": "cdf5f391e0750bfa4338db85a7b84b1bac25bae14ace497195f14f6c4c514f16",
+      "frames": 221,
+      "t": 3.683333333333325,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 22,
+      "mode": "bot",
+      "digest": "e3dd4d17a5a1fb04147d6697428685e67fa4678e76ac6b6a43280d049b59be9c",
+      "frames": 329,
+      "t": 5.483333333333319,
+      "shots": 10,
+      "kills": 2
+    },
+    {
+      "index": 22,
+      "mode": "idle",
+      "digest": "6f26bb660e18c3c44663f35ad2c82ce6137dbd1de7f7774e3a795a2382e48208",
+      "frames": 325,
+      "t": 5.416666666666653,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 23,
+      "mode": "bot",
+      "digest": "db6f7e0867d687cb2776fc3cbd8540c45e70721ecb14e02a85ac96210a9b3509",
+      "frames": 1625,
+      "t": 27.083333333333076,
+      "shots": 70,
+      "kills": 2
+    },
+    {
+      "index": 23,
+      "mode": "idle",
+      "digest": "022c8105845f5bb52fa475b3d22701996548a4b038e14235a0dadbc836775944",
+      "frames": 443,
+      "t": 7.383333333333312,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 24,
+      "mode": "bot",
+      "digest": "405a26f2b907e73c2904747da59556db8b83bed326fd81667900900e108a3b0c",
+      "frames": 451,
+      "t": 7.516666666666645,
+      "shots": 11,
+      "kills": 2
+    },
+    {
+      "index": 24,
+      "mode": "idle",
+      "digest": "e07e4ab2260c24f4dcd588ac13e16076956cafe41ee6d9ef07fb3154a2775229",
+      "frames": 406,
+      "t": 6.766666666666648,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 25,
+      "mode": "bot",
+      "digest": "c993e5430412d132b6c684136ead04602b37e81dfe424cecbbe74d185c76b797",
+      "frames": 761,
+      "t": 12.683333333333543,
+      "shots": 31,
+      "kills": 2
+    },
+    {
+      "index": 25,
+      "mode": "idle",
+      "digest": "1545b182320720ebde6cc012d425d4fbc5c32fb3365d5a669cacaa6e1d885088",
+      "frames": 403,
+      "t": 6.716666666666648,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 26,
+      "mode": "bot",
+      "digest": "d8819af75d791c38c4772110407ee96739bc600ca8ba81014347292224890a81",
+      "frames": 942,
+      "t": 15.70000000000036,
+      "shots": 38,
+      "kills": 3
+    },
+    {
+      "index": 26,
+      "mode": "idle",
+      "digest": "d548c6a15a68a3f0fc752df0a069086c66314d9e0a43a00ee29e7bd8dac5c130",
+      "frames": 243,
+      "t": 4.049999999999991,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 27,
+      "mode": "bot",
+      "digest": "7c180a8f9688fce79ade12627d87c2b232aeb549015ec21969ac7853989b533c",
+      "frames": 407,
+      "t": 6.783333333333315,
+      "shots": 16,
+      "kills": 3
+    },
+    {
+      "index": 27,
+      "mode": "idle",
+      "digest": "d81f9447a9a1c25ee9e0d062a2747f4c8693059e5b1b5d0de4719bcfb7e24b4e",
+      "frames": 224,
+      "t": 3.733333333333325,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 28,
+      "mode": "bot",
+      "digest": "d48e914c10857d04c8e3ac8b338fed60bfa78ca8ceee4a6db914ae00d3af775b",
+      "frames": 1273,
+      "t": 21.216666666666743,
+      "shots": 58,
+      "kills": 3
+    },
+    {
+      "index": 28,
+      "mode": "idle",
+      "digest": "7aee6dfb6111d23283b45d96f556cf65f99ce290de46daf00211907e5a408794",
+      "frames": 261,
+      "t": 4.34999999999999,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 29,
+      "mode": "bot",
+      "digest": "230e32ac4e542f8cd2a0a8e0055a2b56761f54b30a1999ffdaadbb4f6516c817",
+      "frames": 1181,
+      "t": 19.683333333333497,
+      "shots": 33,
+      "kills": 3
+    },
+    {
+      "index": 29,
+      "mode": "idle",
+      "digest": "a77a5003da9837dd288eeb46454c5ac4f3cff4de94bcee9734b9d3eedb6b6d9a",
+      "frames": 273,
+      "t": 4.549999999999989,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 30,
+      "mode": "bot",
+      "digest": "198d2058254fc95ec582fdd5ecc8f873e0a7689324fdac8bf76d9c2d140bf265",
+      "frames": 1177,
+      "t": 19.616666666666834,
+      "shots": 59,
+      "kills": 4
+    },
+    {
+      "index": 30,
+      "mode": "idle",
+      "digest": "303d2049e99859a3bf5b459564663d08dc26ee9ed3db46f733fa47d7c175b0c5",
+      "frames": 226,
+      "t": 3.766666666666658,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 31,
+      "mode": "bot",
+      "digest": "84163077b67c18ed52d809a3d8110cdc741d7e3044cb31164af4b149aaa0e786",
+      "frames": 2086,
+      "t": 34.76666666666598,
+      "shots": 88,
+      "kills": 5
+    },
+    {
+      "index": 31,
+      "mode": "idle",
+      "digest": "5a12333363a68b7dc4838ebc54faa85a18ac8a6f4e5d9c2923d1a54edba3e266",
+      "frames": 230,
+      "t": 3.8333333333333246,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 32,
+      "mode": "bot",
+      "digest": "f1f37ad1ab7e033f96ec686edbfb20cd33c20b290c7ca10f227d0ca8d5e0f53d",
+      "frames": 1248,
+      "t": 20.8000000000001,
+      "shots": 116,
+      "kills": 2
+    },
+    {
+      "index": 32,
+      "mode": "idle",
+      "digest": "4ec79765c31f482ef8f67d67e612a51a967e435ed4072161824a5d28f17e6699",
+      "frames": 251,
+      "t": 4.183333333333324,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 33,
+      "mode": "bot",
+      "digest": "d66034f41333745a65f33ac9be25de7ed712add61585a7a0e7f6402dc0c7e58d",
+      "frames": 251,
+      "t": 4.183333333333324,
+      "shots": 9,
+      "kills": 1
+    },
+    {
+      "index": 33,
+      "mode": "idle",
+      "digest": "cfe0eb5a8c2837d5622fb488749443f816ce3dd4ddf4b55d9ef09a0ad0bcd2b6",
+      "frames": 253,
+      "t": 4.216666666666657,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 34,
+      "mode": "bot",
+      "digest": "66345f1cccc4a31c52e5a902be2aca6c9b8cb9b71740000a7286bdcc567b4bf7",
+      "frames": 443,
+      "t": 7.383333333333312,
+      "shots": 16,
+      "kills": 2
+    },
+    {
+      "index": 34,
+      "mode": "idle",
+      "digest": "606cc0fe18eaf76316207f192432215604cd8550d2471d19871537cac692b21d",
+      "frames": 698,
+      "t": 11.633333333333491,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 35,
+      "mode": "bot",
+      "digest": "1d38046965ca617c931f704d76cf53cafc425b0aef16adcd191021ad220cbcd5",
+      "frames": 370,
+      "t": 6.16666666666665,
+      "shots": 11,
+      "kills": 2
+    },
+    {
+      "index": 35,
+      "mode": "idle",
+      "digest": "9119b26dade333a5a2a873872ac804b5da40257d7b1ec60442565ba952c331a5",
+      "frames": 294,
+      "t": 4.899999999999988,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 36,
+      "mode": "bot",
+      "digest": "20315461bf108413eadcadb7af18e298db00ce757dadd91c5364da32606e7323",
+      "frames": 508,
+      "t": 8.466666666666667,
+      "shots": 16,
+      "kills": 2
+    },
+    {
+      "index": 36,
+      "mode": "idle",
+      "digest": "6426846aa30b0348c6d0fbc4782564a768d0d6572df3a3aa7496320feba690d1",
+      "frames": 447,
+      "t": 7.449999999999979,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 37,
+      "mode": "bot",
+      "digest": "714f1c0eba0b02d0f4a9ef9c3ca4bb8c1dd481a3f48f11a35ca9612e50a019f9",
+      "frames": 509,
+      "t": 8.483333333333334,
+      "shots": 16,
+      "kills": 3
+    },
+    {
+      "index": 37,
+      "mode": "idle",
+      "digest": "e4046f839961f155e040b285c019c60097156d64eecae99219715b52d29cb5ca",
+      "frames": 318,
+      "t": 5.2999999999999865,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 38,
+      "mode": "bot",
+      "digest": "0288d08da3e843a1fa26712fb21f4eb8fa65f1124784d698a2c3be77d3ae5e89",
+      "frames": 2549,
+      "t": 42.483333333332205,
+      "shots": 66,
+      "kills": 3
+    },
+    {
+      "index": 38,
+      "mode": "idle",
+      "digest": "5205bc072f549010aab46468f1b895e1b02a29977aaace918f591ac8912485a2",
+      "frames": 255,
+      "t": 4.24999999999999,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 39,
+      "mode": "bot",
+      "digest": "535b937b2cd32e06f7138d170212864e9ac4759adcd91a7266d11da844bb981c",
+      "frames": 1731,
+      "t": 28.849999999999643,
+      "shots": 69,
+      "kills": 4
+    },
+    {
+      "index": 39,
+      "mode": "idle",
+      "digest": "5dc146bc69e88cdf1425aabdef0d6132319f9aa3c6edf7c33db2cfb07cddacf2",
+      "frames": 251,
+      "t": 4.183333333333324,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 40,
+      "mode": "bot",
+      "digest": "edc64037b97501bb1db16e7c6dda511624e87699a235c3a0baaf59dd68a6c3b7",
+      "frames": 933,
+      "t": 15.550000000000352,
+      "shots": 39,
+      "kills": 4
+    },
+    {
+      "index": 40,
+      "mode": "idle",
+      "digest": "95ab8043ea64f70e5a3160b4475e9033945c48e6fcc89fce3078c08b89139466",
+      "frames": 333,
+      "t": 5.549999999999986,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 41,
+      "mode": "bot",
+      "digest": "c1ac15b5027958e68c09916b207caebb1c9ac87e258e8102a68df5020e62c0be",
+      "frames": 1309,
+      "t": 21.81666666666671,
+      "shots": 57,
+      "kills": 4
+    },
+    {
+      "index": 41,
+      "mode": "idle",
+      "digest": "87b49f9b69dae847fb13afa97128e47b68b5ca18c0de8665eecf48f7a19db554",
+      "frames": 319,
+      "t": 5.316666666666653,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 42,
+      "mode": "bot",
+      "digest": "b8970b9019b4e38c44565537cead3f9f4cf4ef972d78526605a4012736416b04",
+      "frames": 1241,
+      "t": 20.68333333333344,
+      "shots": 60,
+      "kills": 6
+    },
+    {
+      "index": 42,
+      "mode": "idle",
+      "digest": "f98e8a7feaa2d32cffb3204c2d32e6bfdc64185a67e44cde91712491f1af6b92",
+      "frames": 260,
+      "t": 4.333333333333323,
+      "shots": 0,
+      "kills": 0
+    },
+    {
+      "index": 43,
+      "mode": "bot",
+      "digest": "cad4744ff642cd67395149330f294ad6b50e5853e655ce35a393fcde59738e03",
+      "frames": 1784,
+      "t": 29.733333333332926,
+      "shots": 122,
+      "kills": 3
+    },
+    {
+      "index": 43,
+      "mode": "idle",
+      "digest": "03e24d6b39f9e63801460c6c284161c002336d5d744ca2d753c66c6f36847356",
+      "frames": 546,
+      "t": 9.100000000000032,
+      "shots": 0,
+      "kills": 0
+    }
+  ]
+}

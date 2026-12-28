@@ -1,0 +1,8 @@
+{
+  "$comment": "Release der Desktop-App (scripts/release.mjs, docs/bergwork/RELEASE.md). Keine Geheimnisse hier: der private Signaturschlüssel liegt außerhalb des Repos (nur am PC), das Passwort im Schlüsselbund (service bergwork-pdf-updater). Gleicher R2-Bucket wie berg:work Projects, eigener Pfad pdf/.",
+  "channel": "test",
+  "updateBaseUrl": "https://updates.bergwork.app/pdf",
+  "artifactBaseUrl": "{updateBaseUrl}/{channel}/{version}",
+  "signingKey": "~/.config/bergwork-pdf/updater/bergwork-pdf.key",
+  "publish": { "bucket": "bergwork-updates", "prefix": "pdf", "keep": 5 }
+}

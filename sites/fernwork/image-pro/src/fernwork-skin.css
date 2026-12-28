@@ -1,0 +1,92 @@
+/* Fernwork's look for the image editor. The editor draws with the design base's --bw-* tokens
+   (packages/ui-bergwork); inside Image Pro they take Fernwork's kit tokens (assets/kit/tokens.css), in both themes. */
+
+.main-content.image-pro-layout {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  min-width: 0;
+}
+
+.fw-image-pro {
+  flex: 1;
+  min-width: 0;
+  height: calc(100vh - var(--appbar-h, 56px));
+  height: calc(100dvh - var(--appbar-h, 56px));
+  position: relative;
+  background: var(--stage);
+  color: var(--text-1);
+  font-family: var(--font-ui);
+}
+
+/* The editor's own root carries data-theme="light|dark", which makes the design base declare its stone colours again
+   on that element and shadow the values inherited from here: map the tokens on both (T-IMG-4). */
+.fw-image-pro,
+.fw-image-pro .fw-image-editor {
+  --bw-void: var(--stage);
+  --bw-surface: var(--surface-1);
+  --bw-surface-raised: var(--surface-2);
+  --bw-surface-sunken: var(--surface-sunken);
+  --bw-control: var(--surface-2);
+  --bw-control-active: var(--surface-active);
+  --bw-field: var(--surface-1);
+  --bw-field-hover: var(--surface-hover);
+  --bw-hover: var(--surface-hover);
+  --bw-press: var(--surface-active);
+  --bw-selection: var(--surface-selected);
+  --bw-frame: var(--border-subtle);
+  --bw-border: var(--border-subtle);
+  --bw-border-subtle: var(--border-subtle);
+  --bw-border-strong: var(--border-strong);
+  --bw-fg: var(--text-1);
+  --bw-fg-strong: var(--text-1);
+  --bw-fg-muted: var(--text-2);
+  --bw-fg-subtle: var(--text-3);
+  --bw-fg-inverse: var(--text-inverse);
+  --bw-accent: var(--accent-fill);
+  --bw-accent-hover: var(--accent-fill-hover);
+  --bw-accent-on: var(--accent-on);
+  --bw-accent-track: var(--accent-fill);
+  --bw-focus: var(--border-focus);
+  --bw-text-selection: color-mix(in srgb, var(--accent-fill) 32%, transparent);
+  --bw-overlay: var(--scrim);
+  --bw-error: var(--danger);
+  --bw-success: var(--success);
+  --bw-warning: var(--warning);
+  --bw-font-ui: var(--font-ui);
+  --bw-font-mono: var(--font-mono);
+  --bw-shadow-popover: var(--shadow-2);
+  --bw-shadow-island: var(--shadow-1);
+  /* Everything else the editor reads from the design base: status and brand colours, the checkerboard, type, radii,
+     spacing and motion take Fernwork's values. Only the editor's own geometry (row heights, panel width, label column,
+     gaps) and its stacking order keep the design base's values: the panels are laid out for them. */
+  --bw-wordmark: var(--text-1);
+  --bw-error-fg: var(--danger);
+  --bw-checker-a: var(--checker-a);
+  --bw-checker-b: var(--checker-b);
+  --bw-font-wordmark: var(--font-ui);
+  --bw-text: var(--text-sm);
+  --bw-text-small: var(--text-xs);
+  --bw-text-caption: var(--text-2xs);
+  --bw-text-mono: var(--text-xs);
+  --bw-space-1: var(--space-1);
+  --bw-space-2: var(--space-2);
+  --bw-space-3: var(--space-3);
+  --bw-space-4: var(--space-4);
+  --bw-radius-window: var(--radius-md);
+  --bw-radius-island: var(--radius-md);
+  --bw-radius-menu: var(--radius-md);
+  --bw-radius-control: var(--radius-sm);
+  --bw-radius-row: var(--radius-sm);
+  --bw-radius-dot: var(--radius-pill);
+  --bw-touch: var(--hit-min);
+  --bw-motion-fast: var(--dur-1) var(--ease-out);
+  --bw-motion-base: var(--dur-2) var(--ease-out);
+}
+
+/* Fields (inputs, selects, the dialog's pickers, the options bar) look like the kit's: the surface colour with a visible
+   border in both themes. The editor draws them with a transparent border; that was a hole in dark (T-IMG-4). */
+.fw-image-pro .fw-image-editor :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), select, textarea):not(:focus),
+.fw-image-pro .fw-image-editor .bw-field:not(:focus-within) {
+  border-color: var(--border-strong);
+}

@@ -1,0 +1,578 @@
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator.cpp
+@@ -31,7 +31,9 @@
+ #include "core/fpdfapi/page/cpdf_image.h"
+ #include "core/fpdfapi/page/cpdf_imageobject.h"
+ #include "core/fpdfapi/page/cpdf_page.h"
++#include "core/fpdfapi/page/cpdf_allstates.h"
+ #include "core/fpdfapi/page/cpdf_path.h"
++#include "core/fpdfapi/page/cpdf_streamcontentparser.h"
+ #include "core/fpdfapi/page/cpdf_pathobject.h"
+ #include "core/fpdfapi/page/cpdf_pattern.h"
+ #include "core/fpdfapi/page/cpdf_shadingobject.h"
+@@ -538,6 +540,7 @@
+       GenerateCanonicalPageStream();
+   if (canonical_stream.has_value()) {
+     ReplaceContentStreamsWithSingleStream(std::move(canonical_stream.value()));
++    RecordCanonicalContent();
+     UpdateResourcesDict();
+     return;
+   }
+@@ -576,13 +579,40 @@
+   obj_holder_->TakeDirtyStreams();
+ 
+   fxcrt::ostringstream buf;
+-  buf << "q\n";
+-  ProcessDefaultGraphics(&buf);
++  WriteCanonicalPage(&buf, {}, 0, nullptr);
++  return buf;
++}
++
++namespace {
++
++uint32_t StreamOffset(fxcrt::ostringstream* buf) {
++  return pdfium::checked_cast<uint32_t>(static_cast<int64_t>(buf->tellp()));
++}
++
++void WriteBytes(fxcrt::ostringstream* buf, pdfium::span<const uint8_t> bytes) {
++  buf->write(reinterpret_cast<const char*>(bytes.data()), bytes.size());
++}
++
++}  // namespace
++
++void CPDF_PageContentGenerator::WriteCanonicalPage(
++    fxcrt::ostringstream* buf,
++    pdfium::span<const uint8_t> previous,
++    uint32_t previous_serial,
++    const std::set<const CPDF_PageObject*>* dirty_before) {
++  canonical_placements_.clear();
++  *buf << "q\n";
++  ProcessDefaultGraphics(buf);
+   stream_has_explicit_default_graphics_ = true;
+ 
+   std::unique_ptr<const CPDF_ContentMarks> empty_content_marks =
+       std::make_unique<CPDF_ContentMarks>();
+   const CPDF_ContentMarks* content_marks = empty_content_marks.get();
++  // The order, in the previous write, of the object written just before when
++  // it was copied: its marked-content transition to a copied successor is
++  // copied too. Before the first object, the previous one is "none" (order 0).
++  std::optional<uint32_t> copied_order;
++  bool first = true;
+ 
+   for (auto& pPageObj : page_objects_) {
+     if (!pPageObj->IsActive()) {
+@@ -590,14 +620,290 @@
+       continue;
+     }
+ 
+-    content_marks = ProcessContentMarks(&buf, pPageObj, content_marks);
+-    ProcessPageObject(&buf, pPageObj);
++    const CPDF_PageObject::CanonicalSpan& span = pPageObj->canonical_span();
++    const bool copyable = previous_serial != 0 && !pPageObj->IsDirty() &&
++                          span.serial == previous_serial &&
++                          span.mark_begin <= span.begin &&
++                          span.begin <= span.end && span.end <= previous.size();
++    const bool follows = first ? span.order == 0
++                               : copied_order.has_value() &&
++                                     copied_order.value() + 1 == span.order;
++    const bool rewritten = dirty_before
++                               ? pdfium::Contains(*dirty_before, pPageObj.get())
++                               : pPageObj->IsDirty();
++    const uint32_t mark_begin = StreamOffset(buf);
++    uint32_t begin = 0;
++    if (copyable && follows) {
++      WriteBytes(buf, previous.subspan(span.mark_begin,
++                                       span.end - span.mark_begin));
++      begin = mark_begin + (span.begin - span.mark_begin);
++      content_marks = pPageObj->GetContentMarks();
++    } else {
++      content_marks = ProcessContentMarks(buf, pPageObj, content_marks);
++      begin = StreamOffset(buf);
++      if (copyable) {
++        WriteBytes(buf, previous.subspan(span.begin, span.end - span.begin));
++      } else {
++        ProcessPageObject(buf, pPageObj);
++      }
++    }
++    copied_order = copyable ? std::optional<uint32_t>(span.order) : std::nullopt;
++    first = false;
++    canonical_placements_.push_back(
++        {pPageObj.get(), mark_begin, begin, StreamOffset(buf), rewritten});
+   }
+ 
+-  FinishMarks(&buf, content_marks);
++  FinishMarks(buf, content_marks);
+   stream_has_explicit_default_graphics_ = false;
+-  buf << "Q\n";
+-  return buf;
++  *buf << "Q\n";
++}
++
++RetainPtr<const CPDF_Stream> CPDF_PageContentGenerator::SingleContentStream()
++    const {
++  RetainPtr<const CPDF_Object> contents =
++      obj_holder_->GetDict()->GetDirectObjectFor(pdfium::page_object::kContents);
++  if (!contents) {
++    return nullptr;
++  }
++  if (const CPDF_Array* array = contents->AsArray()) {
++    return array->size() == 1 ? ToStream(array->GetDirectObjectAt(0))
++                              : nullptr;
++  }
++  return ToStream(contents);
++}
++
++void CPDF_PageContentGenerator::RecordCanonicalContent() {
++  // Process-wide, so that an object moved to another page never matches that
++  // page's serial.
++  static uint32_t last_serial = 0;
++  RetainPtr<const CPDF_Stream> stream = SingleContentStream();
++  if (!stream || stream->HasFilter()) {
++    obj_holder_->SetCanonicalContent({});
++    return;
++  }
++  if (++last_serial == 0) {
++    ++last_serial;
++  }
++  uint32_t order = 0;
++  std::vector<const CPDF_PageObject*> rewritten;
++  for (const CanonicalPlacement& placement : canonical_placements_) {
++    placement.object->SetCanonicalSpan({last_serial, order++,
++                                        placement.mark_begin, placement.begin,
++                                        placement.end});
++    if (placement.rewritten) {
++      rewritten.push_back(placement.object);
++    }
++  }
++  canonical_placements_.clear();
++  const uint32_t generation = stream->data_generation();
++  obj_holder_->SetCanonicalContent(
++      {std::move(stream), generation, last_serial, std::move(rewritten)});
++}
++
++int CPDF_PageContentGenerator::ReparseRewrittenObjects(
++    pdfium::span<CPDF_PageObject*> old_objects,
++    pdfium::span<CPDF_PageObject*> new_objects) {
++  enum Reason {
++    kNoCanonicalContent = -1,
++    kTooMany = -2,
++    kParseMismatch = -3,
++  };
++  if (!obj_holder_->IsPage() || new_objects.size() < old_objects.size()) {
++    return kNoCanonicalContent;
++  }
++  const CPDF_PageObjectHolder::CanonicalContent& record =
++      obj_holder_->canonical_content();
++  RetainPtr<const CPDF_Stream> stream = SingleContentStream();
++  if (!record.serial || !stream || stream != record.stream ||
++      stream->HasFilter() ||
++      stream->data_generation() != record.data_generation) {
++    return kNoCanonicalContent;
++  }
++  if (record.rewritten.size() > old_objects.size()) {
++    return kTooMany;
++  }
++  std::map<const CPDF_PageObject*, size_t> indexes;
++  for (const CPDF_PageObject* target : record.rewritten) {
++    indexes.emplace(target, SIZE_MAX);
++  }
++  size_t position = 0;
++  for (const auto& object : *obj_holder_) {
++    auto it = indexes.find(object.get());
++    if (it != indexes.end()) {
++      it->second = position;
++    }
++    ++position;
++  }
++  std::vector<CPDF_PageObject*> targets;
++  for (const CPDF_PageObject* target : record.rewritten) {
++    const size_t index = indexes[target];
++    if (index == SIZE_MAX || target->canonical_span().serial != record.serial) {
++      return kNoCanonicalContent;
++    }
++    targets.push_back(obj_holder_->GetPageObjectByIndex(index));
++  }
++
++  auto access = pdfium::MakeRetain<CPDF_StreamAcc>(std::move(stream));
++  access->LoadAllDataRaw();
++  pdfium::span<const uint8_t> data = access->GetSpan();
++  std::vector<std::unique_ptr<CPDF_PageObject>> parsed;
++  for (CPDF_PageObject* target : targets) {
++    const CPDF_PageObject::CanonicalSpan& span = target->canonical_span();
++    if (span.begin > span.end || span.end > data.size()) {
++      return kNoCanonicalContent;
++    }
++    // The object's operators where the whole stream has them: after the
++    // stream's default graphics, inside its marked content.
++    fxcrt::ostringstream buf;
++    buf << "q\n";
++    ProcessDefaultGraphics(&buf);
++    std::unique_ptr<const CPDF_ContentMarks> empty_content_marks =
++        std::make_unique<CPDF_ContentMarks>();
++    const CPDF_ContentMarks* content_marks =
++        ProcessContentMarks(&buf, target, empty_content_marks.get());
++    WriteBytes(&buf, data.subspan(span.begin, span.end - span.begin));
++    FinishMarks(&buf, content_marks);
++    buf << "Q\n";
++    const auto program = buf.str();
++
++    // The page parser as CPDF_ContentParser sets it up for a page.
++    const size_t count_before = obj_holder_->GetPageObjectCount();
++    {
++      CPDF_Form::RecursionState recursion_state;
++      CPDF_StreamContentParser parser(
++          document_, obj_holder_->GetMutablePageResources(), nullptr, nullptr,
++          obj_holder_, obj_holder_->GetMutableResources(),
++          obj_holder_->GetBBox(), nullptr, &recursion_state);
++      parser.GetCurStates()->mutable_color_state().SetDefault();
++      const std::vector<uint32_t> stream_start_offsets = {0};
++      pdfium::span<const uint8_t> bytes(
++          reinterpret_cast<const uint8_t*>(program.data()), program.size());
++      uint32_t offset = 0;
++      while (offset < bytes.size()) {
++        const uint32_t consumed =
++            parser.Parse(bytes, offset, 100, stream_start_offsets);
++        if (!consumed) {
++          break;
++        }
++        offset += consumed;
++      }
++    }
++    std::vector<std::unique_ptr<CPDF_PageObject>> appended;
++    while (obj_holder_->GetPageObjectCount() > count_before) {
++      appended.push_back(obj_holder_->RemovePageObject(obj_holder_->GetPageObjectByIndex(
++          obj_holder_->GetPageObjectCount() - 1)));
++    }
++    obj_holder_->TakeDirtyStreams();
++    if (appended.size() != 1 || !appended[0] ||
++        appended[0]->GetType() != target->GetType()) {
++      obj_holder_->InvalidateTextShowProvenance();
++      return kParseMismatch;
++    }
++    // CPDF_ContentParser::CheckClip() for this object.
++    CPDF_PageObject* object = appended[0].get();
++    CPDF_ClipPath& clip_path = object->mutable_clip_path();
++    if (object->IsActive() && clip_path.HasRef() &&
++        clip_path.GetPathCount() == 1 && clip_path.GetTextCount() == 0) {
++      CPDF_Path path = clip_path.GetPath(0);
++      if (path.IsRect() && !object->IsShading()) {
++        CFX_PointF point0 = path.GetPoint(0);
++        CFX_PointF point2 = path.GetPoint(2);
++        CFX_FloatRect old_rect(point0.x, point0.y, point2.x, point2.y);
++        if (old_rect.Contains(object->GetRect())) {
++          object->SetDroppedClipRect(old_rect);
++          clip_path.SetNull();
++        }
++      }
++    }
++    parsed.push_back(std::move(appended[0]));
++  }
++
++  for (size_t index = 0; index < targets.size(); ++index) {
++    CPDF_PageObject* target = targets[index];
++    const size_t at = indexes[target];
++    std::unique_ptr<CPDF_PageObject> object = std::move(parsed[index]);
++    // The parser's stream index (0, the one stream) stays, as a parse of the
++    // page gives it; a new object written from memory had none. The parsed
++    // object can serialize differently from the bytes it was parsed from (a
++    // parse adds the default colours a new Form object lacked): the next write
++    // serializes it once instead of copying them, as after a fresh parse.
++    CPDF_PageObject::CanonicalSpan span = target->canonical_span();
++    span.serial = 0;
++    object->SetCanonicalSpan(span);
++    object->SetPaintSpan(0, 0);
++    object->SetDirty(false);
++    old_objects[index] = target;
++    new_objects[index] = object.get();
++    std::unique_ptr<CPDF_PageObject> old = obj_holder_->RemovePageObject(target);
++    obj_holder_->InsertPageObjectAtIndex(at, std::move(object));
++  }
++  obj_holder_->TakeDirtyStreams();
++  // The fragments' text-show records index the fragments, not the stream.
++  obj_holder_->InvalidateTextShowProvenance();
++  obj_holder_->ClearRewrittenObjects();
++  return pdfium::checked_cast<int>(targets.size());
++}
++
++int CPDF_PageContentGenerator::GenerateSplicedContent(bool verify) {
++  enum Reason {
++    kWritten = 0,
++    kNotPage = 1,
++    kNoCanonicalContent = 3,
++    kContentChanged = 4,
++    kNothingDirty = 5,
++    kWrittenVerifiedDifferent = 6,
++  };
++  if (!obj_holder_->IsPage()) {
++    return kNotPage;
++  }
++  std::set<CPDF_PageObjectHolder*> visited;
++  MarkDirtyFormAncestors(obj_holder_, visited);
++  const CPDF_PageObjectHolder::CanonicalContent& record =
++      obj_holder_->canonical_content();
++  if (!record.serial || !record.stream) {
++    return kNoCanonicalContent;
++  }
++  RetainPtr<const CPDF_Stream> stream = SingleContentStream();
++  if (stream != record.stream || stream->HasFilter() ||
++      stream->data_generation() != record.data_generation) {
++    return kContentChanged;
++  }
++  // A removed object marks its stream dirty (the one stream here): it is
++  // simply not written again.
++  if (!obj_holder_->HasDirtyStreams() &&
++      std::none_of(page_objects_.begin(), page_objects_.end(),
++                   [](const auto& object) { return object->IsDirty(); })) {
++    return kNothingDirty;
++  }
++  obj_holder_->TakeDirtyStreams();
++
++  std::set<const CPDF_PageObject*> dirty_before;
++  for (const auto& object : page_objects_) {
++    if (object->IsDirty()) {
++      dirty_before.insert(object.get());
++    }
++  }
++  fxcrt::ostringstream buf;
++  {
++    auto access = pdfium::MakeRetain<CPDF_StreamAcc>(std::move(stream));
++    access->LoadAllDataRaw();
++    WriteCanonicalPage(&buf, access->GetSpan(), record.serial, &dirty_before);
++  }
++  int result = kWritten;
++  if (verify) {
++    // The whole-page writer's program for the same objects: written instead,
++    // and the result says whether the splice was the same.
++    fxcrt::ostringstream full;
++    WriteCanonicalPage(&full, {}, 0, &dirty_before);
++    if (full.str() != buf.str()) {
++      result = kWrittenVerifiedDifferent;
++    }
++    buf = std::move(full);
++  }
++  ReplaceContentStreamsWithSingleStream(std::move(buf));
++  RecordCanonicalContent();
++  UpdateResourcesDict();
++  return result;
+ }
+ 
+ std::map<int32_t, fxcrt::ostringstream>
+--- a/core/fpdfapi/edit/cpdf_pagecontentgenerator.h
++++ b/core/fpdfapi/edit/cpdf_pagecontentgenerator.h
+@@ -11,6 +11,7 @@
+ 
+ #include <map>
+ #include <optional>
++#include <set>
+ #include <vector>
+ 
+ #include "core/fxcrt/bytestring.h"
+@@ -28,6 +29,7 @@
+ class CPDF_Object;
+ class CPDF_PageObject;
+ class CPDF_PageObjectHolder;
++class CPDF_Stream;
+ class CPDF_Path;
+ class CPDF_PathObject;
+ class CPDF_ShadingObject;
+@@ -50,6 +52,25 @@
+   // does not apply, and then nothing was changed.
+   int GenerateTransformOnlyContent(pdfium::span<CPDF_PageObject* const> targets);
+ 
++  // Fernwork: writes the same program as GenerateContent() for a page whose
++  // content is the single stream GenerateContent() or this method wrote last on
++  // this holder, copying every object that is not dirty from that stream
++  // instead of serializing it again. Returns 0 when written; any other value is
++  // the reason it does not apply, and then nothing was changed. With `verify`
++  // the whole-page program is written instead and 6 means it differed.
++  int GenerateSplicedContent(bool verify);
++
++  // Fernwork: replaces every object that was dirty when the canonical writer
++  // last wrote this page's stream with the object a parse of its written bytes
++  // yields (in the stream's header and marked-content context), so the page
++  // holds what a fresh parse of its content holds. Returns the number replaced
++  // and their old and new objects; -1 when this holder wrote no current
++  // stream, -2 when more than `old_objects.size()` objects were rewritten, -3
++  // when a fragment did not parse into one object of the same type. Nothing
++  // changes unless every fragment parsed.
++  int ReparseRewrittenObjects(pdfium::span<CPDF_PageObject*> old_objects,
++                              pdfium::span<CPDF_PageObject*> new_objects);
++
+  private:
+   friend class CPDFPageContentGeneratorTest;
+ 
+@@ -106,6 +127,31 @@
+   void ReplaceContentStreamsWithSingleStream(
+       fxcrt::ostringstream&& stream_data);
+ 
++  // Where WriteCanonicalPage() put each object (CPDF_PageObject::CanonicalSpan
++  // without the serial, which RecordCanonicalContent() assigns).
++  struct CanonicalPlacement {
++    CPDF_PageObject* object;
++    uint32_t mark_begin;
++    uint32_t begin;
++    uint32_t end;
++    bool rewritten;
++  };
++
++  // The canonical page program: "q", the default graphics, every active object
++  // with its marked-content transitions, "Q". An object that is not dirty and
++  // carries `previous_serial` is copied from `previous`, the stream of that
++  // write, instead of serialized again.
++  // `dirty_before`: the objects dirty before this write (else IsDirty()), the
++  // ones ReparseRewrittenObjects() parses back.
++  void WriteCanonicalPage(fxcrt::ostringstream* buf,
++                          pdfium::span<const uint8_t> previous,
++                          uint32_t previous_serial,
++                          const std::set<const CPDF_PageObject*>* dirty_before);
++  // The page's only content stream (/Contents or a one-element array).
++  RetainPtr<const CPDF_Stream> SingleContentStream() const;
++  // Stamps the stream just written and the placements of WriteCanonicalPage().
++  void RecordCanonicalContent();
++
+   // Concatenates the page's content exactly as the parser did. Empty when the
+   // streams are no longer the ones the current objects were parsed from.
+   DataVector<uint8_t> ReadParsedContent() const;
+@@ -124,6 +170,7 @@
+   std::vector<UnownedPtr<CPDF_PageObject>> page_objects_;
+   ByteString default_graphics_name_;
+   bool stream_has_explicit_default_graphics_ = false;
++  std::vector<CanonicalPlacement> canonical_placements_;
+   // One cursor per concrete typed resource dictionary for this generation.
+   // Collision checks still include removed resources that may be restored.
+   mutable std::map<const CPDF_Dictionary*, uint32_t> next_resource_ids_;
+--- a/core/fpdfapi/page/cpdf_pageobject.h
++++ b/core/fpdfapi/page/cpdf_pageobject.h
+@@ -169,6 +169,21 @@
+   }
+   uint32_t paint_span_end() const { return paint_span_end_; }
+ 
++  // Fernwork: where the canonical page writer put this object in the stream it
++  // wrote last (CPDF_PageObjectHolder::canonical_content()): the marked-content
++  // operators leading from the previous object start at `mark_begin`, the
++  // object's own operators span [`begin`, `end`), and it was the `order`th
++  // object written. `serial` names that write; 0 means none.
++  struct CanonicalSpan {
++    uint32_t serial = 0;
++    uint32_t order = 0;
++    uint32_t mark_begin = 0;
++    uint32_t begin = 0;
++    uint32_t end = 0;
++  };
++  void SetCanonicalSpan(const CanonicalSpan& span) { canonical_span_ = span; }
++  const CanonicalSpan& canonical_span() const { return canonical_span_; }
++
+  protected:
+   void CopyData(const CPDF_PageObject* pSrcObject);
+   void InitializeOriginalMatrix(const CFX_Matrix& matrix);
+@@ -197,6 +212,7 @@
+   bool has_paint_wrapper_base_ = false;
+   CFX_FloatRect dropped_clip_rect_;
+   bool has_dropped_clip_rect_ = false;
++  CanonicalSpan canonical_span_;
+   // The resource name for this object.
+   ByteString resource_name_;
+ };
+--- a/core/fpdfapi/page/cpdf_pageobjectholder.h
++++ b/core/fpdfapi/page/cpdf_pageobjectholder.h
+@@ -214,6 +214,24 @@
+     parsed_content_streams_.clear();
+     parsed_content_size_ = 0;
+   }
++
++  // Fernwork: the single content stream the canonical page writer wrote last,
++  // with its data generation, and the serial that the written objects carry in
++  // their CPDF_PageObject::canonical_span(). Serial 0: no such stream.
++  // `rewritten`: the objects that were dirty when it was written.
++  struct CanonicalContent {
++    RetainPtr<const CPDF_Stream> stream;
++    uint32_t data_generation = 0;
++    uint32_t serial = 0;
++    std::vector<const CPDF_PageObject*> rewritten;
++  };
++  void SetCanonicalContent(CanonicalContent content) {
++    canonical_content_ = std::move(content);
++  }
++  const CanonicalContent& canonical_content() const {
++    return canonical_content_;
++  }
++  void ClearRewrittenObjects() { canonical_content_.rewritten.clear(); }
+   // True only while the holder's object identities/order and native dirty
+   // state still exactly match the completed parse. This is a local check;
+   // callers admitting a stream-preserving rewrite must also validate nested
+@@ -281,6 +299,7 @@
+   std::vector<ParsedContentStream> parsed_content_streams_;
+   bool parsed_content_is_array_ = false;
+   size_t parsed_content_size_ = 0;
++  CanonicalContent canonical_content_;
+ 
+   // All the resources from `resources_` that are unused. Hold on to them here
+   // in case they need to be restored.
+--- a/fpdfsdk/fernwork_partial_content.cpp
++++ b/fpdfsdk/fernwork_partial_content.cpp
+@@ -32,3 +32,36 @@
+   CPDF_PageContentGenerator generator(cpage);
+   return generator.GenerateTransformOnlyContent(targets);
+ }
++
++FPDF_EXPORT int FPDF_CALLCONV EPDFPage_GenerateSplicedContent(FPDF_PAGE page,
++                                                              FPDF_BOOL verify) {
++  CPDF_Page* cpage = CPDFPageFromFPDFPage(page);
++  if (!cpage) {
++    return 1;
++  }
++  CPDF_PageContentGenerator generator(cpage);
++  return generator.GenerateSplicedContent(!!verify);
++}
++
++FPDF_EXPORT int FPDF_CALLCONV
++EPDFPage_ReparseRewrittenObjects(FPDF_PAGE page,
++                                 FPDF_PAGEOBJECT* old_objects,
++                                 FPDF_PAGEOBJECT* new_objects,
++                                 int capacity) {
++  CPDF_Page* cpage = CPDFPageFromFPDFPage(page);
++  if (!cpage || capacity < 0 || (capacity > 0 && (!old_objects || !new_objects))) {
++    return -1;
++  }
++  std::vector<CPDF_PageObject*> olds(capacity);
++  std::vector<CPDF_PageObject*> news(capacity);
++  CPDF_PageContentGenerator generator(cpage);
++  const int count = generator.ReparseRewrittenObjects(olds, news);
++  // SAFETY: the caller provides `capacity` slots in each array.
++  UNSAFE_BUFFERS({
++    for (int index = 0; index < count; ++index) {
++      old_objects[index] = FPDFPageObjectFromCPDFPageObject(olds[index]);
++      new_objects[index] = FPDFPageObjectFromCPDFPageObject(news[index]);
++    }
++  });
++  return count;
++}
+--- a/public/fpdf_fernwork.h
++++ b/public/fpdf_fernwork.h
+@@ -171,6 +171,26 @@
+ // its current matrix) with the document unchanged, and the caller
+ // falls back to FPDFPage_GenerateContent.
+ FPDF_EXPORT int FPDF_CALLCONV EPDFPage_GenerateTransformOnlyContent(FPDF_PAGE page,const FPDF_PAGEOBJECT* objects,size_t count);
++// Writes the same content as FPDFPage_GenerateContent for a page whose content
++// is the one stream FPDFPage_GenerateContent or this function wrote last on the
++// same FPDF_PAGE handle: objects that are not dirty are copied from that stream
++// (with the marked-content operators between them when their neighbours are
++// unchanged), only dirty ones are serialized again. Returns 0 when written;
++// otherwise the reason (1 not a page, 3 no stream written on this handle, 4
++// the content changed since, 5 nothing changed) with the document
++// unchanged, and the caller falls back to FPDFPage_GenerateContent. With
++// `verify` the whole-page content is written instead, and 6 means the splice
++// would have differed from it.
++FPDF_EXPORT int FPDF_CALLCONV EPDFPage_GenerateSplicedContent(FPDF_PAGE page,FPDF_BOOL verify);
++// After FPDFPage_GenerateContent or EPDFPage_GenerateSplicedContent on `page`:
++// replaces each object that was dirty when the stream was written with the
++// object a parse of its written operators yields, so the page holds what
++// FPDF_LoadPage of the same content would. Writes up to `capacity` old and new
++// handles and returns how many; -1 when the page's content is not the stream
++// written on this handle, -2 when more than `capacity` objects were rewritten,
++// -3 when an object did not parse back into one object of its type. The page
++// is unchanged unless the result is >= 0. Old handles are invalid afterwards.
++FPDF_EXPORT int FPDF_CALLCONV EPDFPage_ReparseRewrittenObjects(FPDF_PAGE page,FPDF_PAGEOBJECT* old_objects,FPDF_PAGEOBJECT* new_objects,int capacity);
+ // Direct dictionary entries as PDF syntax (annotation-dictionary-entries).
+ // Set parses `syntax` as one direct object (no indirect reference, no stream)
+ // and stores it under `key`; NULL or "" removes the key. Structural keys

@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>PDF Tools | Fernwork</title>
+  <meta name="description" content="Merge, split, rotate, add visual or certificate-based cryptographic signatures, OCR PDFs and edit existing PDF text inline — locally in your browser. Click-to-edit, drag-to-move, fill forms on the page, select and copy text, highlight, underline and strike through, true redaction, print.">
+  <script src="../assets/theme.js?v=20260419p"></script>
+  <link rel="stylesheet" href="../assets/kit/tokens.css?v=20261023t">
+  <link rel="stylesheet" href="../assets/style.css?v=20261023t">
+  <link rel="stylesheet" href="../assets/kit/components.css?v=20261106a">
+  <!-- oo:seo-block -->
+  <!-- ─── SEO + PWA — see assets/seo.js ─────────────────────────────
+       Static OG/Twitter tags below are the source of truth for crawlers
+       that don't execute JavaScript (WhatsApp, Telegram, Twitterbot,
+       Facebook external hit, LinkedIn). seo.js adds the per-runtime
+       extras (canonical normalization, JSON-LD, icons, PWA meta) once
+       the page mounts in a real browser. -->
+  <link rel="canonical" href="https://fernwork.net/tools/pdf-tools">
+
+  <!-- Open Graph (Facebook, LinkedIn, WhatsApp, Discord, Slack, Telegram, …) -->
+  <meta property="og:site_name" content="Fernwork">
+  <meta property="og:title" content="PDF Tools | Fernwork">
+  <meta property="og:description" content="Merge, split, rotate, add visual or certificate-based cryptographic signatures, OCR PDFs and edit existing PDF text inline — locally in your browser. Click-to-edit, drag-to-move, fill forms on the page, highlight and underline text, true redaction.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://fernwork.net/tools/pdf-tools">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://fernwork.net/assets/icons/og-image.png">
+  <meta property="og:image:secure_url" content="https://fernwork.net/assets/icons/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Fernwork — Private browser tools for remote work.">
+
+  <!-- Twitter / X -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="PDF Tools | Fernwork">
+  <meta name="twitter:description" content="Merge, split, rotate, add visual or certificate-based cryptographic signatures, OCR PDFs and edit existing PDF text inline — locally in your browser. Click-to-edit, drag-to-move, fill forms on the page, highlight and underline text, true redaction.">
+  <meta name="twitter:image" content="https://fernwork.net/assets/icons/og-image.png">
+  <meta name="twitter:image:alt" content="Fernwork — Private browser tools for remote work.">
+
+  <!-- Favicons (SVG preferred, PNG fallback, ICO for legacy browsers) -->
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/icon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../assets/icons/icon-192.png">
+  <link rel="shortcut icon" href="../assets/icons/favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/icons/apple-touch-icon.png">
+  <link rel="mask-icon" href="../assets/icons/favicon.svg" color="#15803d">
+
+  <!-- PWA: install to home screen, run as standalone app on iOS/Android -->
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="color-scheme" content="dark light">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Fernwork">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="msapplication-TileColor" content="#0a0a0a">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="author" content="Fernwork">
+  <meta name="application-name" content="Fernwork">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+
+  <!-- JSON-LD + service-worker registration. Inert if JS is disabled. -->
+  <script type="module">
+    import { injectSeo, registerServiceWorker } from '../assets/seo.js?v=20260901a';
+    injectSeo();
+    registerServiceWorker();
+  </script>
+  <style>
+    /* ── Page thumbnails ── */
+    .page-thumb {
+      position: relative; display: inline-flex; flex-direction: column;
+      align-items: center; cursor: pointer; transition: all 0.15s;
+      /* Suppress the iOS long-press callout (context menu / image
+         actions) and text selection so our long-press-to-drag gesture
+         takes over cleanly on touch. */
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .page-thumb canvas { border: 2px solid var(--border-color); border-radius: 4px; transition: all 0.15s; }
+    .page-thumb.selected canvas { border-color: var(--accent-color); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-fill) 22%, transparent); }
+    .page-thumb:hover canvas { border-color: var(--accent-color); }
+    .page-thumb .page-num { font-size: 11px; color: var(--text-muted); margin-top: 4px; font-family: var(--font-mono); }
+    .page-thumb .page-check { position: absolute; top: 4px; right: 4px; width: 18px; height: 18px; background: var(--accent-color); color: var(--accent-legacy-on); border-radius: 50%; display: none; align-items: center; justify-content: center; font-size: 10px; }
+    .page-thumb.selected .page-check { display: flex; }
+    .page-thumb[draggable="true"] { cursor: grab; }
+    .page-thumb.dragging { opacity: 0.4; }
+    .page-thumb.drag-over canvas { border-color: var(--accent-color); border-style: dashed; }
+
+    /* Full-height PDF tools layout: sidebar stretches with content column */
+    .app-container:has(.pdf-tools-layout) {
+      flex: 1;
+      min-height: 0;
+      align-items: stretch;
+      min-height: calc(100vh - 48px);
+      min-height: calc(100dvh - 48px);
+    }
+
+    .main-content.pdf-tools-layout {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    body.pdf-splitter-dragging {
+      cursor: col-resize !important;
+      user-select: none;
+    }
+
+    /* Doc tabs row */
+    .pdf-session-root {
+      width: 100%;
+      flex-shrink: 0;
+      margin: 0;
+      padding: 0;
+      border-bottom: 1px solid var(--border-color);
+      background: var(--sidebar-bg);
+    }
+
+    #pdf-drop-empty:not(.hidden) {
+      margin: 0;
+      padding: var(--sp-5) var(--sp-6);
+      background: var(--bg-color);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .pdf-chrome-loaded {
+      margin: 0;
+      border: none;
+      border-radius: 0;
+      background: var(--surface-color);
+      box-shadow: none;
+      overflow: hidden;
+    }
+
+    .pdf-doc-tab-bar {
+      display: flex;
+      align-items: stretch;
+      flex-wrap: nowrap;
+      gap: 0;
+      background: var(--sidebar-bg);
+      border-bottom: 1px solid var(--border-color);
+      min-height: 36px;
+    }
+
+    .pdf-doc-tabs-inner {
+      display: flex;
+      flex: 0 1 auto;
+      min-width: 0;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      flex-wrap: nowrap;
+      align-items: stretch;
+    }
+
+    .pdf-doc-tab-add {
+      margin-left: 0;
+    }
+
+    .pdf-doc-tab-close {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      margin-left: 2px;
+      padding: 0;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* On touch the 20px × is impossible to hit cleanly. Bump to 32px
+       on mobile — tabs themselves get a bit taller so the button has
+       room without overflowing the row. */
+    @media (max-width: 768px) {
+      .pdf-doc-tab-bar { min-height: 44px; }
+      .pdf-doc-tab { padding: 0 12px; }
+      .pdf-doc-tab-close { width: 32px; height: 32px; font-size: 18px; }
+      .pdf-doc-tab-add { min-width: 44px; font-size: 22px; }
+      .pdf-zoom-btn {
+        min-width: 36px;
+        min-height: 36px;
+        font-size: 16px;
+        padding: 6px 10px;
+      }
+      .pdf-preview-nav .btn { min-height: 36px; }
+    }
+
+    .pdf-doc-tab-close:hover {
+      background: rgba(0, 0, 0, 0.08);
+      color: var(--text-main);
+    }
+
+    .pdf-doc-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 14px;
+      font-size: 13px;
+      font-family: var(--font-mono);
+      font-weight: 500;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      max-width: min(100%, 320px);
+      transition: color 0.12s, background 0.12s;
+    }
+
+    .pdf-doc-tab:hover {
+      color: var(--text-main);
+      background: rgba(0, 0, 0, 0.03);
+    }
+
+    .pdf-doc-tab.active {
+      color: var(--text-main);
+      background: var(--surface-color);
+      border-bottom-color: var(--accent-color);
+    }
+
+    .pdf-doc-tab-add {
+      flex: 0 0 auto;
+      min-width: 40px;
+      max-width: none;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--accent-color);
+    }
+
+    .pdf-doc-tab-add.active {
+      color: var(--accent-color);
+      border-bottom-color: var(--accent-color);
+    }
+
+    .pdf-doc-tab-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .pdf-doc-tab-spacer { flex: 1; min-width: 8px; }
+
+    .pdf-tab-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 10px 0 4px;
+      border-left: 1px solid var(--border-color);
+      background: var(--sidebar-bg);
+    }
+
+    #pdf-tool-column .tab-content.pdf-panel-hidden {
+      display: none !important;
+    }
+
+    /* Shared workbench: preview (left) | splitter | tools (right) */
+    #pdf-workbench {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-color);
+    }
+
+    #pdf-workbench.hidden { display: none !important; }
+
+    .pdf-workbench-split {
+      display: flex;
+      flex-direction: row;
+      flex: 1;
+      min-height: 0;
+      border-top: 1px solid var(--border-color);
+      overflow: hidden;
+      --pdf-preview-width-pct: 50;
+    }
+
+    .pdf-preview-pane {
+      display: flex;
+      flex-direction: column;
+      flex: 0 0 auto;
+      width: calc(var(--pdf-preview-width-pct) * 1%);
+      min-width: 200px;
+      max-width: 85%;
+      min-height: 0;
+      padding: 14px;
+      background: var(--bg-color);
+      /* Anchor for `.viewer-spinner-overlay` shown during async tab
+         switches / page renders. The overlay uses `position: absolute;
+         inset: 0;` so the pane needs a positioning context. */
+      position: relative;
+      overflow: hidden;
+      /* Allow one-finger scrolling but reserve pinch / double-tap-zoom
+         for our custom zoom handlers. */
+      touch-action: pan-x pan-y;
+    }
+
+    .pdf-splitter {
+      flex: 0 0 6px;
+      cursor: col-resize;
+      background: var(--border-color);
+      position: relative;
+      align-self: stretch;
+      min-height: 120px;
+    }
+
+    .pdf-splitter:hover,
+    .pdf-splitter:focus-visible {
+      background: var(--accent-muted);
+    }
+
+    .pdf-splitter::after {
+      content: '';
+      position: absolute;
+      left: -4px;
+      right: -4px;
+      top: 0;
+      bottom: 0;
+    }
+
+    /* Touch-friendly hit area: enlarge invisible drag region around the
+       6-px visual handle so a finger (≥44px) can grab it on mobile. */
+    @media (hover: none) and (pointer: coarse) {
+      .pdf-splitter::after {
+        left: -10px;
+        right: -10px;
+        top: -10px;
+        bottom: -10px;
+      }
+    }
+
+    .pdf-preview-chrome {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+
+    .pdf-preview-nav {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pdf-preview-nav .btn-ghost {
+      color: var(--text-main);
+    }
+    .pdf-preview-nav .btn:disabled {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    .pdf-preview-chrome-sep {
+      width: 1px;
+      height: 18px;
+      background: var(--border-color);
+      margin: 0 4px;
+    }
+
+    .pdf-zoom-btn {
+      min-width: 28px;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      line-height: 1;
+      padding: 4px 8px;
+    }
+
+    #pdf-zoom-label {
+      min-width: 42px;
+      text-align: center;
+      color: var(--text-muted);
+      cursor: help;
+    }
+
+    .pdf-preview-layer {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .pdf-preview-layer.hidden { display: none !important; }
+
+    .pdf-pane-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-faint);
+      margin-bottom: 8px;
+      font-family: var(--font-mono);
+      flex-shrink: 0;
+    }
+
+    .pdf-preview-main {
+      flex: 1;
+      min-height: 200px;
+      /* Block (not flex) layout so a canvas wider than the container can
+         scroll in both directions. Flex + `align-items: center` would cap
+         scroll at the center line, which breaks horizontal panning once
+         the user zooms in. `text-align: center` + inline-block canvas
+         gives us centering when it fits and full scroll when it doesn't. */
+      text-align: center;
+      background: var(--surface-color);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      padding: 12px;
+      overflow: auto;
+    }
+    .pdf-preview-main > canvas {
+      display: inline-block;
+    }
+
+    #edit-canvas-wrap {
+      position: relative;
+      overflow: auto;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      background: white;
+      flex: 1;
+      min-height: 200px;
+      max-height: 100%;
+    }
+    /* Override the global `canvas { max-width: 100% }` rule for the edit
+       preview — the wrap is overflow:auto and we want the canvas to keep
+       its natural pixel size so the inline-edit text layer's coordinate
+       math (PDF → CSS px) matches what's actually drawn. */
+    #edit-canvas-wrap > canvas { max-width: none; }
+
+    /* ── Inline text edit layer ──
+       Sits between the rendered canvas and the annotation overlay.
+       Hidden by default; activated when "Modify Content" mode is on.
+       Contains one transparent <span> per detected text item. */
+    #pdf-text-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      pointer-events: none;
+      display: none;
+    }
+    #edit-canvas-wrap.text-edit-active #pdf-text-layer {
+      display: block;
+      pointer-events: auto;
+    }
+    #edit-canvas-wrap.text-edit-active #edit-overlay {
+      pointer-events: none;
+    }
+    #pdf-text-layer .pdf-text-span {
+      position: absolute;
+      color: transparent;
+      cursor: text;
+      white-space: pre;
+      transform-origin: 0 0;
+      user-select: none;
+      pointer-events: auto;
+      border-radius: 2px;
+      transition: background-color 0.08s ease, outline-color 0.08s ease;
+      outline: 1px solid transparent;
+    }
+    #pdf-text-layer .pdf-text-span:hover {
+      background: color-mix(in srgb, var(--pdf-host-page-accent) 10%, transparent);
+      outline-color: color-mix(in srgb, var(--pdf-host-page-accent) 55%, transparent);
+    }
+    /* Debug mode: when the layer has .show-all-boxes every span shows its
+       outline so users can verify alignment without hovering. */
+    #pdf-text-layer.show-all-boxes .pdf-text-span {
+      outline: 1px solid color-mix(in srgb, var(--pdf-host-page-accent) 55%, transparent);
+      background: color-mix(in srgb, var(--pdf-host-page-accent) 6%, transparent);
+    }
+    #pdf-text-layer .pdf-text-span.editing {
+      background: transparent;
+      outline-color: transparent;
+    }
+    #pdf-text-layer .pdf-text-input {
+      position: absolute;
+      box-sizing: border-box;
+      padding: 0 2px;
+      margin: 0;
+      border: 2px solid var(--pdf-host-page-accent);
+      background: white;
+      color: black;
+      font-family: inherit;
+      line-height: 1;
+      transform-origin: 0 0;
+      z-index: 5;
+    }
+    #pdf-text-layer .pdf-text-group-input {
+      line-height: 1.2;
+      resize: both;
+      overflow: auto;
+    }
+    #pdf-text-layer .pdf-text-span.selected {
+      background: color-mix(in srgb, var(--pdf-host-page-accent) 18%, transparent);
+      outline: 1.5px solid color-mix(in srgb, var(--pdf-host-page-accent) 85%, transparent);
+    }
+    #pdf-text-layer .pdf-text-span.dragging {
+      opacity: 0.65;
+      cursor: grabbing;
+    }
+    #pdf-text-layer .pdf-text-span.flash {
+      background: rgba(255, 235, 59, 0.6);
+      outline: 1.5px solid #fbc02d;
+    }
+    #pdf-text-layer.show-ocr-boxes .pdf-text-span.from-ocr {
+      outline: 1px dashed color-mix(in srgb, var(--pdf-host-page-accent) 70%, transparent);
+    }
+    #pdf-text-layer.show-ocr-boxes .pdf-text-span.from-ocr.low-confidence {
+      outline-color: rgba(244, 67, 54, 0.8);
+      background: rgba(244, 67, 54, 0.08);
+    }
+    #pdf-text-layer .pdf-text-split-btn {
+      position: absolute;
+      z-index: 6;
+      font-size: 11px;
+      line-height: 1;
+      padding: 2px 6px;
+      border: 1px solid var(--border-color, #ccc);
+      background: var(--surface-color, #fff);
+      color: var(--text-primary, #111);
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .pdf-text-format-toolbar {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      gap: 4px;
+      align-items: center;
+      padding: 6px 8px;
+      background: var(--surface-color, #fff);
+      border: 1px solid var(--border-color, #ccc);
+      border-radius: 6px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      z-index: 20;
+      font-size: 13px;
+    }
+    .pdf-text-format-toolbar.visible { display: inline-flex; }
+    .pdf-text-format-toolbar button {
+      border: 1px solid transparent;
+      background: transparent;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 3px;
+      color: var(--text-primary, #111);
+    }
+    .pdf-text-format-toolbar button:hover { background: rgba(0,0,0,0.06); }
+    .pdf-text-format-toolbar button.active {
+      background: color-mix(in srgb, var(--pdf-host-accent) 18%, transparent);
+      border-color: color-mix(in srgb, var(--pdf-host-accent) 55%, transparent);
+    }
+    .pdf-text-format-toolbar input[type="number"],
+    .pdf-text-format-toolbar select {
+      font-size: 12px;
+      padding: 2px 4px;
+      border: 1px solid var(--border-color, #ccc);
+      border-radius: 3px;
+      background: var(--surface-color, #fff);
+      color: var(--text-primary, #111);
+    }
+    .pdf-text-format-toolbar input[type="color"] {
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border: 1px solid var(--border-color, #ccc);
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .pdf-text-format-toolbar .pdf-text-format-ttf {
+      cursor: pointer;
+      padding: 2px 6px;
+      border: 1px dashed var(--border-color, #aaa);
+      border-radius: 3px;
+      font-size: 11px;
+    }
+    .pdf-find-replace {
+      border: 1px solid var(--border-color, #ccc);
+      border-radius: 6px;
+      padding: 8px;
+      margin-top: var(--sp-2);
+      background: var(--surface-alt, rgba(0,0,0,0.02));
+    }
+    .pdf-find-replace summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      padding: 2px 0;
+    }
+    .pdf-find-replace .row { display: flex; gap: 6px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+    .pdf-find-replace input[type="text"] { flex: 1; min-width: 140px; padding: 4px 6px; }
+    .pdf-find-replace .results {
+      max-height: 180px;
+      overflow-y: auto;
+      margin-top: 6px;
+      font-size: 12px;
+      border-top: 1px solid var(--border-color, #eee);
+      padding-top: 6px;
+    }
+    .pdf-find-replace .results .result {
+      padding: 3px 4px;
+      cursor: pointer;
+      border-radius: 3px;
+    }
+    .pdf-find-replace .results .result:hover { background: rgba(0,0,0,0.05); }
+    .pdf-find-replace .results .result mark {
+      background: rgba(255, 235, 59, 0.7);
+      padding: 0 2px;
+      border-radius: 2px;
+    }
+    /* Phase 6: redaction overlay */
+    #pdf-redact-canvas {
+      position: absolute;
+      top: 0; left: 0;
+      pointer-events: none;
+      z-index: 4;
+    }
+    #edit-canvas-wrap.redact-active #pdf-redact-canvas { pointer-events: auto; cursor: crosshair; }
+    #edit-canvas-wrap.redact-active #pdf-text-layer,
+    #edit-canvas-wrap.redact-active #edit-overlay { pointer-events: none; }
+
+    #pdf-tool-column {
+      flex: 1 1 0;
+      min-width: 260px;
+      padding: 18px 20px 24px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background: var(--surface-color);
+      min-height: 0;
+    }
+
+    .pdf-organize-block {
+      margin: 0 0 var(--sp-6);
+    }
+
+    .pdf-organize-block:last-child {
+      margin-bottom: 0;
+    }
+
+    /* ── Edit Content tab sections (Save / Modify / Find / Add) ── */
+    .edit-save-bar {
+      margin: 0 0 var(--sp-4);
+      padding: var(--sp-3) var(--sp-4);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      background: var(--surface-alt, rgba(59,130,246,0.06));
+    }
+    .edit-save-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--sp-2);
+      font-size: var(--fs-md);
+      padding: var(--sp-2) var(--sp-4);
+    }
+    .edit-save-btn svg { flex: 0 0 auto; }
+    .edit-section {
+      margin: 0 0 var(--sp-4);
+      padding: var(--sp-3) var(--sp-4);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      background: var(--surface, transparent);
+    }
+    .edit-section:last-child { margin-bottom: 0; }
+    .edit-section-header {
+      margin: 0 0 var(--sp-3);
+      padding-bottom: var(--sp-2);
+      border-bottom: 1px dashed var(--border-light);
+    }
+    .edit-section-title-row {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-2);
+    }
+    .edit-section-title {
+      margin: 0;
+      font-size: var(--fs-md);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      flex: 0 1 auto;
+    }
+    .edit-section-sub {
+      margin: var(--sp-1) 0 0;
+      font-size: var(--fs-xs);
+      color: var(--text-tertiary, #888);
+      line-height: 1.4;
+    }
+    .edit-section-help-wrap {
+      position: relative;
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+    }
+    .edit-section-help-btn {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1px solid var(--border-color, #ccc);
+      background: var(--surface-alt, rgba(0,0,0,0.04));
+      color: var(--text-secondary, #666);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      cursor: help;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .edit-section-help-btn:hover,
+    .edit-section-help-wrap:hover .edit-section-help-btn,
+    .edit-section-help-wrap:focus-within .edit-section-help-btn {
+      background: var(--accent, #3b82f6);
+      color: var(--accent-legacy-on);
+      border-color: var(--accent, #3b82f6);
+    }
+    .edit-section-tip {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      z-index: 100;
+      width: 320px;
+      max-width: 90vw;
+      padding: var(--sp-3);
+      background: var(--surface, #fff);
+      color: var(--text-primary, #222);
+      border: 1px solid var(--border-color, #ccc);
+      border-radius: var(--radius);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+      font-size: var(--fs-xs);
+      line-height: 1.5;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 120ms ease, visibility 120ms ease;
+      pointer-events: none;
+    }
+    .edit-section-tip p { margin: 0 0 var(--sp-2); }
+    .edit-section-tip p:last-child { margin-bottom: 0; }
+    .edit-section-tip kbd {
+      font-family: var(--font-mono, monospace);
+      font-size: 0.85em;
+      padding: 1px 4px;
+      border: 1px solid var(--border-color, #bbb);
+      border-radius: 3px;
+      background: var(--surface-alt, rgba(0,0,0,0.04));
+    }
+    .edit-section-help-wrap:hover .edit-section-tip,
+    .edit-section-help-wrap:focus-within .edit-section-tip {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    /* Legacy class kept (no longer rendered, but defensive). */
+    .edit-section-help { display: none; }
+    /* Find & Replace as inline subsection — drop pdf-find-replace box styling. */
+    .pdf-find-replace--inline {
+      border: 0;
+      padding: 0;
+      background: transparent;
+    }
+
+    .pdf-help-line {
+      margin: 0 0 var(--sp-3);
+      line-height: 1.45;
+      max-width: 48em;
+    }
+
+    .pdf-thumb-strip-wrap {
+      max-height: 280px;
+      overflow-y: auto;
+      min-height: 0;
+      margin-bottom: 0;
+      padding-bottom: var(--sp-4);
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .pdf-thumb-grid-inner {
+      grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)) !important;
+      gap: 10px !important;
+    }
+
+    .page-thumb {
+      min-height: 128px;
+      justify-content: flex-end;
+      box-sizing: border-box;
+      padding-bottom: 2px;
+    }
+
+    .pdf-append-block {
+      padding-top: var(--sp-1);
+    }
+
+    .pdf-append-drop .dropzone {
+      padding: var(--sp-3) var(--sp-4);
+      min-height: 88px;
+    }
+
+    .pdf-append-drop .dropzone-icon {
+      width: 28px;
+      height: 28px;
+      margin-bottom: 6px;
+    }
+
+    .pdf-append-drop .dropzone-text {
+      font-size: 13px;
+    }
+
+    .pdf-organize-actions .pdf-pane-label {
+      margin-top: var(--sp-1);
+      margin-bottom: 10px;
+    }
+
+    .pdf-tool-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      row-gap: 10px;
+      padding: 12px 14px;
+      background: var(--bg-color);
+      border-radius: var(--radius);
+      border: 1px solid var(--border-color);
+      margin-bottom: var(--sp-4);
+    }
+
+    .pdf-toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pdf-toolbar-spacer {
+      flex: 1;
+      min-width: 8px;
+    }
+
+    .pdf-split-inner {
+      padding: 14px 16px 16px;
+      background: var(--bg-color);
+      border-radius: var(--radius);
+      border: 1px solid var(--border-color);
+    }
+
+    .pdf-split-heading {
+      font-size: 13px;
+      font-weight: 600;
+      margin: 0 0 var(--sp-3);
+      color: var(--text-main);
+    }
+
+    .pdf-split-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      gap: 10px;
+      margin-bottom: var(--sp-2);
+    }
+
+    .pdf-split-input {
+      flex: 1 1 200px;
+      min-width: 0;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-family: var(--font-mono);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      background: var(--surface-color);
+      color: var(--text-main);
+    }
+
+    .pdf-split-input:focus {
+      outline: none;
+      border-color: var(--accent-color);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-fill) 18%, transparent);
+    }
+
+    .pdf-split-hint {
+      margin: 0;
+      line-height: 1.4;
+    }
+
+    @media (max-width: 960px) {
+      .pdf-workbench-split {
+        flex-direction: column;
+      }
+      .pdf-preview-pane {
+        width: 100% !important;
+        max-width: none !important;
+        border-right: none;
+        border-bottom: 1px solid var(--border-color);
+        height: calc(var(--pdf-preview-height-pct, 45) * 1vh);
+        max-height: 80vh;
+        min-height: 180px;
+        flex: 0 0 auto;
+      }
+      .pdf-splitter {
+        flex: 0 0 6px;
+        cursor: row-resize;
+        min-height: 6px;
+        min-width: 0;
+        width: 100%;
+        align-self: stretch;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="main-content pdf-tools-layout">
+    <!-- oo:seo-content -->
+    <!-- ─── Crawler-friendly content ────────────────────────────────────
+         The visible UI is JavaScript-rendered, which most modern crawlers
+         (Googlebot, Bingbot) can read but slowly and with extra cost.
+         The two blocks below give them — and screen-reader users — the
+         essential page summary up front, indexable on first crawl pass.
+           - The .sr-only block is hidden visually but is real semantic
+             content (Google's John Mueller: "use sr-only for legitimate
+             accessibility content; that's not cloaking"). It mirrors
+             what the visible UI already conveys via icons / labels.
+           - The <noscript> block is a friendly fallback for crawlers
+             that don't run JS at all (some social-media bots) and for
+             the rare visitor with JS disabled. -->
+    <h1 class="sr-only">PDF Tools — Merge, Split, Sign with Certificates, OCR, Edit PDFs in your Browser</h1>
+    <p class="sr-only">Fernwork PDF tools let you merge multiple PDFs, split a document into pages, rotate or reorder pages, place a visual signature mark or create a certificate-based cryptographic signature, OCR scanned documents, edit existing PDF text in place (click to retype, drag to move), fill forms directly on the page, select and copy text, highlight, underline and strike through passages, print, redact content so the marked text and images are removed from the file, edit PDF metadata, compress files, export pages as PNG or JPG images, and add password protection — all locally in your browser. Files never leave your device.</p>
+    <noscript>
+      <div style="max-width:800px;margin:24px auto;padding:16px;border:1px solid #444;border-radius:8px;font-family:system-ui,sans-serif;line-height:1.5;">
+        <h2 style="margin-top:0;">JavaScript required</h2>
+        <p>Fernwork runs entirely in your browser, which means it needs JavaScript enabled to work. Please enable JavaScript and reload the page.</p>
+        <p><strong>What this page does:</strong> Fernwork PDF tools let you merge multiple PDFs, split a document into pages, rotate or reorder pages, place a visual signature mark or create a certificate-based cryptographic signature, OCR scanned documents, edit PDF metadata, compress files, and add password protection — all locally in your browser. Files never leave your device.</p>
+        <ul>
+      <li>Merge PDFs — combine any number of PDF files into one.</li>
+      <li>Split PDFs — extract individual pages or page ranges.</li>
+      <li>Rotate pages — fix sideways or upside-down pages.</li>
+      <li>Reorder pages — drag and drop pages into the right order.</li>
+      <li>Edit existing PDF text — click any word, retype, drag to move.</li>
+      <li>Fill forms on the page, select and copy text, highlight, underline and strike through.</li>
+      <li>Redact content — the marked text and images are removed from the file, so they cannot be recovered.</li>
+      <li>Signatures — add a typed, drawn, or uploaded visual mark, or create a local SHA-256 certificate signature from a P12/PFX or RSA PEM credential.</li>
+      <li>OCR — turn scanned PDFs into searchable text using Tesseract.</li>
+      <li>Compress PDFs — reduce file size for email or upload.</li>
+      <li>PDF to images — export pages as PNG or JPG at 72, 150 or 300 dpi.</li>
+      <li>Edit metadata — change title, author, subject, keywords.</li>
+      <li>Password-protect — add or remove encryption.</li>
+        </ul>
+        <p><a href="../">← Back to Fernwork home</a></p>
+      </div>
+    </noscript>
+    <div id="pdf-workbench-root"></div>
+  </main>
+
+  <script type="module">
+    import * as PDFLib from './vendor/pdf-runtime/pdf-lib.esm.min.js';
+    import * as pdfjsLib from './vendor/pdf-runtime/pdf.min.mjs';
+    import { initNav } from '../assets/nav.js?v=20261023t';
+    import { setupFileOpenRouter } from '../assets/file-open.js';
+    import '../assets/debug-capture.js';
+    import { registerPdfPageCommands } from './js/page-commands/pdf-tools.js';
+    import { init as initPdfShell } from './js/pdf-tools-shell.js?v=20260927a';
+    globalThis.PDFLib = PDFLib;
+    globalThis.pdfjsLib = pdfjsLib;
+    initNav();
+    registerPdfPageCommands();
+    pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+      './vendor/pdf-runtime/pdf.worker.min.mjs',
+      import.meta.url,
+    ).href;
+    try {
+      await window.__ooServiceWorkerReady;
+    } catch (_) {}
+
+    await initPdfShell();
+    setupFileOpenRouter({
+      extToViewer: { pdf: 'pdf' },
+      defaultViewer: 'pdf',
+    });
+  </script>
+</body>
+</html>

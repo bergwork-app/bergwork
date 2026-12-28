@@ -1,0 +1,8 @@
+{
+  "format": "FWENC1",
+  "password": "correct horse battery staple",
+  "plaintext": "Fernwork interop 🔐 — Grüße",
+  "salt_hex": "000102030405060708090a0b0c0d0e0f",
+  "iv_hex": "101112131415161718191a1b",
+  "value": "FWENC1.eyJ2IjoxLCJrZGYiOiJQQktERjIiLCJoYXNoIjoiU0hBLTI1NiIsIml0ZXIiOjYwMDAwMCwic2FsdCI6IkFBRUNBd1FGQmdjSUNRb0xEQTBPRHciLCJjaXBoZXIiOiJBRVMtMjU2LUdDTSIsIml2IjoiRUJFU0V4UVZGaGNZR1JvYiJ9.SncPq2eQ2hzr0_e8qYEbijHIBXAWRzQrVxBcmAsFg3D7dZBc2ebWh_c61JpJY4bsjw"
+}

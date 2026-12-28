@@ -1,0 +1,26 @@
+diff --git a/fpdfsdk/fernwork_page_ops.cpp b/fpdfsdk/fernwork_page_ops.cpp
+--- a/fpdfsdk/fernwork_page_ops.cpp
++++ b/fpdfsdk/fernwork_page_ops.cpp
+@@ -791,6 +791,22 @@
+                              &parent_entries, &parent_budget, 0)) {
+         analysis.status = EPDF_PAGE_OP_MALFORMED_INPUT;
+         AddDiagnostic(&analysis, limit, "malformed:parent-tree");
++      } else {
++        // Validate the existing page-to-ParentTree relation before taking a
++        // mutation snapshot. Missing/duplicate keys are malformed input, not
++        // an internal failure of an otherwise valid page operation.
++        std::set<int> page_keys;
++        for (int page_index = 0; page_index < document->GetPageCount();
++             ++page_index) {
++          auto page = document->GetMutablePageDictionary(page_index);
++          if (!page || !page->KeyExist("StructParents")) continue;
++          const int key = page->GetIntegerFor("StructParents");
++          if (!page_keys.insert(key).second || !parent_entries.contains(key)) {
++            analysis.status = EPDF_PAGE_OP_MALFORMED_INPUT;
++            AddDiagnostic(&analysis, limit,
++                          "malformed:page-parent-tree-key");
++          }
++        }
+       }
+     }
+   }

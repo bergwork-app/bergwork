@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>CSV to JSON Converter - Convert data locally | Fernwork</title>
+  <meta name="description" content="Convert CSV data to JSON locally in your browser.">
+  <script src="../assets/theme.js?v=20260419p"></script>
+  <link rel="stylesheet" href="../assets/kit/tokens.css?v=20261023t">
+  <link rel="stylesheet" href="../assets/style.css?v=20261023t">
+  <link rel="stylesheet" href="../assets/kit/components.css?v=20261106a">
+  <link rel="stylesheet" href="./conversion-intent.css?v=20261023t">
+  <link rel="canonical" href="https://fernwork.net/tools/csv-to-json">
+  <meta property="og:site_name" content="Fernwork">
+  <meta property="og:title" content="CSV to JSON Converter - Convert data locally | Fernwork">
+  <meta property="og:description" content="Convert CSV data to JSON locally in your browser.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://fernwork.net/tools/csv-to-json">
+  <meta property="og:image" content="https://fernwork.net/assets/icons/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="CSV to JSON Converter - Convert data locally | Fernwork">
+  <meta name="twitter:description" content="Convert CSV data to JSON locally in your browser.">
+  <meta name="twitter:image" content="https://fernwork.net/assets/icons/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="color-scheme" content="dark light">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+</head>
+<body>
+  <main class="main-content conversion-intent-page">
+    <header class="fw-page-header cv-preset-head">
+      <div class="fw-page-header__titles">
+        <h1 class="fw-h1">CSV to JSON Converter</h1>
+        <p class="fw-lede">Paste or open CSV and get JSON as you type.</p>
+      </div>
+    </header>
+
+    <section class="conversion-tool-shell" aria-label="CSV to JSON Converter">
+      <div class="tab-content active" id="tab-data"></div>
+    </section>
+
+    <nav class="conversion-related cv-related" aria-labelledby="related-conversions-title">
+      <h2 class="cv-related__h" id="related-conversions-title">Related</h2>
+      <div class="conversion-quick-link-row fw-chips">
+          <a class="fw-chip conversion-chip" href="./json-to-csv">JSON to CSV</a>
+          <a class="fw-chip conversion-chip" href="./jpeg-to-png">JPEG to PNG</a>
+          <a class="fw-chip conversion-chip" href="./png-to-jpeg">PNG to JPEG</a>
+          <a class="fw-chip conversion-chip" href="./webp-to-png">WebP to PNG</a>
+          <a class="fw-chip conversion-chip" href="./heic-to-jpg">HEIC to JPG</a>
+          <a class="fw-chip conversion-chip" href="./mp4-to-mp3">MP4 to MP3</a>
+      </div>
+    </nav>
+
+    <noscript>
+      <section style="max-width:800px;margin:24px auto;padding:16px;border:1px solid #444;border-radius:8px;font-family:system-ui,sans-serif;line-height:1.5;">
+        <h2 style="margin-top:0;">JavaScript required</h2>
+        <p>CSV to JSON Converter runs locally in your browser, so JavaScript has to be enabled.</p>
+        <p>Paste CSV data or open a file and convert it to formatted JSON locally.</p>
+        <ul>
+          <li>CSV input preselected</li>
+          <li>JSON output preselected</li>
+          <li>Local text conversion</li>
+        </ul>
+        <p><a href="./converters#data">All converters</a></p>
+      </section>
+    </noscript>
+  </main>
+
+  <script type="module">
+    window.__fernworkNavParent = 'converters';
+    window.__fernworkConversionIntent = {"slug":"csv-to-json","tab":"data","from":"csv","to":"json","output":"json"};
+
+    import { injectSeo, registerServiceWorker } from '../assets/seo.js?v=20260628c';
+    import { initNav } from '../assets/nav.js?v=20261023t';
+
+    injectSeo({
+      pageTitle: "CSV to JSON Converter - Convert data locally | Fernwork",
+      pageDescription: "Convert CSV data to JSON locally in your browser.",
+      pagePath: "/tools/csv-to-json"
+    });
+    registerServiceWorker();
+    initNav();
+
+    const { init } = await import('./js/converters.js?v=20261023t');
+    init({ only: [window.__fernworkConversionIntent.tab], intent: window.__fernworkConversionIntent });
+  </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "$schema": "https://raw.githubusercontent.com/dotnet/dev-proxy/main/schemas/v4.0.0/rewriteplugin.rewritesfile.schema.json",
+  "rewrites": [
+    { "in": { "url": "^https://graph\\.microsoft\\.com/v1\\.0/(.*)" }, "out": { "url": "http://127.0.0.1:4545/v1.0/$1" } }
+  ]
+}

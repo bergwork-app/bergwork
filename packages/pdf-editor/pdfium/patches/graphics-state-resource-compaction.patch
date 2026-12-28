@@ -1,0 +1,83 @@
+diff --git a/core/fpdfapi/page/cpdf_generalstate.cpp b/core/fpdfapi/page/cpdf_generalstate.cpp
+--- a/core/fpdfapi/page/cpdf_generalstate.cpp
++++ b/core/fpdfapi/page/cpdf_generalstate.cpp
+@@ -288,8 +288,30 @@
+ void CPDF_GeneralState::AppendGraphicsResource(
+     ByteString name,
+     RetainPtr<const CPDF_Dictionary> dict) {
++  // Reapplying the same dictionary overwrites every key it set before.
++  // Keep its last application in order: A B A is equivalent to B A, even
++  // when A and B set overlapping subsets of graphics-state parameters.
++  // Unknown name-only entries cannot be compacted across resource scopes.
++  const StateData* current = ref_.GetObject();
++  if (dict && current && !current->graphics_resource_dicts_.empty() &&
++      current->graphics_resource_dicts_.back() == dict &&
++      current->graphics_resource_names_.back() == name) {
++    return;
++  }
+   StateData* data = ref_.GetPrivateCopy();
+   data->graphics_resource_dicts_.resize(data->graphics_resource_names_.size());
++  if (dict) {
++    for (size_t index = 0; index < data->graphics_resource_dicts_.size();) {
++      if (data->graphics_resource_dicts_[index] == dict) {
++        data->graphics_resource_dicts_.erase(
++            data->graphics_resource_dicts_.begin() + index);
++        data->graphics_resource_names_.erase(
++            data->graphics_resource_names_.begin() + index);
++      } else {
++        ++index;
++      }
++    }
++  }
+   data->graphics_resource_names_.push_back(std::move(name));
+   data->graphics_resource_dicts_.push_back(std::move(dict));
+ }
+diff --git a/fpdfsdk/fernwork_object_state_unittest.cpp b/fpdfsdk/fernwork_object_state_unittest.cpp
+--- a/fpdfsdk/fernwork_object_state_unittest.cpp
++++ b/fpdfsdk/fernwork_object_state_unittest.cpp
+@@ -6,12 +6,45 @@
+ #include <limits>
+ 
+ #include "core/fpdfapi/page/test_with_page_module.h"
++#include "core/fpdfapi/page/cpdf_generalstate.h"
++#include "core/fpdfapi/parser/cpdf_dictionary.h"
+ #include "public/fpdf_edit.h"
+ #include "testing/gtest/include/gtest/gtest.h"
+ 
+ namespace {
+ 
+ class FernworkObjectStateTest : public TestWithPageModule {};
++
++TEST_F(FernworkObjectStateTest, RepeatedGraphicsResourcesStayBounded) {
++  CPDF_GeneralState state;
++  auto dictionary = pdfium::MakeRetain<CPDF_Dictionary>();
++  for (int index = 0; index < 10000; ++index) {
++    state.AppendGraphicsResource("A", dictionary);
++    CPDF_GeneralState snapshot = state;
++    EXPECT_EQ(1u, snapshot.GetGraphicsResourceNames().size());
++  }
++  EXPECT_EQ(1u, state.GetGraphicsResourceNames().size());
++}
++
++TEST_F(FernworkObjectStateTest, GraphicsResourcesKeepLastApplicationOrder) {
++  CPDF_GeneralState state;
++  auto first = pdfium::MakeRetain<CPDF_Dictionary>();
++  auto second = pdfium::MakeRetain<CPDF_Dictionary>();
++  state.AppendGraphicsResource("A", first);
++  CPDF_GeneralState snapshot = state;
++  state.AppendGraphicsResource("B", second);
++  state.AppendGraphicsResource("AliasA", first);
++  auto names = state.GetGraphicsResourceNames();
++  ASSERT_EQ(2u, names.size());
++  EXPECT_EQ("B", names[0]);
++  EXPECT_EQ("AliasA", names[1]);
++  EXPECT_EQ(first, state.GetGraphicsResourceDict(1));
++  ASSERT_EQ(1u, snapshot.GetGraphicsResourceNames().size());
++  EXPECT_EQ("A", snapshot.GetGraphicsResourceNames()[0]);
++  // A name with unknown scope must not erase a proven dictionary binding.
++  state.AppendGraphicsResourceName("AliasA");
++  EXPECT_EQ(3u, state.GetGraphicsResourceNames().size());
++}
+ 
+ TEST_F(FernworkObjectStateTest, AlphaPairRejectsAtomically) {
+   FPDF_PAGEOBJECT path = FPDFPageObj_CreateNewPath(0, 0);

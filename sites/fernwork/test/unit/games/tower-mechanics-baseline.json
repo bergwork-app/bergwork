@@ -1,0 +1,4452 @@
+{
+  "commit": "efd2beab7f654ee500aae48aa0334447f020700e",
+  "sampling": "60 Hz simulation; physical state including pending result timers every 15 frames and at controls/end",
+  "cases": [
+    {
+      "level": 1,
+      "scenario": "solution",
+      "expected": {
+        "hash": "c17389ff86a2052c038f27c8a7b5d9fa2a8d4e9947627337cfcf419fa2a00fea",
+        "frames": 168,
+        "samples": 14,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 920,
+        "collected": 92,
+        "need": 46,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 1,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "94d4cdd80f3e263be715a7390c0fabfb0d176f835a6a7233307569021e0bf106",
+        "frames": 840,
+        "samples": 61,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 330,
+        "collected": 33,
+        "need": 46,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 1,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "fe688a167537bdd07bc692109a1d6cb5f06b0e796c5007c5634dbdc4dc833a0e",
+        "frames": 760,
+        "samples": 56,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 450,
+        "collected": 45,
+        "need": 46,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 1,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "7fae3aaf6bc24b5ecd6fe1eb7c0557d9c06b7293f9137537fecd2153240d9b64",
+        "frames": 298,
+        "samples": 24,
+        "won": true,
+        "result": true,
+        "stars": 1,
+        "score": 480,
+        "collected": 48,
+        "need": 46,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 2,
+      "scenario": "solution",
+      "expected": {
+        "hash": "1b0a8882b42daabd075af0547c07f721cd0b77ab2e8bf7e41a0a5d079602cc11",
+        "frames": 170,
+        "samples": 14,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 1150,
+        "collected": 115,
+        "need": 58,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 2,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "c7406d67a8472fa7d835733cb286c91e3bf408fd3de066d5d554893bcf7f2609",
+        "frames": 116,
+        "samples": 10,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 58,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 2,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "1b0a8882b42daabd075af0547c07f721cd0b77ab2e8bf7e41a0a5d079602cc11",
+        "frames": 170,
+        "samples": 14,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 1150,
+        "collected": 115,
+        "need": 58,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 2,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "65118f10fed09d6af61197e1458a5e3778708b380e0eac33d270d0e554ba5401",
+        "frames": 170,
+        "samples": 15,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 1150,
+        "collected": 115,
+        "need": 58,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 3,
+      "scenario": "solution",
+      "expected": {
+        "hash": "fbf68f04a5d9c01c74a16c050b8a8282c2c0c9e73e8b78fb5c1164a95abcc433",
+        "frames": 533,
+        "samples": 40,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 920,
+        "collected": 92,
+        "need": 46,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 3,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "b5ab428e2d3dd2b601451d5e352622d125c9cfb460fd6de7b686cc467ef69724",
+        "frames": 107,
+        "samples": 10,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 46,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 3,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "cd79a523bc9ee2cc0fc59376a40585769fa8be57fddb891e0cba54b7f01329ae",
+        "frames": 113,
+        "samples": 10,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 46,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 3,
+      "scenario": "trap-3",
+      "expected": {
+        "hash": "cd79a523bc9ee2cc0fc59376a40585769fa8be57fddb891e0cba54b7f01329ae",
+        "frames": 113,
+        "samples": 10,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 46,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 3,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "e84bc71a3d1b8f16d546bac6753aba588bef431b40476bd36413ce61a2378141",
+        "frames": 289,
+        "samples": 25,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 920,
+        "collected": 92,
+        "need": 46,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 3,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "cd79a523bc9ee2cc0fc59376a40585769fa8be57fddb891e0cba54b7f01329ae",
+        "frames": 113,
+        "samples": 10,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 46,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 4,
+      "scenario": "solution",
+      "expected": {
+        "hash": "8347ab4a0d3ccf29cff756e0d0bf0a2e8c190863aab823c118b9f0f0ed89f57e",
+        "frames": 353,
+        "samples": 27,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 1000,
+        "collected": 90,
+        "need": 46,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 4,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "928ad83f7f9125b5cf2ec09182835e1caede6f1d860e1e13963368baed452ae5",
+        "frames": 226,
+        "samples": 18,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 46,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 4,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "420de9be11639612e4e0c5a87b66cacee1066ac3e15ced003c4a2f7ef8fec539",
+        "frames": 376,
+        "samples": 29,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 920,
+        "collected": 92,
+        "need": 46,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 4,
+      "scenario": "trap-3",
+      "expected": {
+        "hash": "3e5476354454b0f669dca154aeddf43dad7814b384f6621e87d57930af8b3176",
+        "frames": 226,
+        "samples": 19,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 46,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 4,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "9864cac157520bc504c2365ee970a960ed7a6b6b39635a21a0e34ed3b7988824",
+        "frames": 421,
+        "samples": 34,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 920,
+        "collected": 92,
+        "need": 46,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 4,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "b0d0a4245428cd5483624a5a9336e35fc40cf29a6dc2dd0b1874a3bc5f2457ba",
+        "frames": 362,
+        "samples": 29,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 1020,
+        "collected": 92,
+        "need": 46,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 5,
+      "scenario": "solution",
+      "expected": {
+        "hash": "bacdd79d266146fb2edd746f2302843fe879a5835bf19d6cb6e4dd5e22e8e8dc",
+        "frames": 713,
+        "samples": 53,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 570,
+        "collected": 57,
+        "need": 29,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 4
+      }
+    },
+    {
+      "level": 5,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "95627f68cc44e9438afb68344a768b3925543ae229a9dc6c259c94f92dcc4cd6",
+        "frames": 267,
+        "samples": 21,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 29,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 5,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "3cf44ce2e8a7e2e090e5d07b6372b72c21573103145f26d9d66e5d7ad750c475",
+        "frames": 265,
+        "samples": 21,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 29,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 5,
+      "scenario": "trap-3",
+      "expected": {
+        "hash": "f146d1953e6c5ab001b9c98d74b924f6cbc7a9f6e0fc88b9b38bcec81173d0d3",
+        "frames": 115,
+        "samples": 10,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 29,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 5,
+      "scenario": "trap-4",
+      "expected": {
+        "hash": "3df38104e9323b59711bcfd841656dc6c0a4b1e69ca481905f5f2af8a7df7ef4",
+        "frames": 110,
+        "samples": 10,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 29,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 5,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "c78123317caa02f31fcc5788e9339070318fcd4b074ad2289b954f21dc72e66e",
+        "frames": 265,
+        "samples": 21,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 29,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 5,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "f146d1953e6c5ab001b9c98d74b924f6cbc7a9f6e0fc88b9b38bcec81173d0d3",
+        "frames": 115,
+        "samples": 10,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 29,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 6,
+      "scenario": "solution",
+      "expected": {
+        "hash": "39a1c04b3cf528aa3e207c78aceee3d083edab73d38bce1c275e87912adfb2fb",
+        "frames": 264,
+        "samples": 21,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 330,
+        "collected": 33,
+        "need": 20,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 6,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "f316dfeb165e7c96a48c74842efa3a43c2d1b2f2af8fd347fd3e16cf4be03ee7",
+        "frames": 178,
+        "samples": 14,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 10,
+        "collected": 1,
+        "need": 20,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 6,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "d3e16eaf0b3f9948088458277b5f8c68767dbe1d8207dcf022c0102da394f0f4",
+        "frames": 178,
+        "samples": 15,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 10,
+        "collected": 1,
+        "need": 20,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 6,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "a106960a9935e4258708e5edd45532d0d773417c1cc08943d2e3334bfb93748e",
+        "frames": 178,
+        "samples": 15,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 10,
+        "collected": 1,
+        "need": 20,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 7,
+      "scenario": "solution",
+      "expected": {
+        "hash": "1f7ad822d309d048ff25348f181c0f1f119070135a82390e90592b4b71a0d1b8",
+        "frames": 725,
+        "samples": 53,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 750,
+        "collected": 65,
+        "need": 43,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 7,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "1b1ef7556dcd0939dab00b45a95392cc4f68ea72e0cf51a8c9ee46ca6ac4b07e",
+        "frames": 275,
+        "samples": 21,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 200,
+        "collected": 20,
+        "need": 43,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 7,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "8602e1e4ac378b88b833a8176c4e1621d27baf33b0bfc400cd91e779e688f115",
+        "frames": 390,
+        "samples": 31,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 240,
+        "collected": 14,
+        "need": 43,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 7,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "e028d042e90bc856caa365bc83c3129dcdc649541dc30e4a4daf4c2152e0a682",
+        "frames": 317,
+        "samples": 27,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 360,
+        "collected": 26,
+        "need": 43,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 7,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "bfe6d6cdf2024917f1aa20192ce81e3074634a0b6bade8e47839244dd3de0ed3",
+        "frames": 275,
+        "samples": 24,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 340,
+        "collected": 24,
+        "need": 43,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 8,
+      "scenario": "solution",
+      "expected": {
+        "hash": "473365832a6a1ad5ffacac009ec30484b15317f448cc9aa9af9201c733b5108a",
+        "frames": 733,
+        "samples": 54,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 660,
+        "collected": 56,
+        "need": 28,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 4
+      }
+    },
+    {
+      "level": 8,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "c30c0f60673e2874dc67890c9cc73f05ad85ec70ee6723e610b31334eb24c42d",
+        "frames": 280,
+        "samples": 22,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 28,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 8,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "f578d919fd26a3d7140593ef24bdc37ff9cdfd42d267385b0015a1f37ea8eafe",
+        "frames": 115,
+        "samples": 10,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 28,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 8,
+      "scenario": "trap-3",
+      "expected": {
+        "hash": "b5ae646f6c9b61e6b2c4f8595666fac78aa16e1318efe980b8a9fe772d44d8e8",
+        "frames": 263,
+        "samples": 21,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 28,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 8,
+      "scenario": "trap-4",
+      "expected": {
+        "hash": "e878b80078dfeabc9420cd00ab3aba11268c89fb9f10eba63991329da4eece26",
+        "frames": 262,
+        "samples": 21,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 28,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 8,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "605ae09dcf317c307d2decbed6cb5d5205420a52f51b7bb28c09e852fdb97523",
+        "frames": 126,
+        "samples": 13,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 28,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 8,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "f578d919fd26a3d7140593ef24bdc37ff9cdfd42d267385b0015a1f37ea8eafe",
+        "frames": 115,
+        "samples": 10,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 28,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 9,
+      "scenario": "solution",
+      "expected": {
+        "hash": "2b71891fe1daaa1458872595dc082a5dbb8676d869a1bad1063beadef4101d06",
+        "frames": 820,
+        "samples": 60,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 380,
+        "collected": 28,
+        "need": 15,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 4
+      }
+    },
+    {
+      "level": 9,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "842e98b798d0f37818cd8576090bfbb2236ed242eb5eb0819d7b7ab377e1efd6",
+        "frames": 103,
+        "samples": 9,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 15,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 9,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "278e25aeea7f1e81b700b475553d9df7ac4dcbbc65a52e3d17b37d8200751d58",
+        "frames": 277,
+        "samples": 22,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 15,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 9,
+      "scenario": "trap-3",
+      "expected": {
+        "hash": "89c836b5665c30d9c535652d5ccbfc139f8db46a959d835b46176a1f67ffd59a",
+        "frames": 249,
+        "samples": 20,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 15,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 9,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "842e98b798d0f37818cd8576090bfbb2236ed242eb5eb0819d7b7ab377e1efd6",
+        "frames": 103,
+        "samples": 9,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 15,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 9,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "93d4179c31e2be5ea0aab1011885c381f4a3fb99bf45508e265fb1955a62eedb",
+        "frames": 103,
+        "samples": 10,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 15,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 10,
+      "scenario": "solution",
+      "expected": {
+        "hash": "06a7c87e412165b435467cac59c2357fbf1d6b481bf29b695e8b0c24a556aa80",
+        "frames": 436,
+        "samples": 34,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 370,
+        "collected": 27,
+        "need": 15,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 10,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "b70f5da5ef4a2114c281eb9fc1acaf4e65a60c4d68e6dbb1815c21fa61d062f4",
+        "frames": 164,
+        "samples": 13,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 150,
+        "collected": 5,
+        "need": 15,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 10,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "fbb5effaf0348cdcb772bace0c1906cfb3df19b0f17e7099cdc8e2b6eac39997",
+        "frames": 141,
+        "samples": 12,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 15,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 10,
+      "scenario": "trap-3",
+      "expected": {
+        "hash": "fbb5effaf0348cdcb772bace0c1906cfb3df19b0f17e7099cdc8e2b6eac39997",
+        "frames": 141,
+        "samples": 12,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 15,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 10,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "67cdabe302f587e2f8e4b1380ce0e667c4e7f3228cec1162136a0010fe74f503",
+        "frames": 485,
+        "samples": 39,
+        "won": true,
+        "result": true,
+        "stars": 1,
+        "score": 260,
+        "collected": 16,
+        "need": 15,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 5
+      }
+    },
+    {
+      "level": 10,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "2beac28a839d0ec882d66b152f7bb72f0fc50720e6d2a627c16cb7268d695dd4",
+        "frames": 141,
+        "samples": 14,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 15,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 11,
+      "scenario": "solution",
+      "expected": {
+        "hash": "4aa1fe5f4f8e3a3d87f8495254649f73dc739efb852252e9f267a5d539235708",
+        "frames": 663,
+        "samples": 51,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 660,
+        "collected": 16,
+        "need": 10,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 5
+      }
+    },
+    {
+      "level": 11,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "09674d562cd48c0bcf1718dc3b800a175f6dfdb2e6844631e81616d52cc9aa80",
+        "frames": 143,
+        "samples": 12,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 10,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 11,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "125066a3cf632c3b35e3cafec6763c5d91fa39dde36d3f10c028d623f28d7146",
+        "frames": 1140,
+        "samples": 83,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 160,
+        "collected": 16,
+        "need": 10,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 5
+      }
+    },
+    {
+      "level": 11,
+      "scenario": "trap-3",
+      "expected": {
+        "hash": "a939f95a6901fdac24e01e3c2ad11e8a49a7b3881a742f1107ab251707fbef41",
+        "frames": 540,
+        "samples": 39,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 160,
+        "collected": 16,
+        "need": 10,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 11,
+      "scenario": "trap-4",
+      "expected": {
+        "hash": "83a98787597d61353a5f47f5ec4c539050ff00e59f165c4d7ae5163255a8f146",
+        "frames": 594,
+        "samples": 45,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 150,
+        "collected": 15,
+        "need": 10,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 4
+      }
+    },
+    {
+      "level": 11,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "42f1a3ddea402385d27546b24c0d8dc01b058bff44208f9e8146498733a0f139",
+        "frames": 961,
+        "samples": 72,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 160,
+        "collected": 16,
+        "need": 10,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 6
+      }
+    },
+    {
+      "level": 11,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "03139562b6f618eebbf34a642787c2a861faabe46b4fda75f850c27019c594ac",
+        "frames": 981,
+        "samples": 73,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 160,
+        "collected": 16,
+        "need": 10,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 12,
+      "scenario": "solution",
+      "expected": {
+        "hash": "e2d02db3029d76ac0c4490f16b8db10ab3cafb943ba33b3d82b95928d5c2c81f",
+        "frames": 531,
+        "samples": 40,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 920,
+        "collected": 92,
+        "need": 46,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 12,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "588e84fe56bef9e5fdd49a5e9ef15e6cd2bd1caaf709ba01f4ab7616ac355a4b",
+        "frames": 107,
+        "samples": 10,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 46,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 12,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "2e7135cad6507d9595e48b0adc4ac178790b28b0e14fc4f2c39629eebbe167c1",
+        "frames": 113,
+        "samples": 10,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 46,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 12,
+      "scenario": "trap-3",
+      "expected": {
+        "hash": "2e7135cad6507d9595e48b0adc4ac178790b28b0e14fc4f2c39629eebbe167c1",
+        "frames": 113,
+        "samples": 10,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 46,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 12,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "83945f905df4f62175eb260d2face5ee0d37355616fead23e806dde0f50b6d0c",
+        "frames": 439,
+        "samples": 35,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 920,
+        "collected": 92,
+        "need": 46,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 12,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "d4db15d3a87c4e42ecee4c300a2534640b936596f3e44085ded5b48a4f4871ea",
+        "frames": 113,
+        "samples": 12,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 46,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 13,
+      "scenario": "solution",
+      "expected": {
+        "hash": "c384225dd1e3fc4f25ac6ee6b8f2b6007875a95d4a5b56c4c4b29b5433a92813",
+        "frames": 363,
+        "samples": 28,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 720,
+        "collected": 62,
+        "need": 40,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 13,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "b145c4c4953da356a0f096aced6f341e75bf1a540084bc43a71cf4f5090a8d57",
+        "frames": 273,
+        "samples": 22,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 640,
+        "collected": 64,
+        "need": 40,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 13,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "05c93c839942cd2b4bcfe2ca383525f0e1dd022161e311913ed97f6287b01f8b",
+        "frames": 690,
+        "samples": 50,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 640,
+        "collected": 64,
+        "need": 40,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 13,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "3aa9d48ecf6289b77357a58fda95b57b539a445a69ded96b8258801233e8fa6b",
+        "frames": 251,
+        "samples": 20,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 640,
+        "collected": 64,
+        "need": 40,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 13,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "3a5c5d427e8b49cd723546060bf3e8fe965e9b35f4f11c175b4630e63128a1ec",
+        "frames": 312,
+        "samples": 26,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 640,
+        "collected": 64,
+        "need": 40,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 14,
+      "scenario": "solution",
+      "expected": {
+        "hash": "011dc4e580d041fc0109dd7cdb5cffbf01c702dbfdae989196fbd4be03b5e111",
+        "frames": 521,
+        "samples": 39,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 750,
+        "collected": 65,
+        "need": 36,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 14,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "012743340c5791ccb4e5a6708824b5ac8e59d86ddda4b02226510f980a5483ca",
+        "frames": 114,
+        "samples": 10,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 36,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 14,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "ee56c2bc3454cd80ebe73b0608e60fc8285b107b525ed982c0a971fe927ce14f",
+        "frames": 414,
+        "samples": 32,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 60,
+        "collected": 6,
+        "need": 36,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 14,
+      "scenario": "trap-3",
+      "expected": {
+        "hash": "79d84185608f0a5d2e52c2fcb4cb0e3115f61b783e8f523c898dc646f22daefc",
+        "frames": 264,
+        "samples": 21,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 180,
+        "collected": 18,
+        "need": 36,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 14,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "59b2fd97ce61155e49a286e1aa2e0e4681a5b310123be12d59929f2c02b4ee7d",
+        "frames": 184,
+        "samples": 18,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 36,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 14,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "7a2593eee25c8cee2c8331f6b368cffe6bb54e61e878bedd0c8d1e320a37b931",
+        "frames": 411,
+        "samples": 33,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 36,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 15,
+      "scenario": "solution",
+      "expected": {
+        "hash": "79069865957a6e73d2b1812d7adcabbac9c4368468529aaa92a9d9f84cb830ff",
+        "frames": 186,
+        "samples": 15,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 520,
+        "collected": 52,
+        "need": 21,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 15,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "84be97db4e09463a354ce3970b40a28b62b1345862f16c02b691cf925ab35071",
+        "frames": 128,
+        "samples": 11,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 21,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 15,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "84be97db4e09463a354ce3970b40a28b62b1345862f16c02b691cf925ab35071",
+        "frames": 128,
+        "samples": 11,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 21,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 15,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "84be97db4e09463a354ce3970b40a28b62b1345862f16c02b691cf925ab35071",
+        "frames": 128,
+        "samples": 11,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 21,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 15,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "84be97db4e09463a354ce3970b40a28b62b1345862f16c02b691cf925ab35071",
+        "frames": 128,
+        "samples": 11,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 21,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 16,
+      "scenario": "solution",
+      "expected": {
+        "hash": "49ca23faf0a8fa90a2b52660aef916eb5f4f661b02b20f8fe47c2067919d73ba",
+        "frames": 222,
+        "samples": 17,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 840,
+        "collected": 84,
+        "need": 42,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 16,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "e0bc8cae7f755738c65359d3ce4204d31c560aad76da8fa512ceda3a1a98168d",
+        "frames": 99,
+        "samples": 9,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 42,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 16,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "f48cc1daa97c902a83994dfd62812ac2a66aeb9f0868dd6105bef841c43d6ce6",
+        "frames": 99,
+        "samples": 10,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 42,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 16,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "58a810890220db8738458767e9cc427b676793b6433dac2b63b3403ce38c5499",
+        "frames": 222,
+        "samples": 18,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 840,
+        "collected": 84,
+        "need": 42,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 17,
+      "scenario": "solution",
+      "expected": {
+        "hash": "54b943b23874969e61eae21188299d47cbb7c1cd7eb9c0ae6a34f3003b0b102b",
+        "frames": 596,
+        "samples": 44,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 710,
+        "collected": 71,
+        "need": 46,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 17,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "fd3d5b0b657dc5d93a13ea9aa1793f11d24878f494d9acd6016beb021e227a1c",
+        "frames": 190,
+        "samples": 15,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 220,
+        "collected": 22,
+        "need": 46,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 17,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "8b60e5d5a128d2ede96054328949ea03fe065d5011a05b434ba4893eb84d1829",
+        "frames": 279,
+        "samples": 22,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 30,
+        "collected": 3,
+        "need": 46,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 17,
+      "scenario": "trap-3",
+      "expected": {
+        "hash": "f81c0dc79eaa4ed6c25d546b552d16976502b3031085b4b8aa40183047aa52cf",
+        "frames": 337,
+        "samples": 26,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 290,
+        "collected": 29,
+        "need": 46,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 17,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "e7543fe91735075b4e7c29302ba718929082b95d60b1c06237eb57d05132fe51",
+        "frames": 464,
+        "samples": 36,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 390,
+        "collected": 39,
+        "need": 46,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 17,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "7266231555bdb0bb71a3c26114195115e5d6b1b77d8663e292cd6a4500dad530",
+        "frames": 376,
+        "samples": 30,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 30,
+        "collected": 3,
+        "need": 46,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 18,
+      "scenario": "solution",
+      "expected": {
+        "hash": "7ee11f673ff773a94211d1f3e5734068dd56bc70ad20bb0f117131ebefcbefc9",
+        "frames": 462,
+        "samples": 34,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 710,
+        "collected": 61,
+        "need": 34,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 18,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "9c7513e1c0b265b51c2d3e8e9d1c58b49dac67f348a02f473dab0b5dd8861569",
+        "frames": 249,
+        "samples": 19,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 670,
+        "collected": 67,
+        "need": 34,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 18,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "6418bd34cb2f8a2e4fa2f7ec735deb01b95ff65c8e51aeb3aa9df0dc4a7515ff",
+        "frames": 475,
+        "samples": 36,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 130,
+        "collected": 13,
+        "need": 34,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 18,
+      "scenario": "trap-3",
+      "expected": {
+        "hash": "0f94063ce525984b6ab6e312dde25e8b00dfa50ca8864c5c7e8dc2669b0fee84",
+        "frames": 464,
+        "samples": 35,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 10,
+        "collected": 1,
+        "need": 34,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 18,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "0809ac191c804080b131a0ca4e8e55a0448ac9b058a949457959dae9b061ac7e",
+        "frames": 221,
+        "samples": 19,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 760,
+        "collected": 66,
+        "need": 34,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 18,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "df873bb12088bb1c65658d16e0e640a8c5bf8e34f2012755884a8ae3811d9feb",
+        "frames": 376,
+        "samples": 31,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 730,
+        "collected": 63,
+        "need": 34,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 19,
+      "scenario": "solution",
+      "expected": {
+        "hash": "271f3a9e0820d15f9ca1e7207646bebb3f5143c79a5d6929942a7de95e389e36",
+        "frames": 730,
+        "samples": 54,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 750,
+        "collected": 65,
+        "need": 36,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 4
+      }
+    },
+    {
+      "level": 19,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "bfe0d9ea9b4859a9ab647c80fcc9f52d9f50702044d22ccf489711283ffe3478",
+        "frames": 112,
+        "samples": 10,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 36,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 19,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "5f42b2b0659ff26edf0a34291531c1a997afc6e3febdfb09261b801004518919",
+        "frames": 162,
+        "samples": 13,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 36,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 19,
+      "scenario": "trap-3",
+      "expected": {
+        "hash": "a9b1ace85e13c8485f4ff9ebdd86f833eee7bf9ef2d07c006f4fcf988da7e22f",
+        "frames": 357,
+        "samples": 28,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 36,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 19,
+      "scenario": "trap-4",
+      "expected": {
+        "hash": "34600360b6cff0a73aa846103305cbf2ecd0c55b87838f1499ccbe03ffd67e02",
+        "frames": 357,
+        "samples": 28,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 36,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 19,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "5f42b2b0659ff26edf0a34291531c1a997afc6e3febdfb09261b801004518919",
+        "frames": 162,
+        "samples": 13,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 36,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 19,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "bfe0d9ea9b4859a9ab647c80fcc9f52d9f50702044d22ccf489711283ffe3478",
+        "frames": 112,
+        "samples": 10,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 36,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 20,
+      "scenario": "solution",
+      "expected": {
+        "hash": "3bfbd519d044f7bdaa64c717406565a26f44ade53b8f7d7a7c657e89040f2553",
+        "frames": 1204,
+        "samples": 87,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 610,
+        "collected": 41,
+        "need": 31,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 5
+      }
+    },
+    {
+      "level": 20,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "f8f7b3b0f454a8f1942de5d97ca647591de0b26ef14717df65e71f6de6dd17d3",
+        "frames": 412,
+        "samples": 30,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 30,
+        "collected": 3,
+        "need": 31,
+        "heroDead": false,
+        "aliveEnemies": 2,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 20,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "8160d464ee7c00f87ac0e8a8d8863657d9e404e7b468ef9ff662c46550e99434",
+        "frames": 990,
+        "samples": 72,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 520,
+        "collected": 42,
+        "need": 31,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 4
+      }
+    },
+    {
+      "level": 20,
+      "scenario": "trap-3",
+      "expected": {
+        "hash": "9c198b4026e30ee08e9cf002ab84b0b90a3f774bac498ef28afdb09a466f49f1",
+        "frames": 1140,
+        "samples": 83,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 490,
+        "collected": 49,
+        "need": 31,
+        "heroDead": false,
+        "aliveEnemies": 2,
+        "pulled": 5
+      }
+    },
+    {
+      "level": 20,
+      "scenario": "trap-4",
+      "expected": {
+        "hash": "bc4ef00050a835b66ab3e94a8d2ac6889f4c1e4fadb3b575740d80811be209a2",
+        "frames": 698,
+        "samples": 51,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 350,
+        "collected": 15,
+        "need": 31,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 20,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "0c35d879efd6623467c80281d7762249afa30980742c11d95c15fd68dd864765",
+        "frames": 1081,
+        "samples": 81,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 210,
+        "collected": 21,
+        "need": 31,
+        "heroDead": false,
+        "aliveEnemies": 2,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 20,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "61726542ed2a30be02a5c629e5ea7b59b46ae8080a7c33e09bac31c32aaae0ad",
+        "frames": 1123,
+        "samples": 83,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 31,
+        "heroDead": false,
+        "aliveEnemies": 2,
+        "pulled": 4
+      }
+    },
+    {
+      "level": 21,
+      "scenario": "solution",
+      "expected": {
+        "hash": "8e5454544d9438f2779dfc4971a6c267ad5be74408c4959f333c7d2929e56994",
+        "frames": 909,
+        "samples": 67,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 820,
+        "collected": 62,
+        "need": 34,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 5
+      }
+    },
+    {
+      "level": 21,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "666b7ba02b18d329a6f3b48c10ae227a9b208d521679fb62b2818a93b5842640",
+        "frames": 146,
+        "samples": 12,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 34,
+        "heroDead": true,
+        "aliveEnemies": 2,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 21,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "245b78021dd62189398857b321124bfefdc6f1a3ea7ec9afd95c142716e70bcb",
+        "frames": 276,
+        "samples": 22,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 34,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 21,
+      "scenario": "trap-3",
+      "expected": {
+        "hash": "c4be9c7c996b8398e15825d80e6f297bbae220d1d35b035fe988857b1f544989",
+        "frames": 311,
+        "samples": 24,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 34,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 21,
+      "scenario": "trap-4",
+      "expected": {
+        "hash": "fb22a5c77edca6914711b6147d4a82ffe5e655a219163094e8ef3cf3445f453d",
+        "frames": 596,
+        "samples": 45,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 710,
+        "collected": 61,
+        "need": 34,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 4
+      }
+    },
+    {
+      "level": 21,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "cdffd3d43f3c2844e1765415252db24530e588d949fd0cc5fa779e4f28c7caba",
+        "frames": 463,
+        "samples": 37,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 210,
+        "collected": 11,
+        "need": 34,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 4
+      }
+    },
+    {
+      "level": 21,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "d8f83fa5134669706acbbf9ab0b950dbcd2409d2c6826f33172ea5aef4d6c12c",
+        "frames": 443,
+        "samples": 34,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 34,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 22,
+      "scenario": "solution",
+      "expected": {
+        "hash": "24970751b639376c2506f45e2d58bbc28831fd14703111063308b4fdb07b527e",
+        "frames": 600,
+        "samples": 44,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 920,
+        "collected": 42,
+        "need": 21,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 22,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "2b4b91141a14c88809fe1501a850ca0e06e7bdd0385c7d83d5e47efb468695df",
+        "frames": 690,
+        "samples": 50,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 21,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 22,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "3e73417dbffa36e94f80318f2c052adff44d1bc494dd3b58e86f469541cd8cf3",
+        "frames": 840,
+        "samples": 61,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 21,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 22,
+      "scenario": "trap-3",
+      "expected": {
+        "hash": "560617d7a9c4857c8745b308c94786d0cfb509c4a67779754272926c472f3a19",
+        "frames": 840,
+        "samples": 61,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 21,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 22,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "01469933079d214c9231555259666740a8e0b79a543da91dff0c5418f0f5175f",
+        "frames": 544,
+        "samples": 43,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 920,
+        "collected": 42,
+        "need": 21,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 22,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "685d5d70cd95afa6e124abff8a837e0eed9c7a53575ee88ac5b92e8248b01571",
+        "frames": 397,
+        "samples": 33,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 21,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 23,
+      "scenario": "solution",
+      "expected": {
+        "hash": "4c2c99266ea70c6a4b210051e0a6e7e2926971e1cf9eb4914ebca3f86c9713b9",
+        "frames": 659,
+        "samples": 48,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 750,
+        "collected": 75,
+        "need": 38,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 23,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "d2cf11dad27e6f9bca0d39dabf9fa44f18d6e2be30103284550406e2f347c4f1",
+        "frames": 117,
+        "samples": 10,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 38,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 23,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "7cb8400ebf12fb28b1905096290492bd54166da12893c75518978aac2e786836",
+        "frames": 108,
+        "samples": 10,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 38,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 23,
+      "scenario": "trap-3",
+      "expected": {
+        "hash": "d2cf11dad27e6f9bca0d39dabf9fa44f18d6e2be30103284550406e2f347c4f1",
+        "frames": 117,
+        "samples": 10,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 38,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 23,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "7cb8400ebf12fb28b1905096290492bd54166da12893c75518978aac2e786836",
+        "frames": 108,
+        "samples": 10,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 38,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 23,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "835a047fc98d986de4f6846aaeb5bd56bd05ecfec54e1664547bd1e127a7dc75",
+        "frames": 108,
+        "samples": 11,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 38,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 24,
+      "scenario": "solution",
+      "expected": {
+        "hash": "073919c79fa3b69586e68e563931b1aba90bf1fa59e2ea292fb5ccd80f06a58c",
+        "frames": 196,
+        "samples": 16,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 1260,
+        "collected": 126,
+        "need": 63,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 24,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "b7d93fca6195c881ee97dce678a9e43739e4c1eccecd91fb6546cfdc119a98ae",
+        "frames": 296,
+        "samples": 23,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 120,
+        "collected": 12,
+        "need": 63,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 24,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "2d01e60a9dcaaa29ceb19bc3cc146990fd2f731577d16fe04053ed5b277a61a6",
+        "frames": 204,
+        "samples": 17,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 1260,
+        "collected": 126,
+        "need": 63,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 24,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "ce2f5b14564c5f2405a78f519bd56370a1ca2529a37613a22f87df64806b1769",
+        "frames": 252,
+        "samples": 22,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 120,
+        "collected": 12,
+        "need": 63,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 25,
+      "scenario": "solution",
+      "expected": {
+        "hash": "de7037b751d9ed5b3c2d9c2c25daee20a2343c8793e233864858a1984a6bb44b",
+        "frames": 300,
+        "samples": 23,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 450,
+        "collected": 45,
+        "need": 23,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 25,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "6d626f8a188219641ad9ee1bb2fc6e8c2685f1d72d5bcf3194d47d74a878bca9",
+        "frames": 139,
+        "samples": 12,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 23,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 25,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "6d626f8a188219641ad9ee1bb2fc6e8c2685f1d72d5bcf3194d47d74a878bca9",
+        "frames": 139,
+        "samples": 12,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 23,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 25,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "75057887e936b61fcb8d5d79419d7e75b1d8b9fe5da1f2399137cf97842ef08f",
+        "frames": 218,
+        "samples": 18,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 330,
+        "collected": 33,
+        "need": 23,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 25,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "53223c7629bc617dcf84a5cda0462087b64b3520f840b0aff93a1ca3f779ead9",
+        "frames": 139,
+        "samples": 13,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 23,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 26,
+      "scenario": "solution",
+      "expected": {
+        "hash": "3961985a1bc2c22f1c5dba806a7910c2902be94d5030442a438d4d8a0e2428f6",
+        "frames": 474,
+        "samples": 35,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 840,
+        "collected": 74,
+        "need": 38,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 26,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "f716d3af88882a7c17c98d5356f7d900d677cc77f63e5bfa228985ff1778cb8e",
+        "frames": 143,
+        "samples": 12,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 38,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 26,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "012fbcfad63a7070214e5e95a250168b4d9abb5623c1f5d3e106b8c3655f984f",
+        "frames": 297,
+        "samples": 23,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 860,
+        "collected": 76,
+        "need": 38,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 26,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "6ddb3fc7450619d6c0a740f9a59927151c3df84131a7480acb0cd3ff2fdc267b",
+        "frames": 170,
+        "samples": 15,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 840,
+        "collected": 74,
+        "need": 38,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 26,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "f716d3af88882a7c17c98d5356f7d900d677cc77f63e5bfa228985ff1778cb8e",
+        "frames": 143,
+        "samples": 12,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 38,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 27,
+      "scenario": "solution",
+      "expected": {
+        "hash": "e9e6d036214723972b5827b07541211329ad7400ff42b7e83ffc943acb1df8e6",
+        "frames": 831,
+        "samples": 60,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 450,
+        "collected": 45,
+        "need": 23,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 27,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "36771da577ac0bbdf1cee03e687c4baa290b517f6bcaa4e51897990b68fecab7",
+        "frames": 339,
+        "samples": 26,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 20,
+        "collected": 2,
+        "need": 23,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 27,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "1d6a5a5e66229d395e453615b03919554b614ed66568b31e4fc7b72acdece44d",
+        "frames": 346,
+        "samples": 27,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 160,
+        "collected": 16,
+        "need": 23,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 27,
+      "scenario": "trap-3",
+      "expected": {
+        "hash": "32b902dcb9148b5c2db9726220ecd788d368e228b298868f897ba66814a72873",
+        "frames": 339,
+        "samples": 27,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 20,
+        "collected": 2,
+        "need": 23,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 27,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "f770f7cfafa326fb2cd8fca53e1bea05a35b7462d0b10d0773ca502146359e8f",
+        "frames": 687,
+        "samples": 52,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 450,
+        "collected": 45,
+        "need": 23,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 27,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "b15a4a6d35ef00e575c95265a2285683edccf6c2fb2b37f0d8bc4e02533f6603",
+        "frames": 643,
+        "samples": 49,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 450,
+        "collected": 45,
+        "need": 23,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 28,
+      "scenario": "solution",
+      "expected": {
+        "hash": "bb55a39565b5b4404df5879a1545b67e34c77f5f07084194eee14aed292493cc",
+        "frames": 810,
+        "samples": 59,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 250,
+        "collected": 15,
+        "need": 14,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 28,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "bc1aeda6e667b7b0078bf1b23ffd32b273be3246f839c52901a2dc11e4324887",
+        "frames": 370,
+        "samples": 29,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 10,
+        "collected": 1,
+        "need": 14,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 28,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "4d8c49c82318e0a446906806dc6b620c3d6bad0d1e191972c80886c9c9f99f85",
+        "frames": 376,
+        "samples": 30,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 10,
+        "collected": 1,
+        "need": 14,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 28,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "892cd0c21a77d9fbb33213a76de0b74d39b1cfb5d1586d006ea89b184189d2c0",
+        "frames": 548,
+        "samples": 43,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 30,
+        "collected": 3,
+        "need": 14,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 28,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "2f7f42d12828661918a7c585ca3cce244acd97b5813053df0d1f7cbc511a742e",
+        "frames": 270,
+        "samples": 22,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 20,
+        "collected": 2,
+        "need": 14,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 29,
+      "scenario": "solution",
+      "expected": {
+        "hash": "47eb4645ec4992ec14d10b094ebe674873dc851b8ce613a4761988d0d882f479",
+        "frames": 436,
+        "samples": 33,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 510,
+        "collected": 41,
+        "need": 24,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 29,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "610040c85c53a14bedda274ae69920ab56f431f07376fd8560bc9279528b2233",
+        "frames": 189,
+        "samples": 15,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 250,
+        "collected": 25,
+        "need": 24,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 29,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "ce29039c85476575138eba84eadd273f60985b8d43473fc40f40392342e3625f",
+        "frames": 138,
+        "samples": 12,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 24,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 29,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "7c5bb2acf2655442321b4e1ec64e3b248989a5a7ea1548e684b401aa18c4a269",
+        "frames": 138,
+        "samples": 13,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 24,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 29,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "39018fab214a55f1072e69e2f9188ce3aa653dde9c21a6870f2ffa4662f52221",
+        "frames": 445,
+        "samples": 35,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 510,
+        "collected": 41,
+        "need": 24,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 30,
+      "scenario": "solution",
+      "expected": {
+        "hash": "ac432eb00cd4e4d0e1d5151eb6fe726cee820bb4f71250603f256532dbfcd374",
+        "frames": 922,
+        "samples": 67,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 500,
+        "collected": 40,
+        "need": 20,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 4
+      }
+    },
+    {
+      "level": 30,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "0162445e631a5a01d9274da8349c9948b3f4a7974938b60e7e1d81fcb02200d8",
+        "frames": 230,
+        "samples": 18,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 20,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 30,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "3cfbe00f26692a222b025ad18d37ccaaf0eebbbbe17a6df311bfa450385ac93d",
+        "frames": 283,
+        "samples": 22,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 20,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 30,
+      "scenario": "trap-3",
+      "expected": {
+        "hash": "580d132ef82a128249c9a318d3161bfcd07919b00d775d3752060ab1975d22bf",
+        "frames": 990,
+        "samples": 72,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 20,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 4
+      }
+    },
+    {
+      "level": 30,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "3c2cb6a67d8ba6447232c35cd0aeadebac267af65df19284beab5a9d56b02775",
+        "frames": 656,
+        "samples": 51,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 450,
+        "collected": 35,
+        "need": 20,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 5
+      }
+    },
+    {
+      "level": 30,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "ed9fa95f655a5667692933ee04b17e414723851194e01290e64479e3ea6829ea",
+        "frames": 632,
+        "samples": 50,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 460,
+        "collected": 36,
+        "need": 20,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 4
+      }
+    },
+    {
+      "level": 31,
+      "scenario": "solution",
+      "expected": {
+        "hash": "a1a5eac1c1fe2af1b33ec0c6d2c99f1d2fb27c21572a835f84f07bb5638a4ef9",
+        "frames": 1192,
+        "samples": 85,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 610,
+        "collected": 51,
+        "need": 43,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 4
+      }
+    },
+    {
+      "level": 31,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "10ff3f78e846de747435dc2a2d7c8af977c1dfdef9375b778cff97de046cb557",
+        "frames": 161,
+        "samples": 13,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 43,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 31,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "8518abb745e28ed89f9fbcddfc2644161fb04bda9506f8ec8606eeafde880ad7",
+        "frames": 461,
+        "samples": 35,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 43,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 31,
+      "scenario": "trap-3",
+      "expected": {
+        "hash": "7d35d55c1887c15e8ae11a2ca6c07603611095e434b5a73b7c7379cc56e719a8",
+        "frames": 280,
+        "samples": 22,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 43,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 31,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "71a077bd82d14c1f71c3731a393fc9b606dd0cdc929d53635c52bbf81772f740",
+        "frames": 482,
+        "samples": 40,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 43,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 5
+      }
+    },
+    {
+      "level": 31,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "4ed04cdd91f913cbd26b6029d7e8c0bf20b093ef84199ff8df0c6a90fb11b686",
+        "frames": 348,
+        "samples": 29,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 43,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 4
+      }
+    },
+    {
+      "level": 32,
+      "scenario": "solution",
+      "expected": {
+        "hash": "df591eebada46efaf1abc0a6f850595007d400928a1bacc5de083258b78d56a3",
+        "frames": 576,
+        "samples": 44,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 1090,
+        "collected": 99,
+        "need": 58,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 4
+      }
+    },
+    {
+      "level": 32,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "3d06c15c50c962d71c22c47d0a24db1659f858e34deff57bcb31ff0bb457911d",
+        "frames": 538,
+        "samples": 39,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 58,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 32,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "2623af57c6acd15420dff0b7fca1b71a2954cd70541ced9b21305c5c981704cf",
+        "frames": 488,
+        "samples": 37,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 58,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 32,
+      "scenario": "trap-3",
+      "expected": {
+        "hash": "e3a4fe1b5ed5192b55aa8006da960f736474971adc4b7be3ea9b0fb9328d2efb",
+        "frames": 495,
+        "samples": 38,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 58,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 32,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "20ff41033dc7bad346439b879b049198d65e6d34d4f376f1390c5bc0ea27e804",
+        "frames": 1078,
+        "samples": 78,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 58,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 32,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "dd8b1666c59856595a6d7b0fbace659edd3445ac4c089bd5db0f931f9d018d80",
+        "frames": 943,
+        "samples": 69,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 670,
+        "collected": 67,
+        "need": 58,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 33,
+      "scenario": "solution",
+      "expected": {
+        "hash": "251c90ebe74ad31efb8e5f2f6da110755b168b6d1e43e4ff7c24c479b8b8bc4b",
+        "frames": 497,
+        "samples": 38,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 810,
+        "collected": 31,
+        "need": 16,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 33,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "4b2f9a883b2c3e7f1ac9dc654a126ed4fa976bfe10b1e14ec825a9dd9e0fe4be",
+        "frames": 690,
+        "samples": 50,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 310,
+        "collected": 31,
+        "need": 16,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 33,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "9d79461089ff636454ffeb12651211cce180f0605bc121669811ee9d1db4af54",
+        "frames": 990,
+        "samples": 72,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 310,
+        "collected": 31,
+        "need": 16,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 4
+      }
+    },
+    {
+      "level": 33,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "63505179849fbfa0626b7d2e7632e8f95d688d63cb134bc66edf3be0bd2b043d",
+        "frames": 990,
+        "samples": 73,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 310,
+        "collected": 31,
+        "need": 16,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 33,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "16c8af642b765b3d2b0cfec96d9fb0660dbd06a80034b0a722428179db459268",
+        "frames": 938,
+        "samples": 69,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 310,
+        "collected": 31,
+        "need": 16,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 5
+      }
+    },
+    {
+      "level": 34,
+      "scenario": "solution",
+      "expected": {
+        "hash": "84c6d657393f752b7d9dcf535dfd64dd58f8ae50adb909a55b8da372c5d6a329",
+        "frames": 562,
+        "samples": 42,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 920,
+        "collected": 92,
+        "need": 46,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 34,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "062b503c2cedc53401a7daa0a2636b914baf8241fb89759918c7846278c3afed",
+        "frames": 118,
+        "samples": 10,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 46,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 34,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "f22e9f793c0b04f7471eca14f7646549fa11653c544761d1cb55856652e65d4b",
+        "frames": 159,
+        "samples": 13,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 46,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 34,
+      "scenario": "trap-3",
+      "expected": {
+        "hash": "f22e9f793c0b04f7471eca14f7646549fa11653c544761d1cb55856652e65d4b",
+        "frames": 159,
+        "samples": 13,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 46,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 34,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "062b503c2cedc53401a7daa0a2636b914baf8241fb89759918c7846278c3afed",
+        "frames": 118,
+        "samples": 10,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 46,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 34,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "f7674462a81e6ea5445dd62c45a4193d1b22127131ba6db7567a02174853f4b7",
+        "frames": 141,
+        "samples": 14,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 46,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 35,
+      "scenario": "solution",
+      "expected": {
+        "hash": "612ecd68b03c9a5a135b984ed949a4fb0b62423bfff12299e85bfb4133538f02",
+        "frames": 177,
+        "samples": 14,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 830,
+        "collected": 83,
+        "need": 43,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 35,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "9851515b044b7c79a3cf48c818a5154d6db9b6371186ef66ee6dd1bf12a0411a",
+        "frames": 133,
+        "samples": 11,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 43,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 35,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "659983d494fa62a3145ce6d3b1d577267cb0b7ff2b7e5df5a188626a61de1227",
+        "frames": 177,
+        "samples": 15,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 830,
+        "collected": 83,
+        "need": 43,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 35,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "e1fb40732b2fbf6a63cede68b7dd0ea2bbe393904e1c6b845ed9bd94422cb99d",
+        "frames": 177,
+        "samples": 15,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 830,
+        "collected": 83,
+        "need": 43,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 36,
+      "scenario": "solution",
+      "expected": {
+        "hash": "b161a30bd30f0d71a8dd3874c618f8bf622547de00a8325eac04462cf1e37e3c",
+        "frames": 139,
+        "samples": 12,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 410,
+        "collected": 41,
+        "need": 24,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 36,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "7ef88cb8a08612c03d0f279de39a764e02d01fbb400d29fc95bc47ab79ca1b4e",
+        "frames": 540,
+        "samples": 39,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 24,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 36,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "8d9a3ec1a329233d1c87c58f2e429968477dc9e70f72ef8aaf8d5cd0509d1bc8",
+        "frames": 262,
+        "samples": 21,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 400,
+        "collected": 40,
+        "need": 24,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 36,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "5f15365188fb38366d421527520463e0bec2b021bed06e571d2c8af288ddcf3e",
+        "frames": 153,
+        "samples": 14,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 330,
+        "collected": 33,
+        "need": 24,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 36,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "9057c743bb5b44b6ef8db54c443f8fb94c233665c9076eb46e93b54c243ef54a",
+        "frames": 471,
+        "samples": 36,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 380,
+        "collected": 38,
+        "need": 24,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 37,
+      "scenario": "solution",
+      "expected": {
+        "hash": "96084ddddf5277d555199b191e9aabf52e71a1ddcaaa14bc87b459de0693f4b5",
+        "frames": 331,
+        "samples": 26,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 460,
+        "collected": 36,
+        "need": 19,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 37,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "72570af10797ad10613fdf7b09158ccb2499f24644f7f208894aec150b6625e5",
+        "frames": 263,
+        "samples": 20,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 310,
+        "collected": 31,
+        "need": 19,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 37,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "6be9a79f87ed460705698f0cef9781a6a6ecd811feea1b4485a763fcff94f079",
+        "frames": 720,
+        "samples": 54,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 19,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 37,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "9cdb6ccc3d8ab8078a7c0bdd7434bb9dcb6ad585ca42d2b69b4a414e8173499e",
+        "frames": 288,
+        "samples": 24,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 480,
+        "collected": 38,
+        "need": 19,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 38,
+      "scenario": "solution",
+      "expected": {
+        "hash": "47c9760f07205f809c6992c7b65c21b23a2d35521cf08b238c049dfa9c2bf707",
+        "frames": 240,
+        "samples": 19,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 1120,
+        "collected": 112,
+        "need": 56,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 38,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "ffcdd3e7e441a21e342a1086c80d9fb459676039bc16096104f1780a1a71c92e",
+        "frames": 269,
+        "samples": 21,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 56,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 38,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "390607f5a6807c8a7d1bae19ad88dcbc71a78fbf6df0ead74926e1a420544ef7",
+        "frames": 240,
+        "samples": 20,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 1120,
+        "collected": 112,
+        "need": 56,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 38,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "74b9e9020d5abd04c0de8e30e4174d077f3d2b0784ed7c297708ce52c2c3e189",
+        "frames": 240,
+        "samples": 20,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 1120,
+        "collected": 112,
+        "need": 56,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 39,
+      "scenario": "solution",
+      "expected": {
+        "hash": "f6a4ff75d3198291f0ad761be93d32e52f4c994c784dc1ddca636508a10172ae",
+        "frames": 380,
+        "samples": 29,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 520,
+        "collected": 42,
+        "need": 24,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 39,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "79e697bb7aafad4feac54d919ba12412bae44421c1dbc5c2231d7312d0cb2b70",
+        "frames": 540,
+        "samples": 39,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 24,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 39,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "139a33b3ec40607f3e55809eeb7aa24343bf1a92ad2e8878aa5f228197bd49a2",
+        "frames": 540,
+        "samples": 39,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 24,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 39,
+      "scenario": "trap-3",
+      "expected": {
+        "hash": "9c820a764610d199609413cbdcbc3621f78fbe6e7203e2eddcbe012ff61cbe48",
+        "frames": 690,
+        "samples": 50,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 410,
+        "collected": 41,
+        "need": 24,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 39,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "3e647343efbc115cf1c28cd47df6816ac43e31ea2ff4fa1a8e38bff39d8b7c72",
+        "frames": 454,
+        "samples": 36,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 520,
+        "collected": 42,
+        "need": 24,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 39,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "ae6bf1ac4e7a161ba6ab13c9672cf86ecd64dab2c2f49f135925c37e82a4a663",
+        "frames": 510,
+        "samples": 41,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 24,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 40,
+      "scenario": "solution",
+      "expected": {
+        "hash": "c49c5e7814107f1e43d77c1bce0f9d3d41ab447a94d3f19cf710b9c65c385b6c",
+        "frames": 820,
+        "samples": 60,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 660,
+        "collected": 56,
+        "need": 28,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 4
+      }
+    },
+    {
+      "level": 40,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "f08283d8c2f8974cfb458599e0733f0471dae3ba454434e2333935cef53ca989",
+        "frames": 157,
+        "samples": 13,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 28,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 40,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "bd949d7b5aa1c1529d2b9e75ad22cb020de2cf3de1243339e955d5725606e3d6",
+        "frames": 115,
+        "samples": 10,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 28,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 40,
+      "scenario": "trap-3",
+      "expected": {
+        "hash": "bbd47d92e83e6cc69951cb871113c03fafb31d645a16def3dfc342f05e6f4445",
+        "frames": 411,
+        "samples": 32,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 28,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 40,
+      "scenario": "trap-4",
+      "expected": {
+        "hash": "64eb59d3bbf1c8b3143b21e8610259f81f3d85b5baebb7ee2d4a4df1848cb67c",
+        "frames": 262,
+        "samples": 21,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 28,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 40,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "80bdcda8cc64c5201b3da6adbc955b38eede8f68640417d1efd2f0c7b8871c3b",
+        "frames": 157,
+        "samples": 14,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 28,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 40,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "c04846982bc55c4ac14bf156dccf77b1e6f8ecbcf25a478f66d8cfe0bd8b2545",
+        "frames": 157,
+        "samples": 14,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 28,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 41,
+      "scenario": "solution",
+      "expected": {
+        "hash": "96987ea419e0b30159b0250fcc9ad8949ffac0720f8913f4fda8a6c450e0bbe1",
+        "frames": 837,
+        "samples": 61,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 540,
+        "collected": 44,
+        "need": 22,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 4
+      }
+    },
+    {
+      "level": 41,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "c3a87d567f2fbce7d95c553861f23eadd8a7b95a13051a145964b4fc091cbc76",
+        "frames": 109,
+        "samples": 10,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 22,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 41,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "6d94ae8129668c21d9bf37a1847e2887ca7bb622bb2940d1a11331cf102a4a27",
+        "frames": 253,
+        "samples": 20,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 22,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 41,
+      "scenario": "trap-3",
+      "expected": {
+        "hash": "f01e0b79761f85e51277180cf19243e0162596e0c3d6150882c0df07582123a7",
+        "frames": 410,
+        "samples": 32,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 22,
+        "heroDead": true,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 41,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "da0022b7243abec52973532857187f38d0161d888094abd649a1e932543d849c",
+        "frames": 158,
+        "samples": 15,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 22,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 41,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "5e9135177133f192050292498b052a7d20b74d3ad69f00814fe4b5f651837a81",
+        "frames": 266,
+        "samples": 21,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 22,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 42,
+      "scenario": "solution",
+      "expected": {
+        "hash": "59f7d8481092c622513dd6dbe5653c394216d141d3235990ad475c370d6265fd",
+        "frames": 822,
+        "samples": 60,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 740,
+        "collected": 54,
+        "need": 28,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 4
+      }
+    },
+    {
+      "level": 42,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "0a3ff107db040eb197da05f1aab77956b4fbb543c477e01e7920c256353ec95d",
+        "frames": 422,
+        "samples": 33,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 200,
+        "collected": 0,
+        "need": 28,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 42,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "a274153f3c59175ff77154813ac1f4b1a19b8551f41ab90ec300bf664d517bc6",
+        "frames": 161,
+        "samples": 13,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 28,
+        "heroDead": false,
+        "aliveEnemies": 2,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 42,
+      "scenario": "trap-3",
+      "expected": {
+        "hash": "858fec39549c1f4324f833560611729213eaff750cbde56ce5510460058dddbf",
+        "frames": 262,
+        "samples": 21,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 28,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 42,
+      "scenario": "trap-4",
+      "expected": {
+        "hash": "ef5bd886a6b1c073549e531ab1966f59dd884af02aacfdb7c45c63f36be7aae1",
+        "frames": 129,
+        "samples": 11,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 28,
+        "heroDead": true,
+        "aliveEnemies": 2,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 42,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "79366f04e733fce099b1d3b6643d3bf36f61ab67dee4f9b32cf325bd778ae9f0",
+        "frames": 178,
+        "samples": 15,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 28,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 42,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "77cebc0b845c98293e4ac180ebe7de110764af39bc860af3e7b4fe6612f97ec8",
+        "frames": 415,
+        "samples": 33,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 100,
+        "collected": 0,
+        "need": 28,
+        "heroDead": true,
+        "aliveEnemies": 1,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 43,
+      "scenario": "solution",
+      "expected": {
+        "hash": "bfb752129ad1f707175a051a239e3cc8a8c825c5f0c01118423dbd63c44c4106",
+        "frames": 765,
+        "samples": 58,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 390,
+        "collected": 39,
+        "need": 29,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 5
+      }
+    },
+    {
+      "level": 43,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "b0b003eec069eb2f33c18e10652a0c93feada6ec11568da83fe185573c62d120",
+        "frames": 124,
+        "samples": 11,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 29,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 1
+      }
+    },
+    {
+      "level": 43,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "51e4deebc68cb75210be4bb50fd08700c85055d981f9e80013075a58d0e73f81",
+        "frames": 576,
+        "samples": 44,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 230,
+        "collected": 23,
+        "need": 29,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 4
+      }
+    },
+    {
+      "level": 43,
+      "scenario": "trap-3",
+      "expected": {
+        "hash": "a5b73a09fd6b5888f51993aa0594dfa2c94535e98c7f19f92073ac5bfde44489",
+        "frames": 576,
+        "samples": 44,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 240,
+        "collected": 24,
+        "need": 29,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 4
+      }
+    },
+    {
+      "level": 43,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "77df8f5f48fd23f3543ee3c9999d672150954f922c22be85bdaf825c6bce20d0",
+        "frames": 299,
+        "samples": 24,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 10,
+        "collected": 1,
+        "need": 29,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 3
+      }
+    },
+    {
+      "level": 43,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "338f42de0ff491363979109e06071cae7cc8f308e2685ca702fdb2102a966bd7",
+        "frames": 124,
+        "samples": 12,
+        "won": false,
+        "result": true,
+        "stars": 0,
+        "score": 0,
+        "collected": 0,
+        "need": 29,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 2
+      }
+    },
+    {
+      "level": 44,
+      "scenario": "solution",
+      "expected": {
+        "hash": "b97c4a4c2905de5f502b8ba802093a912dbde79b49c10e8aa0f990c493d31bd7",
+        "frames": 1012,
+        "samples": 74,
+        "won": true,
+        "result": true,
+        "stars": 3,
+        "score": 980,
+        "collected": 48,
+        "need": 24,
+        "heroDead": false,
+        "aliveEnemies": 0,
+        "pulled": 5
+      }
+    },
+    {
+      "level": 44,
+      "scenario": "trap-1",
+      "expected": {
+        "hash": "9c450d72512781d0b5fc7ad0a1986306e5815723a78cad6bf256287321480c2a",
+        "frames": 1140,
+        "samples": 83,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 480,
+        "collected": 48,
+        "need": 24,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 5
+      }
+    },
+    {
+      "level": 44,
+      "scenario": "trap-2",
+      "expected": {
+        "hash": "b6a9a89708f47d904ef08dadd898774348f82d74a7f192eaa6c6edc651cf50c4",
+        "frames": 1140,
+        "samples": 83,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 480,
+        "collected": 48,
+        "need": 24,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 5
+      }
+    },
+    {
+      "level": 44,
+      "scenario": "trap-3",
+      "expected": {
+        "hash": "06a6c34570d45e99081bba41d155909aeca0f111f22b6a17c903a9d17cd0fb1c",
+        "frames": 1140,
+        "samples": 83,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 480,
+        "collected": 48,
+        "need": 24,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 5
+      }
+    },
+    {
+      "level": 44,
+      "scenario": "seeded-1",
+      "expected": {
+        "hash": "1d05a21811650722d5170e33fc06a8f3db8d8c160293fec944fd1597ad6d5d46",
+        "frames": 832,
+        "samples": 64,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 480,
+        "collected": 48,
+        "need": 24,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 5
+      }
+    },
+    {
+      "level": 44,
+      "scenario": "seeded-2",
+      "expected": {
+        "hash": "9acd703277e8566c59ef3610ad3303b3bdf024cd821e6c6dea14d70b51203450",
+        "frames": 1044,
+        "samples": 78,
+        "won": false,
+        "result": false,
+        "stars": 0,
+        "score": 480,
+        "collected": 48,
+        "need": 24,
+        "heroDead": false,
+        "aliveEnemies": 1,
+        "pulled": 4
+      }
+    }
+  ]
+}

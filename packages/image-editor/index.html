@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Image editor (development page)</title>
+    <!-- The editor's own page for development and the tests. The products mount it in their own pages:
+         apps/bergwork-image (berg:work Image) and sites/fernwork/image-pro (Fernwork's Image Pro). -->
+    <script src="/appearance.js"></script>
+    <style>html, body, #root { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #121110; }
+      html[data-theme='light'], html[data-theme='light'] body { background: #dedbd6; }</style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,24 @@
+diff --git a/core/fpdfdoc/cpdf_generateap.cpp b/core/fpdfdoc/cpdf_generateap.cpp
+--- a/core/fpdfdoc/cpdf_generateap.cpp
++++ b/core/fpdfdoc/cpdf_generateap.cpp
+@@ -1717,8 +1717,19 @@ bool GenerateFreeTextAP(CPDF_Document* doc, CPDF_Dictionary* annot_dict, const ByteS
+       WriteRect(appearance_stream, background_rect) << " re f\nQ\n";
+     }
+ 
++    // Opt-in authored FreeText uses /C for the background, as required by
++    // FreeText, and /IC as its independent border-color extension. Untagged
++    // imported annotations retain PDFium's original DA-colored border.
++    CFX_Color border_color = da_color;
++    if (annot_dict->GetUnicodeTextFor("FWFreeTextFrameStyle") == L"1") {
++      auto border_color_array = annot_dict->GetArrayFor("IC");
++      border_color = border_color_array
++                         ? fpdfdoc::CFXColorFromArray(*border_color_array)
++                         : CFX_Color(CFX_Color::Type::kTransparent);
++    }
++
+     const ByteString border_stream =
+-        GenerateBorderAP(rect, border_style_info, da_color);
++        GenerateBorderAP(rect, border_style_info, border_color);
+     if (border_stream.GetLength() > 0) {
+       appearance_stream << "q\n" << border_stream << "Q\n";
+     }

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Video Converter - Convert video locally | Fernwork</title>
+  <meta name="description" content="Convert video files in your browser with local FFmpeg-powered processing.">
+  <script src="../assets/theme.js?v=20260419p"></script>
+  <link rel="stylesheet" href="../assets/kit/tokens.css?v=20261023t">
+  <link rel="stylesheet" href="../assets/style.css?v=20261023t">
+  <link rel="stylesheet" href="../assets/kit/components.css?v=20261106a">
+  <link rel="stylesheet" href="./conversion-intent.css?v=20261023t">
+  <link rel="canonical" href="https://fernwork.net/tools/video-converter">
+  <meta property="og:site_name" content="Fernwork">
+  <meta property="og:title" content="Video Converter - Convert video locally | Fernwork">
+  <meta property="og:description" content="Convert video files in your browser with local FFmpeg-powered processing.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://fernwork.net/tools/video-converter">
+  <meta property="og:image" content="https://fernwork.net/assets/icons/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Video Converter - Convert video locally | Fernwork">
+  <meta name="twitter:description" content="Convert video files in your browser with local FFmpeg-powered processing.">
+  <meta name="twitter:image" content="https://fernwork.net/assets/icons/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="color-scheme" content="dark light">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+</head>
+<body>
+  <main class="main-content conversion-intent-page">
+    <header class="fw-page-header cv-preset-head">
+      <div class="fw-page-header__titles">
+        <h1 class="fw-h1">Video Converter</h1>
+        <p class="fw-lede">Convert and trim MP4, MOV, WebM, MKV and more, or turn a clip into a GIF.</p>
+      </div>
+    </header>
+
+    <section class="conversion-tool-shell" aria-label="Video Converter">
+      <div class="tab-content active" id="tab-video"></div>
+    </section>
+
+    <nav class="conversion-related cv-related" aria-labelledby="related-conversions-title">
+      <h2 class="cv-related__h" id="related-conversions-title">Related</h2>
+      <div class="conversion-quick-link-row fw-chips">
+          <a class="fw-chip conversion-chip" href="./mp4-to-mp3">MP4 to MP3</a>
+          <a class="fw-chip conversion-chip" href="./mov-to-mp4">MOV to MP4</a>
+          <a class="fw-chip conversion-chip" href="./webm-to-mp4">WebM to MP4</a>
+          <a class="fw-chip conversion-chip" href="./mp4-to-gif">MP4 to GIF</a>
+          <a class="fw-chip conversion-chip" href="./mkv-to-mp4">MKV to MP4</a>
+          <a class="fw-chip conversion-chip" href="./jpeg-to-png">JPEG to PNG</a>
+      </div>
+    </nav>
+
+    <noscript>
+      <section style="max-width:800px;margin:24px auto;padding:16px;border:1px solid #444;border-radius:8px;font-family:system-ui,sans-serif;line-height:1.5;">
+        <h2 style="margin-top:0;">JavaScript required</h2>
+        <p>Video Converter runs locally in your browser, so JavaScript has to be enabled.</p>
+        <p>Convert video files in your browser with local FFmpeg-powered processing.</p>
+        <ul>
+          <li>Convert video files locally in the browser.</li>
+          <li>Encode with your browser&#39;s built-in video encoder, or FFmpeg.wasm where the browser cannot.</li>
+          <li>Keep source footage on your device.</li>
+        </ul>
+        <p><a href="./converters#video">All converters</a></p>
+      </section>
+    </noscript>
+  </main>
+
+  <script type="module">
+    window.__fernworkNavParent = 'converters';
+    window.__fernworkConversionIntent = {"slug":"video-converter","tab":"video"};
+
+    import { injectSeo, registerServiceWorker } from '../assets/seo.js?v=20260628c';
+    import { initNav } from '../assets/nav.js?v=20261023t';
+
+    injectSeo({
+      pageTitle: "Video Converter - Convert video locally | Fernwork",
+      pageDescription: "Convert video files in your browser with local FFmpeg-powered processing.",
+      pagePath: "/tools/video-converter"
+    });
+    registerServiceWorker();
+    initNav();
+
+    const { init } = await import('./js/converters.js?v=20261023t');
+    init({ only: [window.__fernworkConversionIntent.tab], intent: window.__fernworkConversionIntent });
+  </script>
+</body>
+</html>

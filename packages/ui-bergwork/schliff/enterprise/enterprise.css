@@ -1,0 +1,73 @@
+/* „For enterprise“ (Enterprise.tsx): Inhalt des Fensters mit Lizenzregeln und Anfrage (Fenster: dialog/modal.css).
+ * Nur Schliff-Rollen (--ui-*, --app-*), damit es in Projects, PDF und Image gleich aussieht; Tinte gilt mit. */
+
+/* Inhalt (Dialog und Blatt) */
+.bw-enterprise {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  line-height: 1.45;
+}
+.bw-enterprise-head {
+  margin: 0 0 6px;
+  color: var(--ui-fg-secondary);
+  font-size: var(--ui-text-dense);
+  font-weight: 600;
+}
+.bw-enterprise-list {
+  margin: 0;
+  padding-left: 18px;
+}
+.bw-enterprise-list li + li {
+  margin-top: 2px;
+}
+.bw-enterprise-note,
+.bw-enterprise-text,
+.bw-enterprise-price {
+  margin: 6px 0 0;
+}
+.bw-enterprise-note {
+  color: var(--ui-fg-secondary);
+}
+.bw-enterprise-price {
+  font-weight: 600;
+}
+.bw-enterprise-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bw-enterprise-address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  color: var(--ui-fg-secondary);
+  font-size: var(--ui-text-dense);
+}
+.bw-enterprise-mail {
+  color: var(--ui-fg-primary);
+  font-family: var(--ui-font-mono, ui-monospace, monospace);
+  user-select: all;
+}
+.bw-enterprise-link {
+  align-self: flex-start;
+  color: var(--ui-fg-primary);
+  font-size: var(--ui-text-dense);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Blatt am Handy: Finger-Maße (Zeilen 44), Rand wie die übrigen Blätter */
+.bw-modal-sheet .bw-enterprise {
+  padding: 0 20px 12px;
+}
+.bw-modal-sheet .bw-enterprise-address {
+  font-size: var(--ui-text-body);
+}
+.bw-modal-sheet .bw-enterprise-link {
+  padding: 10px 0;
+  font-size: var(--ui-text-body);
+}

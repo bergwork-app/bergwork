@@ -1,0 +1,84 @@
+/* Gemeinsamer Hinweis (ui/Hinweis.tsx): eine ruhige Zeile – Symbol, was · warum, Marke „wer“, Auswege */
+.hw-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 30px;
+  padding: 4px 6px 4px 10px;
+  border-radius: var(--ui-radius-field);
+  background: color-mix(in srgb, var(--app-danger) 7%, transparent);
+  color: var(--ui-fg-primary);
+  font-size: var(--ui-text-dense);
+  line-height: 1.4;
+}
+.hw-line.is-warnung {
+  background: color-mix(in srgb, var(--app-warn) 9%, transparent);
+}
+.hw-icon {
+  display: inline-grid;
+  place-items: center;
+  color: var(--app-danger);
+}
+.hw-line.is-warnung .hw-icon {
+  color: var(--app-warn);
+}
+.hw-text {
+  flex: 1 1 180px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hw-wer {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-secondary);
+  font-size: var(--app-text-meta);
+  white-space: nowrap;
+}
+.hw-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+.hw-actions .app-icon-btn {
+  width: 26px;
+  height: 26px;
+}
+/* in der Aktivitätsanzeige: Liste der Hinweise über den Arbeiten */
+.tr-hints {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+}
+/* oben im Reiter (shell/ViewHints.tsx) */
+.view-hints {
+  display: grid;
+  gap: 4px;
+  padding: 4px 12px 0;
+}
+/* Marke am Eintrag (ui/Hinweis.tsx EintragHinweis) */
+.hw-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+  color: var(--app-danger);
+  cursor: pointer;
+  vertical-align: middle;
+}
+.hw-mark.is-warnung {
+  color: var(--app-warn);
+}
+.hw-mark:hover {
+  background: var(--ui-state-hover);
+}

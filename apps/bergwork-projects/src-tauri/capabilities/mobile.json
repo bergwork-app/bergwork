@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "mobile-capability",
+  "description": "Handy: keine Fensterknöpfe, nur Ereignisse (Keystore, Deep-Link und Planung über eigene Befehle in Rust; notification:default für das Init-Skript des Plugins).",
+  "windows": ["main"],
+  "platforms": ["android", "iOS"],
+  "permissions": ["core:default", "core:event:allow-listen", "core:event:allow-unlisten", "notification:default"]
+}

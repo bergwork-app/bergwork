@@ -1,0 +1,1379 @@
+/* berg:work PDF on the design base. Loaded after @bergwork/ui and after the editor's oo-pdf-tools.css (editor.ts puts
+ * that first in <head>), and kept outside the source fork (apps/bergwork-pdf/editor/), so Fernwork's changes keep applying.
+ *
+ * 1. Host page base: what Fernwork's site stylesheet gives the editor on fernwork.net (reset, form controls).
+ * 2. Tokens: the editor's --pdf-* tokens from the design base's --bw-* tokens. The design base switches light/dark
+ *    and round/sharp corners itself, so one mapping serves every appearance.
+ * 3. Components: type, islands, buttons and fields after the Builder rules (packages/ui-bergwork/README.md).
+ * 4. Window: rounded corners in the transparent Linux window.
+ * 5. Licences dialog (licenses-view.js).
+ */
+
+/* ── 1. Host page base ───────────────────────────────────────────────── */
+
+/* In a cascade layer, so every editor rule wins over it, as on fernwork.net where the site stylesheet loads first. */
+@layer bergwork-host {
+  body.oo-pdf-workbench-route {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    color: var(--pdf-text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    --font-ui: var(--bw-font-ui);
+    --font-sans: var(--bw-font-ui);
+    --font-mono: var(--bw-font-mono);
+    --surface-color: var(--pdf-panel);
+    --red: var(--bw-error);
+    --amber: var(--bw-warning);
+  }
+
+  .oo-pdf-shell img, .oo-pdf-shell video, .oo-pdf-shell canvas { max-width: 100%; display: block; }
+  .oo-pdf-shell a { color: inherit; }
+
+  .oo-pdf-shell :is(input[type='text'], input[type='number'], input[type='password'], input[type='search'],
+    input[type='url'], input[type='email'], input[type='date'], textarea, select),
+  body.oo-pdf-workbench-route > :not(#root) :is(input[type='text'], input[type='number'], input[type='search'], textarea, select) {
+    width: 100%;
+    min-height: var(--bw-row);
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: var(--bw-radius-control);
+    outline: none;
+    background-color: var(--bw-field);
+    color: var(--bw-fg);
+    font-family: var(--bw-font-ui);
+    font-size: var(--bw-text);
+  }
+
+  .oo-pdf-shell :is(input[type='number'], input[inputmode='decimal'], input[inputmode='numeric']) {
+    font-family: var(--bw-font-mono);
+    font-size: var(--bw-text-mono);
+  }
+
+  .oo-pdf-shell textarea { min-height: 80px; padding: 6px 8px; resize: vertical; }
+
+  .oo-pdf-shell :is(input, textarea, select):hover { background-color: var(--bw-field-hover); }
+  .oo-pdf-shell :is(input, textarea, select):focus { border-color: var(--bw-frame); }
+
+  .oo-pdf-shell select {
+    appearance: none;
+    padding-right: 26px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+  }
+
+  .oo-pdf-shell :is(input[type='checkbox'], input[type='radio'], input[type='range'], progress) {
+    accent-color: var(--bw-accent);
+  }
+
+  /* Buttons the editor leaves unstyled (dialog actions such as Find and redact): the design base's quiet button. */
+  body.oo-pdf-workbench-route button:not([class]) {
+    min-height: var(--bw-row);
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--bw-radius-control);
+    background: var(--bw-control);
+    color: var(--bw-fg);
+    font: 500 var(--bw-text) / 1 var(--bw-font-ui);
+  }
+
+  body.oo-pdf-workbench-route button:not([class]):hover:not(:disabled) { box-shadow: inset 0 0 0 100px var(--bw-hover); color: var(--bw-fg-strong); }
+  body.oo-pdf-workbench-route button:not([class]):active:not(:disabled) { box-shadow: inset 0 0 0 100px var(--bw-press); }
+  body.oo-pdf-workbench-route button:not([class]):disabled { opacity: 0.5; }
+  body.oo-pdf-workbench-route button:not([class]):focus-visible { outline: 2px solid var(--bw-focus); outline-offset: 1px; }
+}
+
+/* ── 2. Tokens ───────────────────────────────────────────────────────── */
+
+/* html[data-theme] prefix: equals the editor's light-theme rules (html[data-theme="light"] …) and comes later, so it
+   outranks those and the dark defaults on `body.oo-pdf-workbench-route, .oo-pdf-shell`. */
+html[data-theme] body.oo-pdf-workbench-route,
+html[data-theme] .oo-pdf-shell {
+  --pdf-bg: var(--bw-void);
+  --pdf-panel: var(--bw-surface);
+  --pdf-panel-2: var(--bw-surface-raised);
+  --pdf-panel-3: var(--bw-control);
+  --pdf-floating: color-mix(in srgb, var(--bw-surface) 97%, transparent);
+  --pdf-input-bg: var(--bw-field);
+  --pdf-chip-bg: color-mix(in srgb, var(--bw-surface) 92%, transparent);
+  --pdf-empty-bg: color-mix(in srgb, var(--bw-surface) 80%, transparent);
+  --pdf-border: var(--bw-border);
+  --pdf-border-strong: var(--bw-border-strong);
+  --pdf-muted: var(--bw-fg-muted);
+  --pdf-text: var(--bw-fg);
+  --pdf-soft: color-mix(in srgb, var(--bw-hover) 60%, transparent);
+  --pdf-hover: var(--bw-hover);
+  --pdf-hover-strong: var(--bw-press);
+  --pdf-selected: var(--bw-selection);
+  --pdf-checker-bg: var(--bw-checker-b);
+  --pdf-checker-tile: var(--bw-checker-a);
+  --pdf-overlay: var(--bw-overlay);
+  --pdf-modal-overlay: var(--bw-overlay);
+  /* Warm stone instead of Fernwork green. The accent also draws selection frames and handles on the white page, so
+     it stays a mid tone there; --pdf-accent-strong is for text on tinted chips. */
+  --pdf-accent: var(--bw-accent-track);
+  --pdf-accent-strong: var(--bw-fg-strong);
+  --pdf-accent-contrast: var(--bw-accent-on);
+  /* On the page (hover, selection, handles, search hits, marked text) the selection blue, as in Fernwork: a stone or
+     ink mark vanished on dark lines (Rückmeldung 2026-12-18). The panels keep the ink accent. */
+  --pdf-page-accent: #2563eb;
+  --pdf-text-selection-bg: #5b8def;
+  --pdf-text-selection-text: #09090b;
+  /* Form fields lie on the white page in both themes: a light stone tint. */
+  --pdf-form-field-bg: #ebe8e4;
+  --pdf-form-field-text: #1c1917;
+  --pdf-shadow: rgba(0, 0, 0, 0.3);
+  --pdf-shadow-strong: rgba(0, 0, 0, 0.45);
+  /* Floating chrome: the design base's island gap, control height and radius. */
+  --pdf-chrome-gap: var(--bw-gap);
+  --pdf-chrome-control: var(--bw-control-h);
+  --pdf-chrome-radius: var(--bw-radius-island);
+  font-family: var(--bw-font-ui);
+  font-size: var(--bw-text);
+}
+
+html[data-theme='light'] body.oo-pdf-workbench-route,
+html[data-theme='light'] .oo-pdf-shell {
+  --pdf-accent: #57534e;
+  --pdf-shadow: rgba(40, 32, 24, 0.12);
+  --pdf-shadow-strong: rgba(40, 32, 24, 0.2);
+}
+
+/* ── 3. Components ───────────────────────────────────────────────────── */
+
+.oo-pdf-shell button,
+body.oo-pdf-workbench-route button { font-family: var(--bw-font-ui); }
+
+/* The stage behind the pages is the void, as in berg:work Image; a checkerboard is for transparent pixels. */
+.oo-pdf-shell .oo-pdf-editor { background: var(--bw-void); }
+
+/* Values in mono (Builder: numbers line up). */
+.oo-pdf-shell :is(.oo-pdf-page-pill, .oo-pdf-zoom-level, .oo-pdf-thumb-number, .oo-pdf-snap-distance) {
+  font-family: var(--bw-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Chrome buttons follow the design base's frame convention: no frame is off, a solid frame is on. Quiet until hovered,
+   medium weight, no fill behind an idle button (Builder §4, §6). */
+.oo-pdf-shell .oo-pdf-chrome-button {
+  border-color: transparent;
+  background: transparent;
+  color: var(--bw-fg);
+  font-size: var(--bw-text);
+  font-weight: 500;
+}
+
+.oo-pdf-shell .oo-pdf-chrome-button:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--bw-hover);
+  color: var(--bw-fg-strong);
+}
+
+.oo-pdf-shell .oo-pdf-chrome-button:active:not(:disabled) { background: var(--bw-press); }
+
+.oo-pdf-shell :is(.oo-pdf-chrome-button.is-on, .oo-pdf-chrome-button.is-active, .oo-pdf-chrome-button[aria-pressed='true'],
+  .oo-pdf-chrome-button[aria-expanded='true']),
+.oo-pdf-shell :is(.oo-pdf-chrome-button.is-on, .oo-pdf-chrome-button.is-active):hover:not(:disabled) {
+  border-color: var(--bw-frame);
+  background: var(--bw-control);
+  color: var(--bw-fg-strong);
+}
+
+.oo-pdf-shell .oo-pdf-chrome-button .oo-pdf-chrome-button-text { font-weight: inherit; }
+
+.oo-pdf-shell .oo-pdf-split-main { border-right-color: transparent; }
+
+.oo-pdf-shell .oo-pdf-doc-menu-button {
+  font-size: var(--bw-text);
+  font-weight: 600;
+}
+
+.oo-pdf-shell :is(.oo-pdf-page-pill, .oo-pdf-zoom-level) {
+  border-color: transparent;
+  background: var(--bw-field);
+  font-weight: 500;
+}
+
+.oo-pdf-shell .oo-pdf-drawer-tool { font-weight: 500; }
+
+/* Island chrome (shell.chrome = 'islands', see the source fork's islandChrome): the top row splits into a left island
+   (document, tools) and a right island (file, history, panels), the bottom row into status islands (zoom and page,
+   pages, view), each spanning the window like berg:work Image's. The rows themselves are transparent and let pointer
+   events through to the page between the islands. */
+.oo-pdf-shell.has-floating-toolbar :is(.oo-pdf-topbar.is-islands, .oo-pdf-toolbar.is-statusbar) {
+  left: var(--bw-gap);
+  right: var(--bw-gap);
+  width: auto;
+  max-width: none;
+  justify-content: space-between;
+  gap: var(--bw-gap);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  pointer-events: none;
+}
+
+/* Pages lives here now: like the top row, the status row stays above the drawer's backdrop, so it closes the drawer. */
+.oo-pdf-shell.has-floating-toolbar .oo-pdf-toolbar.is-statusbar { z-index: 950; }
+
+.oo-pdf-shell .oo-pdf-island,
+.oo-pdf-shell :is(.oo-pdf-topbar.is-islands, .oo-pdf-toolbar.is-statusbar) > .oo-pdf-searchbox {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: var(--pdf-chrome-bar);
+  padding: 5px;
+  border: 1px solid var(--bw-border);
+  border-radius: var(--bw-radius-island);
+  background: var(--pdf-floating);
+  box-shadow: var(--bw-shadow-island);
+  pointer-events: auto;
+}
+
+.oo-pdf-shell .oo-pdf-topbar.is-islands > .oo-pdf-searchbox { flex: 1 1 320px; max-width: 420px; }
+
+.oo-pdf-shell.has-floating-toolbar .oo-pdf-toolbar.is-statusbar .oo-pdf-view-controls {
+  padding-left: 5px;
+  border-left: 1px solid var(--bw-border);
+}
+
+/* Tool options sit under the top row, at its start, as berg:work Image's option bar does. */
+.oo-pdf-shell.has-floating-toolbar:has(.oo-pdf-topbar.is-islands) .oo-pdf-contextbar {
+  top: calc(var(--bw-gap) + var(--pdf-chrome-bar) + var(--bw-gap-attached));
+  bottom: auto;
+  left: var(--bw-gap);
+  max-width: calc(100% - 2 * var(--bw-gap));
+  border-color: var(--bw-border);
+  border-radius: var(--bw-radius-island);
+  box-shadow: var(--bw-shadow-island);
+  transform: none;
+}
+
+/* Redaction preview: marked characters look like what they become, a dark bar, with the text still showing faintly
+   so it can be checked before export deletes it. Its label is a quiet hint in the design base's style, not an alarm.
+   (Fernwork outlines each glyph and labels each mark in red, which read as an error.) */
+.oo-pdf-shell .oo-pdf-redaction-glyph {
+  border: 0;
+  background: rgb(17 17 17 / 0.72);
+}
+
+.oo-pdf-shell .oo-pdf-redaction-count {
+  margin-top: -3px;
+  padding: 2px 6px;
+  border-radius: var(--bw-radius-row);
+  background: #262422;
+  color: #e7e3dd;
+  font: 500 10.5px / 1.3 var(--bw-font-ui);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+}
+
+/* Mini toolbar (the fork's MiniToolbarHost): the selected object's formatting in one row next to the pointer, as
+   Word's Mini Toolbar; above the context menu for a right-click, faint over selected text until the pointer is near.
+   Properties stays closed then; its hidden copy only fills this row. */
+.oo-pdf-inspector.is-headless {
+  position: fixed !important;
+  left: -10000px !important;
+  right: auto !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+.oo-pdf-mini-toolbar {
+  position: fixed;
+  z-index: 10090;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 40px;
+  padding: 4px;
+  border: 1px solid var(--bw-border);
+  border-radius: var(--bw-radius-menu);
+  background: var(--bw-surface-raised);
+  box-shadow: var(--bw-shadow-popover);
+  color: var(--bw-fg);
+  font: 500 var(--bw-text) / 1 var(--bw-font-ui);
+  transition: opacity var(--bw-motion-fast, 120ms) ease;
+}
+
+.oo-pdf-mini-toolbar:empty { display: none; }
+/* Narrow screens: the toolbar stays inside the window and wraps onto a second row instead of running off it. */
+@media (max-width: 760px) {
+  .oo-pdf-mini-toolbar { max-width: calc(100vw - 16px); flex-wrap: wrap; row-gap: 4px; }
+  .oo-pdf-mini-toolbar :is(.oo-rich-text-inspector.is-compact, .oo-rich-text-toolbar, .oo-pdf-mini-legacy-text, .oo-pdf-mini-shape) { flex-wrap: wrap; row-gap: 4px; }
+}
+.oo-pdf-mini-toolbar.is-faint { opacity: 0.6; }
+
+.oo-pdf-mini-toolbar .oo-rich-text-inspector.is-compact,
+.oo-pdf-mini-toolbar .oo-rich-text-toolbar,
+.oo-pdf-mini-toolbar .oo-rich-text-face-toggles,
+.oo-pdf-mini-toolbar .oo-pdf-mini-legacy-text,
+.oo-pdf-mini-toolbar .oo-pdf-mini-align {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.oo-pdf-mini-toolbar .oo-rich-text-toolbar { gap: 4px; }
+/* Text without a rich frame: the whole-text controls; the size field shows without its label. */
+.oo-pdf-mini-toolbar .oo-pdf-mini-legacy-text .oo-pdf-mini-width label { font-size: 0; gap: 0; }
+.oo-pdf-mini-toolbar .oo-pdf-mini-legacy-text .oo-pdf-mini-width input { font-size: var(--bw-text-small); width: 74px; }
+.oo-pdf-mini-toolbar .oo-pdf-mini-legacy-text .oo-pdf-font-field { flex: none; width: 150px; margin: 0 4px 0 0; }
+
+.oo-pdf-mini-toolbar .oo-pdf-select { width: 150px; }
+
+.oo-pdf-mini-toolbar .oo-pdf-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--bw-radius-control);
+  background: var(--bw-field);
+  color: var(--bw-fg);
+  font: inherit;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.oo-pdf-mini-toolbar .oo-pdf-select-trigger:hover { background: var(--bw-field-hover); }
+
+/* Size and colour: the labels stay for assistive technology, the row shows the fields only. */
+.oo-pdf-mini-toolbar .oo-rich-text-toolbar label {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0;
+}
+
+.oo-pdf-mini-toolbar .oo-rich-text-toolbar input[type='number'] {
+  width: 58px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--bw-radius-control);
+  background: var(--bw-field);
+  color: var(--bw-fg);
+  font: 500 var(--bw-text-mono) / 1 var(--bw-font-mono);
+}
+
+.oo-pdf-mini-toolbar .oo-rich-text-toolbar input[type='color'] {
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 5px;
+  border: 0;
+  border-radius: var(--bw-radius-control);
+  background: transparent;
+}
+
+.oo-pdf-mini-toolbar .oo-rich-text-toolbar input[type='color']::-webkit-color-swatch-wrapper { padding: 0; }
+.oo-pdf-mini-toolbar .oo-rich-text-toolbar input[type='color']::-webkit-color-swatch {
+  border: 1px solid var(--bw-border-strong);
+  border-radius: calc(var(--bw-radius-control) - 3px);
+}
+
+/* As in the editor's own sheet: a number field's arrows and list button keep the field's sizes (30 px wide they were cut off). */
+.oo-pdf-mini-toolbar button:not(:is(.oo-pdf-select-trigger, .oo-pdf-swatch, .oo-ui-stepper-button, .oo-ui-preset-button)) {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--bw-radius-control);
+  background: transparent;
+  color: var(--bw-fg);
+  font: 600 14px / 1 var(--bw-font-ui);
+}
+
+.oo-pdf-mini-toolbar button:not(:is(.oo-pdf-select-trigger, .oo-pdf-swatch, .oo-ui-stepper-button, .oo-ui-preset-button)):hover:not(:disabled) { background: var(--bw-hover); color: var(--bw-fg-strong); }
+.oo-pdf-mini-toolbar button:not(.oo-pdf-swatch)[aria-pressed='true'] {
+  border-color: var(--bw-frame);
+  background: var(--bw-control);
+  color: var(--bw-fg-strong);
+}
+.oo-pdf-mini-toolbar button:disabled { opacity: 0.4; }
+.oo-pdf-mini-toolbar button[aria-label='Italic'] { font-style: italic; font-family: Georgia, serif; }
+.oo-pdf-mini-toolbar button[aria-label='Underline'] { text-decoration: underline; }
+.oo-pdf-mini-toolbar button[aria-label='Strikethrough'] { text-decoration: line-through; }
+.oo-pdf-mini-toolbar .oo-pdf-icon,
+.oo-pdf-mini-toolbar button svg { width: 16px; height: 16px; }
+
+.oo-pdf-mini-toolbar .oo-pdf-mini-align {
+  margin-left: 2px;
+  padding-left: 4px;
+  border-left: 1px solid var(--bw-border);
+}
+
+.oo-pdf-mini-toolbar .oo-rich-text-error { max-width: 220px; padding: 0 6px; color: var(--bw-error); font-size: var(--bw-text-small); }
+
+/* Quick colours (markup, comments): a row of swatches plus the system picker, in Properties and the mini toolbar. */
+.oo-pdf-shell .oo-pdf-swatch-field { display: grid; gap: 6px; }
+.oo-pdf-swatch-field.is-compact { display: flex; align-items: center; }
+.oo-pdf-swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.oo-pdf-swatch-field.is-compact .oo-pdf-swatches { flex-wrap: nowrap; gap: 2px; }
+.oo-pdf-swatch,
+html body .oo-pdf-shell button.oo-pdf-swatch,
+body .oo-pdf-mini-toolbar button.oo-pdf-swatch {
+  flex: none;
+  min-width: 22px;
+  max-width: 22px;
+  box-shadow: none;
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  padding: 0;
+  border: 1px solid var(--bw-border-strong);
+  border-radius: var(--bw-radius-dot) !important;
+  background: var(--oo-pdf-swatch) !important;
+}
+.oo-pdf-swatch:hover:not(:disabled) { transform: scale(1.12); }
+.oo-pdf-swatch[aria-pressed='true'],
+body .oo-pdf-mini-toolbar button.oo-pdf-swatch[aria-pressed='true'] {
+  outline: 2px solid var(--bw-frame);
+  outline-offset: 2px;
+}
+.oo-pdf-swatch-custom { display: inline-grid; place-items: center; }
+.oo-pdf-swatch-custom input[type='color'],
+html body .oo-pdf-shell .oo-pdf-swatch-custom input[type='color'] {
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--bw-radius-dot);
+  background: conic-gradient(#f87171, #fbbf24, #a3e635, #34d399, #38bdf8, #818cf8, #e879f9, #f87171);
+}
+.oo-pdf-swatch-custom input[type='color']::-webkit-color-swatch-wrapper { padding: 0; }
+.oo-pdf-swatch-custom input[type='color']::-webkit-color-swatch { border: 0; opacity: 0; }
+
+.oo-pdf-mini-toolbar .oo-pdf-mini-annotation { display: flex; align-items: center; gap: 8px; padding: 0 4px; }
+.oo-pdf-mini-toolbar .oo-pdf-mini-opacity label { display: inline-flex; align-items: center; gap: 6px; font-size: var(--bw-text-small); color: var(--bw-fg-muted); }
+.oo-pdf-mini-toolbar .oo-pdf-mini-opacity input[type='range'] { width: 90px; }
+
+/* Shapes, lines and images in the mini toolbar: colour wells that open the quick colours, stroke width, opacity. */
+.oo-pdf-mini-toolbar .oo-pdf-mini-shape { display: flex; align-items: center; gap: 6px; padding: 0 4px; }
+.oo-pdf-mini-toolbar .oo-pdf-mini-shape .oo-pdf-rotate-row { display: inline-flex; align-items: center; gap: 2px; }
+.oo-pdf-mini-toolbar .oo-pdf-mini-shape .oo-pdf-rotate-row .oo-pdf-caption { display: none; }
+.oo-pdf-mini-toolbar .oo-pdf-mini-shape .oo-pdf-rotate-row button:first-of-type .oo-pdf-icon { transform: scaleX(-1); }
+.oo-pdf-color-menu { position: relative; display: inline-flex; }
+html body .oo-pdf-mini-toolbar .oo-pdf-color-menu button.oo-pdf-color-well {
+  display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 0 8px; white-space: nowrap;
+  font: 500 var(--bw-text-small) / 1 var(--bw-font-ui); color: var(--bw-fg-muted);
+}
+.oo-pdf-color-well-dot {
+  width: 14px; height: 14px; border-radius: var(--bw-radius-dot);
+  background: var(--oo-pdf-swatch, transparent); box-shadow: inset 0 0 0 1px var(--bw-frame);
+}
+.oo-pdf-color-well.is-none .oo-pdf-color-well-dot {
+  background: linear-gradient(135deg, transparent 45%, var(--bw-error) 45% 55%, transparent 55%);
+}
+.oo-pdf-color-pop {
+  position: absolute; top: calc(100% + 8px); left: 0; z-index: 2;
+  display: grid; gap: 6px; padding: 8px;
+  border: 1px solid var(--bw-border); border-radius: var(--bw-radius-menu);
+  background: var(--bw-surface-raised); box-shadow: var(--bw-shadow-popover);
+}
+.oo-pdf-color-pop.is-above { top: auto; bottom: calc(100% + 8px); }
+.oo-pdf-color-pop.is-end { left: auto; right: 0; }
+html body .oo-pdf-mini-toolbar .oo-pdf-color-menu button.oo-pdf-color-none {
+  width: auto; justify-self: start; padding: 0 8px; white-space: nowrap; font: 500 var(--bw-text-small) / 1 var(--bw-font-ui);
+}
+html body .oo-pdf-mini-toolbar .oo-pdf-color-menu button.oo-pdf-color-none[aria-pressed='true'] { color: var(--bw-fg-strong); }
+.oo-pdf-mini-toolbar .oo-pdf-mini-width label { display: inline-flex; align-items: center; gap: 6px; font-size: var(--bw-text-small); color: var(--bw-fg-muted); }
+.oo-pdf-mini-toolbar .oo-pdf-mini-width input { width: 60px; }
+
+/* Text alignment row in Properties (Align text) and its pressed state, like the mini toolbar's. */
+.oo-pdf-shell .oo-pdf-text-align-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.oo-pdf-shell .oo-pdf-text-align { display: inline-flex; gap: 2px; }
+.oo-pdf-shell .oo-pdf-text-align button[aria-pressed='true'] {
+  border-color: var(--bw-frame);
+  background: var(--bw-control);
+  color: var(--bw-fg-strong);
+}
+
+/* Sharp corners: every radius in the editor's chrome follows, as the design base's do. Dots, handles, knobs and
+   colour swatches stay round. */
+html[data-corners='sharp'] :is(.oo-pdf-shell, body.oo-pdf-workbench-route > :not(#root)) *:not(
+  .oo-pdf-resize, .oo-pdf-rotate-handle, .oo-pdf-path-point, [class*='swatch'], [class*='switch'], [class*='dot'], [class*='radio']) {
+  border-radius: 0 !important;
+}
+
+/* Empty state: the file picker and, in the web app, the sample PDF side by side (wrapping on narrow screens). */
+.oo-pdf-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* Home link (web app, homeLink.tsx): a transparent link over the title bar's mark and wordmark, the bar's full height. */
+.bw-titlebar-brand:has(> .bw-home-link) {
+  position: relative;
+  align-self: stretch;
+}
+
+.bw-home-link {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  border-radius: var(--bw-radius-control);
+}
+
+.bw-home-link:focus-visible { outline: 2px solid var(--bw-focus); outline-offset: -4px; }
+.bw-titlebar-brand:has(> .bw-home-link:hover) :is(.bw-titlebar-mark, .bw-wordmark) { opacity: 0.78; }
+
+/* ── 4. Window ───────────────────────────────────────────────────────── */
+
+/* Linux: the window is transparent and the page draws the corners; maximised windows stay square. */
+html.bw-rounded-window:not(.bw-window-maximized),
+html.bw-rounded-window:not(.bw-window-maximized) body,
+html.bw-rounded-window:not(.bw-window-maximized) #root {
+  background: transparent;
+}
+
+html.bw-rounded-window:not(.bw-window-maximized) .bw-window {
+  border: 1px solid var(--bw-border-strong);
+  border-radius: var(--bw-radius-window);
+}
+
+/* The app's own dialogs, menus and tooltips lie over everything the editor floats (its bars reach 100500). */
+:root {
+  --bw-z-modal: 110000;
+  --bw-z-menu: 110100;
+  --bw-z-tooltip: 110200;
+}
+
+/* ── 5. Licences ─────────────────────────────────────────────────────── */
+
+.bw-licences-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--bw-z-modal);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--bw-overlay);
+}
+
+.bw-licences-backdrop[hidden] { display: none; }
+
+.bw-licences {
+  display: flex;
+  flex-direction: column;
+  width: min(820px, 100%);
+  max-height: min(86vh, 900px);
+  border: 1px solid var(--bw-border);
+  border-radius: var(--bw-radius-island);
+  background: var(--bw-surface);
+  box-shadow: var(--bw-shadow-popover);
+  color: var(--bw-fg);
+  font-family: var(--bw-font-ui);
+  font-size: var(--bw-text);
+}
+
+.bw-licences-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--bw-border-subtle);
+}
+
+.bw-licences-head h2 { margin: 0; font-size: 14px; font-weight: 600; }
+
+.bw-licences-head button {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--bw-radius-control);
+  background: transparent;
+  color: var(--bw-fg);
+  font: inherit;
+}
+
+.bw-licences-head button:hover { background: var(--bw-hover); }
+
+.bw-licences-search {
+  flex: 1;
+  height: var(--bw-row);
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--bw-radius-control);
+  outline: none;
+  background: var(--bw-field);
+  color: var(--bw-fg);
+  font: inherit;
+}
+
+.bw-licences-search:focus { border-color: var(--bw-frame); }
+
+.bw-licences-body { overflow-y: auto; padding: 4px 12px 16px; }
+
+.bw-licences-intro { margin: 8px 0 4px; color: var(--bw-fg-muted); line-height: 1.45; }
+
+.bw-licence-section h3 {
+  margin: 16px 0 6px;
+  color: var(--bw-fg-muted);
+  font-size: var(--bw-text-caption);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Versions and commit hashes keep their case. */
+.bw-licence-section h3 .bw-licence-note { text-transform: none; letter-spacing: 0; }
+
+.bw-licence-entry { border-bottom: 1px solid var(--bw-border-subtle); }
+
+.bw-licence-entry summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--bw-row);
+  align-items: center;
+  padding: 0 4px;
+  border-radius: var(--bw-radius-row);
+  cursor: default;
+}
+
+.bw-licence-entry summary:hover { background: var(--bw-hover); }
+
+.bw-licence-spdx { color: var(--bw-fg-muted); font-size: var(--bw-text-small); text-align: right; }
+
+.bw-licence-link { display: inline-block; margin: 2px 4px 6px; color: var(--bw-fg); font-size: var(--bw-text-small); }
+
+.bw-licence-file { margin: 6px 4px 2px; color: var(--bw-fg-muted); font-size: var(--bw-text-caption); }
+
+.bw-licence-text {
+  max-height: 320px;
+  margin: 0 4px 10px;
+  padding: 10px;
+  overflow: auto;
+  border-radius: var(--bw-radius-control);
+  background: var(--bw-surface-sunken);
+  font-family: var(--bw-font-mono);
+  font-size: var(--bw-text-caption);
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.bw-licence-missing { margin: 4px 4px 10px; color: var(--bw-fg-muted); font-size: var(--bw-text-small); }
+
+/* Keyboard shortcut overview (? key). */
+.oo-pdf-shortcuts-modal {
+  width: min(760px, calc(100vw - 32px));
+  max-height: min(86vh, 720px);
+  overflow: auto;
+  display: grid;
+  gap: 12px;
+  padding: 12px 16px 16px;
+  border: 1px solid var(--bw-border);
+  border-radius: var(--bw-radius-menu);
+  background: var(--bw-surface-raised);
+  box-shadow: var(--bw-shadow-popover);
+  color: var(--bw-fg);
+  outline: none;
+}
+.oo-pdf-shortcuts-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px 24px; }
+.oo-pdf-shortcuts-groups h3 { margin: 0 0 6px; font: 600 var(--bw-text-small) / 1.4 var(--bw-font-ui); color: var(--bw-fg-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.oo-pdf-shortcuts-groups dl { display: grid; gap: 2px; margin: 0; }
+.oo-pdf-shortcuts-groups dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--bw-border-subtle); }
+.oo-pdf-shortcuts-groups dt { font-size: var(--bw-text-small); }
+.oo-pdf-shortcuts-groups dd { margin: 0; text-align: right; }
+.oo-pdf-shortcuts-groups kbd { font: 500 var(--bw-text-small) / 1.4 var(--bw-font-ui); color: var(--bw-fg-muted); white-space: nowrap; }
+
+/* Space held over the document: the hand (see the Space-drag handler in the fork). */
+.is-space-panning, .is-space-panning * { cursor: grab !important; }
+.is-space-panning:active, .is-space-panning:active * { cursor: grabbing !important; }
+
+/* The zoom island sits at the bottom left, so its popovers open from its left edge instead of centred or from the
+   right (Fernwork keeps the view controls at the right, where that fits). */
+.oo-pdf-shell .oo-pdf-toolbar.is-statusbar .oo-pdf-view-controls :is(.oo-pdf-chrome-popover, .oo-pdf-zoom-popover) {
+  left: -6px;
+  right: auto;
+  transform: none;
+}
+
+/* The "applying change" pill sits under the top right island, not over its labels. */
+.oo-pdf-shell.has-floating-toolbar:has(.oo-pdf-topbar.is-islands) .oo-pdf-apply-status.is-live-update {
+  top: calc(var(--bw-gap) + var(--pdf-chrome-bar) + var(--bw-gap-attached));
+  right: var(--bw-gap);
+  border-color: var(--bw-border);
+  border-radius: var(--bw-radius-island);
+  box-shadow: var(--bw-shadow-island);
+}
+
+/* Number fields: drag the label sideways to change the value (see GeometryNumber in the fork). */
+.oo-pdf-shell .oo-pdf-scrub-label { cursor: ew-resize; user-select: none; touch-action: none; }
+.oo-pdf-shell .oo-pdf-scrub-label input { cursor: text; user-select: text; touch-action: auto; }
+
+/* An image dragged over a page: that page is the drop target (the image lands at the pointer). */
+.oo-pdf-shell .oo-pdf-sheet.is-image-drop-target {
+  outline: 2px dashed var(--pdf-accent-strong, var(--bw-fg));
+  outline-offset: 4px;
+}
+/* An image dragged over an image: that image is outlined and the drop replaces it. */
+.oo-pdf-shell .oo-pdf-image-replace-target {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 60;
+}
+.oo-pdf-shell .oo-pdf-image-replace-target polygon {
+  fill: color-mix(in srgb, var(--pdf-accent-strong, var(--bw-fg)) 18%, transparent);
+  stroke: var(--pdf-accent-strong, var(--bw-fg));
+  stroke-width: 2px;
+  stroke-dasharray: 6 4;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The hovered font in the font list, drawn over the selected PDF text (the text itself is left out of the raster). */
+.oo-pdf-shell .oo-pdf-font-hover-preview {
+  position: absolute;
+  z-index: 30;
+  pointer-events: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  font-kerning: normal;
+}
+
+/* Drawing tools aim with a crosshair, as in Figma and PowerPoint. */
+.oo-pdf-shell .oo-pdf-page-surface:is(.tool-rect, .tool-ellipse, .tool-arrow, .tool-draw, .tool-redact) { cursor: crosshair; }
+
+/* Live size / angle next to the pointer while resizing, rotating or drawing. */
+.oo-pdf-gesture-readout {
+  position: fixed;
+  z-index: 3000;
+  padding: 3px 7px;
+  border-radius: var(--bw-radius-menu, 6px);
+  background: var(--bw-fg, #222);
+  color: var(--bw-bg, #fff);
+  font: 500 var(--bw-text-small, 12px) / 1.4 var(--bw-font-ui, system-ui);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: var(--bw-shadow-popover);
+}
+
+/* Hovering a Layers row outlines its object on the page. */
+.oo-pdf-shell .oo-pdf-viewport .is-layer-hover {
+  outline: 2px solid var(--pdf-accent-strong, var(--bw-fg));
+  outline-offset: 1px;
+}
+
+/* Rotate from just outside a frame's corners with a mouse (Figma); the round handle above the frame is for touch and
+   stays reachable with the keyboard (it shows when focused). */
+.oo-pdf-shell .oo-pdf-rotate-zone {
+  position: absolute;
+  z-index: 5;
+  width: 18px;
+  height: 18px;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M18 7a8 8 0 1 0 2 6' fill='none' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M18 7a8 8 0 1 0 2 6' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M21 3v5h-5' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M21 3v5h-5' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 12 12, grab;
+  touch-action: none;
+  pointer-events: auto;
+}
+.oo-pdf-shell .oo-pdf-rotate-zone.nw { left: -24px; top: -24px; }
+.oo-pdf-shell .oo-pdf-rotate-zone.ne { right: -24px; top: -24px; }
+.oo-pdf-shell .oo-pdf-rotate-zone.se { right: -24px; bottom: -24px; }
+.oo-pdf-shell .oo-pdf-rotate-zone.sw { left: -24px; bottom: -24px; }
+/* The native objects' layer clips to the page, which cut off the rotate zones of a path at the page edge (a header bar, a
+   full-width rule): text and images rotate there, paths did not. The page surface clips the same way. A selected path may reach 28 px past the page. */
+.oo-pdf-shell .oo-pdf-native-object-layer.has-native-selection,
+.oo-pdf-shell .oo-pdf-page-surface:has(> .oo-pdf-native-object-layer.has-native-selection) { overflow-clip-margin: 28px; }
+@media (hover: hover) and (pointer: fine) {
+  .oo-pdf-shell .oo-pdf-rotate-handle:not(.is-multi-action):not(:focus-visible) { opacity: 0; pointer-events: none; }
+}
+@media (pointer: coarse) {
+  .oo-pdf-shell .oo-pdf-rotate-zone { display: none; }
+}
+
+/* Command palette (Ctrl/⌘+K). */
+.oo-pdf-command-backdrop { align-items: start; padding-top: 12vh; }
+.oo-pdf-command-palette {
+  width: min(560px, calc(100vw - 32px));
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  max-height: min(70vh, 520px);
+  border: 1px solid var(--bw-border);
+  border-radius: var(--bw-radius-menu);
+  background: var(--bw-surface-raised);
+  box-shadow: var(--bw-shadow-popover);
+  color: var(--bw-fg);
+  overflow: hidden;
+}
+.oo-pdf-command-input {
+  margin: 0;
+  padding: 12px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--bw-border-subtle, var(--bw-border));
+  background: transparent;
+  color: var(--bw-fg-strong, var(--bw-fg));
+  font: 400 15px / 1.4 var(--bw-font-ui);
+  outline: none;
+}
+.oo-pdf-command-list { margin: 0; padding: 4px; list-style: none; overflow: auto; }
+.oo-pdf-command-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: calc(var(--bw-radius-menu) - 2px);
+  cursor: default;
+  font: 400 var(--bw-text-small, 13px) / 1.4 var(--bw-font-ui);
+}
+.oo-pdf-command-list li.is-active { background: var(--bw-control, rgba(0, 0, 0, 0.06)); }
+.oo-pdf-command-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oo-pdf-command-group { color: var(--bw-fg-muted); font-size: 12px; }
+.oo-pdf-command-list kbd { color: var(--bw-fg-muted); font: 500 12px / 1.4 var(--bw-font-ui); white-space: nowrap; }
+.oo-pdf-command-empty { color: var(--bw-fg-muted); }
+
+/* Phones: the mini toolbar docks above the bottom bar, the full width of the window (Canva), instead of covering the
+   text it formats. */
+.oo-pdf-mini-toolbar[data-docked='true'] {
+  left: 8px !important;
+  right: 8px;
+  width: auto;
+  max-width: none;
+  justify-content: center;
+  opacity: 1;
+}
+
+/* Equal-spacing markers while moving (pink, as Figma): the gap itself is drawn, not only its end caps. */
+.oo-pdf-snap-distance.is-spacing { background: currentColor; color: #db2777; }
+
+/* Page numbers, headers and footers: the six spots of the preview page pick the position. */
+.oo-pdf-shell .oo-pdf-stamp-spot {
+  position: absolute;
+  min-width: 18px;
+  height: 14px;
+  padding: 0 3px;
+  border: 1px dashed transparent;
+  border-radius: 3px;
+  background: transparent;
+  color: #111;
+  font: 600 8px / 12px var(--bw-font-ui);
+  white-space: nowrap;
+  overflow: hidden;
+  max-width: 70px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.oo-pdf-shell .oo-pdf-stamp-spot:not(.is-active):hover,
+.oo-pdf-shell .oo-pdf-stamp-spot:focus-visible { border-color: #94a3b8; }
+.oo-pdf-shell .oo-pdf-stamp-spot:not(.is-active)::after { content: ''; display: block; width: 6px; height: 2px; margin: 5px auto 0; background: #cbd5e1; border-radius: 1px; }
+.oo-pdf-shell .oo-pdf-stamp-spot.is-top-left { top: 3px; left: 4px; }
+.oo-pdf-shell .oo-pdf-stamp-spot.is-top-center { top: 3px; left: 50%; transform: translateX(-50%); }
+.oo-pdf-shell .oo-pdf-stamp-spot.is-top-right { top: 3px; right: 4px; }
+.oo-pdf-shell .oo-pdf-stamp-spot.is-bottom-left { bottom: 3px; left: 4px; }
+.oo-pdf-shell .oo-pdf-stamp-spot.is-bottom-center { bottom: 3px; left: 50%; transform: translateX(-50%); }
+.oo-pdf-shell .oo-pdf-stamp-spot.is-bottom-right { bottom: 3px; right: 4px; }
+
+/* Colour fields: recent colours as a second row; the eyedropper sits after the custom colour. */
+.oo-pdf-shell .oo-pdf-swatch-field .oo-pdf-swatches.is-recent { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--bw-border-subtle, var(--bw-border)); }
+.oo-pdf-shell .oo-pdf-swatch-eyedropper {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--bw-border);
+  border-radius: 50%;
+  background: var(--bw-surface-raised);
+  color: var(--bw-fg);
+  cursor: pointer;
+}
+.oo-pdf-shell .oo-pdf-swatch-eyedropper svg { width: 13px; height: 13px; }
+/* Touch: a resize handle is drawn as small as before but takes a tap within 48 x 48 px (Apple and Material ask for
+   at least 44). The rotate handle already is 44 px on touch. The mouse keeps the exact small targets. */
+@media (pointer: coarse) {
+  .oo-pdf-shell .oo-pdf-resize::before {
+    content: "";
+    position: absolute;
+    inset: -19px;
+  }
+}
+
+/* Two fingers scaling and turning an object: its handles would scale and turn with the preview, so they wait for
+   the committed frame (Canva hides them the same way). */
+.oo-pdf-shell .is-two-finger-gesture > :is(.oo-pdf-resize, .oo-pdf-rotate-handle, .oo-pdf-arrow-endpoint) { visibility: hidden; }
+
+/* Pages panel: selected pages carry the current page's ring. Shift-/Ctrl-click and a long press on touch select or
+   lift pages, never the labels' text, and no system callout opens on a long press. */
+.oo-pdf-shell .oo-pdf-drawer .oo-pdf-thumb.is-selected canvas {
+  box-shadow: 0 0 0 2px var(--pdf-accent), 0 1px 3px var(--pdf-shadow);
+}
+.oo-pdf-shell .oo-pdf-drawer .oo-pdf-thumb.is-selected .oo-pdf-thumb-label {
+  color: var(--pdf-accent-strong, var(--pdf-accent));
+}
+.oo-pdf-shell .oo-pdf-thumb {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+/* A page lifted by touch: the grid no longer scrolls under the finger, the lifted pages shrink a little. */
+.oo-pdf-shell .oo-pdf-thumb-grid.is-touch-dragging { touch-action: none; }
+.oo-pdf-shell .oo-pdf-thumb-grid.is-touch-dragging .oo-pdf-thumb.is-dragging {
+  opacity: 0.4;
+  transform: scale(0.94);
+}
+.oo-pdf-shell .oo-pdf-thumb-grid.is-touch-dragging .oo-pdf-thumb.is-over-before::before,
+.oo-pdf-shell .oo-pdf-thumb-grid.is-touch-dragging .oo-pdf-thumb.is-over-after::after { width: 4px; }
+/* Measuring (Markup › Measure, measure-layer.jsx): the layer paints only drafts, hit areas and handles; PDFium
+   paints the measurement annotations themselves. */
+.oo-pdf-shell .oo-pdf-page-surface:is(.tool-measure-distance, .tool-measure-perimeter, .tool-measure-area, .tool-measure-calibrate) { cursor: crosshair; }
+.oo-pdf-measure-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 10001;
+  overflow: visible;
+  pointer-events: none;
+}
+.oo-pdf-measure-layer.is-drawing { pointer-events: auto; cursor: crosshair; touch-action: none; }
+.oo-pdf-measure-capture { fill: transparent; }
+.oo-pdf-measure-draft { fill: none; stroke: #e03131; stroke-width: 1.5px; stroke-linecap: round; stroke-linejoin: round; }
+.oo-pdf-measure-draft.is-pending { stroke-dasharray: 4 3; opacity: 0.7; }
+.oo-pdf-measure-draft.is-calibration { stroke: var(--pdf-accent-strong, #44403c); stroke-dasharray: 6 3; }
+.oo-pdf-measure-fill { opacity: 0.12; stroke: none; }
+.oo-pdf-measure-vertex { fill: #fff; stroke: #e03131; stroke-width: 1.5px; }
+.oo-pdf-measure-snap { fill: none; stroke: #0b7285; stroke-width: 2px; }
+.oo-pdf-measure-hit { fill: none; stroke: transparent; stroke-width: 12px; pointer-events: stroke; cursor: pointer; }
+.oo-pdf-measure-item:hover .oo-pdf-measure-hit { stroke: rgb(11 114 133 / 0.18); }
+.oo-pdf-measure-hit.is-area { fill: transparent; pointer-events: all; cursor: move; }
+.oo-pdf-measure-item:hover .oo-pdf-measure-hit.is-area { fill: rgb(11 114 133 / 0.06); }
+.oo-pdf-shell .oo-pdf-page-surface:is(.tool-line, .tool-markup-shape, .tool-stamp, .tool-textbox) { cursor: crosshair; }
+.oo-pdf-callout-dialog textarea { width: 100%; min-height: 64px; resize: vertical; font: inherit; }
+.oo-pdf-comment-segmented { display: inline-flex; border: 1px solid var(--bw-border, #d6d3d1); border-radius: var(--bw-radius-row, 6px); overflow: hidden; }
+.oo-pdf-comment-segmented button { border: 0; border-radius: 0; background: transparent; padding: 3px 9px; }
+.oo-pdf-comment-segmented button.is-active { background: var(--pdf-accent-soft, rgb(120 113 108 / 0.18)); font-weight: 600; }
+.oo-pdf-comment-options input[type=number] { width: 56px; }
+.oo-pdf-comment-options input[type=text] { width: 110px; }
+
+/* Comments panel (comment-list.jsx). */
+.oo-pdf-comment-list { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.oo-pdf-comment-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.oo-pdf-comment-filters select { flex: 1 1 96px; }
+.oo-pdf-comment-footer button { display: inline-flex; align-items: center; gap: 6px; }
+.oo-pdf-comment-filters select { min-width: 0; }
+.oo-pdf-comment-author { display: flex; align-items: center; gap: 8px; color: var(--bw-fg-muted, #78716c); }
+.oo-pdf-comment-author input { flex: 1; min-width: 0; }
+.oo-pdf-comment-items { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.oo-pdf-comment-row { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--bw-border, #e7e5e4); border-radius: var(--bw-radius-row, 8px); }
+.oo-pdf-comment-row.status-accepted, .oo-pdf-comment-row.status-completed { border-left: 3px solid #2b8a3e; }
+.oo-pdf-comment-row.status-rejected, .oo-pdf-comment-row.status-cancelled { border-left: 3px solid #c92a2a; }
+.oo-pdf-comment-main { display: flex; gap: 8px; align-items: flex-start; width: 100%; padding: 0; border: 0; background: none; text-align: left; color: inherit; cursor: pointer; }
+.oo-pdf-comment-swatch { flex: 0 0 auto; padding-top: 2px; }
+.oo-pdf-comment-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.oo-pdf-comment-meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: var(--bw-text-small, 12px); color: var(--bw-fg-muted, #78716c); }
+.oo-pdf-comment-meta strong { color: var(--bw-fg, #222); }
+.oo-pdf-comment-contents { white-space: pre-wrap; overflow-wrap: anywhere; }
+.oo-pdf-comment-replies { margin: 0 0 0 26px; padding: 0 0 0 8px; list-style: none; border-left: 2px solid var(--bw-border, #e7e5e4); display: flex; flex-direction: column; gap: 4px; }
+.oo-pdf-comment-replies li { display: flex; flex-direction: column; }
+.oo-pdf-comment-actions { display: flex; gap: 6px; align-items: center; margin-left: 26px; }
+.oo-pdf-comment-reply { display: flex; flex-direction: column; gap: 6px; margin-left: 26px; }
+.oo-pdf-comment-reply textarea { width: 100%; resize: vertical; font: inherit; }
+.oo-pdf-comment-footer { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.oo-pdf-comment-footer .oo-pdf-context-value { margin-right: auto; }
+.oo-pdf-measure-outline { fill: none; stroke: var(--pdf-accent-strong, #44403c); stroke-width: 1px; stroke-dasharray: 4 3; pointer-events: none; }
+.oo-pdf-measure-handle { fill: #fff; stroke: var(--pdf-accent-strong, #44403c); stroke-width: 1.5px; pointer-events: all; cursor: move; }
+.oo-pdf-measure-chip,
+.oo-pdf-measure-calibrate {
+  position: fixed;
+  z-index: 10085;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 10px;
+  border: 1px solid var(--bw-border, #d6d3d1);
+  border-radius: var(--bw-radius-island, 10px);
+  background: var(--pdf-floating, #fff);
+  color: var(--bw-fg, #222);
+  font: 400 var(--bw-text-small, 12px) / 1.4 var(--bw-font-ui, system-ui);
+  font-variant-numeric: tabular-nums;
+  box-shadow: var(--bw-shadow-popover, 0 4px 16px rgb(0 0 0 / 0.16));
+}
+.oo-pdf-measure-chip-kind, .oo-pdf-measure-chip-scale, .oo-pdf-measure-hint { color: var(--bw-fg-muted, #78716c); }
+.oo-pdf-measure-calibrate { flex-direction: column; align-items: stretch; width: 300px; padding: 10px 12px; }
+.oo-pdf-measure-calibrate { gap: 6px; }
+.oo-pdf-measure-calibrate-row { display: flex; gap: 6px; align-items: center; }
+.oo-pdf-measure-calibrate-row input { flex: 1 1 auto; width: 80px; min-width: 0; }
+.oo-pdf-measure-calibrate-row select { flex: 0 0 auto; width: auto; }
+.oo-pdf-measure-calibrate-row button { flex: 0 0 auto; white-space: nowrap; }
+.oo-pdf-measure-error { color: #c92a2a; }
+.oo-pdf-measure-options .oo-pdf-measure-ratio { display: inline-flex; align-items: center; gap: 4px; }
+.oo-pdf-measure-options .oo-pdf-measure-ratio input { width: 64px; }
+.oo-pdf-measure-options .oo-pdf-measure-scale { white-space: nowrap; }
+.oo-pdf-chrome-popover-title.oo-pdf-menu-section { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--bw-border, #e7e5e4); }
+
+/* Alt with a selection: distances to the hovered object or the page edges (bergwork-alt-distances.js). */
+.oo-pdf-alt-distances { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+.oo-pdf-alt-distances > span { position: fixed; }
+.oo-pdf-alt-distances-target { outline: 1px solid #e5484d; outline-offset: 0; }
+.oo-pdf-alt-distances-line.is-horizontal { border-top: 1px solid #e5484d; height: 0 !important; }
+.oo-pdf-alt-distances-line.is-vertical { border-left: 1px solid #e5484d; width: 0 !important; }
+.oo-pdf-alt-distances-label {
+  transform: translate(-50%, -50%);
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #e5484d;
+  color: #fff;
+  font: 600 11px/1.4 var(--bw-font-sans, system-ui, sans-serif);
+  white-space: nowrap;
+}
+
+/* (i) next to a panel title: the panel's explanations show on hover, focus or a tap (PanelHint, InfoTip). */
+.oo-pdf-shell .oo-pdf-info { position: relative; display: inline-flex; vertical-align: middle; margin-left: 6px; }
+.oo-pdf-shell .oo-pdf-info:not(:has(.oo-pdf-info-text, .oo-pdf-info-notes > *)) { display: none; }
+.oo-pdf-shell .oo-pdf-info-button {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--bw-fg-muted, var(--bw-fg));
+  font: italic 600 10px/1 Georgia, 'Times New Roman', serif;
+  cursor: help;
+  opacity: 0.7;
+}
+.oo-pdf-shell .oo-pdf-info-button:hover, .oo-pdf-shell .oo-pdf-info-button:focus-visible { opacity: 1; }
+.oo-pdf-shell .oo-pdf-info-bubble {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: -8px;
+  z-index: 100;
+  display: none;
+  width: max-content;
+  max-width: 260px;
+  pointer-events: none;
+  padding: 8px 10px;
+  border: 1px solid var(--bw-border);
+  border-radius: 8px;
+  background: var(--bw-surface-raised, var(--bw-bg));
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.14);
+  color: var(--bw-fg);
+  font: 400 12px/1.45 var(--bw-font-sans, system-ui, sans-serif);
+  text-transform: none;
+  letter-spacing: normal;
+}
+/* Only while the (i) itself is hovered or focused (a tap focuses it), so the text never covers the controls. */
+.oo-pdf-shell .oo-pdf-info-button:hover + .oo-pdf-info-bubble,
+.oo-pdf-shell .oo-pdf-info-button:focus + .oo-pdf-info-bubble { display: block; }
+.oo-pdf-shell .oo-pdf-info-bubble p { margin: 0; }
+.oo-pdf-shell .oo-pdf-info-bubble p + p, .oo-pdf-shell .oo-pdf-info-text + .oo-pdf-info-notes > p:first-child { margin-top: 6px; }
+.oo-pdf-shell .oo-pdf-info-notes { display: block; }
+
+/* Desktop app: file notices above the editor, the question text in dialogs, fullscreen without the title bar, the
+   document menu's window button and recent files. */
+.bw-file-notices {
+  position: fixed;
+  top: 104px;
+  left: 50%;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transform: translateX(-50%);
+}
+
+.bw-file-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 14px;
+  border: 1px solid var(--bw-border);
+  border-radius: var(--bw-radius-panel, 8px);
+  background: var(--bw-surface-raised, var(--bw-bg));
+  box-shadow: var(--bw-shadow-popover, 0 6px 20px rgb(0 0 0 / 18%));
+  color: var(--bw-fg);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.bw-file-notice[role="alert"] {
+  max-width: 85vw;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.bw-dialog-text {
+  max-width: 380px;
+  margin: 0;
+  padding: 0 4px;
+  color: var(--bw-fg);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+html.bw-window-fullscreen .bw-titlebar {
+  display: none;
+}
+
+/* ── 6. Tinte (Studie 8, Rückmeldung 18.12.2026; interne Notiz decision-ui-tinte-studie8) ─────────────────
+ * Colours, radii and the title bar come from @bergwork/ui/schliff/tinte.css (loaded in main.tsx). Here what is the
+ * PDF's own:
+ *  - one surface for everything that is control (islands, rail, drawer, Properties), the work area behind the page;
+ *    hairlines instead of frames;
+ *  - no fills: an active tool or a switched-on panel button is ink with a stroke below, an inactive one grey; Save is
+ *    bold text; zoom and page number are plain numbers; toggles, segments and tabs are ink with a stroke;
+ *  - OpenMoji for the document and the tool areas (Pan, Edit PDF, Insert, Markup, Guides, Document tools, Pages);
+ *    every other icon stays a single-colour line;
+ *  - marks on the page and the selected page in the Pages panel stay system blue (--pdf-page-accent, section 2). */
+html[data-look='schliff'] body.oo-pdf-workbench-route,
+html[data-look='schliff'] .oo-pdf-shell {
+  --pdf-floating: var(--ui-bg-chrome);
+  --pdf-chip-bg: var(--ui-bg-chrome);
+  --pdf-panel-3: transparent;
+  --pdf-selected: transparent;
+  /* Pressed toggles, checked segments and primary buttons read --pdf-accent: ink, as text and stroke only (below) */
+  --pdf-accent: var(--app-ink);
+  --pdf-accent-strong: var(--app-fg-strong);
+  --pdf-accent-contrast: var(--app-ink-fg);
+}
+
+html[data-look='schliff'] .oo-pdf-shell {
+  /* Surfaces: islands, rail, drawer and Properties are the bars' colour, separated by a hairline */
+  :is(.oo-pdf-island, .oo-pdf-contextbar, .oo-pdf-searchbox),
+  :is(.oo-pdf-topbar.is-islands, .oo-pdf-toolbar.is-statusbar) > .oo-pdf-searchbox {
+    border-color: transparent;
+    background: var(--ui-bg-chrome);
+    box-shadow: var(--bw-shadow-island);
+    backdrop-filter: none;
+  }
+  .oo-pdf-chrome-popover { border-color: transparent; box-shadow: var(--bw-shadow-popover); }
+  :is(.oo-pdf-drawer, .oo-pdf-inspector) {
+    border-color: transparent;
+    background: var(--ui-bg-chrome);
+    box-shadow: var(--bw-shadow-island);
+  }
+  .oo-pdf-rail { background: var(--ui-bg-chrome); box-shadow: inset -0.5px 0 0 var(--bw-hair); }
+  .oo-pdf-chrome-divider { width: 0.5px; background: var(--bw-hair); }
+  &.has-floating-toolbar .oo-pdf-toolbar.is-statusbar .oo-pdf-view-controls { border-left: 0; }
+  :is(.oo-pdf-panel-section, .oo-pdf-drawer hr, .oo-pdf-panel-divider) { border-color: var(--bw-hair); }
+
+  /* Tool and panel buttons: inactive grey, hover a quiet wash */
+  .oo-pdf-chrome-button,
+  .oo-pdf-chrome-button .oo-icon { color: var(--ui-fg-secondary); }
+  .oo-pdf-chrome-button:hover:not(:disabled),
+  .oo-pdf-chrome-button:hover:not(:disabled) .oo-icon { color: var(--app-fg-strong); }
+  .oo-pdf-chrome-button[aria-expanded='true'] { border-color: transparent; background: var(--ui-state-hover); }
+  /* Active: ink, bold, a stroke below; never a fill or a frame */
+  :is(.oo-pdf-chrome-button.is-on, .oo-pdf-chrome-button.is-active, .oo-pdf-chrome-button[aria-pressed='true']),
+  :is(.oo-pdf-chrome-button.is-on, .oo-pdf-chrome-button.is-active, .oo-pdf-chrome-button[aria-pressed='true']):hover:not(:disabled) {
+    position: relative;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--app-fg-strong);
+    font-weight: 600;
+  }
+  :is(.oo-pdf-chrome-button.is-on, .oo-pdf-chrome-button.is-active, .oo-pdf-chrome-button[aria-pressed='true']) .oo-icon { color: var(--app-fg-strong); }
+  :is(.oo-pdf-chrome-button.is-on, .oo-pdf-chrome-button.is-active, .oo-pdf-chrome-button[aria-pressed='true']):not(.oo-pdf-split-toggle)::after {
+    content: '';
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 1px;
+    height: 1.5px;
+    border-radius: 1px;
+    background: currentColor;
+    pointer-events: none;
+  }
+  .oo-pdf-split-main { border-right-color: transparent; }
+  .oo-pdf-split-toggle.is-active:not(.is-open) { border-color: transparent; background: transparent; }
+
+  /* Save is the main action: bold ink text, no fill (Rückmeldung 18.12.: das Weiß des Speichern-Knopfs passt nicht dazu) */
+  .oo-pdf-topbar-save > .oo-pdf-split-main,
+  .oo-pdf-topbar-save > .oo-pdf-split-main:hover:not(:disabled) {
+    border-color: transparent;
+    background: transparent;
+    color: var(--app-fg-strong);
+    font-weight: 600;
+  }
+  .oo-pdf-topbar-save > .oo-pdf-split-main:hover:not(:disabled) { background: var(--ui-state-hover); }
+  .oo-pdf-topbar-save > .oo-pdf-split-main .oo-icon { color: var(--app-fg-strong); }
+
+  /* The document chip: name in ink */
+  .oo-pdf-doc-menu-button { color: var(--app-fg-strong); font-weight: 500; }
+
+  /* Zoom and page number: plain numbers, no well */
+  :is(.oo-pdf-zoom-level, .oo-pdf-page-pill, .oo-pdf-page-pill input) {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ui-fg-secondary);
+    font-family: var(--bw-font-ui);
+  }
+  .oo-pdf-page-number { border-color: transparent; background: transparent; color: var(--ui-fg-tertiary); }
+
+  /* Rail of the document tools: active = ink and a stroke at its inner edge */
+  .oo-pdf-drawer-tool,
+  .oo-pdf-drawer-tool .oo-icon { color: var(--ui-fg-secondary); }
+  .oo-pdf-drawer-tool.is-active {
+    position: relative;
+    border-color: transparent;
+    background: transparent;
+    color: var(--app-fg-strong);
+  }
+  .oo-pdf-drawer-tool.is-active .oo-icon { color: var(--app-fg-strong); }
+  .oo-pdf-drawer-tool.is-active::before {
+    content: '';
+    position: absolute;
+    left: -6px;
+    top: 25%;
+    bottom: 25%;
+    width: 1.5px;
+    border-radius: 1px;
+    background: currentColor;
+  }
+
+  /* Pages panel: the selected page in system blue like every mark on the page (Rückmeldung 18.12.) */
+  .oo-pdf-drawer .oo-pdf-thumb.is-selected canvas { box-shadow: 0 0 0 2px var(--pdf-page-accent); }
+  .oo-pdf-panel-label { text-transform: none; letter-spacing: normal; }
+  .oo-pdf-icon-button.is-danger { color: var(--ui-fg-secondary); }
+  .oo-pdf-icon-button.is-danger:hover:not(:disabled) { color: var(--app-danger); }
+
+  /* Fields in the panels: a hairline instead of a grey well */
+  .oo-pdf-drawer :is(input, select, textarea) { border-color: transparent !important; box-shadow: var(--tinte-field-edge); }
+
+  /* Properties | Layers: a tab, ink and a stroke below */
+  .oo-pdf-inspector .oo-pdf-layer-view-toggle { background: transparent; box-shadow: none; }
+  .oo-pdf-inspector .oo-pdf-layer-view-toggle button { background: transparent; color: var(--ui-fg-secondary); }
+  .oo-pdf-inspector .oo-pdf-layer-view-toggle button.is-active {
+    background: transparent;
+    box-shadow: inset 0 -1.5px 0 currentColor;
+    border-radius: 0;
+    color: var(--app-fg-strong);
+    font-weight: 600;
+  }
+  /* Layer filters: chosen in ink and bold, no pill fill */
+  .oo-pdf-layer-chip { border-color: transparent; background: transparent; color: var(--ui-fg-secondary); }
+  .oo-pdf-layer-chip.is-on { border-color: transparent; background: transparent; color: var(--app-fg-strong); font-weight: 600; }
+  /* The selected layer: a stroke at the left, straight edge */
+  .oo-pdf-inspector.is-tab-layers .oo-pdf-layer-item.is-active .oo-pdf-layer-row {
+    border-radius: 0;
+    background: transparent;
+    box-shadow: inset 1.5px 0 0 var(--app-fg-strong);
+  }
+}
+
+/* Building blocks (ui/): pressed toggles, checked segments and primary buttons are ink text with a stroke, no fill */
+html[data-look='schliff'] :is(.oo-pdf-shell, .oo-pdf-mini-toolbar, body.oo-pdf-workbench-route) {
+  .oo-ui-button.is-pressed,
+  .oo-ui-button.is-pressed:is(:hover, [data-ui-force~='hover']):not(:disabled) {
+    --_bg: transparent;
+    --_border: transparent;
+    --_fg: var(--app-fg-strong);
+    box-shadow: inset 0 -1.5px 0 currentColor !important;
+  }
+  .oo-ui-segmented { background: transparent; }
+  .oo-ui-segment.is-checked {
+    --_bg: transparent;
+    --_fg: var(--app-fg-strong);
+    font-weight: 600;
+    box-shadow: inset 0 -1.5px 0 currentColor !important;
+  }
+  /* Dialoge und Werkzeugfenster: nur die Hauptaktion fett. Die Symbolleisten behalten ihre Schalter. */
+  :is(.oo-pdf-drawer, dialog, [role='dialog'], [role='alertdialog']) {
+    .oo-ui-button.is-secondary:not(.is-icon, .is-toggle), .oo-ui-dialog-actions .oo-ui-button.is-quiet {
+      --pdf-ui-weight: var(--tinte-dialog-secondary, 400);
+      --_border: var(--ui-line-control);
+    }
+    :is(.oo-pdf-action-grid > button, .oo-pdf-add-page-actions > button, .oo-pdf-ghost-button):not(.oo-pdf-primary, .is-active) {
+      font-weight: var(--tinte-dialog-secondary, 400);
+      border-color: var(--ui-line-control);
+    }
+  }
+  .oo-ui-button.is-primary,
+  .oo-ui-button.is-primary:is(:hover, [data-ui-force~='hover']):not(:disabled) {
+    --_bg: transparent;
+    --_border: transparent;
+    --_fg: var(--app-fg-strong);
+    font-weight: var(--tinte-dialog-primary, 600) !important;
+  }
+  .oo-ui-button.is-primary:is(:hover, [data-ui-force~='hover']):not(:disabled) { --_bg: var(--ui-state-hover); }
+  /* Keep the frame on Done in the drawing bar. Dialog actions use bold ink alone. */
+  .oo-ui-bar-end .oo-ui-button.is-primary,
+  .oo-ui-bar-end .oo-ui-button.is-primary:is(:hover, [data-ui-force~='hover']):not(:disabled) {
+    --_border: var(--app-fg-strong);
+    box-shadow: inset var(--tinte-edge) color-mix(in srgb, var(--app-fg-strong) var(--tinte-coverage), transparent) !important;
+  }
+  /* The shade begins right below the title bar. The editor's own 56 px left a bright strip of the page above it. */
+  .oo-pdf-modal-backdrop { top: var(--app-titlebar-h); }
+  /* Find and redact: its search field stands outside the panels and had no edge, at rest or while typing */
+  .oo-pdf-redact-search-form input[type='search'] { border-color: var(--ui-line-control); }
+  .oo-pdf-redact-search-form input[type='search']:focus { border-color: var(--ui-fg-secondary); }
+  /* Native editor buttons also occur in dialogs rendered directly under body (Find and redact, Save, Open…). */
+  :is(.oo-pdf-drawer, dialog, [role='dialog'], [role='alertdialog']) .oo-pdf-primary {
+    border-color: transparent;
+    background: transparent;
+    color: var(--app-fg-strong);
+    font-weight: var(--tinte-dialog-primary, 700);
+  }
+  :is(.oo-pdf-drawer, dialog, [role='dialog'], [role='alertdialog']) .oo-pdf-primary:hover:not(:disabled) { background: var(--ui-state-hover); }
+  :is(.oo-pdf-drawer, dialog, [role='dialog'], [role='alertdialog']) .oo-pdf-primary:disabled { background: transparent; color: var(--ui-fg-tertiary); }
+}
+
+/* OpenMoji for the document and the tool areas (Studie 8): the line icon gives way to the emoji, same 18 px box */
+html[data-look='schliff'] .oo-pdf-shell {
+  :is(.oo-pdf-doc-menu-icon, .oo-pdf-chrome-button[aria-label='Pan'],
+    .oo-pdf-chrome-button.oo-pdf-split-main[aria-label='Edit PDF'], .oo-pdf-chrome-button[aria-label='Insert'],
+    .oo-pdf-chrome-button[aria-label='Markup'], .oo-pdf-chrome-button[aria-label='Guides'],
+    .oo-pdf-chrome-button.oo-pdf-split-main[aria-label='Document tools'], .oo-pdf-topbar-pages-control) > .oo-pdf-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    background: var(--emoji) center / 128.6% no-repeat;
+  }
+  :is(.oo-pdf-doc-menu-icon, .oo-pdf-chrome-button[aria-label='Pan'],
+    .oo-pdf-chrome-button.oo-pdf-split-main[aria-label='Edit PDF'], .oo-pdf-chrome-button[aria-label='Insert'],
+    .oo-pdf-chrome-button[aria-label='Markup'], .oo-pdf-chrome-button[aria-label='Guides'],
+    .oo-pdf-chrome-button.oo-pdf-split-main[aria-label='Document tools'], .oo-pdf-topbar-pages-control) > .oo-pdf-icon > svg {
+    visibility: hidden;
+  }
+  .oo-pdf-doc-menu-icon > .oo-pdf-icon { --emoji: var(--openmoji-page-facing-up); }
+  .oo-pdf-chrome-button[aria-label='Pan'] > .oo-pdf-icon { --emoji: var(--openmoji-raised-hand); }
+  .oo-pdf-chrome-button.oo-pdf-split-main[aria-label='Edit PDF'] > .oo-pdf-icon { --emoji: var(--openmoji-pencil); }
+  .oo-pdf-chrome-button[aria-label='Insert'] > .oo-pdf-icon { --emoji: var(--openmoji-framed-picture); }
+  .oo-pdf-chrome-button[aria-label='Markup'] > .oo-pdf-icon { --emoji: var(--openmoji-crayon); }
+  .oo-pdf-chrome-button[aria-label='Guides'] > .oo-pdf-icon { --emoji: var(--openmoji-triangular-ruler); }
+  .oo-pdf-chrome-button.oo-pdf-split-main[aria-label='Document tools'] > .oo-pdf-icon { --emoji: var(--openmoji-toolbox); }
+  .oo-pdf-topbar-pages-control > .oo-pdf-icon { --emoji: var(--openmoji-bookmark-tabs); }
+}
+
+/* Unsaved changes (BW-UI-12, Rückmeldung 18.12.2026: text next to the file name, only while unsaved). The title bar says it
+ * in words (TitleBar `unsaved`); the dot on the document chip is then only for phones, where the title bar shows no
+ * name. In the document menu the unsaved document says it in words as well. */
+@media (min-width: 641px) {
+  html[data-look='schliff'] .oo-pdf-shell .oo-pdf-doc-menu-unsaved { display: none; }
+}
+html[data-look='schliff'] .oo-pdf-shell .oo-pdf-doc-tab .oo-pdf-unsaved {
+  font-size: 0;
+  color: var(--ui-fg-tertiary);
+}
+html[data-look='schliff'] .oo-pdf-shell .oo-pdf-doc-tab .oo-pdf-unsaved::after {
+  content: 'Unsaved changes';
+  margin-left: 8px;
+  font-size: var(--bw-text-small);
+  font-weight: 400;
+}
+html[data-look='schliff'] .oo-pdf-shell .oo-pdf-doc-menu-unsaved { color: var(--app-fg-strong); }

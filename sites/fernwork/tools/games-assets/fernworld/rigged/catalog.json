@@ -1,0 +1,2621 @@
+{
+  "version": 1,
+  "status": "prepared-only; no game integration",
+  "assets": [
+    {
+      "id": "PIP_KESSEL",
+      "reviewAsset": "ranger",
+      "label": "Pip Kessel",
+      "native": "scripts/games-blender/fernworld/variants/pip-kaykit2-ranger/pip-kaykit2-ranger.blend",
+      "glb": "scripts/games-blender/fernworld/variants/pip-kaykit2-ranger/pip-kaykit2-ranger.glb",
+      "license": "CC0-1.0; KayKit Adventurers 2.0 plus Fernworld adaptation",
+      "provenance": "scripts/games-blender/fernworld/variants/pip-kaykit2-ranger/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/rigged-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 1,
+      "role": "solo-hero",
+      "review": "User-preferred Ranger body; focused V3 face reviewed by coordinator. No final user approval claimed.",
+      "clips": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "useItem": "Attack_Mining_UseItem"
+      },
+      "motionLibrary": "PIP_SHARED_MOTION",
+      "file": "rigged/PIP_KESSEL.glb",
+      "lods": {},
+      "sha256": "34367651b8c02dafc0336610e8e61f0f9e6ab7aafc540cdecbe72147220fef10",
+      "nativeSha256": "88d8bc35ddb911331c6099707016cbcb9edf31218d8d7c737a92313449a962f3",
+      "bytes": 829688,
+      "triangles": 13392,
+      "vertices": 11747,
+      "materialPrimitives": 1,
+      "bones": 23,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "MOMO_NOVICE",
+      "reviewAsset": "momo",
+      "label": "Momo, novice of Hohenfarn",
+      "native": "scripts/games-blender/fernworld/characters/momo-refined/momo-refined-v2.blend",
+      "glb": "scripts/games-blender/fernworld/characters/momo-refined/momo-refined-v2.glb",
+      "license": "CC-BY-4.0 Ellie (Blender Studio/Blender Foundation) face/eyes/brows and CC0 KayKit Adventurers 2.0 body; Fernworld adaptation",
+      "provenance": "scripts/games-blender/fernworld/characters/momo-refined/SOURCE-v2.json",
+      "browserAudit": "docs/games/fernworld-assets/momo-refined-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 1.45,
+      "role": "single-keeper-npc",
+      "review": "Coordinator personally reviewed actual final front/35/profile/back/face/braid/Lo256/Shadow256 and Keeper_Call/Joy renders. Independent four actual GLBs/all3clips/allkeytimes+25/fullskin vertex checks pass. New mapped bind is shared by all tiers, not claimed identical to old Momo. User approved design sheet, no final 3D model user approval claimed.",
+      "clips": {
+        "idle": "Idle",
+        "call": "Keeper_Call",
+        "joy": "Joy"
+      },
+      "attribution": {
+        "file": "rigged/MOMO_NOVICE.attribution.txt",
+        "sha256": "583b6054650491c59d92501e553df5ed1fff1616690302c66f90a26ed7548a92"
+      },
+      "licenseText": {
+        "file": "rigged/MOMO_NOVICE.licenseText.txt",
+        "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+      },
+      "motionContract": {
+        "file": "rigged/MOMO_NOVICE.motionContract.json",
+        "sha256": "ceb3d36db5aae2ebf138c0aedee500cf6c0585c5644c44647621e9d2d67c6787"
+      },
+      "instanceScale": 0.6388198713960991,
+      "defaultLod": "lo",
+      "lodSources": {
+        "lo": {
+          "glb": "scripts/games-blender/fernworld/characters/momo-refined/momo-refined-v2.lo.glb",
+          "reviewAsset": "momo-lo"
+        },
+        "far": {
+          "glb": "scripts/games-blender/fernworld/characters/momo-refined/momo-refined-v2.far.glb",
+          "reviewAsset": "momo-far"
+        },
+        "shadow": {
+          "glb": "scripts/games-blender/fernworld/characters/momo-refined/momo-refined-v2.shadow.glb",
+          "reviewAsset": "momo-shadow"
+        }
+      },
+      "integrationNotes": [
+        "Shared uniform scale0.6388198713960991 for all LODs/sockets to nominal1.45m; no independent LOD normalization.",
+        "Raw Idle/Keeper_Call/Joy start1/24s; preserved source timings. No locomotion clip authored; Keeper stays at abbey steps.",
+        "Two GLTF material primitives on one shared23bone rig. Shadow closed1188triangle silhouette is shadow-only.",
+        "CC-BY4 Ellie attribution and modification notice must accompany distribution."
+      ],
+      "file": "rigged/MOMO_NOVICE.glb",
+      "lods": {
+        "lo": {
+          "file": "rigged/MOMO_NOVICE.lo.glb",
+          "sha256": "ff8d44df3c0878ecf55211a9a3fc017e0816aeb9c1f908ac6d758de4d5a2cecb",
+          "bytes": 264972,
+          "triangles": 10997,
+          "materialPrimitives": 2
+        },
+        "far": {
+          "file": "rigged/MOMO_NOVICE.far.glb",
+          "sha256": "f457d958afe8c5c9192da58803d9481d6b4a65a2afbb85b0906394a1a1e6dccc",
+          "bytes": 195968,
+          "triangles": 2988,
+          "materialPrimitives": 2
+        },
+        "shadow": {
+          "file": "rigged/MOMO_NOVICE.shadow.glb",
+          "sha256": "9fec4358059ec213ee92b22ef5eaa4a88ed9be84861b724a6d1317b6fc4cf086",
+          "bytes": 63572,
+          "triangles": 1188,
+          "materialPrimitives": 1
+        }
+      },
+      "sha256": "4a9359c2a6ee91b7482d5b82a66029410bc9bf31384ea9fad4df70a51fdcd817",
+      "nativeSha256": "29b79c666a3c3f3c7dc60cbd19892227252fe4b94222458f4df8c1c6dc4ac347",
+      "bytes": 605752,
+      "triangles": 52004,
+      "vertices": 29294,
+      "materialPrimitives": 2,
+      "bones": 23,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "PIP_VINE_HOOK",
+      "reviewAsset": "vine",
+      "label": "Pip Rankenhaken",
+      "native": "scripts/games-blender/fernworld/characters/pip-tools-elements/PIP_VINE_HOOK/PIP_VINE_HOOK.blend",
+      "glb": "scripts/games-blender/fernworld/characters/pip-tools-elements/PIP_VINE_HOOK/PIP_VINE_HOOK.glb",
+      "license": "CC0-1.0; KayKit Adventurers 2.0, Blender Studio Human Base Meshes and Fernworld adaptation",
+      "provenance": "scripts/games-blender/fernworld/characters/pip-tools-elements/PIP_VINE_HOOK/provenance.json",
+      "browserAudit": "docs/games/fernworld-assets/pip-tools-elements-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 1,
+      "instanceScale": 0.4233654951651481,
+      "role": "solo-hero-powerup",
+      "review": "Coordinator multi-view and actual browser GLB review complete. No final user approval claimed.",
+      "clips": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "useItem": "Attack_Mining_UseItem"
+      },
+      "sockets": {
+        "file": "rigged/PIP_VINE_HOOK.sockets.json",
+        "sha256": "fff6f4798fb1c9f7cba0886037ff80cc7c58ec093b240633760dcddace858060"
+      },
+      "motionLibrary": "PIP_SHARED_MOTION",
+      "integrationNotes": [
+        "Read actual SOCKET_* nodes and the authored socket contract. Original bind skeleton and source clips are byte-identical; eight shared clips independently checked on this final body.",
+        "Powerup tools replace the pickaxe. Preserve source character scale. Free-hand geometry uses licensed CC0 stylized hand topology."
+      ],
+      "file": "rigged/PIP_VINE_HOOK.glb",
+      "lods": {},
+      "sha256": "8bdda47d8aad09e61e81b1c9021f62f346d1b1f53740e0713d249d60b345225a",
+      "nativeSha256": "cb9b5e2f8dee05e2a5eb4af2984482255c7beb063e69a13bab30acc2ac8887ba",
+      "bytes": 225232,
+      "triangles": 13216,
+      "vertices": 11655,
+      "materialPrimitives": 1,
+      "bones": 23,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "PIP_FIRE_THROW",
+      "reviewAsset": "fire",
+      "label": "Pip Feuerwurf",
+      "native": "scripts/games-blender/fernworld/characters/pip-tools-elements/PIP_FIRE_THROW/PIP_FIRE_THROW.blend",
+      "glb": "scripts/games-blender/fernworld/characters/pip-tools-elements/PIP_FIRE_THROW/PIP_FIRE_THROW.glb",
+      "license": "CC0-1.0; KayKit Adventurers 2.0, Blender Studio Human Base Meshes and Fernworld adaptation",
+      "provenance": "scripts/games-blender/fernworld/characters/pip-tools-elements/PIP_FIRE_THROW/provenance.json",
+      "browserAudit": "docs/games/fernworld-assets/pip-tools-elements-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 1,
+      "instanceScale": 0.4233654951651481,
+      "role": "solo-hero-powerup",
+      "review": "Coordinator multi-view and actual browser GLB review complete. No final user approval claimed.",
+      "clips": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "useItem": "Attack_Mining_UseItem"
+      },
+      "sockets": {
+        "file": "rigged/PIP_FIRE_THROW.sockets.json",
+        "sha256": "2bfe0bdcd6bafbee493d4968c9204682123e4a5895af3cecf3ffe77bbb8fb99e"
+      },
+      "attachments": [
+        {
+          "source": "scripts/games-blender/fernworld/characters/pip-tools-elements/PIP_FIRE_THROW/PIP_FIRE_THROW_FX.glb",
+          "filename": "PIP_FIRE_THROW_FX.glb",
+          "browserAudit": "docs/games/fernworld-assets/pip-accessories-browser-audit-2026-10-27.json",
+          "runtimeFlags": {
+            "castShadow": false,
+            "receiveShadow": false,
+            "worldUp": true
+          },
+          "activation": {
+            "clip": "FireCast_Left",
+            "visibleSeconds": [
+              0.20833333333333334,
+              0.5833333333333334
+            ],
+            "releaseSeconds": 0.4166666666666667,
+            "hideOnInterrupt": true,
+            "socket": "SOCKET_FireCast",
+            "worldUp": true
+          }
+        }
+      ],
+      "motionLibrary": "PIP_SHARED_MOTION",
+      "integrationNotes": [
+        "Read actual SOCKET_* nodes and the authored socket contract. Original bind skeleton and source clips are byte-identical; eight shared clips independently checked on this final body.",
+        "Powerup tools replace the pickaxe. Preserve source character scale. Free-hand geometry uses licensed CC0 stylized hand topology."
+      ],
+      "file": "rigged/PIP_FIRE_THROW.glb",
+      "lods": {},
+      "sha256": "0a04cbcdd7732ebd0cf53acab68a2d638d135ea5c8b63e4cdd891ef7a819a8ac",
+      "nativeSha256": "ce6eec0c276cbf7f302cb216ee4f95cd1d81e362789bd07f9f60c88b68675daa",
+      "bytes": 242508,
+      "triangles": 16848,
+      "vertices": 14082,
+      "materialPrimitives": 1,
+      "bones": 23,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "PIP_BUBBLE_FLOAT",
+      "reviewAsset": "bubble",
+      "label": "Pip Blasenschweben",
+      "native": "scripts/games-blender/fernworld/characters/pip-tools-elements/PIP_BUBBLE_FLOAT/PIP_BUBBLE_FLOAT.blend",
+      "glb": "scripts/games-blender/fernworld/characters/pip-tools-elements/PIP_BUBBLE_FLOAT/PIP_BUBBLE_FLOAT.glb",
+      "license": "CC0-1.0; KayKit Adventurers 2.0, Blender Studio Human Base Meshes and Fernworld adaptation",
+      "provenance": "scripts/games-blender/fernworld/characters/pip-tools-elements/PIP_BUBBLE_FLOAT/provenance.json",
+      "browserAudit": "docs/games/fernworld-assets/pip-tools-elements-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 1,
+      "instanceScale": 0.4233654951651481,
+      "role": "solo-hero-powerup",
+      "review": "Coordinator multi-view and actual browser GLB review complete. No final user approval claimed.",
+      "clips": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "useItem": "Attack_Mining_UseItem"
+      },
+      "sockets": {
+        "file": "rigged/PIP_BUBBLE_FLOAT.sockets.json",
+        "sha256": "2f3e09052f5002f362c490bf5a703a2226d837abbecd83dbf69adc0f3933feae"
+      },
+      "attachments": [
+        {
+          "source": "scripts/games-blender/fernworld/characters/pip-tools-elements/PIP_BUBBLE_FLOAT/PIP_BUBBLE_FLOAT_FX.glb",
+          "filename": "PIP_BUBBLE_FLOAT_FX.glb",
+          "browserAudit": "docs/games/fernworld-assets/pip-accessories-browser-audit-2026-10-27.json",
+          "runtimeFlags": {
+            "castShadow": false,
+            "receiveShadow": false,
+            "worldUp": true,
+            "depthWrite": false,
+            "side": "FrontSide",
+            "renderOrder": 10
+          },
+          "activation": "Visible only while the Bubble Float powerup is active; world-up root socket, FrontSide, depthWrite false."
+        }
+      ],
+      "motionLibrary": "PIP_SHARED_MOTION",
+      "integrationNotes": [
+        "Read actual SOCKET_* nodes and the authored socket contract. Original bind skeleton and source clips are byte-identical; eight shared clips independently checked on this final body.",
+        "Powerup tools replace the pickaxe. Preserve source character scale. Free-hand geometry uses licensed CC0 stylized hand topology."
+      ],
+      "file": "rigged/PIP_BUBBLE_FLOAT.glb",
+      "lods": {},
+      "sha256": "8a63cc8c7b1b6b72d311808c82a0b671e696722182a11c2ef94e2e7bc386f152",
+      "nativeSha256": "71cbdabe7502c5e104211954003150bf393b5d31eb0d424bd8906c461150573d",
+      "bytes": 231316,
+      "triangles": 15848,
+      "vertices": 11885,
+      "materialPrimitives": 1,
+      "bones": 23,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "PIP_GALE_GLIDER",
+      "reviewAsset": "gale",
+      "label": "Pip Windgleiter",
+      "native": "scripts/games-blender/fernworld/characters/pip-tools-mobility/output/PIP_GALE_GLIDER/PIP_GALE_GLIDER.blend",
+      "glb": "scripts/games-blender/fernworld/characters/pip-tools-mobility/output/PIP_GALE_GLIDER/PIP_GALE_GLIDER.glb",
+      "license": "CC0-1.0; KayKit Adventurers 2.0, Blender Studio Human Base Meshes and Fernworld adaptation",
+      "provenance": "scripts/games-blender/fernworld/characters/pip-tools-mobility/output/PIP_GALE_GLIDER/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/pip-tools-mobility-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 1,
+      "instanceScale": 0.4233654951651481,
+      "role": "solo-hero-powerup",
+      "review": "Coordinator inspected actual multiview renders, ability and hand-contact details. Independent complete-vertex 11clip/keytime/25phase browser audit plus runtime-contract anchors/morph reset/FX; exact original rig, clip and cape-morph preservation. No final user approval claimed.",
+      "clips": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "useItem": "Attack_Mining_UseItem"
+      },
+      "activationRecipes": {
+        "file": "rigged/PIP_GALE_GLIDER.activationRecipes.json",
+        "sha256": "2f60943d51046520677e28536b0a5d31690308c6c1a77ea48ace87b86437fa08"
+      },
+      "motionLibrary": "PIP_SHARED_MOTION",
+      "motionContract": {
+        "file": "rigged/PIP_GALE_GLIDER.motionContract.json",
+        "sha256": "8854896974d3c9f9f0bda2112a75363d9b27683abac83392815d8f9bdb43f785"
+      },
+      "file": "rigged/PIP_GALE_GLIDER.glb",
+      "lods": {},
+      "sha256": "fb160463a3945673c9590267962d0ec5a3c182013b053a1c5ad67631fb8a5fd6",
+      "nativeSha256": "f58a75637eb47ba5fd8ac4839466f4c952bd61c43efdf40573771e7522b255d7",
+      "bytes": 256624,
+      "triangles": 17808,
+      "vertices": 13109,
+      "materialPrimitives": 2,
+      "bones": 23,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "PIP_SPARK_LEAP",
+      "reviewAsset": "spark",
+      "label": "Pip Funkensprung",
+      "native": "scripts/games-blender/fernworld/characters/pip-tools-mobility/output/PIP_SPARK_LEAP/PIP_SPARK_LEAP.blend",
+      "glb": "scripts/games-blender/fernworld/characters/pip-tools-mobility/output/PIP_SPARK_LEAP/PIP_SPARK_LEAP.glb",
+      "license": "CC0-1.0; KayKit Adventurers 2.0, Blender Studio Human Base Meshes and Fernworld adaptation",
+      "provenance": "scripts/games-blender/fernworld/characters/pip-tools-mobility/output/PIP_SPARK_LEAP/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/pip-tools-mobility-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 1,
+      "instanceScale": 0.4233654951651481,
+      "role": "solo-hero-powerup",
+      "review": "Coordinator inspected actual multiview renders, ability and hand-contact details. Independent complete-vertex 11clip/keytime/25phase browser audit plus runtime-contract anchors/morph reset/FX; exact original rig, clip and cape-morph preservation. No final user approval claimed.",
+      "clips": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "useItem": "Attack_Mining_UseItem"
+      },
+      "activationRecipes": {
+        "file": "rigged/PIP_SPARK_LEAP.activationRecipes.json",
+        "sha256": "2f60943d51046520677e28536b0a5d31690308c6c1a77ea48ace87b86437fa08"
+      },
+      "motionLibrary": "PIP_SHARED_MOTION",
+      "motionContract": {
+        "file": "rigged/PIP_SPARK_LEAP.motionContract.json",
+        "sha256": "d5d3f10b0ea7cbc53f39588c7b751f92cffa46705dafe9e983156e92a5f7dd25"
+      },
+      "attachments": [
+        {
+          "source": "scripts/games-blender/fernworld/characters/pip-tools-mobility/output/PIP_SPARK_LEAP/PIP_SPARK_LEAP_FX.glb",
+          "filename": "PIP_SPARK_LEAP_FX.glb",
+          "browserAudit": "docs/games/fernworld-assets/pip-tools-mobility-fx-browser-audit-2026-10-27.json",
+          "role": "optional on-demand hand discharge; local FX time 0..0.16s at accepted double-jump event, position only and world up; see motionContract"
+        }
+      ],
+      "file": "rigged/PIP_SPARK_LEAP.glb",
+      "lods": {},
+      "sha256": "5e6deb00b7d740e98236953877cf5bcc9c6269cc64724c64e11550c30069b448",
+      "nativeSha256": "86c6f85d296ca2125987c03616b03c7097da0d585898bac969a11ab50d033160",
+      "bytes": 239168,
+      "triangles": 16944,
+      "vertices": 12537,
+      "materialPrimitives": 1,
+      "bones": 23,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "PIP_FROST_BRIDGE",
+      "reviewAsset": "frost",
+      "label": "Pip Frostbr\u00fccke",
+      "native": "scripts/games-blender/fernworld/characters/pip-tools-mobility/output/PIP_FROST_BRIDGE/PIP_FROST_BRIDGE.blend",
+      "glb": "scripts/games-blender/fernworld/characters/pip-tools-mobility/output/PIP_FROST_BRIDGE/PIP_FROST_BRIDGE.glb",
+      "license": "CC0-1.0; KayKit Adventurers 2.0, Blender Studio Human Base Meshes and Fernworld adaptation",
+      "provenance": "scripts/games-blender/fernworld/characters/pip-tools-mobility/output/PIP_FROST_BRIDGE/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/pip-tools-mobility-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 1,
+      "instanceScale": 0.4233654951651481,
+      "role": "solo-hero-powerup",
+      "review": "Coordinator inspected actual multiview renders, ability and hand-contact details. Independent complete-vertex 11clip/keytime/25phase browser audit plus runtime-contract anchors/morph reset/FX; exact original rig, clip and cape-morph preservation. No final user approval claimed.",
+      "clips": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "useItem": "Attack_Mining_UseItem"
+      },
+      "activationRecipes": {
+        "file": "rigged/PIP_FROST_BRIDGE.activationRecipes.json",
+        "sha256": "2f60943d51046520677e28536b0a5d31690308c6c1a77ea48ace87b86437fa08"
+      },
+      "motionLibrary": "PIP_SHARED_MOTION",
+      "motionContract": {
+        "file": "rigged/PIP_FROST_BRIDGE.motionContract.json",
+        "sha256": "51c5d01638b3b68d0b6ab8832f5d6da2ddcf2c31ece7cafb3a2b93015a3fe92e"
+      },
+      "file": "rigged/PIP_FROST_BRIDGE.glb",
+      "lods": {},
+      "sha256": "068468791ce3096fa532a1b519a31c9d5f633b29440ab5c37d5f0a827e58049f",
+      "nativeSha256": "979a0b003187e24830655aaf55d8623100e6b113bd2fae63794fb3f8ce15d5b7",
+      "bytes": 259788,
+      "triangles": 18326,
+      "vertices": 16235,
+      "materialPrimitives": 1,
+      "bones": 23,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "PIP_STONE_STOMPER",
+      "reviewAsset": "stone",
+      "label": "Pip Felsenstampfer",
+      "native": "scripts/games-blender/fernworld/characters/pip-tools-stone/output/stone-stomper-v1/pip-stone-stomper.blend",
+      "glb": "scripts/games-blender/fernworld/characters/pip-tools-stone/output/stone-stomper-v1/pip-stone-stomper.glb",
+      "license": "CC0-1.0; KayKit Adventurers 2.0, Blender Studio Human Base Meshes and Fernworld adaptation",
+      "provenance": "scripts/games-blender/fernworld/characters/pip-tools-stone/output/stone-stomper-v1/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/pip-tools-stone-browser-audit-2026-10-27.json",
+      "groundContactAudit": "docs/games/fernworld-assets/pip-tools-stone-contact-audit-2026-10-27.json",
+      "nominalHeightMetres": 1,
+      "instanceScale": 0.4233654951651481,
+      "role": "solo-hero-powerup",
+      "review": "Coordinator multi-view and actual browser skinning/contact checks complete. User approval not claimed.",
+      "clips": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "useItem": "Attack_Mining_UseItem",
+        "stomp": "Stomp"
+      },
+      "sockets": {
+        "file": "rigged/PIP_STONE_STOMPER.sockets.json",
+        "sha256": "167dc87b97fce98c35929633e85b430e3ef34669811ae2392ab97afa6fc02667"
+      },
+      "attachments": [
+        {
+          "source": "scripts/games-blender/fernworld/characters/pip-tools-stone/output/stone-stomper-v1/stone-stomp-footfx.glb",
+          "filename": "PIP_STONE_STOMPER_FX.glb",
+          "browserAudit": "docs/games/fernworld-assets/stone-accessory-browser-audit-2026-10-27.json",
+          "runtimeFlags": {
+            "castShadow": false,
+            "receiveShadow": false,
+            "worldUp": true
+          },
+          "activation": {
+            "clip": "Stomp",
+            "timeSeconds": 0.625,
+            "socket": "FootFx",
+            "spawnAndExpire": true
+          }
+        }
+      ],
+      "motionLibrary": "PIP_SHARED_MOTION",
+      "motionContract": {
+        "file": "rigged/PIP_STONE_STOMPER.motionContract.json",
+        "sha256": "d39aacc1f5617e8c3bd67a5e086251c9b70b983dca35782a1a9c38e4a4a81297"
+      },
+      "file": "rigged/PIP_STONE_STOMPER.glb",
+      "lods": {},
+      "sha256": "9a9a4ffde176cae35e037f9ad950e96764018c335fe3acf20621ef300894cdab",
+      "nativeSha256": "5cdc46482c31c9bbcca5072fde4b85ad80eb082de0636006364a4c42d8edc490",
+      "bytes": 285204,
+      "triangles": 20566,
+      "vertices": 15224,
+      "materialPrimitives": 1,
+      "bones": 23,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "MAYOR_TORTELLINI",
+      "reviewAsset": "mayor",
+      "label": "Mayor Tortellini",
+      "native": "scripts/games-blender/fernworld/characters/mayor-tortellini/MAYOR_TORTELLINI.blend",
+      "glb": "scripts/games-blender/fernworld/characters/mayor-tortellini/MAYOR_TORTELLINI.hi.glb",
+      "license": "CC0-1.0 licensed donor plus original Fernworld adaptation; see provenance",
+      "provenance": "scripts/games-blender/fernworld/characters/mayor-tortellini/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/npc-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 1.3,
+      "role": "single-civilian-npc",
+      "review": "Coordinator visual review and actual browser motion checks complete. No final user approval claimed.",
+      "clips": {
+        "idle": "Idle",
+        "greet": "Greet",
+        "task": "Give_Task",
+        "walk": "Walk_Careful"
+      },
+      "lodSources": {
+        "lo": {
+          "glb": "scripts/games-blender/fernworld/characters/mayor-tortellini/MAYOR_TORTELLINI.lo.glb",
+          "reviewAsset": "mayor_lo"
+        },
+        "sh": {
+          "glb": "scripts/games-blender/fernworld/characters/mayor-tortellini/MAYOR_TORTELLINI.sh.glb",
+          "reviewAsset": "mayor_sh"
+        }
+      },
+      "file": "rigged/MAYOR_TORTELLINI.glb",
+      "lods": {
+        "lo": {
+          "file": "rigged/MAYOR_TORTELLINI.lo.glb",
+          "sha256": "46e46e69fe4543098039b5c2d60d5348abd8906d2bac4c3031090de3d32e7708",
+          "bytes": 68192,
+          "triangles": 6968,
+          "materialPrimitives": 2
+        },
+        "sh": {
+          "file": "rigged/MAYOR_TORTELLINI.sh.glb",
+          "sha256": "200d245a5742652e66b5001f2249a8a2f4cbfea10029c9a639d4257ec18941b1",
+          "bytes": 32688,
+          "triangles": 1112,
+          "materialPrimitives": 2
+        }
+      },
+      "sha256": "418e62f73addda15dcc05650de182eee6f9c1df678fbea8b2ff2e0a289000619",
+      "nativeSha256": "2ffe723ce3ca30f9967099ec6557fba501a4b3ca548dfb0db66a86a7263124f9",
+      "bytes": 143276,
+      "triangles": 21432,
+      "vertices": 11314,
+      "materialPrimitives": 2,
+      "bones": 6,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "PROFESSOR_OWLBERT",
+      "reviewAsset": "owlbert",
+      "label": "Professor Owlbert",
+      "native": "scripts/games-blender/fernworld/characters/professor-owlbert/professor-owlbert.blend",
+      "glb": "scripts/games-blender/fernworld/characters/professor-owlbert/professor-owlbert.glb",
+      "license": "CC0-1.0 licensed donor plus original Fernworld adaptation; see provenance",
+      "provenance": "scripts/games-blender/fernworld/characters/professor-owlbert/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/npc-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 1.4,
+      "role": "single-scholar-npc",
+      "review": "Coordinator visual review and actual browser motion checks complete. No final user approval claimed.",
+      "clips": {
+        "idle": "Idle",
+        "greet": "Greeting_Explain",
+        "inspect": "Inspect_Notebook"
+      },
+      "lodSources": {
+        "lo": {
+          "glb": "scripts/games-blender/fernworld/characters/professor-owlbert/professor-owlbert-lo.glb",
+          "reviewAsset": "owlbert_lo"
+        },
+        "sh": {
+          "glb": "scripts/games-blender/fernworld/characters/professor-owlbert/professor-owlbert-shadow.glb",
+          "reviewAsset": "owlbert_sh"
+        }
+      },
+      "file": "rigged/PROFESSOR_OWLBERT.glb",
+      "lods": {
+        "lo": {
+          "file": "rigged/PROFESSOR_OWLBERT.lo.glb",
+          "sha256": "026905d26bdeb370f5ba3d544cdf27255b502e9db6ffe09655a4ac2c50e07ee9",
+          "bytes": 109240,
+          "triangles": 6581,
+          "materialPrimitives": 3
+        },
+        "sh": {
+          "file": "rigged/PROFESSOR_OWLBERT.sh.glb",
+          "sha256": "28c4acdedb9e6c6ac85a710e09fc3e1bb7e73e7cdd40286cad404a3e7fb0e09b",
+          "bytes": 65868,
+          "triangles": 1034,
+          "materialPrimitives": 1
+        }
+      },
+      "sha256": "1336ef3bc0b6eec402e9eaf29ec68297cc987ab0b60a5bd0c696b5142ef084b7",
+      "nativeSha256": "9cd0f027894308bc621b7341de9fd342ea0a9c521c9265602356bba3f7e4c68c",
+      "bytes": 215100,
+      "triangles": 23424,
+      "vertices": 12941,
+      "materialPrimitives": 3,
+      "bones": 23,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "BISCUIT_GLEAMPUP",
+      "reviewAsset": "biscuit",
+      "label": "Biscuit Gleampup",
+      "native": "scripts/games-blender/fernworld/characters/biscuit-gleampup/biscuit-gleampup.blend",
+      "glb": "scripts/games-blender/fernworld/characters/biscuit-gleampup/biscuit-gleampup.glb",
+      "license": "CC0-1.0 licensed donor plus original Fernworld adaptation; see provenance",
+      "provenance": "scripts/games-blender/fernworld/characters/biscuit-gleampup/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/biscuit-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 0.55,
+      "role": "single-companion",
+      "review": "Coordinator visual review and actual browser motion checks complete. No final user approval claimed.",
+      "clips": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "run": "Run",
+        "sniff": "Sniff",
+        "cheer": "Cheer"
+      },
+      "groundContactAudit": "docs/games/fernworld-assets/biscuit-browser-audit-2026-10-27.json",
+      "motionContract": {
+        "file": "rigged/BISCUIT_GLEAMPUP.motionContract.json",
+        "sha256": "9e316daa545a7a1d90cb350929b6f7806a82f28d0859a84ef58a57c6b0bcfb6d"
+      },
+      "motionSpeedSourceMetresPerSecond": {
+        "walk": 0.09375,
+        "run": 0.34921
+      },
+      "motionSpeedNote": "Scale source speed by instance scale and adapt clip playback to controller travel. No terrain IK supplied.",
+      "file": "rigged/BISCUIT_GLEAMPUP.glb",
+      "lods": {},
+      "sha256": "fa95b33fde60d2a3674969342a3a60a2af9871a5fab5fc59f17a4961297d5a8e",
+      "nativeSha256": "ee02543a682e8a0d47153ddf154e193155631c7ebf37c21d94bf9ee77a822427",
+      "bytes": 358096,
+      "triangles": 16732,
+      "vertices": 8953,
+      "materialPrimitives": 3,
+      "bones": 62,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "GRANNY_GRAUSEL",
+      "reviewAsset": "granny",
+      "label": "Granny Grausel",
+      "native": "scripts/games-blender/fernworld/characters/granny-gaze/output/GRANNY_GRAUSEL.blend",
+      "glb": "scripts/games-blender/fernworld/characters/granny-gaze/output/GRANNY_GRAUSEL.hi.glb",
+      "license": "KayKit Adventurers2 CC0-1.0 plus original Fernworld adaptation",
+      "provenance": "scripts/games-blender/fernworld/characters/granny-gaze/output/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/granny-gaze-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 1.55,
+      "role": "single-witch-npc",
+      "review": "Targeted gaze correction: Root inspected front and \u00b135/profile face board, body and actual Spell/Mounted images. New Hi/Lo independently pass all3clips/keytimes/25phases. Non-eye attributes/rig/clips and glider/Shadow unchanged;68source+output hashes verified.",
+      "clips": {
+        "idle": "Idle",
+        "cast": "Spell_Cackle",
+        "escape": "Mounted_Escape"
+      },
+      "lodSources": {
+        "lo": {
+          "glb": "scripts/games-blender/fernworld/characters/granny-gaze/output/GRANNY_GRAUSEL.lo.glb",
+          "reviewAsset": "granny_lo"
+        },
+        "sh": {
+          "glb": "scripts/games-blender/fernworld/characters/granny-gaze/output/GRANNY_GRAUSEL.sh.glb",
+          "reviewAsset": "granny_sh"
+        }
+      },
+      "sockets": {
+        "file": "rigged/GRANNY_GRAUSEL.sockets.json",
+        "sha256": "c42c800a4c608f807a9c5783f325fade55d28d00460f1e08be5ab42b96771703"
+      },
+      "motionContract": {
+        "file": "rigged/GRANNY_GRAUSEL.motionContract.json",
+        "sha256": "2f3eb0db56fd5699aa68cdbec357f14f8367f50faf0526cfcffb15705a506ee0"
+      },
+      "mountAsset": "GRAUSEL_BROOM_GLIDER",
+      "mountRule": "Same original origin and one common transformed parent; never normalize glider separately.",
+      "clipNormalization": {
+        "sourceStartSeconds": 0.041666666666666664,
+        "policy": "Clone all tracks, shift the common start to zero and resetDuration; events use normalized times. Matches authored Granny runtime-clips.gltfImport contract."
+      },
+      "file": "rigged/GRANNY_GRAUSEL.glb",
+      "lods": {
+        "lo": {
+          "file": "rigged/GRANNY_GRAUSEL.lo.glb",
+          "sha256": "ca326c531a6ab1218e874f0147c0cd23ab27873194dd950bf76cf6307c9fe4c5",
+          "bytes": 112284,
+          "triangles": 8135,
+          "materialPrimitives": 1
+        },
+        "sh": {
+          "file": "rigged/GRANNY_GRAUSEL.sh.glb",
+          "sha256": "12cfa1099858cc9381bb1970d20b69198131b7dfb77ce35ef3fddd187c694446",
+          "bytes": 65328,
+          "triangles": 1047,
+          "materialPrimitives": 1
+        }
+      },
+      "sha256": "eaa22f743d086db95b54078c063217c07ec2a86e3aaafceeeb2e5e4153a3890c",
+      "nativeSha256": "ce7a721202439fdae2bd1451ac372d5055b60da9744fca1faa0da2f4cfc676be",
+      "bytes": 210988,
+      "triangles": 25028,
+      "vertices": 13536,
+      "materialPrimitives": 1,
+      "bones": 23,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "PLASHLING",
+      "reviewAsset": "plashling",
+      "label": "Plashling",
+      "native": "scripts/games-blender/fernworld/characters/fernlings-tide-runtime/PLASHLING/PLASHLING.blend",
+      "glb": "scripts/games-blender/fernworld/characters/fernlings-tide-runtime/PLASHLING/PLASHLING_hero.glb",
+      "license": "Original Fernworld character; source-preserving animation and LOD derivative",
+      "provenance": "scripts/games-blender/fernworld/characters/fernlings-tide-runtime/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/tide-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 0.3055191798631112,
+      "instanceScale": 1,
+      "role": "crowd-capable-fernling",
+      "defaultLod": "hero",
+      "review": "Coordinator original-form, multi-view, actual motion and all five GLB LODs checked. No final user or integrated performance approval.",
+      "clips": {
+        "idle": "Idle",
+        "walk": "Locomotion",
+        "cast": "Attack_Cast",
+        "sweep": "Attack_Sweep",
+        "ground": "GroundPulse",
+        "hit": "Hit_Recover",
+        "freed": "Freed"
+      },
+      "motionContract": {
+        "file": "rigged/PLASHLING.motionContract.json",
+        "sha256": "97af611b050c5b0c48571841ab2522ab9a85a76b8c8501d7f63a8183ea401a15"
+      },
+      "lodSources": {
+        "crowd": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-tide-runtime/PLASHLING/PLASHLING_crowd.glb",
+          "reviewAsset": "plashling-crowd"
+        },
+        "far": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-tide-runtime/PLASHLING/PLASHLING_far.glb",
+          "reviewAsset": "plashling-far"
+        },
+        "shadow": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-tide-runtime/PLASHLING/PLASHLING_shadow.glb",
+          "reviewAsset": "plashling-shadow"
+        },
+        "high": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-tide-runtime/PLASHLING/PLASHLING_high.glb",
+          "reviewAsset": "plashling-high"
+        }
+      },
+      "file": "rigged/PLASHLING.glb",
+      "lods": {
+        "crowd": {
+          "file": "rigged/PLASHLING.crowd.glb",
+          "sha256": "459b56b86f08498a44a05cf3cd978f6d6befd226f13378462d7c1ebc4ff46e2e",
+          "bytes": 206188,
+          "triangles": 2030,
+          "materialPrimitives": 1
+        },
+        "far": {
+          "file": "rigged/PLASHLING.far.glb",
+          "sha256": "c63f2e0faf5cb428989d3563c9a44ae92393d5c4f19b746d452d4843a849bec6",
+          "bytes": 142352,
+          "triangles": 766,
+          "materialPrimitives": 1
+        },
+        "shadow": {
+          "file": "rigged/PLASHLING.shadow.glb",
+          "sha256": "1f44b2b356b2031a3d987282aeea50560afaae7844f805f32bd3871ad98bc918",
+          "bytes": 103368,
+          "triangles": 414,
+          "materialPrimitives": 1
+        },
+        "high": {
+          "file": "rigged/PLASHLING.high.glb",
+          "sha256": "54e6dc059184e41291c12e5c13cd8ed4bf6d23b7edc99a6677b3445fec3c3b3a",
+          "bytes": 308956,
+          "triangles": 35838,
+          "materialPrimitives": 1
+        }
+      },
+      "sha256": "6b83332c19c153cd6081b8d33502d92daa3314876686e73583045dc90c1bbb31",
+      "nativeSha256": "96d7f74ac39387c0e5e74e3128b4af8369d7482eade6d23b0fe3522293caef47",
+      "bytes": 236208,
+      "triangles": 22410,
+      "vertices": 11814,
+      "materialPrimitives": 1,
+      "bones": 18,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "SPRAYCOUNT",
+      "reviewAsset": "spraycount",
+      "label": "Spraycount",
+      "native": "scripts/games-blender/fernworld/characters/fernlings-tide-runtime/SPRAYCOUNT/SPRAYCOUNT.blend",
+      "glb": "scripts/games-blender/fernworld/characters/fernlings-tide-runtime/SPRAYCOUNT/SPRAYCOUNT_hero.glb",
+      "license": "Original Fernworld character; source-preserving animation and LOD derivative",
+      "provenance": "scripts/games-blender/fernworld/characters/fernlings-tide-runtime/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/tide-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 1.5082571319711247,
+      "instanceScale": 1,
+      "role": "crowd-capable-fernling",
+      "defaultLod": "hero",
+      "review": "Coordinator original-form, multi-view, actual motion and all five GLB LODs checked. No final user or integrated performance approval.",
+      "clips": {
+        "idle": "Idle",
+        "walk": "Locomotion",
+        "cast": "Attack_Cast",
+        "sweep": "Attack_Sweep",
+        "ground": "GroundPulse",
+        "hit": "Hit_Recover",
+        "freed": "Freed"
+      },
+      "motionContract": {
+        "file": "rigged/SPRAYCOUNT.motionContract.json",
+        "sha256": "add87310c1995b468ecc46acf2d224d9d4fb406075f26dd9636dc1c8ac155d8b"
+      },
+      "lodSources": {
+        "crowd": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-tide-runtime/SPRAYCOUNT/SPRAYCOUNT_crowd.glb",
+          "reviewAsset": "spraycount-crowd"
+        },
+        "far": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-tide-runtime/SPRAYCOUNT/SPRAYCOUNT_far.glb",
+          "reviewAsset": "spraycount-far"
+        },
+        "shadow": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-tide-runtime/SPRAYCOUNT/SPRAYCOUNT_shadow.glb",
+          "reviewAsset": "spraycount-shadow"
+        },
+        "high": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-tide-runtime/SPRAYCOUNT/SPRAYCOUNT_high.glb",
+          "reviewAsset": "spraycount-high"
+        }
+      },
+      "file": "rigged/SPRAYCOUNT.glb",
+      "lods": {
+        "crowd": {
+          "file": "rigged/SPRAYCOUNT.crowd.glb",
+          "sha256": "64adf56d970f6fc8d3291e72ed3a942907ee3381fee3dd2f24000ed17c262ffd",
+          "bytes": 209772,
+          "triangles": 2112,
+          "materialPrimitives": 1
+        },
+        "far": {
+          "file": "rigged/SPRAYCOUNT.far.glb",
+          "sha256": "cdf0edb7af385c1bf7f295e5c2fb0114c212d33aa4fd22fed0f98d35d4f665b5",
+          "bytes": 142888,
+          "triangles": 800,
+          "materialPrimitives": 1
+        },
+        "shadow": {
+          "file": "rigged/SPRAYCOUNT.shadow.glb",
+          "sha256": "aaeaf7c97eb238e43e6ebb79dba5d5cce5365404113606fad6afacf479e4179f",
+          "bytes": 102292,
+          "triangles": 446,
+          "materialPrimitives": 1
+        },
+        "high": {
+          "file": "rigged/SPRAYCOUNT.high.glb",
+          "sha256": "7b0bc2b5c68d43085094359969df26ec2b73d377f5b97278834ee30ea2b15b38",
+          "bytes": 331100,
+          "triangles": 38328,
+          "materialPrimitives": 1
+        }
+      },
+      "sha256": "46414ee14aa4a04a9030872e0bb13f03edd212d1e52c63aacbdf58c6b85c9c3c",
+      "nativeSha256": "b3165a31a8320c63a80dfff2e0a68e9a168025bfbf373d75c3d490a4caaccf92",
+      "bytes": 261408,
+      "triangles": 25980,
+      "vertices": 14042,
+      "materialPrimitives": 1,
+      "bones": 18,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "TIDEDUKE",
+      "reviewAsset": "tideduke",
+      "label": "Tideduke",
+      "native": "scripts/games-blender/fernworld/characters/fernlings-tide-runtime/TIDEDUKE/TIDEDUKE.blend",
+      "glb": "scripts/games-blender/fernworld/characters/fernlings-tide-runtime/TIDEDUKE/TIDEDUKE_hero.glb",
+      "license": "Original Fernworld character; source-preserving animation and LOD derivative",
+      "provenance": "scripts/games-blender/fernworld/characters/fernlings-tide-runtime/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/tide-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 1.6903362695683586,
+      "instanceScale": 1,
+      "role": "crowd-capable-fernling",
+      "defaultLod": "hero",
+      "review": "Coordinator original-form, multi-view, actual motion and all five GLB LODs checked. No final user or integrated performance approval.",
+      "clips": {
+        "idle": "Idle",
+        "walk": "Locomotion",
+        "cast": "Attack_Cast",
+        "sweep": "Attack_Sweep",
+        "ground": "GroundPulse",
+        "hit": "Hit_Recover",
+        "freed": "Freed"
+      },
+      "motionContract": {
+        "file": "rigged/TIDEDUKE.motionContract.json",
+        "sha256": "3c581a8d2e610c1e74fc42a81623e798366763cc025aa2a82de8e3e5563fe0ad"
+      },
+      "lodSources": {
+        "crowd": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-tide-runtime/TIDEDUKE/TIDEDUKE_crowd.glb",
+          "reviewAsset": "tideduke-crowd"
+        },
+        "far": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-tide-runtime/TIDEDUKE/TIDEDUKE_far.glb",
+          "reviewAsset": "tideduke-far"
+        },
+        "shadow": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-tide-runtime/TIDEDUKE/TIDEDUKE_shadow.glb",
+          "reviewAsset": "tideduke-shadow"
+        },
+        "high": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-tide-runtime/TIDEDUKE/TIDEDUKE_high.glb",
+          "reviewAsset": "tideduke-high"
+        }
+      },
+      "file": "rigged/TIDEDUKE.glb",
+      "lods": {
+        "crowd": {
+          "file": "rigged/TIDEDUKE.crowd.glb",
+          "sha256": "5aecbbb177be3a8600db1e8f1868772dc8bae3848e49bb329699e45278706b7c",
+          "bytes": 218152,
+          "triangles": 2094,
+          "materialPrimitives": 1
+        },
+        "far": {
+          "file": "rigged/TIDEDUKE.far.glb",
+          "sha256": "a80956d627aab2423d31e5277cff7382d2e6ab3ce814d4dd2b3e532e05557ad7",
+          "bytes": 147520,
+          "triangles": 764,
+          "materialPrimitives": 1
+        },
+        "shadow": {
+          "file": "rigged/TIDEDUKE.shadow.glb",
+          "sha256": "26e95bd01c9bf673e86b943bb81aedf2b45589de3168cd7f6305b4cae1a6a0af",
+          "bytes": 103748,
+          "triangles": 436,
+          "materialPrimitives": 1
+        },
+        "high": {
+          "file": "rigged/TIDEDUKE.high.glb",
+          "sha256": "0e12b6db92ef4abccc7192234eb22fb7b9b09c3e356d7243e15662c2b2416818",
+          "bytes": 340652,
+          "triangles": 38916,
+          "materialPrimitives": 1
+        }
+      },
+      "sha256": "ebe0b16e965112588530d0dacc804ab1c33642dfd06b720b212b633deee05eb0",
+      "nativeSha256": "4b8c7cdcbd4e34ada790b55093db804d8d3a18ee25f23fbded23e562b89599dd",
+      "bytes": 263464,
+      "triangles": 24868,
+      "vertices": 14492,
+      "materialPrimitives": 1,
+      "bones": 18,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "GLIMMO",
+      "reviewAsset": "glimmo",
+      "label": "Glimmo",
+      "native": "scripts/games-blender/fernworld/characters/fernlings-ember-runtime/GLIMMO/GLIMMO.blend",
+      "glb": "scripts/games-blender/fernworld/characters/fernlings-ember-runtime/GLIMMO/GLIMMO.hero.glb",
+      "license": "Original Fernworld character; source-preserving animation and LOD derivative",
+      "provenance": "scripts/games-blender/fernworld/characters/fernlings-ember-runtime/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/ember-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 0.7222212239228815,
+      "instanceScale": 1,
+      "role": "crowd-capable-fernling",
+      "defaultLod": "hero",
+      "review": "Coordinator preserved form, actual three views, seven motions and all four GLB LODs reviewed. No final user or integrated performance approval.",
+      "clips": {
+        "idle": "Idle",
+        "walk": "Locomotion",
+        "cast": "Attack_Cast",
+        "sweep": "Attack_Sweep",
+        "ground": "GroundPulse",
+        "hit": "Hit_Recover",
+        "freed": "Freed"
+      },
+      "motionContract": {
+        "file": "rigged/GLIMMO.motionContract.json",
+        "sha256": "f5861edc97c0b8865870795370a666c8910e33bd174385389351de5e9c72c1c1"
+      },
+      "lodSources": {
+        "crowd": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-ember-runtime/GLIMMO/GLIMMO.crowd.glb",
+          "reviewAsset": "glimmo-crowd"
+        },
+        "far": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-ember-runtime/GLIMMO/GLIMMO.far.glb",
+          "reviewAsset": "glimmo-far"
+        },
+        "shadow": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-ember-runtime/GLIMMO/GLIMMO.shadow.glb",
+          "reviewAsset": "glimmo-shadow"
+        }
+      },
+      "file": "rigged/GLIMMO.glb",
+      "lods": {
+        "crowd": {
+          "file": "rigged/GLIMMO.crowd.glb",
+          "sha256": "f71ed298f825b930eb7fe2f643977d4dded96b71a3f50da671a4a32c1e8c57bf",
+          "bytes": 318432,
+          "triangles": 2044,
+          "materialPrimitives": 1
+        },
+        "far": {
+          "file": "rigged/GLIMMO.far.glb",
+          "sha256": "665040255a271a4143a3eee5603d354442b515636564212778064e39801b0697",
+          "bytes": 207812,
+          "triangles": 694,
+          "materialPrimitives": 1
+        },
+        "shadow": {
+          "file": "rigged/GLIMMO.shadow.glb",
+          "sha256": "ab545c7383cb4013f4e80fd74ddcfa7076c228e341935e92d9a518799e72da0d",
+          "bytes": 96496,
+          "triangles": 310,
+          "materialPrimitives": 1
+        }
+      },
+      "sha256": "55a7b80dbb2e32093d513cdf5d4b05836f0fa0745c293f2f630cbd51d1eaeaaa",
+      "nativeSha256": "5c7da0c44535ac51b091feaaf9e2a62a4a0940603039e3a906c5ec55a0344492",
+      "bytes": 599560,
+      "triangles": 29986,
+      "vertices": 18752,
+      "materialPrimitives": 1,
+      "bones": 17,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "COALBEAR",
+      "reviewAsset": "coalbear",
+      "label": "Coalbear",
+      "native": "scripts/games-blender/fernworld/characters/fernlings-ember-runtime/COALBEAR/COALBEAR.blend",
+      "glb": "scripts/games-blender/fernworld/characters/fernlings-ember-runtime/COALBEAR/COALBEAR.hero.glb",
+      "license": "Original Fernworld character; source-preserving animation and LOD derivative",
+      "provenance": "scripts/games-blender/fernworld/characters/fernlings-ember-runtime/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/ember-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 1.6491656969286508,
+      "instanceScale": 1,
+      "role": "crowd-capable-fernling",
+      "defaultLod": "hero",
+      "review": "Coordinator preserved form, actual three views, seven motions and all four GLB LODs reviewed. No final user or integrated performance approval.",
+      "clips": {
+        "idle": "Idle",
+        "walk": "Locomotion",
+        "cast": "Attack_Cast",
+        "sweep": "Attack_Sweep",
+        "ground": "GroundPulse",
+        "hit": "Hit_Recover",
+        "freed": "Freed"
+      },
+      "motionContract": {
+        "file": "rigged/COALBEAR.motionContract.json",
+        "sha256": "b039c56c76994260166bc86bcc54a133c2194e460b12147213a32b7d05baaef6"
+      },
+      "lodSources": {
+        "crowd": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-ember-runtime/COALBEAR/COALBEAR.crowd.glb",
+          "reviewAsset": "coalbear-crowd"
+        },
+        "far": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-ember-runtime/COALBEAR/COALBEAR.far.glb",
+          "reviewAsset": "coalbear-far"
+        },
+        "shadow": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-ember-runtime/COALBEAR/COALBEAR.shadow.glb",
+          "reviewAsset": "coalbear-shadow"
+        }
+      },
+      "file": "rigged/COALBEAR.glb",
+      "lods": {
+        "crowd": {
+          "file": "rigged/COALBEAR.crowd.glb",
+          "sha256": "613470b4f4af0c344b93aadced20935a15ce4108e8a53a067684eed2aac3529d",
+          "bytes": 377808,
+          "triangles": 2146,
+          "materialPrimitives": 1
+        },
+        "far": {
+          "file": "rigged/COALBEAR.far.glb",
+          "sha256": "726e824a33a5e38dd0dfd7f727aefa799370a6aa950edf229038bba41b340b88",
+          "bytes": 236060,
+          "triangles": 732,
+          "materialPrimitives": 1
+        },
+        "shadow": {
+          "file": "rigged/COALBEAR.shadow.glb",
+          "sha256": "322caa2c748f3a09a78a937c0e5c575a4591bdf6275b648957be0137c6a15739",
+          "bytes": 96224,
+          "triangles": 346,
+          "materialPrimitives": 1
+        }
+      },
+      "sha256": "bfce6509427406a3107522fccc9b44129aa7dceafe1aad84143dc2d17f476fb3",
+      "nativeSha256": "c0930fa4096b0ffd1e26e246a3fd499004d52856f0e178a7670ed153067592cd",
+      "bytes": 640644,
+      "triangles": 29984,
+      "vertices": 19656,
+      "materialPrimitives": 1,
+      "bones": 17,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "EMBERWARD",
+      "reviewAsset": "emberward",
+      "label": "Emberward",
+      "native": "scripts/games-blender/fernworld/characters/fernlings-ember-runtime/EMBERWARD/EMBERWARD.blend",
+      "glb": "scripts/games-blender/fernworld/characters/fernlings-ember-runtime/EMBERWARD/EMBERWARD.hero.glb",
+      "license": "Original Fernworld character; source-preserving animation and LOD derivative",
+      "provenance": "scripts/games-blender/fernworld/characters/fernlings-ember-runtime/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/ember-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 2.363189971316653,
+      "instanceScale": 1,
+      "role": "crowd-capable-fernling",
+      "defaultLod": "hero",
+      "review": "Coordinator preserved form, actual three views, seven motions and all four GLB LODs reviewed. No final user or integrated performance approval.",
+      "clips": {
+        "idle": "Idle",
+        "walk": "Locomotion",
+        "cast": "Attack_Cast",
+        "sweep": "Attack_Sweep",
+        "ground": "GroundPulse",
+        "hit": "Hit_Recover",
+        "freed": "Freed"
+      },
+      "motionContract": {
+        "file": "rigged/EMBERWARD.motionContract.json",
+        "sha256": "12a8c2b8be993eee9c0332fb01526bb9406db194deda36e6c294231829ff33b8"
+      },
+      "lodSources": {
+        "crowd": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-ember-runtime/EMBERWARD/EMBERWARD.crowd.glb",
+          "reviewAsset": "emberward-crowd"
+        },
+        "far": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-ember-runtime/EMBERWARD/EMBERWARD.far.glb",
+          "reviewAsset": "emberward-far"
+        },
+        "shadow": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-ember-runtime/EMBERWARD/EMBERWARD.shadow.glb",
+          "reviewAsset": "emberward-shadow"
+        }
+      },
+      "file": "rigged/EMBERWARD.glb",
+      "lods": {
+        "crowd": {
+          "file": "rigged/EMBERWARD.crowd.glb",
+          "sha256": "6dbacae270c2a2d94b95cc5dbe0e862f27d35322ace328fb849bb2402bf59316",
+          "bytes": 381172,
+          "triangles": 2124,
+          "materialPrimitives": 1
+        },
+        "far": {
+          "file": "rigged/EMBERWARD.far.glb",
+          "sha256": "fdf15c6864069ecff6677bf8f5a80d66a83868648e61cf38937762e7c0486724",
+          "bytes": 248224,
+          "triangles": 752,
+          "materialPrimitives": 1
+        },
+        "shadow": {
+          "file": "rigged/EMBERWARD.shadow.glb",
+          "sha256": "70357195a042e574708457c3b8013f4e6cf733d741c0f567d97bf3897273177a",
+          "bytes": 94072,
+          "triangles": 378,
+          "materialPrimitives": 1
+        }
+      },
+      "sha256": "f19000b60e13140f3731ac2b6a781c1312dc621bbefba09c7fcb2ea51ad8c24a",
+      "nativeSha256": "693f4a32d629985e6a6109f1c6366e1a3b3def4ac831bdca7e1c9d223185d03d",
+      "bytes": 702588,
+      "triangles": 29984,
+      "vertices": 19953,
+      "materialPrimitives": 1,
+      "bones": 17,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "GUSTGLIDER",
+      "reviewAsset": "gustglider-hero",
+      "label": "Gustglider / B\u00f6enh\u00f6rnchen",
+      "native": "scripts/games-blender/fernworld/characters/gustglider/gustglider.blend",
+      "glb": "scripts/games-blender/fernworld/characters/gustglider/gustglider-hero.glb",
+      "license": "CC0-1.0; Quaternius Animated Animals Fox plus Fernworld adaptation",
+      "provenance": "scripts/games-blender/fernworld/characters/gustglider/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/gustglider-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 1.6911795946346047,
+      "instanceScale": 1,
+      "role": "crowd-capable-flying-fernling",
+      "defaultLod": "crowd",
+      "review": "Coordinator finalnative andactualGLBmultiviews,all4LOD/7clips passed. No finaluserapproval or integratedperformance claim.",
+      "clips": {
+        "idle": "Idle_Glide",
+        "travel": "Flap",
+        "bank": "Bank",
+        "attack": "Dive_Attack",
+        "hit": "Hit_Recover",
+        "freed": "Freed",
+        "landingApproach": "Land_Ready"
+      },
+      "motionContract": {
+        "file": "rigged/GUSTGLIDER.motionContract.json",
+        "sha256": "a7723e4e595377e553cb1dc585865fb8a8b590196eefaa3f48364876debddf12"
+      },
+      "lodSources": {
+        "crowd": {
+          "glb": "scripts/games-blender/fernworld/characters/gustglider/gustglider-crowd.glb",
+          "reviewAsset": "gustglider-crowd"
+        },
+        "far": {
+          "glb": "scripts/games-blender/fernworld/characters/gustglider/gustglider-far.glb",
+          "reviewAsset": "gustglider-far"
+        },
+        "shadow": {
+          "glb": "scripts/games-blender/fernworld/characters/gustglider/gustglider-shadow.glb",
+          "reviewAsset": "gustglider-shadow"
+        }
+      },
+      "integrationNotes": [
+        "Controller owns altitude and worldmovement; root hasno keyed translation; projectgroundshadow separately",
+        "Land_Ready is approachattitude not groundcontact; Dive needs clearance altitude from ActualGLBQA",
+        "Nominalheight includes curltail and is not anatomicalbodyheight; set crowdscale frombody/head anatomy and gameplayradius",
+        "Friendly living base; hexexternal atBodyHex; Freed clearshex andfliesaway"
+      ],
+      "file": "rigged/GUSTGLIDER.glb",
+      "lods": {
+        "crowd": {
+          "file": "rigged/GUSTGLIDER.crowd.glb",
+          "sha256": "c06cfcfcf5903021a500fb6b3715181c3f7572a8a56e73d5f4cbc9d5aebc6cb0",
+          "bytes": 122928,
+          "triangles": 2166,
+          "materialPrimitives": 1
+        },
+        "far": {
+          "file": "rigged/GUSTGLIDER.far.glb",
+          "sha256": "f2d67c57e0124b42a84ab6f3dc375f23f73cf0324f8ffc4383c0de01d352e2b1",
+          "bytes": 112792,
+          "triangles": 868,
+          "materialPrimitives": 1
+        },
+        "shadow": {
+          "file": "rigged/GUSTGLIDER.shadow.glb",
+          "sha256": "ae6adfee1f7752ee072f6c1d9b9e05135db97e9370202b41cd417fcfd3f28195",
+          "bytes": 109260,
+          "triangles": 458,
+          "materialPrimitives": 1
+        }
+      },
+      "sha256": "e98429c013a5ac5a1951a9b0570d1b36fd83fb61aaa643162642febf86ea43b6",
+      "nativeSha256": "829262b1751a64807f1b1eace5a22705da9021de5eaa77da14874c1b2bda73c8",
+      "bytes": 214804,
+      "triangles": 17512,
+      "vertices": 8912,
+      "materialPrimitives": 1,
+      "bones": 18,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "MOSSEL",
+      "reviewAsset": "mossel",
+      "label": "Mossel",
+      "native": "scripts/games-blender/fernworld/characters/fernlings-green-runtime/MOSSEL/MOSSEL.blend",
+      "glb": "scripts/games-blender/fernworld/characters/fernlings-green-runtime/MOSSEL/MOSSEL.hero.glb",
+      "license": "Original Fernworld character; source-preserving animation and LOD derivative",
+      "provenance": "scripts/games-blender/fernworld/characters/fernlings-green-runtime/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/green-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 0.40003489398019476,
+      "instanceScale": 1,
+      "role": "crowd-capable-fernling",
+      "defaultLod": "hero",
+      "review": "Coordinator preserved form, final six views, motion and LOD boards, actual browser 12 GLBs and seven clips reviewed. No final user or integrated performance approval.",
+      "clips": {
+        "idle": "Idle",
+        "walk": "Locomotion",
+        "cast": "Attack_Cast",
+        "sweep": "Attack_Sweep",
+        "ground": "GroundPulse",
+        "hit": "Hit_Recover",
+        "freed": "Freed"
+      },
+      "motionContract": {
+        "file": "rigged/MOSSEL.motionContract.json",
+        "sha256": "612299c4e4c23dd927990fab81f79390c438afcf1394d952eae01e2bcf9a9e1b"
+      },
+      "lodSources": {
+        "crowd": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-green-runtime/MOSSEL/MOSSEL.crowd.glb",
+          "reviewAsset": "mossel-crowd"
+        },
+        "far": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-green-runtime/MOSSEL/MOSSEL.far.glb",
+          "reviewAsset": "mossel-far"
+        },
+        "shadow": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-green-runtime/MOSSEL/MOSSEL.shadow.glb",
+          "reviewAsset": "mossel-shadow"
+        }
+      },
+      "file": "rigged/MOSSEL.glb",
+      "lods": {
+        "crowd": {
+          "file": "rigged/MOSSEL.crowd.glb",
+          "sha256": "a065e3d688de5cde76c7c05d14302dfd999d3b14fed3241840a8f4ef378b5c6c",
+          "bytes": 456300,
+          "triangles": 2167,
+          "materialPrimitives": 1
+        },
+        "far": {
+          "file": "rigged/MOSSEL.far.glb",
+          "sha256": "ed4660401ce0f40f9fff95bd41f9ba514e0f0bccab3d5d0aa8ec4b59125768af",
+          "bytes": 222816,
+          "triangles": 674,
+          "materialPrimitives": 1
+        },
+        "shadow": {
+          "file": "rigged/MOSSEL.shadow.glb",
+          "sha256": "bcb414f9386aa715b75223c3b9c951c0bee516739b92ccb877b1f37c364c1a9e",
+          "bytes": 103060,
+          "triangles": 332,
+          "materialPrimitives": 1
+        }
+      },
+      "sha256": "a6235c4c5e0ef3292002ce254db9fd664b5180d9ee1da6c3bbe952cdb51d5e99",
+      "nativeSha256": "fcec9cd3915cce5dbdd21b3af13e37b236807ba2bb468eb7960e454bde031deb",
+      "bytes": 226220,
+      "triangles": 18026,
+      "vertices": 23691,
+      "materialPrimitives": 1,
+      "bones": 18,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "MOORGRIM",
+      "reviewAsset": "moorgrim",
+      "label": "Moorgrim",
+      "native": "scripts/games-blender/fernworld/characters/fernlings-green-runtime/MOORGRIM/MOORGRIM.blend",
+      "glb": "scripts/games-blender/fernworld/characters/fernlings-green-runtime/MOORGRIM/MOORGRIM.hero.glb",
+      "license": "Original Fernworld character; source-preserving animation and LOD derivative",
+      "provenance": "scripts/games-blender/fernworld/characters/fernlings-green-runtime/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/green-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 1.3115302071183665,
+      "instanceScale": 1,
+      "role": "crowd-capable-fernling",
+      "defaultLod": "hero",
+      "review": "Coordinator preserved form, final six views, motion and LOD boards, actual browser 12 GLBs and seven clips reviewed. No final user or integrated performance approval.",
+      "clips": {
+        "idle": "Idle",
+        "walk": "Locomotion",
+        "cast": "Attack_Cast",
+        "sweep": "Attack_Sweep",
+        "ground": "GroundPulse",
+        "hit": "Hit_Recover",
+        "freed": "Freed"
+      },
+      "motionContract": {
+        "file": "rigged/MOORGRIM.motionContract.json",
+        "sha256": "09958cff62a6009b60ff17fd70ae54bb8dd748f0ba8c423b1c836b886d49b2ff"
+      },
+      "lodSources": {
+        "crowd": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-green-runtime/MOORGRIM/MOORGRIM.crowd.glb",
+          "reviewAsset": "moorgrim-crowd"
+        },
+        "far": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-green-runtime/MOORGRIM/MOORGRIM.far.glb",
+          "reviewAsset": "moorgrim-far"
+        },
+        "shadow": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-green-runtime/MOORGRIM/MOORGRIM.shadow.glb",
+          "reviewAsset": "moorgrim-shadow"
+        }
+      },
+      "file": "rigged/MOORGRIM.glb",
+      "lods": {
+        "crowd": {
+          "file": "rigged/MOORGRIM.crowd.glb",
+          "sha256": "5cd60d0e33c75c7f36f381c6e88f3155181adb48dc600d168e43e5ae2f1f29da",
+          "bytes": 374400,
+          "triangles": 1947,
+          "materialPrimitives": 1
+        },
+        "far": {
+          "file": "rigged/MOORGRIM.far.glb",
+          "sha256": "c73de8f91b0801fd8227b019ac2652e1692791e401052ab33852e0fb87c6aef7",
+          "bytes": 219360,
+          "triangles": 672,
+          "materialPrimitives": 1
+        },
+        "shadow": {
+          "file": "rigged/MOORGRIM.shadow.glb",
+          "sha256": "b0899a9675c9c53dec188790428de347510b77674168e2b4c97b42a4a9985ddf",
+          "bytes": 98152,
+          "triangles": 318,
+          "materialPrimitives": 1
+        }
+      },
+      "sha256": "329a32e25bcd4215aeb57bd8ef52ddb0821ff8c542f11574d3fec69e43ab5b06",
+      "nativeSha256": "99b319decd55d150461acacb766719046d2af5212248c67fbc7032129a00ad7e",
+      "bytes": 274172,
+      "triangles": 25594,
+      "vertices": 36555,
+      "materialPrimitives": 1,
+      "bones": 18,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "GROVEPRINCE",
+      "reviewAsset": "groveprince",
+      "label": "Groveprince",
+      "native": "scripts/games-blender/fernworld/characters/fernlings-green-runtime/GROVEPRINCE/GROVEPRINCE.blend",
+      "glb": "scripts/games-blender/fernworld/characters/fernlings-green-runtime/GROVEPRINCE/GROVEPRINCE.hero.glb",
+      "license": "Original Fernworld character; source-preserving animation and LOD derivative",
+      "provenance": "scripts/games-blender/fernworld/characters/fernlings-green-runtime/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/green-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 2.2026304849630223,
+      "instanceScale": 1,
+      "role": "crowd-capable-fernling",
+      "defaultLod": "hero",
+      "review": "Coordinator preserved form, final six views, motion and LOD boards, actual browser 12 GLBs and seven clips reviewed. No final user or integrated performance approval.",
+      "clips": {
+        "idle": "Idle",
+        "walk": "Locomotion",
+        "cast": "Attack_Cast",
+        "sweep": "Attack_Sweep",
+        "ground": "GroundPulse",
+        "hit": "Hit_Recover",
+        "freed": "Freed"
+      },
+      "motionContract": {
+        "file": "rigged/GROVEPRINCE.motionContract.json",
+        "sha256": "1a50ffe3960eaa6840923965705975cca8431773befdc7fda1505f1348d7cdb4"
+      },
+      "lodSources": {
+        "crowd": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-green-runtime/GROVEPRINCE/GROVEPRINCE.crowd.glb",
+          "reviewAsset": "groveprince-crowd"
+        },
+        "far": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-green-runtime/GROVEPRINCE/GROVEPRINCE.far.glb",
+          "reviewAsset": "groveprince-far"
+        },
+        "shadow": {
+          "glb": "scripts/games-blender/fernworld/characters/fernlings-green-runtime/GROVEPRINCE/GROVEPRINCE.shadow.glb",
+          "reviewAsset": "groveprince-shadow"
+        }
+      },
+      "file": "rigged/GROVEPRINCE.glb",
+      "lods": {
+        "crowd": {
+          "file": "rigged/GROVEPRINCE.crowd.glb",
+          "sha256": "3467ae16acfa4553eb165039ac0f59a4707a63f7e40bdd62b89f3e98d4b8971f",
+          "bytes": 432492,
+          "triangles": 2098,
+          "materialPrimitives": 1
+        },
+        "far": {
+          "file": "rigged/GROVEPRINCE.far.glb",
+          "sha256": "127e30f5751919e864d46b9f0cce5686a8a1af05f0ba3f54af9fdd9571b3bdf2",
+          "bytes": 270180,
+          "triangles": 726,
+          "materialPrimitives": 1
+        },
+        "shadow": {
+          "file": "rigged/GROVEPRINCE.shadow.glb",
+          "sha256": "2f71abc4ce5ba8f3520a03a0b50670847b52675a2cefa802a828709b02ac079c",
+          "bytes": 98732,
+          "triangles": 294,
+          "materialPrimitives": 1
+        }
+      },
+      "sha256": "99bccb29e9aea0a5e966a282dfb11762ea13bbad4653616acc0f26135d8dd49d",
+      "nativeSha256": "8703be05ca19b61393b7e18e9735c7d4be9fd596dc414cd1a98302b664b20968",
+      "bytes": 337148,
+      "triangles": 33078,
+      "vertices": 50739,
+      "materialPrimitives": 1,
+      "bones": 18,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "THORN_GOLEM",
+      "reviewAsset": "thorn-hi",
+      "label": "Dornengolem",
+      "native": "scripts/games-blender/fernworld/characters/thorn-golem/THORN_GOLEM.blend",
+      "glb": "scripts/games-blender/fernworld/characters/thorn-golem/THORN_GOLEM_Hi.glb",
+      "license": "CC0-1.0 Quaternius Ultimate Monsters Yeti plus Fernworld adaptation",
+      "provenance": "scripts/games-blender/fernworld/characters/thorn-golem/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/thorn-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 2.960403,
+      "role": "single-viridis-momo-boss",
+      "defaultLod": "lo",
+      "review": "Coordinator final multiview and actual4LOD7clip review complete; no finaluserapproval or fullgameperformance claim.",
+      "clips": {
+        "idle": "Idle",
+        "walk": "Travel",
+        "sweep": "Attack_Sweep",
+        "rootCast": "Attack_RootCast",
+        "groundPulse": "GroundPulse",
+        "hit": "Hit_Recover",
+        "disabled": "Disabled"
+      },
+      "motionContract": {
+        "file": "rigged/THORN_GOLEM.motionContract.json",
+        "sha256": "a0dc4e64511379aa169518565310b11193afd1af34435d9957401e14d13f3c12"
+      },
+      "lodSources": {
+        "lo": {
+          "glb": "scripts/games-blender/fernworld/characters/thorn-golem/THORN_GOLEM_Lo.glb",
+          "reviewAsset": "thorn-lo"
+        },
+        "far": {
+          "glb": "scripts/games-blender/fernworld/characters/thorn-golem/THORN_GOLEM_Far.glb",
+          "reviewAsset": "thorn-far"
+        },
+        "shadow": {
+          "glb": "scripts/games-blender/fernworld/characters/thorn-golem/THORN_GOLEM_Shadow.glb",
+          "reviewAsset": "thorn-shadow"
+        }
+      },
+      "integrationNotes": [
+        "Travel inplace with controller .145m/s nominal; cliptime and speed scale together.",
+        "RootCast hands hover13cm minimum at authoredscale; separate GroundImpact FX, do not force floorcontact.",
+        "Disabled at1.9s uses external hex material fade/off per MotionContract; clone only stateful material.",
+        "Two primitive skinned actor, one skin22bones; Shadow is depth-only silhouette, not visibleactor."
+      ],
+      "file": "rigged/THORN_GOLEM.glb",
+      "lods": {
+        "lo": {
+          "file": "rigged/THORN_GOLEM.lo.glb",
+          "sha256": "92a45fbcefba2de7283118e587954507af2011211387a4310750873308fa6553",
+          "bytes": 215896,
+          "triangles": 10494,
+          "materialPrimitives": 2
+        },
+        "far": {
+          "file": "rigged/THORN_GOLEM.far.glb",
+          "sha256": "ecf71b408075df1a6b435d0e32bfbd61be98b1100ce28cf7e19cee27b4211bbd",
+          "bytes": 153316,
+          "triangles": 2694,
+          "materialPrimitives": 2
+        },
+        "shadow": {
+          "file": "rigged/THORN_GOLEM.shadow.glb",
+          "sha256": "368e681d6aa4e89f9e35f31b4ac16a53b73c924e2ca4e0e0e1505a64d619f3ec",
+          "bytes": 144432,
+          "triangles": 1350,
+          "materialPrimitives": 2
+        }
+      },
+      "sha256": "d0f71e3ba3e371ff4cc8730241f1a396a7361ec4e97841e1e1dff590b6e0f10f",
+      "nativeSha256": "d4688002105a6d9cae4102a4d1618859ec2eed09dc7dcc7cf242cc60f9afbb2f",
+      "bytes": 375468,
+      "triangles": 33950,
+      "vertices": 18262,
+      "materialPrimitives": 2,
+      "bones": 22,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "MOSS_HEX_GOLEM",
+      "reviewAsset": "moss-hi",
+      "label": "Moos-Hexgolem",
+      "native": "scripts/games-blender/fernworld/characters/hex-golems-earth/MOSS_HEX_GOLEM/MOSS_HEX_GOLEM.blend",
+      "glb": "scripts/games-blender/fernworld/characters/hex-golems-earth/MOSS_HEX_GOLEM/MOSS_HEX_GOLEM_Hi.glb",
+      "license": "CC0-1.0 Quaternius Ultimate Monsters Orc arms plus Fernworld adaptation",
+      "provenance": "scripts/games-blender/fernworld/characters/hex-golems-earth/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/hex-earth-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 2.576,
+      "role": "single-tower-boss-construct",
+      "defaultLod": "lo",
+      "review": "Coordinator final multiview/hand/LOD/motion and actual eightGLB sixclip audit complete. No final user or game performance approval.",
+      "clips": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "slam": "Attack_Slam",
+        "hit": "Hit_Recover",
+        "stagger": "Stagger",
+        "disabled": "Disabled"
+      },
+      "motionContract": {
+        "file": "rigged/MOSS_HEX_GOLEM.motionContract.json",
+        "sha256": "70ea2b97cbbba39e6f438a3a27f5ed4ce3d9a567c649906424fbb1091aefa719"
+      },
+      "lodSources": {
+        "lo": {
+          "glb": "scripts/games-blender/fernworld/characters/hex-golems-earth/MOSS_HEX_GOLEM/MOSS_HEX_GOLEM_Lo.glb",
+          "reviewAsset": "moss-lo"
+        },
+        "far": {
+          "glb": "scripts/games-blender/fernworld/characters/hex-golems-earth/MOSS_HEX_GOLEM/MOSS_HEX_GOLEM_Far.glb",
+          "reviewAsset": "moss-far"
+        },
+        "shadow": {
+          "glb": "scripts/games-blender/fernworld/characters/hex-golems-earth/MOSS_HEX_GOLEM/MOSS_HEX_GOLEM_Shadow.glb",
+          "reviewAsset": "moss-shadow"
+        }
+      },
+      "attachments": [
+        {
+          "source": "scripts/games-blender/fernworld/characters/hex-golems-earth/MOSS_HEX_GOLEM/MOSS_HEX_GOLEM_Parts.glb",
+          "filename": "MOSS_HEX_GOLEM_Parts.glb",
+          "browserAudit": "docs/games/fernworld-assets/hex-earth-parts-browser-audit-2026-10-27.json",
+          "runtimeFlags": {
+            "rigidDebris": true,
+            "maxTemporaryClusters": 6
+          },
+          "activation": "Bind/Idle0 assembly only. Transition explicitly before replacing skin; pool six clusters. No exact matching to posed Slam/Disabled."
+        }
+      ],
+      "integrationNotes": [
+        "Walk in place at controller .18m/s; cliptime and movement scale together.",
+        "Slam impact phase .62-.73, use floor GroundImpact rather than moving fist corners.",
+        "Core bone may collapse and hex emission switches off externally; soulless construct.",
+        "Two skinned primitives sharing one18bone rig; authored source single mesh."
+      ],
+      "clipNormalization": {
+        "sourceStartSeconds": 0.041666666666666664,
+        "policy": "Clone all tracks, shift the common start to zero and resetDuration; events use normalized times."
+      },
+      "file": "rigged/MOSS_HEX_GOLEM.glb",
+      "lods": {
+        "lo": {
+          "file": "rigged/MOSS_HEX_GOLEM.lo.glb",
+          "sha256": "3c9d7707f3be2ce8796f4b0f401b4b409915a853b3b54f63720e9dac594cd1ba",
+          "bytes": 194636,
+          "triangles": 7970,
+          "materialPrimitives": 2
+        },
+        "far": {
+          "file": "rigged/MOSS_HEX_GOLEM.far.glb",
+          "sha256": "4f11046b7c9c1bc167b03cc6bb1fb4354987775b76a4508115ba19ca3ccdd695",
+          "bytes": 118640,
+          "triangles": 2372,
+          "materialPrimitives": 2
+        },
+        "shadow": {
+          "file": "rigged/MOSS_HEX_GOLEM.shadow.glb",
+          "sha256": "40a42fc8c89a996b3f80fc90c1b0ca78d700ea4e9aa04e77ca1a0786c0a910d8",
+          "bytes": 100904,
+          "triangles": 980,
+          "materialPrimitives": 1
+        }
+      },
+      "sha256": "1d1f2b5e1b9d13ae60a90c826be0d039d90942449e3ee2de6fc11514345346e2",
+      "nativeSha256": "b045399b0be3dd2049e24e97e0b69fa50454ae729de99880fdad2522f8c2fcbd",
+      "bytes": 276340,
+      "triangles": 19096,
+      "vertices": 15477,
+      "materialPrimitives": 2,
+      "bones": 18,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "SAND_HEX_GOLEM",
+      "reviewAsset": "sand-hi",
+      "label": "Sand-Hexgolem",
+      "native": "scripts/games-blender/fernworld/characters/hex-golems-earth/SAND_HEX_GOLEM/SAND_HEX_GOLEM.blend",
+      "glb": "scripts/games-blender/fernworld/characters/hex-golems-earth/SAND_HEX_GOLEM/SAND_HEX_GOLEM_Hi.glb",
+      "license": "CC0-1.0 Quaternius Ultimate Monsters Orc arms plus Fernworld adaptation",
+      "provenance": "scripts/games-blender/fernworld/characters/hex-golems-earth/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/hex-earth-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 2.681,
+      "role": "single-tower-boss-construct",
+      "defaultLod": "lo",
+      "review": "Coordinator final multiview/hand/LOD/motion and actual eightGLB sixclip audit complete. No final user or game performance approval.",
+      "clips": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "slam": "Attack_Slam",
+        "hit": "Hit_Recover",
+        "stagger": "Stagger",
+        "disabled": "Disabled"
+      },
+      "motionContract": {
+        "file": "rigged/SAND_HEX_GOLEM.motionContract.json",
+        "sha256": "70ea2b97cbbba39e6f438a3a27f5ed4ce3d9a567c649906424fbb1091aefa719"
+      },
+      "lodSources": {
+        "lo": {
+          "glb": "scripts/games-blender/fernworld/characters/hex-golems-earth/SAND_HEX_GOLEM/SAND_HEX_GOLEM_Lo.glb",
+          "reviewAsset": "sand-lo"
+        },
+        "far": {
+          "glb": "scripts/games-blender/fernworld/characters/hex-golems-earth/SAND_HEX_GOLEM/SAND_HEX_GOLEM_Far.glb",
+          "reviewAsset": "sand-far"
+        },
+        "shadow": {
+          "glb": "scripts/games-blender/fernworld/characters/hex-golems-earth/SAND_HEX_GOLEM/SAND_HEX_GOLEM_Shadow.glb",
+          "reviewAsset": "sand-shadow"
+        }
+      },
+      "attachments": [
+        {
+          "source": "scripts/games-blender/fernworld/characters/hex-golems-earth/SAND_HEX_GOLEM/SAND_HEX_GOLEM_Parts.glb",
+          "filename": "SAND_HEX_GOLEM_Parts.glb",
+          "browserAudit": "docs/games/fernworld-assets/hex-earth-parts-browser-audit-2026-10-27.json",
+          "runtimeFlags": {
+            "rigidDebris": true,
+            "maxTemporaryClusters": 6
+          },
+          "activation": "Bind/Idle0 assembly only. Transition explicitly before replacing skin; pool six clusters. No exact matching to posed Slam/Disabled."
+        }
+      ],
+      "integrationNotes": [
+        "Walk in place at controller .18m/s; cliptime and movement scale together.",
+        "Slam impact phase .62-.73, use floor GroundImpact rather than moving fist corners.",
+        "Core bone may collapse and hex emission switches off externally; soulless construct.",
+        "Two skinned primitives sharing one18bone rig; authored source single mesh."
+      ],
+      "clipNormalization": {
+        "sourceStartSeconds": 0.041666666666666664,
+        "policy": "Clone all tracks, shift the common start to zero and resetDuration; events use normalized times."
+      },
+      "file": "rigged/SAND_HEX_GOLEM.glb",
+      "lods": {
+        "lo": {
+          "file": "rigged/SAND_HEX_GOLEM.lo.glb",
+          "sha256": "5decd6029e113094a7542a40886976438ed2ff78a90d751d27cb79814ec4a57f",
+          "bytes": 154404,
+          "triangles": 5336,
+          "materialPrimitives": 2
+        },
+        "far": {
+          "file": "rigged/SAND_HEX_GOLEM.far.glb",
+          "sha256": "9df3f491668de7c90355e07eab59f2b3606c4d271047d06120c3102a6c39cb47",
+          "bytes": 118176,
+          "triangles": 2264,
+          "materialPrimitives": 2
+        },
+        "shadow": {
+          "file": "rigged/SAND_HEX_GOLEM.shadow.glb",
+          "sha256": "ef553b457df39d279ffee86c4cb715132296fd8841d6e0fbb672456ea6445d75",
+          "bytes": 100676,
+          "triangles": 968,
+          "materialPrimitives": 1
+        }
+      },
+      "sha256": "038ceece14e3e777396ee31e2cbcef72cc574be80881b148db25fc9d2c0f3af1",
+      "nativeSha256": "dfc39fbf68f7ba296a28adb346a46acc0e7a869d294238003dbf1b81dceba94a",
+      "bytes": 241204,
+      "triangles": 15756,
+      "vertices": 11121,
+      "materialPrimitives": 2,
+      "bones": 18,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "FROST_HEX_GOLEM",
+      "reviewAsset": "frost-hi",
+      "label": "Frost-Hexgolem",
+      "native": "scripts/games-blender/fernworld/characters/hex-golems-extreme/FROST_HEX_GOLEM/FROST_HEX_GOLEM.blend",
+      "glb": "scripts/games-blender/fernworld/characters/hex-golems-extreme/FROST_HEX_GOLEM/FROST_HEX_GOLEM_Hi.glb",
+      "license": "CC0-1.0 Quaternius Ultimate Monsters Orc arms plus Fernworld adaptation",
+      "provenance": "scripts/games-blender/fernworld/characters/hex-golems-extreme/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/hex-extreme-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 2.8168957709801896,
+      "role": "single-tower-boss-construct",
+      "defaultLod": "lo",
+      "review": "Coordinator final multiview/hand/LOD/motion and actual eightGLB sixclip audit complete. No final user or game performance approval.",
+      "clips": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "slam": "Attack_Slam",
+        "hit": "Hit_Recover",
+        "stagger": "Stagger",
+        "disabled": "Disabled"
+      },
+      "motionContract": {
+        "file": "rigged/FROST_HEX_GOLEM.motionContract.json",
+        "sha256": "f456257d57aa3d63477b9304cbbdfffa75f8aa6a20a3b78fa3eb4a7c74c51de6"
+      },
+      "lodSources": {
+        "lo": {
+          "glb": "scripts/games-blender/fernworld/characters/hex-golems-extreme/FROST_HEX_GOLEM/FROST_HEX_GOLEM_Lo.glb",
+          "reviewAsset": "frost-lo"
+        },
+        "far": {
+          "glb": "scripts/games-blender/fernworld/characters/hex-golems-extreme/FROST_HEX_GOLEM/FROST_HEX_GOLEM_Far.glb",
+          "reviewAsset": "frost-far"
+        },
+        "shadow": {
+          "glb": "scripts/games-blender/fernworld/characters/hex-golems-extreme/FROST_HEX_GOLEM/FROST_HEX_GOLEM_Shadow.glb",
+          "reviewAsset": "frost-shadow"
+        }
+      },
+      "attachments": [
+        {
+          "source": "scripts/games-blender/fernworld/characters/hex-golems-extreme/FROST_HEX_GOLEM/FROST_HEX_GOLEM_Parts.glb",
+          "filename": "FROST_HEX_GOLEM_Parts.glb",
+          "browserAudit": "docs/games/fernworld-assets/hex-extreme-parts-browser-audit-2026-10-27.json",
+          "runtimeFlags": {
+            "rigidDebris": true,
+            "maxTemporaryClusters": 6
+          },
+          "activation": "Bind/Idle0 assembly only. Transition explicitly before replacing skin; pool six clusters. No exact matching to posed Slam/Disabled."
+        }
+      ],
+      "integrationNotes": [
+        "Walk in place at controller .18m/s; cliptime and movement scale together.",
+        "Slam impact phase .62-.73, use floor GroundImpact rather than moving fist corners.",
+        "Core bone may collapse and hex emission switches off externally; soulless construct.",
+        "Two skinned primitives sharing one18bone rig; authored source single mesh.",
+        "Raw GLB timeline starts at1/24s. Clone+shift every track by\u22121/24s and reset duration before controller/atlas sampling."
+      ],
+      "clipNormalization": {
+        "sourceStartSeconds": 0.041666666666666664,
+        "policy": "Clone all tracks, shift the common start to zero and resetDuration; events use normalized times."
+      },
+      "file": "rigged/FROST_HEX_GOLEM.glb",
+      "lods": {
+        "lo": {
+          "file": "rigged/FROST_HEX_GOLEM.lo.glb",
+          "sha256": "f680f620379027461e9b00c10e9b459adca4e7dd8948d53b6a6d6d5923ee4d17",
+          "bytes": 149224,
+          "triangles": 5750,
+          "materialPrimitives": 2
+        },
+        "far": {
+          "file": "rigged/FROST_HEX_GOLEM.far.glb",
+          "sha256": "30358b0302b84f97f1c5a23175e955b603875d9b9a83c17673c2cf7c2e573dfe",
+          "bytes": 117560,
+          "triangles": 2262,
+          "materialPrimitives": 2
+        },
+        "shadow": {
+          "file": "rigged/FROST_HEX_GOLEM.shadow.glb",
+          "sha256": "c417967617597d0edbe97cc2df5251b23d65fd6bb17709e35ca818441fd66292",
+          "bytes": 99020,
+          "triangles": 836,
+          "materialPrimitives": 1
+        }
+      },
+      "sha256": "3f1b4b2ce767d65111c8c6054f18758913507687e64f407e260e6bc3988b0a85",
+      "nativeSha256": "b8ccdd262349bd00a07f863a33a358503930d11bea1f73dd29083f7aabd2e673",
+      "bytes": 253744,
+      "triangles": 20232,
+      "vertices": 13656,
+      "materialPrimitives": 2,
+      "bones": 18,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "EMBER_HEX_GOLEM",
+      "reviewAsset": "ember-hi",
+      "label": "Glut-Hexgolem",
+      "native": "scripts/games-blender/fernworld/characters/hex-golems-extreme/EMBER_HEX_GOLEM/EMBER_HEX_GOLEM.blend",
+      "glb": "scripts/games-blender/fernworld/characters/hex-golems-extreme/EMBER_HEX_GOLEM/EMBER_HEX_GOLEM_Hi.glb",
+      "license": "CC0-1.0 Quaternius Ultimate Monsters Orc arms plus Fernworld adaptation",
+      "provenance": "scripts/games-blender/fernworld/characters/hex-golems-extreme/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/hex-extreme-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 2.430788564823844,
+      "role": "single-tower-boss-construct",
+      "defaultLod": "lo",
+      "review": "Coordinator final multiview/hand/LOD/motion and actual eightGLB sixclip audit complete. No final user or game performance approval.",
+      "clips": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "slam": "Attack_Slam",
+        "hit": "Hit_Recover",
+        "stagger": "Stagger",
+        "disabled": "Disabled"
+      },
+      "motionContract": {
+        "file": "rigged/EMBER_HEX_GOLEM.motionContract.json",
+        "sha256": "f456257d57aa3d63477b9304cbbdfffa75f8aa6a20a3b78fa3eb4a7c74c51de6"
+      },
+      "lodSources": {
+        "lo": {
+          "glb": "scripts/games-blender/fernworld/characters/hex-golems-extreme/EMBER_HEX_GOLEM/EMBER_HEX_GOLEM_Lo.glb",
+          "reviewAsset": "ember-lo"
+        },
+        "far": {
+          "glb": "scripts/games-blender/fernworld/characters/hex-golems-extreme/EMBER_HEX_GOLEM/EMBER_HEX_GOLEM_Far.glb",
+          "reviewAsset": "ember-far"
+        },
+        "shadow": {
+          "glb": "scripts/games-blender/fernworld/characters/hex-golems-extreme/EMBER_HEX_GOLEM/EMBER_HEX_GOLEM_Shadow.glb",
+          "reviewAsset": "ember-shadow"
+        }
+      },
+      "attachments": [
+        {
+          "source": "scripts/games-blender/fernworld/characters/hex-golems-extreme/EMBER_HEX_GOLEM/EMBER_HEX_GOLEM_Parts.glb",
+          "filename": "EMBER_HEX_GOLEM_Parts.glb",
+          "browserAudit": "docs/games/fernworld-assets/hex-extreme-parts-browser-audit-2026-10-27.json",
+          "runtimeFlags": {
+            "rigidDebris": true,
+            "maxTemporaryClusters": 6
+          },
+          "activation": "Bind/Idle0 assembly only. Transition explicitly before replacing skin; pool six clusters. No exact matching to posed Slam/Disabled."
+        }
+      ],
+      "integrationNotes": [
+        "Walk in place at controller .18m/s; cliptime and movement scale together.",
+        "Slam impact phase .62-.73, use floor GroundImpact rather than moving fist corners.",
+        "Core bone may collapse and hex emission switches off externally; soulless construct.",
+        "Two skinned primitives sharing one18bone rig; authored source single mesh.",
+        "Raw GLB timeline starts at1/24s. Clone+shift every track by\u22121/24s and reset duration before controller/atlas sampling."
+      ],
+      "clipNormalization": {
+        "sourceStartSeconds": 0.041666666666666664,
+        "policy": "Clone all tracks, shift the common start to zero and resetDuration; events use normalized times."
+      },
+      "file": "rigged/EMBER_HEX_GOLEM.glb",
+      "lods": {
+        "lo": {
+          "file": "rigged/EMBER_HEX_GOLEM.lo.glb",
+          "sha256": "0bb9cbab3d7cf8cffd66597683640de81bdb435acf65466948d825a39df1d89a",
+          "bytes": 148028,
+          "triangles": 6010,
+          "materialPrimitives": 2
+        },
+        "far": {
+          "file": "rigged/EMBER_HEX_GOLEM.far.glb",
+          "sha256": "c1a1a4e336dc440175c10fe4d1a2f2d06ee9fd39598c6f481cc1f78ad81de6af",
+          "bytes": 116236,
+          "triangles": 2362,
+          "materialPrimitives": 2
+        },
+        "shadow": {
+          "file": "rigged/EMBER_HEX_GOLEM.shadow.glb",
+          "sha256": "a3abbf89a18a6875e2f15e0a533d7a9624fa0be05d4e915c1fda78d59604c007",
+          "bytes": 98348,
+          "triangles": 860,
+          "materialPrimitives": 1
+        }
+      },
+      "sha256": "1b4eb9a79040c020cf346c39e9e51c549f83a84e92b28952d15dbf7fa40439f4",
+      "nativeSha256": "1c78821ef8c26483e0952d200c99585b07464a7bddefdee6e8e64c3be6e288f4",
+      "bytes": 247404,
+      "triangles": 21164,
+      "vertices": 14349,
+      "materialPrimitives": 2,
+      "bones": 18,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "MORWEN",
+      "reviewAsset": "morwen-hi",
+      "label": "Morwen Dornweber",
+      "native": "scripts/games-blender/fernworld/characters/morwen-refined/MORWEN_V2.blend",
+      "glb": "scripts/games-blender/fernworld/characters/morwen-refined/MORWEN.hi.glb",
+      "license": "CC-BY-4.0 Rain Rig (Blender Foundation/Blender Studio) head anatomy and CC0 Blender Studio Human Base Meshes body; Fernworld adaptation",
+      "provenance": "scripts/games-blender/fernworld/characters/morwen-refined/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/morwen-refined-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 1.3691486270767725,
+      "role": "single-boss-rider",
+      "defaultLod": "lo",
+      "review": "Coordinator final front/35/profile/back, face, bark details, four LODs and mounted/action views personally reviewed. Independent all4GLBs/all7clips/allkeytimes+25/fullskin and common-clock mount/cast/dismount/capture pass. No final user approval or game performance claimed.",
+      "clips": {
+        "idleRiding": "Idle_Riding",
+        "cast": "Ride_Cast",
+        "idle": "Ground_Idle",
+        "walk": "Ground_Walk",
+        "hit": "Hit_Recover",
+        "dismount": "Dismount",
+        "captured": "Surrender_Captured"
+      },
+      "motionContract": {
+        "file": "rigged/MORWEN.motionContract.json",
+        "sha256": "e56ea9f4a474c3f63fe84ad84cf95e8a5d7342f7810020f600cf6379243993bd"
+      },
+      "lodSources": {
+        "lo": {
+          "glb": "scripts/games-blender/fernworld/characters/morwen-refined/MORWEN.lo.glb",
+          "reviewAsset": "morwen-lo"
+        },
+        "far": {
+          "glb": "scripts/games-blender/fernworld/characters/morwen-refined/MORWEN.far.glb",
+          "reviewAsset": "morwen-far"
+        },
+        "shadow": {
+          "glb": "scripts/games-blender/fernworld/characters/morwen-refined/MORWEN.sh.glb",
+          "reviewAsset": "morwen-shadow"
+        }
+      },
+      "integrationNotes": [
+        "Two separate actors in common authored coordinates; use one absolute animation clock. Do not parent rider under an animated body bone.",
+        "Mounting and dismount controller evidence: docs/games/fernworld-assets/morwen-refined-mounted-browser-audit-2026-10-27.json",
+        "Dismount holds root until .7s, smoothstep to X.88 Z.05 by1.5s; landing at2s, then captured human alive and serpent Freed.",
+        "DismountAnchor and GroundShadow raw Y lowered .04m: project onto terrain. Physical contacts use capsule, never shadow geometry.",
+        "Human cast release .7916667s at Palm.R; serpent Bite_Tell then Bite_Strike, release common1.2633334s.",
+        "Closed-jaw head strike, no opening mouth cavity; external hex/effects only."
+      ],
+      "sockets": {
+        "file": "rigged/MORWEN.sockets.json",
+        "sha256": "b3d3e5202ec24f3382ce4f89d16dba998cc99af56da9960bb3cac11ba927b18c"
+      },
+      "attribution": {
+        "file": "rigged/MORWEN.attribution.md",
+        "sha256": "cba7ad04554420a902fa57ce8b56e9eba44771b1fc832280482bbc168000501a"
+      },
+      "licenseText": {
+        "file": "rigged/MORWEN.licenseText.txt",
+        "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+      },
+      "file": "rigged/MORWEN.glb",
+      "lods": {
+        "lo": {
+          "file": "rigged/MORWEN.lo.glb",
+          "sha256": "6a78eaf91681c9fe0f6dbd7042fb0ed7089c2e4c6ce68620a08799890418352d",
+          "bytes": 373076,
+          "triangles": 12953,
+          "materialPrimitives": 1
+        },
+        "far": {
+          "file": "rigged/MORWEN.far.glb",
+          "sha256": "1976033b1d64663afd59ba6c62bc1f14bbadbc616d97d41211b1eb917f57299a",
+          "bytes": 296964,
+          "triangles": 3004,
+          "materialPrimitives": 1
+        },
+        "shadow": {
+          "file": "rigged/MORWEN.shadow.glb",
+          "sha256": "2156f28f894a39839d996e26d3610147724f3e17296dbe5e60f1baeaca99d26a",
+          "bytes": 136752,
+          "triangles": 1510,
+          "materialPrimitives": 1
+        }
+      },
+      "sha256": "f08a0ae06d34635771f88990dd53c5672c92b93fc9935f3fc8b4890f6602102e",
+      "nativeSha256": "f1d7c5186f8080f77e1b59310a0b0157cb0d76d36ff116c60b16d501c06c9cf0",
+      "bytes": 699664,
+      "triangles": 65655,
+      "vertices": 34097,
+      "materialPrimitives": 1,
+      "bones": 26,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "MORWEN_SAND_SERPENT",
+      "reviewAsset": "serpent-hi",
+      "label": "Morwens Sandschlange",
+      "native": "scripts/games-blender/fernworld/characters/morwen-serpent/MORWEN_SERPENT.blend",
+      "glb": "scripts/games-blender/fernworld/characters/morwen-serpent/MORWEN_SAND_SERPENT.hi.glb",
+      "license": "Original Fernworld adaptation; CC0 Blender Studio female anatomy and KayKit Mage donor topology for Morwen",
+      "provenance": "scripts/games-blender/fernworld/characters/morwen-serpent/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/morwen-serpent-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 0.5639830882307237,
+      "role": "single-boss-living-mount",
+      "defaultLod": "lo",
+      "review": "Coordinator final forms, actual eight GLBs/13 clips and common-clock mounted assembly checked. No integrated performance claim.",
+      "clips": {
+        "idle": "Idle_Coil",
+        "walk": "Slither",
+        "tell": "Bite_Tell",
+        "strike": "Bite_Strike",
+        "hit": "Hit_Recover",
+        "freed": "Freed"
+      },
+      "motionContract": {
+        "file": "rigged/MORWEN_SAND_SERPENT.motionContract.json",
+        "sha256": "e56ea9f4a474c3f63fe84ad84cf95e8a5d7342f7810020f600cf6379243993bd"
+      },
+      "lodSources": {
+        "lo": {
+          "glb": "scripts/games-blender/fernworld/characters/morwen-serpent/MORWEN_SAND_SERPENT.lo.glb",
+          "reviewAsset": "serpent-lo"
+        },
+        "far": {
+          "glb": "scripts/games-blender/fernworld/characters/morwen-serpent/MORWEN_SAND_SERPENT.far.glb",
+          "reviewAsset": "serpent-far"
+        },
+        "shadow": {
+          "glb": "scripts/games-blender/fernworld/characters/morwen-serpent/MORWEN_SAND_SERPENT.sh.glb",
+          "reviewAsset": "serpent-shadow"
+        }
+      },
+      "integrationNotes": [
+        "Two separate actors in common authored coordinates; use one absolute animation clock. Do not parent rider under an animated body bone.",
+        "Mounting and dismount controller evidence: docs/games/fernworld-assets/morwen-mounted-browser-audit-2026-10-27.json.",
+        "Dismount holds root until .7s, smoothstep to X.88 Z.05 by1.5s; landing at2s, then captured human alive and serpent Freed.",
+        "DismountAnchor and GroundShadow raw Y lowered .04m: project onto terrain. Physical contacts use capsule, never shadow geometry.",
+        "Human cast release .7916667s at Palm.R; serpent Bite_Tell then Bite_Strike, release common1.2633334s.",
+        "Closed-jaw head strike, no opening mouth cavity; external hex/effects only."
+      ],
+      "file": "rigged/MORWEN_SAND_SERPENT.glb",
+      "lods": {
+        "lo": {
+          "file": "rigged/MORWEN_SAND_SERPENT.lo.glb",
+          "sha256": "11392781f9416d9c9479f6580ce3ee9d160e0b5523496ad2fb9022720b1ba6af",
+          "bytes": 173744,
+          "triangles": 6984,
+          "materialPrimitives": 1
+        },
+        "far": {
+          "file": "rigged/MORWEN_SAND_SERPENT.far.glb",
+          "sha256": "daec642386c7e0a85c25248cc70e4d4b5d956de5e69f84bc7a8660d6759b97e4",
+          "bytes": 125352,
+          "triangles": 1990,
+          "materialPrimitives": 1
+        },
+        "shadow": {
+          "file": "rigged/MORWEN_SAND_SERPENT.shadow.glb",
+          "sha256": "3ef5a7015ec4f6719555ad4651cac25bac9c9e265ca30fe9e99c49c5cc1e202e",
+          "bytes": 113136,
+          "triangles": 776,
+          "materialPrimitives": 1
+        }
+      },
+      "sha256": "068159d89b5f86c6e3533b9bbdc001d43f3c82cfd86466b551872e8dc2a73ef8",
+      "nativeSha256": "41f612fbd37e7f8192c74814df9427dcf4a42bc1a97ff272ecceac58ee3b6557",
+      "bytes": 330160,
+      "triangles": 18870,
+      "vertices": 23927,
+      "materialPrimitives": 1,
+      "bones": 24,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "VEIT_SORN",
+      "reviewAsset": "veit-hi",
+      "label": "Veit Sorn",
+      "native": "scripts/games-blender/fernworld/characters/veit-sorn/VEIT_SORN.blend",
+      "glb": "scripts/games-blender/fernworld/characters/veit-sorn/VEIT_SORN.hi.glb",
+      "license": "CC0-1.0 KayKit Rogue donor with original Fernworld adaptation",
+      "provenance": "scripts/games-blender/fernworld/characters/veit-sorn/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/veit-sorn-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 1.7941360298570135,
+      "role": "single-boss-human",
+      "defaultLod": "lo",
+      "review": "Coordinator actual four GLBs/seven clips and final form, hands, attack, capture and LOD views accepted. No integrated performance claim.",
+      "clips": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "cast": "FrostCast_Left",
+        "ground": "GroundFrost",
+        "hit": "Hit_Recover",
+        "stagger": "Stagger",
+        "captured": "Surrender_Captured"
+      },
+      "motionContract": {
+        "file": "rigged/VEIT_SORN.motionContract.json",
+        "sha256": "08eaf72fc493193fee2d7f6559bef941a1c1f71786683b96989b0719fd6bba91"
+      },
+      "lodSources": {
+        "lo": {
+          "glb": "scripts/games-blender/fernworld/characters/veit-sorn/VEIT_SORN.lo.glb",
+          "reviewAsset": "veit-lo"
+        },
+        "far": {
+          "glb": "scripts/games-blender/fernworld/characters/veit-sorn/VEIT_SORN.far.glb",
+          "reviewAsset": "veit-far"
+        },
+        "shadow": {
+          "glb": "scripts/games-blender/fernworld/characters/veit-sorn/VEIT_SORN.sh.glb",
+          "reviewAsset": "veit-shadow"
+        }
+      },
+      "integrationNotes": [
+        "23 exported joints, one skinned primitive/material, all seven clips start at0; identical LOD bind.",
+        "Walk in place: controller +Z .32m/s times playback rate, measured stance drift <.01mm.",
+        "Both frost attacks release at.8s, FrostCast from live frost_palm_l toward+Z, GroundFrost down toward ground socket.",
+        "Alive captured with open empty hands; clamp final Surrender_Captured. Use existing external frost VFX, no baked duplicate FX.",
+        "Far removes tiny individual scales; retains closed blue arm. Shadow only in depth pass."
+      ],
+      "file": "rigged/VEIT_SORN.glb",
+      "lods": {
+        "lo": {
+          "file": "rigged/VEIT_SORN.lo.glb",
+          "sha256": "2f71eb7d838f7d79835d28621d823f84f580e53bc542bb6d55d9591f2cfff637",
+          "bytes": 159316,
+          "triangles": 8492,
+          "materialPrimitives": 1
+        },
+        "far": {
+          "file": "rigged/VEIT_SORN.far.glb",
+          "sha256": "10d957d4f374cadcc699e7a3446c93b929b38a198454876377c4a63c342c6839",
+          "bytes": 121968,
+          "triangles": 2530,
+          "materialPrimitives": 1
+        },
+        "shadow": {
+          "file": "rigged/VEIT_SORN.shadow.glb",
+          "sha256": "bd3562929876a2c1d2db61ad144e2a7b3ad26ffca512adb04ddad4c45a1b9a33",
+          "bytes": 112876,
+          "triangles": 1218,
+          "materialPrimitives": 1
+        }
+      },
+      "sha256": "d838aeddccd55baf717a914acd567cf210c8433accf72cfe2f5aa17fff9db32e",
+      "nativeSha256": "86563d6c7836a1c91c0c00bb3037d7dd1625972aa6d368fc1d5f55c4705e75c6",
+      "bytes": 319640,
+      "triangles": 38000,
+      "vertices": 19227,
+      "materialPrimitives": 1,
+      "bones": 23,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "SYNTHET",
+      "reviewAsset": "synthet-hi",
+      "label": "Synthet",
+      "native": "scripts/games-blender/fernworld/characters/synthet/SYNTHET.blend",
+      "glb": "scripts/games-blender/fernworld/characters/synthet/SYNTHET_Hero.glb",
+      "license": "CC0 Quaternius animal topology plus original Fernworld sculpted adaptation",
+      "provenance": "scripts/games-blender/fernworld/characters/synthet/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/synthet-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 2.542445919980726,
+      "role": "single-boss-living-synthet",
+      "defaultLod": "lo",
+      "review": "Coordinator final6views,4SweepPhases,Stabilized,locomotion and256pxLOD personally accepted;96sealedfiles and actual4GLB7clip/keytime/vertices/sockets proof passed.",
+      "clips": {
+        "idle": "Idle_Unstable",
+        "walk": "Heavy_Locomotion",
+        "charge": "Spark_Charge",
+        "burst": "Spark_Burst",
+        "sweep": "Sweep",
+        "hit": "Hit_Recover",
+        "stabilized": "Stabilized"
+      },
+      "motionContract": {
+        "file": "rigged/SYNTHET.motionContract.json",
+        "sha256": "f749a469eead1c91183e6adacafd395fae419add50910abd708ea40af1cf3ba4"
+      },
+      "lodSources": {
+        "lo": {
+          "glb": "scripts/games-blender/fernworld/characters/synthet/SYNTHET_Lo.glb",
+          "reviewAsset": "synthet-lo"
+        },
+        "far": {
+          "glb": "scripts/games-blender/fernworld/characters/synthet/SYNTHET_Far.glb",
+          "reviewAsset": "synthet-far"
+        },
+        "shadow": {
+          "glb": "scripts/games-blender/fernworld/characters/synthet/SYNTHET_Shadow.glb",
+          "reviewAsset": "synthet-sh"
+        }
+      },
+      "integrationNotes": [
+        "One authored mesh/skin with2opaque material primitives ->2GLTFLoader SkinnedMeshes/2draws, same23bones allLODs.",
+        "Heavy_Locomotion in place;controller +Z .234375m/s at1x playback.",
+        "Five live sockets:ChestCore,BackEmit,Hand.L,Hand.R,Ground. Preserve named nodes and orientation.",
+        "Spark_Charge release.85s;Spark_Burst.36s;Sweep.7s. Existing externalVFX only.",
+        "Stabilized is alive and breathing, not killed; clamp/loop only according to MotionContract."
+      ],
+      "file": "rigged/SYNTHET.glb",
+      "lods": {
+        "lo": {
+          "file": "rigged/SYNTHET.lo.glb",
+          "sha256": "04e12bac82862fac05dc76218728c8c0c70f45d515fcf0b53a1eb334e248701f",
+          "bytes": 206892,
+          "triangles": 8704,
+          "materialPrimitives": 2
+        },
+        "far": {
+          "file": "rigged/SYNTHET.far.glb",
+          "sha256": "fa98fd36dfd9b213fefab81a276c7f395d250971cc2a5888b8c2344c0c78ebb4",
+          "bytes": 165608,
+          "triangles": 2756,
+          "materialPrimitives": 2
+        },
+        "shadow": {
+          "file": "rigged/SYNTHET.shadow.glb",
+          "sha256": "fb64ff341a03c52f5642f00cac6eefb9dc126cf32f475ac1bd6e726cc5d35a2e",
+          "bytes": 155648,
+          "triangles": 1470,
+          "materialPrimitives": 2
+        }
+      },
+      "sha256": "37e9ea49e2d0dd33fc2c7d723d2df2051319f12bf3f16e4d617767581d3e2511",
+      "nativeSha256": "fb11021a131400e554446a7e0b7a4541ef9931d4d0d0acebcf5f2e5df7078adc",
+      "bytes": 382520,
+      "triangles": 38798,
+      "vertices": 19991,
+      "materialPrimitives": 2,
+      "bones": 23,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "MINER_HUMAN",
+      "reviewAsset": "miner_human-hi",
+      "label": "Minenarbeiter \u2013 Mensch",
+      "native": "scripts/games-blender/fernworld/characters/miners/MINER_HUMAN/native.blend",
+      "glb": "scripts/games-blender/fernworld/characters/miners/MINER_HUMAN/MINER_HUMAN.hi.glb",
+      "license": "CC0 KayKit Adventurers2 source plus original Fernworld adaptation",
+      "provenance": "scripts/games-blender/fernworld/characters/miners/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/miners-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 1.648,
+      "role": "rescued-miner-npc",
+      "defaultLod": "lo",
+      "review": "Coordinator inspected all nine final form/action/runtime boards. Twelve final GLBs independently passed all four clips, keytimes/25 phases, skin vertices and hand-slot checks. Source manifest verified.",
+      "clips": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "rescue": "Rescue_Cheer",
+        "crouch": "Duck_Crouch"
+      },
+      "sockets": {
+        "file": "rigged/MINER_HUMAN.sockets.json",
+        "sha256": "1459f0808b3dbbbfcd225d8eb81bac3098248848121b651169194a3a792320dc"
+      },
+      "motionContract": {
+        "file": "rigged/MINER_HUMAN.motionContract.json",
+        "sha256": "930b3644fa22bf00716e7df6cfdbb6bc44812a5df2a956a1602f688d9e665aff"
+      },
+      "lodSources": {
+        "lo": {
+          "glb": "scripts/games-blender/fernworld/characters/miners/MINER_HUMAN/MINER_HUMAN.lo.glb",
+          "reviewAsset": "miner_human-lo"
+        },
+        "far": {
+          "glb": "scripts/games-blender/fernworld/characters/miners/MINER_HUMAN/MINER_HUMAN.far.glb",
+          "reviewAsset": "miner_human-far"
+        },
+        "shadow": {
+          "glb": "scripts/games-blender/fernworld/characters/miners/MINER_HUMAN/MINER_HUMAN.shadow.glb",
+          "reviewAsset": "miner_human-shadow"
+        }
+      },
+      "integrationNotes": [
+        "Sockets are joint-local points in sockets.json; multiply by live bone matrix, not actor matrix.",
+        "Keep authored metre scale. Fernworld Dwarf is 30cm with adult proportions; do not rescale all species to equal height.",
+        "Preserve existing rescue pod/collision controller and use appropriate crouch clearance."
+      ],
+      "file": "rigged/MINER_HUMAN.glb",
+      "lods": {
+        "lo": {
+          "file": "rigged/MINER_HUMAN.lo.glb",
+          "sha256": "81033c797febf373a4f5699ecd1c4c68035068ca171b9532997403b231ed6998",
+          "bytes": 98768,
+          "triangles": 2600,
+          "materialPrimitives": 1
+        },
+        "far": {
+          "file": "rigged/MINER_HUMAN.far.glb",
+          "sha256": "fcc95c8ce159068f53c6cf1a3c810a8ddef512f869ad0d2e31b65b24dd3b19cd",
+          "bytes": 83932,
+          "triangles": 797,
+          "materialPrimitives": 1
+        },
+        "shadow": {
+          "file": "rigged/MINER_HUMAN.shadow.glb",
+          "sha256": "4324a320f5b34e9ee50fcb827c9ff91cc58315188c8e4f87ffab21631ead80c4",
+          "bytes": 70040,
+          "triangles": 420,
+          "materialPrimitives": 1
+        }
+      },
+      "sha256": "7132406c7defeeb428d2e26f85b6fd8e115a3d82cb5d3393aad72fce5112e469",
+      "nativeSha256": "c5d348bda72bfb016b31e7af3f41ebcb22018dce1e60ef6986348a431c81001f",
+      "bytes": 135844,
+      "triangles": 9620,
+      "vertices": 7950,
+      "materialPrimitives": 1,
+      "bones": 23,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "MINER_HALFGROWN",
+      "reviewAsset": "miner_halfgrown-hi",
+      "label": "Minenarbeiter \u2013 Halfgrown",
+      "native": "scripts/games-blender/fernworld/characters/miners/MINER_HALFGROWN/native.blend",
+      "glb": "scripts/games-blender/fernworld/characters/miners/MINER_HALFGROWN/MINER_HALFGROWN.hi.glb",
+      "license": "CC0 KayKit Adventurers2 source plus original Fernworld adaptation",
+      "provenance": "scripts/games-blender/fernworld/characters/miners/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/miners-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 1.049,
+      "role": "rescued-miner-npc",
+      "defaultLod": "lo",
+      "review": "Coordinator inspected all nine final form/action/runtime boards. Twelve final GLBs independently passed all four clips, keytimes/25 phases, skin vertices and hand-slot checks. Source manifest verified.",
+      "clips": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "rescue": "Rescue_Cheer",
+        "crouch": "Duck_Crouch"
+      },
+      "sockets": {
+        "file": "rigged/MINER_HALFGROWN.sockets.json",
+        "sha256": "600c897d9214488c48db831b06d2bdbfaeda098b5be5b509fa3ef847ba8368eb"
+      },
+      "motionContract": {
+        "file": "rigged/MINER_HALFGROWN.motionContract.json",
+        "sha256": "4beae694b69609e4ff7d73441e19309efb1db80821cae3b55ca61a91e9c948ce"
+      },
+      "lodSources": {
+        "lo": {
+          "glb": "scripts/games-blender/fernworld/characters/miners/MINER_HALFGROWN/MINER_HALFGROWN.lo.glb",
+          "reviewAsset": "miner_halfgrown-lo"
+        },
+        "far": {
+          "glb": "scripts/games-blender/fernworld/characters/miners/MINER_HALFGROWN/MINER_HALFGROWN.far.glb",
+          "reviewAsset": "miner_halfgrown-far"
+        },
+        "shadow": {
+          "glb": "scripts/games-blender/fernworld/characters/miners/MINER_HALFGROWN/MINER_HALFGROWN.shadow.glb",
+          "reviewAsset": "miner_halfgrown-shadow"
+        }
+      },
+      "integrationNotes": [
+        "Sockets are joint-local points in sockets.json; multiply by live bone matrix, not actor matrix.",
+        "Keep authored metre scale. Fernworld Dwarf is 30cm with adult proportions; do not rescale all species to equal height.",
+        "Preserve existing rescue pod/collision controller and use appropriate crouch clearance."
+      ],
+      "file": "rigged/MINER_HALFGROWN.glb",
+      "lods": {
+        "lo": {
+          "file": "rigged/MINER_HALFGROWN.lo.glb",
+          "sha256": "ab676d1a753eef1fb1c9a351de603ad8b39ce9bd1addd50f6c1fca0db6b76d56",
+          "bytes": 99496,
+          "triangles": 2600,
+          "materialPrimitives": 1
+        },
+        "far": {
+          "file": "rigged/MINER_HALFGROWN.far.glb",
+          "sha256": "b4e082dfafb4393cefb9f75a24710d988c6e8133a12a42e2e302e6d9834b296e",
+          "bytes": 84368,
+          "triangles": 797,
+          "materialPrimitives": 1
+        },
+        "shadow": {
+          "file": "rigged/MINER_HALFGROWN.shadow.glb",
+          "sha256": "c3a65429464ebca2815ea5d3e345572670bf3996efd9e4e00a31add3f723f649",
+          "bytes": 70320,
+          "triangles": 420,
+          "materialPrimitives": 1
+        }
+      },
+      "sha256": "9cd17ff22431ed095126b6ae3d423653b04611fc1703afd33964bf91e5b0df04",
+      "nativeSha256": "af4443e10b0393d7013663843d98767945dc76c2d949d9f14b05565f9e49bc66",
+      "bytes": 137048,
+      "triangles": 9688,
+      "vertices": 7957,
+      "materialPrimitives": 1,
+      "bones": 23,
+      "integration": "prepared-only"
+    },
+    {
+      "id": "MINER_DWARF",
+      "reviewAsset": "miner_dwarf-hi",
+      "label": "Minenarbeiter \u2013 Zwerg",
+      "native": "scripts/games-blender/fernworld/characters/miners/MINER_DWARF/native.blend",
+      "glb": "scripts/games-blender/fernworld/characters/miners/MINER_DWARF/MINER_DWARF.hi.glb",
+      "license": "CC0 KayKit Adventurers2 source plus original Fernworld adaptation",
+      "provenance": "scripts/games-blender/fernworld/characters/miners/SOURCE.json",
+      "browserAudit": "docs/games/fernworld-assets/miners-browser-audit-2026-10-27.json",
+      "nominalHeightMetres": 0.3,
+      "role": "rescued-miner-npc",
+      "defaultLod": "lo",
+      "review": "Coordinator inspected all nine final form/action/runtime boards. Twelve final GLBs independently passed all four clips, keytimes/25 phases, skin vertices and hand-slot checks. Source manifest verified.",
+      "clips": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "rescue": "Rescue_Cheer",
+        "crouch": "Duck_Crouch"
+      },
+      "sockets": {
+        "file": "rigged/MINER_DWARF.sockets.json",
+        "sha256": "bf47027f1b726067f0b749b77eab9cf47d75b21de06b82a5a619dfb6576d2327"
+      },
+      "motionContract": {
+        "file": "rigged/MINER_DWARF.motionContract.json",
+        "sha256": "dd9d3d032043effb46dd616c09a7024e7d6ecdce9552aee72143148b0a507fd5"
+      },
+      "lodSources": {
+        "lo": {
+          "glb": "scripts/games-blender/fernworld/characters/miners/MINER_DWARF/MINER_DWARF.lo.glb",
+          "reviewAsset": "miner_dwarf-lo"
+        },
+        "far": {
+          "glb": "scripts/games-blender/fernworld/characters/miners/MINER_DWARF/MINER_DWARF.far.glb",
+          "reviewAsset": "miner_dwarf-far"
+        },
+        "shadow": {
+          "glb": "scripts/games-blender/fernworld/characters/miners/MINER_DWARF/MINER_DWARF.shadow.glb",
+          "reviewAsset": "miner_dwarf-shadow"
+        }
+      },
+      "integrationNotes": [
+        "Sockets are joint-local points in sockets.json; multiply by live bone matrix, not actor matrix.",
+        "Keep authored metre scale. Fernworld Dwarf is 30cm with adult proportions; do not rescale all species to equal height.",
+        "Preserve existing rescue pod/collision controller and use appropriate crouch clearance."
+      ],
+      "file": "rigged/MINER_DWARF.glb",
+      "lods": {
+        "lo": {
+          "file": "rigged/MINER_DWARF.lo.glb",
+          "sha256": "42b9e607ca2b6f677f796d6de4245c7ff0172126693fc2fdf662f1ff062c1b17",
+          "bytes": 98320,
+          "triangles": 2600,
+          "materialPrimitives": 1
+        },
+        "far": {
+          "file": "rigged/MINER_DWARF.far.glb",
+          "sha256": "d8cd9529884dde241c106329c00a114efb4a16b5b6f91caad6f54761afedb32a",
+          "bytes": 83736,
+          "triangles": 797,
+          "materialPrimitives": 1
+        },
+        "shadow": {
+          "file": "rigged/MINER_DWARF.shadow.glb",
+          "sha256": "03772a3e128bbcfa37a1b9b10f0ac87dc2daa3d598294e95093c5bbfe4937e41",
+          "bytes": 69820,
+          "triangles": 420,
+          "materialPrimitives": 1
+        }
+      },
+      "sha256": "4e075a69537f5c3657a735dfd00c4e7f595113f02a31598e5174c9f927148203",
+      "nativeSha256": "15f73b2a42a011eb543bb39762cdbb2002fc55da9e067a07908f7fabef4a559e",
+      "bytes": 136888,
+      "triangles": 9872,
+      "vertices": 8081,
+      "materialPrimitives": 1,
+      "bones": 23,
+      "integration": "prepared-only"
+    }
+  ],
+  "attachments": [
+    {
+      "source": "scripts/games-blender/fernworld/characters/pip-tools-elements/PIP_FIRE_THROW/PIP_FIRE_THROW_FX.glb",
+      "filename": "PIP_FIRE_THROW_FX.glb",
+      "browserAudit": "docs/games/fernworld-assets/pip-accessories-browser-audit-2026-10-27.json",
+      "runtimeFlags": {
+        "castShadow": false,
+        "receiveShadow": false,
+        "worldUp": true
+      },
+      "activation": {
+        "clip": "FireCast_Left",
+        "visibleSeconds": [
+          0.20833333333333334,
+          0.5833333333333334
+        ],
+        "releaseSeconds": 0.4166666666666667,
+        "hideOnInterrupt": true,
+        "socket": "SOCKET_FireCast",
+        "worldUp": true
+      },
+      "sha256": "5c33c218aac39a294b8fc7447c512983a772b60ade8b6fa5416d80c53f14074a",
+      "bytes": 6896
+    },
+    {
+      "source": "scripts/games-blender/fernworld/characters/pip-tools-elements/PIP_BUBBLE_FLOAT/PIP_BUBBLE_FLOAT_FX.glb",
+      "filename": "PIP_BUBBLE_FLOAT_FX.glb",
+      "browserAudit": "docs/games/fernworld-assets/pip-accessories-browser-audit-2026-10-27.json",
+      "runtimeFlags": {
+        "castShadow": false,
+        "receiveShadow": false,
+        "worldUp": true,
+        "depthWrite": false,
+        "side": "FrontSide",
+        "renderOrder": 10
+      },
+      "activation": "Visible only while the Bubble Float powerup is active; world-up root socket, FrontSide, depthWrite false.",
+      "sha256": "7858c289b07507c2efa31a71b2b300b93b0a9b86544055c3ab39b9232227f5b8",
+      "bytes": 15224
+    },
+    {
+      "source": "scripts/games-blender/fernworld/characters/pip-tools-mobility/output/PIP_SPARK_LEAP/PIP_SPARK_LEAP_FX.glb",
+      "filename": "PIP_SPARK_LEAP_FX.glb",
+      "browserAudit": "docs/games/fernworld-assets/pip-tools-mobility-fx-browser-audit-2026-10-27.json",
+      "role": "optional on-demand hand discharge; local FX time 0..0.16s at accepted double-jump event, position only and world up; see motionContract",
+      "sha256": "e31b10461b7c34c84c08fe19800148be40c2b75cee98b01b0b21c1a395d8c0be",
+      "bytes": 5368
+    },
+    {
+      "source": "scripts/games-blender/fernworld/characters/pip-tools-stone/output/stone-stomper-v1/stone-stomp-footfx.glb",
+      "filename": "PIP_STONE_STOMPER_FX.glb",
+      "browserAudit": "docs/games/fernworld-assets/stone-accessory-browser-audit-2026-10-27.json",
+      "runtimeFlags": {
+        "castShadow": false,
+        "receiveShadow": false,
+        "worldUp": true
+      },
+      "activation": {
+        "clip": "Stomp",
+        "timeSeconds": 0.625,
+        "socket": "FootFx",
+        "spawnAndExpire": true
+      },
+      "sha256": "17317340916c2e6d2adb4c0065f84b8cbacd8ca87afda936623fe3ea0f8cff74",
+      "bytes": 5064
+    },
+    {
+      "source": "scripts/games-blender/fernworld/characters/hex-golems-earth/MOSS_HEX_GOLEM/MOSS_HEX_GOLEM_Parts.glb",
+      "filename": "MOSS_HEX_GOLEM_Parts.glb",
+      "browserAudit": "docs/games/fernworld-assets/hex-earth-parts-browser-audit-2026-10-27.json",
+      "runtimeFlags": {
+        "rigidDebris": true,
+        "maxTemporaryClusters": 6
+      },
+      "activation": "Bind/Idle0 assembly only. Transition explicitly before replacing skin; pool six clusters. No exact matching to posed Slam/Disabled.",
+      "sha256": "4b8c10b3287f540f92f964fb3b5b4fe4e6e0526d96eca9fa98551e2eb0a31904",
+      "bytes": 141160
+    },
+    {
+      "source": "scripts/games-blender/fernworld/characters/hex-golems-earth/SAND_HEX_GOLEM/SAND_HEX_GOLEM_Parts.glb",
+      "filename": "SAND_HEX_GOLEM_Parts.glb",
+      "browserAudit": "docs/games/fernworld-assets/hex-earth-parts-browser-audit-2026-10-27.json",
+      "runtimeFlags": {
+        "rigidDebris": true,
+        "maxTemporaryClusters": 6
+      },
+      "activation": "Bind/Idle0 assembly only. Transition explicitly before replacing skin; pool six clusters. No exact matching to posed Slam/Disabled.",
+      "sha256": "cc1d943c023d139eafab32b2df0cd56b550e175ffa792ff74d29a15559f0a645",
+      "bytes": 91400
+    },
+    {
+      "source": "scripts/games-blender/fernworld/characters/hex-golems-extreme/FROST_HEX_GOLEM/FROST_HEX_GOLEM_Parts.glb",
+      "filename": "FROST_HEX_GOLEM_Parts.glb",
+      "browserAudit": "docs/games/fernworld-assets/hex-extreme-parts-browser-audit-2026-10-27.json",
+      "runtimeFlags": {
+        "rigidDebris": true,
+        "maxTemporaryClusters": 6
+      },
+      "activation": "Bind/Idle0 assembly only. Transition explicitly before replacing skin; pool six clusters. No exact matching to posed Slam/Disabled.",
+      "sha256": "3613a567d75083ac557d1bb9480f303e738a66dfd7508270dd9ed80bc9f9979a",
+      "bytes": 69412
+    },
+    {
+      "source": "scripts/games-blender/fernworld/characters/hex-golems-extreme/EMBER_HEX_GOLEM/EMBER_HEX_GOLEM_Parts.glb",
+      "filename": "EMBER_HEX_GOLEM_Parts.glb",
+      "browserAudit": "docs/games/fernworld-assets/hex-extreme-parts-browser-audit-2026-10-27.json",
+      "runtimeFlags": {
+        "rigidDebris": true,
+        "maxTemporaryClusters": 6
+      },
+      "activation": "Bind/Idle0 assembly only. Transition explicitly before replacing skin; pool six clusters. No exact matching to posed Slam/Disabled.",
+      "sha256": "ce58db68b2d915efaab3574482e9724973de99c72493be4f193ca3397bb6acf2",
+      "bytes": 67568
+    }
+  ],
+  "motionLibraries": [
+    {
+      "id": "PIP_SHARED_MOTION",
+      "glb": "scripts/games-blender/fernworld/characters/pip-shared-motion/pip-shared-motion.glb",
+      "native": "scripts/games-blender/fernworld/characters/pip-shared-motion/pip-shared-motion.blend",
+      "contract": "scripts/games-blender/fernworld/characters/pip-shared-motion/motion-contract.json",
+      "browserAudit": "docs/games/fernworld-assets/pip-shared-motion-current-browser-audit-2026-10-27.json",
+      "compatibleIds": [
+        "PIP_KESSEL",
+        "PIP_VINE_HOOK",
+        "PIP_FIRE_THROW",
+        "PIP_BUBBLE_FLOAT",
+        "PIP_GALE_GLIDER",
+        "PIP_SPARK_LEAP",
+        "PIP_FROST_BRIDGE",
+        "PIP_STONE_STOMPER"
+      ],
+      "clips": [
+        "FireCast_Left",
+        "Hook_Right",
+        "Jump_Start",
+        "Jump_Air",
+        "Jump_Land",
+        "Glide",
+        "Hit_Recover",
+        "Celebrate"
+      ],
+      "role": "animation-only; zero meshes, shared original Ranger23bone bind skeleton",
+      "file": "rigged/PIP_SHARED_MOTION.glb",
+      "sha256": "2deb8e093f582ea52e4875640014d0ee5330d5c2cff5ec9b0dce6f5e0fd94599",
+      "bytes": 124164,
+      "contractFile": "rigged/PIP_SHARED_MOTION.json"
+    }
+  ]
+}

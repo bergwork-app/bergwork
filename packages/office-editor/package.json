@@ -1,0 +1,19 @@
+{
+  "name": "@shared/office-editor",
+  "version": "0.0.0",
+  "private": true,
+  "license": "BUSL-1.1",
+  "description": "Fernwork Office: Word, Sheets and Slides editors on Rust-WASM engines (Craft Apps). Engine in a worker per document, UI from the Fernwork building blocks. See docs/office/PLAN.md.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/unit/*.test.mjs"
+  },
+  "dependencies": {
+    "react": "19.2.5",
+    "react-dom": "19.2.5"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.2"
+  }
+}

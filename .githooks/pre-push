@@ -1,0 +1,21 @@
+#!/bin/sh
+# Quick checks before anything leaves this machine. Installed by `npm run hooks:install`.
+# Maintainers: with the private side repository next to this one, its name check runs first (it names files, never the
+# names themselves) and a push with a hit is refused.
+set -e
+cd "$(git rev-parse --show-toplevel)"
+private="${FERNWORK_PRIVATE_DIR:-../fernwork-private}/internal/public-export/pre-push.py"
+if [ -f "$private" ]; then
+  python3 -B "$private" "$PWD"
+elif [ "$(git config --get fernwork.maintainer || true)" = true ]; then
+  echo "pre-push: the private name check is missing. Not pushed." >&2
+  exit 1
+fi
+npm run --silent check:boundaries
+npm run --silent check:ui
+npm run --silent prepare:shared -w fernwork >/dev/null
+npm run --silent fixtures -w fernwork >/dev/null
+node sites/fernwork/test/fixtures/fetch-mandatory-pdf-corpus.mjs >/dev/null
+npm run --silent test:pdf-architecture -w fernwork
+npm run --silent test:release
+npm run --silent test -w @shared/office-editor

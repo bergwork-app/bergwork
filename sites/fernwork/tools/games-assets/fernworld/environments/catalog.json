@@ -1,0 +1,325 @@
+{
+  "version": 1,
+  "status": "prepared-only; no Games imports or integrated performance claim",
+  "families": [
+    {
+      "id": "pip",
+      "game": "pips-tower",
+      "label": "Pip Fossil Guild excavations and vaults",
+      "directory": "scripts/games-blender/fernworld/environments/pip-overworld",
+      "staticPattern": "{region}.static.glb",
+      "browserAudit": "docs/games/fernworld-assets/pip-world-browser-audit-2026-10-27.json",
+      "sourceContract": "scripts/games-blender/fernworld/environments/pip-overworld/AUTHORING.md",
+      "review": "Coordinator shape, all four actual runtime worlds and 44 supported visible nodes checked. Fine bevel contact points remain documented. No final user approval claimed.",
+      "regions": [
+        {
+          "region": "viridis",
+          "file": "environments/pip/viridis.glb",
+          "layoutFile": "environments/pip/viridis.layout.json",
+          "bytes": 2682040,
+          "sha256": "cde820f095bf6e988a3b6471eebdb6bfd09f69b84bbc31ae0de73814174f2434",
+          "layoutSha256": "129d2fc738c4919139a151e39fde4512bf8bd173ce088f7645e71a18eb99327a",
+          "triangles": 180074,
+          "materialPrimitives": 4,
+          "sourceFile": "scripts/games-blender/fernworld/environments/pip-overworld/viridis/viridis.static.glb",
+          "nativeFile": "scripts/games-blender/fernworld/environments/pip-overworld/viridis/viridis.blend",
+          "sourceLayout": "scripts/games-blender/fernworld/environments/pip-overworld/viridis/layout.json",
+          "cameraProjection": "orthographic"
+        },
+        {
+          "region": "sahrun",
+          "file": "environments/pip/sahrun.glb",
+          "layoutFile": "environments/pip/sahrun.layout.json",
+          "bytes": 2240048,
+          "sha256": "12ecaaef78346589355d30a8a200406a330a78bc9e1ba24c009e3f88dbc2a91a",
+          "layoutSha256": "7d33f49174d1de1759bb7deaf6d5bcc7b4c751e5d9a0ac8c1965d51edc5fd42f",
+          "triangles": 143248,
+          "materialPrimitives": 4,
+          "sourceFile": "scripts/games-blender/fernworld/environments/pip-overworld/sahrun/sahrun.static.glb",
+          "nativeFile": "scripts/games-blender/fernworld/environments/pip-overworld/sahrun/sahrun.blend",
+          "sourceLayout": "scripts/games-blender/fernworld/environments/pip-overworld/sahrun/layout.json",
+          "cameraProjection": "orthographic"
+        },
+        {
+          "region": "hibern",
+          "file": "environments/pip/hibern.glb",
+          "layoutFile": "environments/pip/hibern.layout.json",
+          "bytes": 1755600,
+          "sha256": "1f421855bc2de19ceaea11afe5e8625ea48b4b04914c8db39e56865c221fc5e7",
+          "layoutSha256": "8e2ed1f0fab3d31f8fda1e568146160fdb82d8932d3c6f8b3890075f3c59b4fe",
+          "triangles": 114345,
+          "materialPrimitives": 4,
+          "sourceFile": "scripts/games-blender/fernworld/environments/pip-overworld/hibern/hibern.static.glb",
+          "nativeFile": "scripts/games-blender/fernworld/environments/pip-overworld/hibern/hibern.blend",
+          "sourceLayout": "scripts/games-blender/fernworld/environments/pip-overworld/hibern/layout.json",
+          "cameraProjection": "orthographic"
+        },
+        {
+          "region": "vulkara",
+          "file": "environments/pip/vulkara.glb",
+          "layoutFile": "environments/pip/vulkara.layout.json",
+          "bytes": 1989828,
+          "sha256": "372d3a4be0678eaea38e0d661607710487d34490aa4bc5327378ffb1f5c158d9",
+          "layoutSha256": "bc678503e0c85f271e2709505f6b0a1462b3ac7ba9ec144690fead8a589484da",
+          "triangles": 134850,
+          "materialPrimitives": 4,
+          "sourceFile": "scripts/games-blender/fernworld/environments/pip-overworld/vulkara/vulkara.static.glb",
+          "nativeFile": "scripts/games-blender/fernworld/environments/pip-overworld/vulkara/vulkara.blend",
+          "sourceLayout": "scripts/games-blender/fernworld/environments/pip-overworld/vulkara/layout.json",
+          "cameraProjection": "orthographic"
+        }
+      ],
+      "integration": "prepared-only",
+      "runtimeStrategy": "Load only the selected region. Static material batches; source assemblies and shared instance transforms remain in authoring files."
+    },
+    {
+      "id": "rangers",
+      "game": "fern-rangers",
+      "label": "Fern Rangers campaign landscapes",
+      "directory": "scripts/games-blender/fernworld/environments/rangers-overworld",
+      "staticPattern": "{region}-merged-static.glb",
+      "browserAudit": "docs/games/fernworld-assets/rangers-world-browser-audit-2026-10-27.json",
+      "sourceContract": "docs/games/fernworld-assets/rangers-overworld.md",
+      "review": "Coordinator reviewed final colored static batches, actual game-camera visibility and all four distinct regions. Four static batches plus two retained moving sensor meshes in Vulkara. No final user or fullgame performance approval.",
+      "regions": [
+        {
+          "region": "viridis",
+          "file": "environments/rangers/viridis.glb",
+          "layoutFile": "environments/rangers/viridis.layout.json",
+          "bytes": 1845784,
+          "sha256": "927c536ed869f809da588cc344478840611318fcb8786086fc4960e8cc3cc13e",
+          "layoutSha256": "b56906032e05587a1664bd99c226ba859132a72db823fb734a09d7d3a0e93860",
+          "triangles": 172025,
+          "materialPrimitives": 4,
+          "sourceFile": "scripts/games-blender/fernworld/environments/rangers-overworld/viridis/viridis-merged-static.glb",
+          "nativeFile": "scripts/games-blender/fernworld/environments/rangers-overworld/viridis/viridis.blend",
+          "sourceLayout": "scripts/games-blender/fernworld/environments/rangers-overworld/viridis/layout.json",
+          "cameraProjection": "orthographic"
+        },
+        {
+          "region": "sahrun",
+          "file": "environments/rangers/sahrun.glb",
+          "layoutFile": "environments/rangers/sahrun.layout.json",
+          "bytes": 1357820,
+          "sha256": "24a5ad828bdddc98afff0089006967609cc2e09b7c4c58c9cb99cc2bfd981fe9",
+          "layoutSha256": "7f8becce08b07f9cc8c5eb82f18fc50cab5d1f640e611a2f36fb14d39fd39437",
+          "triangles": 108214,
+          "materialPrimitives": 3,
+          "sourceFile": "scripts/games-blender/fernworld/environments/rangers-overworld/sahrun/sahrun-merged-static.glb",
+          "nativeFile": "scripts/games-blender/fernworld/environments/rangers-overworld/sahrun/sahrun.blend",
+          "sourceLayout": "scripts/games-blender/fernworld/environments/rangers-overworld/sahrun/layout.json",
+          "cameraProjection": "orthographic"
+        },
+        {
+          "region": "hibern",
+          "file": "environments/rangers/hibern.glb",
+          "layoutFile": "environments/rangers/hibern.layout.json",
+          "bytes": 1103972,
+          "sha256": "118402d417ba6b245d72053713b61500b4ac1b4ab451d52b5072183433e03451",
+          "layoutSha256": "6a66f7a88e12c927e5e8c80159ff1aa83c5a8fdcd63e8548fb03baadeba4d4ca",
+          "triangles": 80356,
+          "materialPrimitives": 3,
+          "sourceFile": "scripts/games-blender/fernworld/environments/rangers-overworld/hibern/hibern-merged-static.glb",
+          "nativeFile": "scripts/games-blender/fernworld/environments/rangers-overworld/hibern/hibern.blend",
+          "sourceLayout": "scripts/games-blender/fernworld/environments/rangers-overworld/hibern/layout.json",
+          "cameraProjection": "orthographic"
+        },
+        {
+          "region": "vulkara",
+          "file": "environments/rangers/vulkara.glb",
+          "layoutFile": "environments/rangers/vulkara.layout.json",
+          "bytes": 1319996,
+          "sha256": "2538973dad043af75439213bbf6c6672e004279aed300451432f531b1e17124b",
+          "layoutSha256": "6827f888e492de67feef8acdd8677540740dab3b578a0b408b9d89f0ddde0657",
+          "triangles": 89462,
+          "materialPrimitives": 6,
+          "sourceFile": "scripts/games-blender/fernworld/environments/rangers-overworld/vulkara/vulkara-merged-static.glb",
+          "nativeFile": "scripts/games-blender/fernworld/environments/rangers-overworld/vulkara/vulkara.blend",
+          "sourceLayout": "scripts/games-blender/fernworld/environments/rangers-overworld/vulkara/layout.json",
+          "cameraProjection": "orthographic"
+        }
+      ],
+      "integration": "prepared-only",
+      "runtimeStrategy": "Load only the selected region. Static material batches; source assemblies and shared instance transforms remain in authoring files."
+    },
+    {
+      "id": "momo",
+      "game": "momo",
+      "label": "Momo grounded abbeys and study gardens",
+      "directory": "scripts/games-blender/fernworld/environments/momo-overworld",
+      "staticPattern": "{region}.full-assembly.glb",
+      "browserAudit": "docs/games/fernworld-assets/momo-world-browser-audit-2026-10-27.json",
+      "sourceContract": "docs/games/fernworld-assets/momo-overworld.md",
+      "review": "Coordinator all four forms, final closed roof shells, actual browser views and44visible/supported nodes reviewed. No integrated performance approval.",
+      "regions": [
+        {
+          "region": "viridis",
+          "file": "environments/momo/viridis.glb",
+          "layoutFile": "environments/momo/viridis.layout.json",
+          "bytes": 2859420,
+          "sha256": "0883cf12e0cb7d1f7fe647d6da1fc1f97d58e42cb6343ee412d4b1f268b0e10c",
+          "layoutSha256": "9175e32ae30b7f47171bf0ddaeaf2247c03e112179bae8ce042f1df85e48f112",
+          "triangles": 177171,
+          "materialPrimitives": 4,
+          "sourceFile": "scripts/games-blender/fernworld/environments/momo-overworld/viridis/viridis.full-assembly.glb",
+          "nativeFile": "scripts/games-blender/fernworld/environments/momo-overworld/viridis/viridis.blend",
+          "sourceLayout": "scripts/games-blender/fernworld/environments/momo-overworld/viridis/layout.json",
+          "cameraProjection": "orthographic"
+        },
+        {
+          "region": "sahrun",
+          "file": "environments/momo/sahrun.glb",
+          "layoutFile": "environments/momo/sahrun.layout.json",
+          "bytes": 2759092,
+          "sha256": "14260c4bf00c9d4e6e10ca29606d775df3ede00eb5e2eab638e296d729d170eb",
+          "layoutSha256": "7e539282c6303b99c22d6d7fa708aa99a130b4aecfcbf08f7ea53829118a23de",
+          "triangles": 170796,
+          "materialPrimitives": 4,
+          "sourceFile": "scripts/games-blender/fernworld/environments/momo-overworld/sahrun/sahrun.full-assembly.glb",
+          "nativeFile": "scripts/games-blender/fernworld/environments/momo-overworld/sahrun/sahrun.blend",
+          "sourceLayout": "scripts/games-blender/fernworld/environments/momo-overworld/sahrun/layout.json",
+          "cameraProjection": "orthographic"
+        },
+        {
+          "region": "hibern",
+          "file": "environments/momo/hibern.glb",
+          "layoutFile": "environments/momo/hibern.layout.json",
+          "bytes": 1966608,
+          "sha256": "41bc2df3e27ed8b1036cefe6b2e7e60a17e041e13e7af8caf9256ce23d3676d1",
+          "layoutSha256": "0ec1b3f63ff875a0648dff1858ba9248f408056628423db9467d6ddd5e0aa6e8",
+          "triangles": 129454,
+          "materialPrimitives": 4,
+          "sourceFile": "scripts/games-blender/fernworld/environments/momo-overworld/hibern/hibern.full-assembly.glb",
+          "nativeFile": "scripts/games-blender/fernworld/environments/momo-overworld/hibern/hibern.blend",
+          "sourceLayout": "scripts/games-blender/fernworld/environments/momo-overworld/hibern/layout.json",
+          "cameraProjection": "orthographic"
+        },
+        {
+          "region": "vulkara",
+          "file": "environments/momo/vulkara.glb",
+          "layoutFile": "environments/momo/vulkara.layout.json",
+          "bytes": 2951084,
+          "sha256": "4317dde5f6b6c7653119206a5427370f3fa444df6d67e802d902c011ad81e903",
+          "layoutSha256": "6ffd851d60d2e5c71fa45e0a33668553103d24ed7a52cefa12161d952c72b733",
+          "triangles": 187083,
+          "materialPrimitives": 4,
+          "sourceFile": "scripts/games-blender/fernworld/environments/momo-overworld/vulkara/vulkara.full-assembly.glb",
+          "nativeFile": "scripts/games-blender/fernworld/environments/momo-overworld/vulkara/vulkara.blend",
+          "sourceLayout": "scripts/games-blender/fernworld/environments/momo-overworld/vulkara/layout.json",
+          "cameraProjection": "orthographic"
+        }
+      ],
+      "integration": "prepared-only",
+      "runtimeStrategy": "Load only the selected region. Static material batches; source assemblies and shared instance transforms remain in authoring files."
+    },
+    {
+      "id": "bounce",
+      "game": "bounce-brigade",
+      "label": "Peace tournament tables and club miniature venues",
+      "directory": "scripts/games-blender/fernworld/environments/bounce-overworld",
+      "staticPattern": "{region}-merged-static.glb",
+      "browserAudit": "docs/games/fernworld-assets/bounce-world-browser-audit-2026-10-27.json",
+      "sourceContract": "docs/games/fernworld-assets/bounce-overworld.md",
+      "review": "Coordinator all four final native overviews and actual GLB views, corrected structural details and 44 supported visible nodes checked. No integrated performance or final user approval.",
+      "regions": [
+        {
+          "region": "viridis",
+          "file": "environments/bounce/viridis.glb",
+          "layoutFile": "environments/bounce/viridis.layout.json",
+          "bytes": 1453708,
+          "sha256": "2a9f402f341a631b9a25f0b978bb4f15915077b8f836da4beb2c4b43340acc8a",
+          "layoutSha256": "f1e7ac90dbea4198ef2deede6ff6bd86370364e46355cf417e42e9c84995f054",
+          "triangles": 158566,
+          "materialPrimitives": 3,
+          "sourceFile": "scripts/games-blender/fernworld/environments/bounce-overworld/viridis/viridis-merged-static.glb",
+          "nativeFile": "scripts/games-blender/fernworld/environments/bounce-overworld/viridis/viridis.blend",
+          "sourceLayout": "scripts/games-blender/fernworld/environments/bounce-overworld/viridis/layout.json",
+          "cameraProjection": "orthographic"
+        },
+        {
+          "region": "sahrun",
+          "file": "environments/bounce/sahrun.glb",
+          "layoutFile": "environments/bounce/sahrun.layout.json",
+          "bytes": 1109836,
+          "sha256": "d69c9d5442fc68d70d730d727f34f762c7b0a6e2cacc4e929d711788579516e1",
+          "layoutSha256": "521b571d1caf98419cceafd0574020bcbf1757771ffbab35905a172f00080d6f",
+          "triangles": 117613,
+          "materialPrimitives": 3,
+          "sourceFile": "scripts/games-blender/fernworld/environments/bounce-overworld/sahrun/sahrun-merged-static.glb",
+          "nativeFile": "scripts/games-blender/fernworld/environments/bounce-overworld/sahrun/sahrun.blend",
+          "sourceLayout": "scripts/games-blender/fernworld/environments/bounce-overworld/sahrun/layout.json",
+          "cameraProjection": "orthographic"
+        },
+        {
+          "region": "hibern",
+          "file": "environments/bounce/hibern.glb",
+          "layoutFile": "environments/bounce/hibern.layout.json",
+          "bytes": 947032,
+          "sha256": "b78928a96213c434d3dc3854d0b7d2851baa45aeb272f19230330dc3a02d5fd6",
+          "layoutSha256": "defa76b27fa681cb4765ea0bf12c862b923e710a88e66ef096b54d1ee225a9e6",
+          "triangles": 103205,
+          "materialPrimitives": 3,
+          "sourceFile": "scripts/games-blender/fernworld/environments/bounce-overworld/hibern/hibern-merged-static.glb",
+          "nativeFile": "scripts/games-blender/fernworld/environments/bounce-overworld/hibern/hibern.blend",
+          "sourceLayout": "scripts/games-blender/fernworld/environments/bounce-overworld/hibern/layout.json",
+          "cameraProjection": "orthographic"
+        },
+        {
+          "region": "vulkara",
+          "file": "environments/bounce/vulkara.glb",
+          "layoutFile": "environments/bounce/vulkara.layout.json",
+          "bytes": 1185640,
+          "sha256": "725e9dd6feeb1337bedee2b262faca9b409b12b480707ace6217ea225d1b2030",
+          "layoutSha256": "c92f36d1937e1e25c01b7ab70e8a6ef15c77742b58186cb523239737b5da3bd5",
+          "triangles": 115392,
+          "materialPrimitives": 3,
+          "sourceFile": "scripts/games-blender/fernworld/environments/bounce-overworld/vulkara/vulkara-merged-static.glb",
+          "nativeFile": "scripts/games-blender/fernworld/environments/bounce-overworld/vulkara/vulkara.blend",
+          "sourceLayout": "scripts/games-blender/fernworld/environments/bounce-overworld/vulkara/layout.json",
+          "cameraProjection": "orthographic"
+        }
+      ],
+      "integration": "prepared-only",
+      "runtimeStrategy": "Load only the selected region. Static material batches; source assemblies and shared instance transforms remain in authoring files."
+    },
+    {
+      "id": "sturmbastion",
+      "game": "fern-rangers",
+      "role": "bonus",
+      "label": "Sturmbastion harbour and sluiceworks",
+      "directory": "scripts/games-blender/fernworld/environments/sturmbastion-overworld",
+      "regionKeys": [
+        "sturmbastion"
+      ],
+      "regionDirectories": {
+        "sturmbastion": "output"
+      },
+      "assetIds": {
+        "sturmbastion": "OW_RANGERS_STURMBASTION"
+      },
+      "staticPattern": "{region}.static.glb",
+      "browserAudit": "docs/games/fernworld-assets/sturmbastion-world-browser-audit-2026-10-27.json",
+      "sourceContract": "scripts/games-blender/fernworld/environments/sturmbastion-overworld/output/RUNTIME.md",
+      "review": "Coordinator final eight actual GLB views and 11 visible supported level nodes reviewed. No final user or integrated performance approval.",
+      "regions": [
+        {
+          "assetId": "OW_RANGERS_STURMBASTION",
+          "region": "sturmbastion",
+          "file": "environments/sturmbastion/sturmbastion.glb",
+          "layoutFile": "environments/sturmbastion/sturmbastion.layout.json",
+          "bytes": 2949960,
+          "sha256": "bdc7c0e47fb379a79924beff6540ae476d8895b0b4f689433cb079877a84824c",
+          "layoutSha256": "975cadd8a4e8cedce577f5b55975af6f5716202f22e5a8af9a4f120ad47bd635",
+          "triangles": 179144,
+          "materialPrimitives": 7,
+          "sourceFile": "scripts/games-blender/fernworld/environments/sturmbastion-overworld/output/sturmbastion.static.glb",
+          "nativeFile": "scripts/games-blender/fernworld/environments/sturmbastion-overworld/output/sturmbastion.blend",
+          "sourceLayout": "scripts/games-blender/fernworld/environments/sturmbastion-overworld/output/layout.json",
+          "cameraProjection": "orthographic"
+        }
+      ],
+      "integration": "prepared-only",
+      "runtimeStrategy": "Load only the selected region. Static material batches; source assemblies and shared instance transforms remain in authoring files."
+    }
+  ]
+}

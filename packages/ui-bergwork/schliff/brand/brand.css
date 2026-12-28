@@ -1,0 +1,42 @@
+/* Marke (brand/Brand.tsx): „berg:work“ dunkel (Graphit) hell mit einem helleren Rot, hell Tinte mit berg:work-Rot #c81e1e. Die
+ * Kacheln der Programme sind in beiden gleich. */
+:root {
+  --bw-brand-ink: #e6e6e6;
+  --bw-brand-red: #e8413c;
+}
+:root.hc-theme-light {
+  --bw-brand-ink: #1b1a18;
+  --bw-brand-red: #c81e1e;
+}
+.bw-logo {
+  display: block;
+  flex: none;
+}
+.bw-name {
+  /* League Spartan sitzt in ihrer Zeile höher als Inter: so steht die Zeile optisch mittig neben dem Zeichen */
+  padding-top: 0.085em;
+  color: var(--bw-brand-ink);
+  font-family: "League Spartan", var(--hc-font-ui);
+  font-weight: 800;
+  font-synthesis: none;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+.bw-name i {
+  padding-inline: 0.03em;
+  color: var(--bw-brand-red);
+  font-style: normal;
+}
+.bw-brand-word {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.bw-brand-product {
+  color: var(--ui-fg-tertiary);
+  font-size: var(--ui-text-caption);
+  font-weight: 500;
+  line-height: 1;
+}

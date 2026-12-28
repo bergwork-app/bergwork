@@ -1,0 +1,59 @@
+/* Voraussetzungen (features/voraussetzungen/Prereqs.tsx): kompakte Zeilen mit einem Knopf, oben in der
+   Aktivitätsanzeige und in der Team-Übersicht der Einrichtung */
+.vor-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vor-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--ui-text-dense);
+  text-align: left;
+  cursor: pointer;
+}
+.vor-summary:hover {
+  background: var(--ui-state-hover);
+}
+.vor-summary .vor-chevron {
+  margin-left: auto;
+  color: var(--ui-fg-secondary);
+  transition: transform 120ms ease;
+}
+.vor-summary[aria-expanded="true"] .vor-chevron {
+  transform: rotate(180deg);
+}
+.vor-summary.has-issues .vor-summary-icon {
+  color: var(--app-warn);
+}
+.vor-summary-icon {
+  color: var(--ui-fg-secondary);
+}
+/* an Ort und Stelle ist die Zeile kein gemeldeter Hinweis: Ausblenden gibt es nur in der Aktivitätsanzeige */
+.vor-list .hw-hide {
+  display: none;
+}
+
+/* „Neu prüfen“ (NeuPruefen.tsx): Ergebnis an Ort und Stelle */
+.vor-pruefen {
+  font-size: var(--ui-text-dense);
+  line-height: 1.4;
+  color: var(--ui-fg-tertiary);
+}
+.vor-pruefen.is-ok {
+  color: var(--app-green, #15803d);
+}
+.vor-pruefen.is-bad {
+  color: var(--app-orange, #c2410c);
+}

@@ -1,0 +1,10 @@
+{
+  "extends": "../../packages/image-editor/tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@bergwork/ui": ["../../packages/ui-bergwork/src/index.ts"],
+      "@bergwork/ui/schliff/*": ["../../packages/ui-bergwork/schliff/*"]
+    }
+  },
+  "include": ["src", "src-tauri/frontend", "tests", "cli/page", "cli/vite.config.ts", "vite.config.ts", "vitest.config.ts"]
+}

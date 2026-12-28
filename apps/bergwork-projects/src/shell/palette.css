@@ -1,0 +1,511 @@
+/* Suche über alles (Strg K, #246): ruhig, zwei Zeilen je Treffer, Vorschau rechts ab genügend Breite. Nachgeladen mit
+ * Palette.tsx (nicht im Startpfad). Nur Schliff-Tokens: keine eigenen Farben, Größen oder Schatten. */
+
+.palette {
+  display: flex;
+  flex-direction: column;
+  width: min(680px, calc(100vw - 24px));
+  border-radius: var(--app-radius-dialog);
+  background: var(--ui-bg-popover);
+  box-shadow: var(--ui-shadow);
+  overflow: hidden;
+  animation: app-rise 140ms ease-out;
+}
+:root:not(.hc-theme-light) .palette {
+  box-shadow: var(--app-sheet-edge), var(--ui-shadow);
+}
+/* mit Vorschau breiter; die Höhe bleibt beim Tippen stehen (kein Springen), gescrollt wird nur die Liste */
+.palette.is-wide {
+  width: min(1040px, calc(100vw - 48px));
+}
+.palette:not(.is-mobile) {
+  height: min(560px, calc(100vh - 12vh - 32px));
+}
+
+.palette-input {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  height: 54px;
+  padding: 0 12px 0 18px;
+  border-bottom: 1px solid var(--ui-line-separator);
+  color: var(--ui-fg-tertiary);
+}
+.palette-input input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+  font-size: var(--app-h3);
+  color: var(--ui-fg-primary);
+}
+.palette-input input::placeholder {
+  color: var(--ui-fg-tertiary);
+}
+/* Bereich: schlichter Umschalter in der Suchzeile (Dieses Projekt / Überall) */
+.palette-scope {
+  flex: none;
+}
+
+/* Arten: erst bei Treffern in mehreren Arten, mit Anzahl; eine Zeile, die nie aus dem Popup läuft (scrollt mit Rand-
+ * Verlauf); Tab bzw. ←/→ wechselt */
+.palette-kinds {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 6px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--ui-line-separator);
+  mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 24px), transparent 100%);
+}
+.palette-kinds::-webkit-scrollbar {
+  display: none;
+}
+.palette-kinds button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: none;
+  color: var(--ui-fg-secondary);
+  font: inherit;
+  font-size: var(--ui-text-dense);
+}
+.palette-kinds button:hover {
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-primary);
+}
+.palette-kinds button.is-on {
+  background: var(--ui-state-selected);
+  color: var(--ui-fg-primary);
+}
+.palette-kinds button:focus-visible {
+  outline: 2px solid var(--ui-line-active);
+  outline-offset: -2px;
+}
+.palette-kind-n {
+  color: var(--ui-fg-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.palette-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.palette-list {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: 6px;
+  scroll-padding-block: 6px;
+}
+.palette.is-mobile .palette-list,
+.palette:not(.is-wide) .palette-list {
+  max-height: none;
+}
+.palette.is-wide .palette-list {
+  flex: 0 0 440px;
+  border-right: 1px solid var(--ui-line-separator);
+}
+.palette-group {
+  padding: 10px 10px 4px;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--ui-text-dense);
+  font-weight: 500;
+}
+.palette-group[data-count]::after {
+  content: attr(data-count);
+  margin-left: 6px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Treffer: Name, darunter Projekt · Pfad bzw. Fundstelle; rechts höchstens ein Merkmal */
+.palette-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: transparent;
+  color: var(--ui-fg-primary);
+  text-align: left;
+}
+.palette-item.has-sub {
+  min-height: 48px;
+  padding-block: 5px;
+}
+.palette-item.is-on {
+  background: var(--ui-state-hover);
+}
+.palette-item.is-more {
+  color: var(--ui-fg-secondary);
+}
+.palette-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: var(--ui-fg-secondary);
+}
+.palette-item.has-sub .palette-icon {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+.palette-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.palette-title {
+  min-width: 0;
+}
+.palette-sub {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--ui-text-dense);
+  white-space: nowrap;
+}
+.palette-sub-part {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+.palette-sub-part:first-child {
+  flex: none;
+  max-width: 60%;
+}
+.palette-sub-part:last-child {
+  flex: 1 1 auto;
+}
+.palette-dot {
+  margin: 0 6px;
+}
+.palette-proj {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--ui-fg-secondary);
+  border-radius: var(--ui-radius-small);
+  cursor: pointer;
+}
+.palette-proj:hover {
+  color: var(--ui-fg-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.palette-proj svg {
+  flex: none;
+}
+.palette-path,
+.palette-spot,
+.palette-area,
+.palette-from {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.palette-spot {
+  color: var(--ui-fg-secondary);
+}
+.palette-spot-at {
+  margin-left: 6px;
+  color: var(--ui-fg-tertiary);
+}
+.palette mark,
+.palette-peek mark {
+  padding: 0 1px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--app-accent) 18%, transparent);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--app-accent) 50%, transparent);
+  color: inherit;
+}
+.palette-meta {
+  flex: none;
+  max-width: 40%;
+  padding-left: 12px;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--ui-text-dense);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.palette-enter {
+  flex: none;
+  color: var(--ui-fg-tertiary);
+}
+.palette-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  color: var(--ui-fg-tertiary);
+}
+
+/* Vorschau des markierten Treffers (palettePeek.tsx) */
+.palette-peek {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--ui-bg-view);
+}
+
+@media (--phone) {
+  /* Als Blatt unten über die volle Breite – mit der Desktop-Breite (100vw − 24) klebte sie links mit Lücke rechts */
+  .palette {
+    width: 100%;
+    border-radius: var(--app-radius-dialog) var(--app-radius-dialog) 0 0;
+  }
+}
+
+.pk {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 16px 18px;
+  overflow: auto;
+}
+.pk.is-file {
+  overflow: hidden;
+}
+.pk-head {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.pk-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--ui-fg-primary);
+  font-size: var(--ui-text-body);
+  font-weight: 600;
+}
+.pk-place {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--ui-fg-tertiary);
+  font-size: var(--ui-text-dense);
+}
+.pk-proj {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  max-width: 50%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-fg-secondary);
+  font: inherit;
+}
+.pk-proj:hover {
+  color: var(--ui-fg-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.pk-path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pk-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  font-size: var(--ui-text-dense);
+}
+.pk-fields div {
+  display: flex;
+  gap: 10px;
+}
+.pk-fields dt {
+  flex: none;
+  min-width: 56px;
+  color: var(--ui-fg-tertiary);
+}
+.pk-fields dt:empty {
+  display: none;
+}
+.pk-fields dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--ui-fg-secondary);
+  overflow-wrap: anywhere;
+}
+.pk-text {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--ui-line-separator);
+  color: var(--ui-fg-primary);
+  font-size: var(--ui-text-dense);
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+/* Fundstellen in der Datei: Klick öffnet dort */
+.pk-spots {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+}
+.pk-spot {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: var(--ui-radius-field);
+  background: none;
+  color: var(--ui-fg-secondary);
+  font: inherit;
+  font-size: var(--ui-text-dense);
+  text-align: left;
+}
+.pk-spot:hover {
+  background: var(--ui-state-hover);
+  color: var(--ui-fg-primary);
+}
+.pk-spot .fx-cspot-text {
+  flex: 1;
+}
+.pk-spot-at {
+  flex: none;
+  color: var(--ui-fg-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+.pk-file {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.pk-file > * {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Lage einer Koordinate: Zeichnung, Karte erst nach Zustimmung */
+.pk-coord {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+}
+.pk-coord-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--ui-fg-secondary);
+  font-size: var(--ui-text-dense);
+}
+.pk-coord-line strong {
+  color: var(--ui-fg-primary);
+  font-weight: 600;
+}
+.pk-dot {
+  color: var(--ui-fg-tertiary);
+}
+.pk-map {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--ui-line-separator);
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-bg-control);
+}
+.pk-map.is-loading {
+  height: 200px;
+}
+.pk-tile {
+  position: absolute;
+  max-width: none;
+  user-select: none;
+}
+:root:not(.hc-theme-light) .pk-map.has-tiles .pk-tile {
+  filter: invert(0.9) hue-rotate(180deg) brightness(0.9);
+}
+.pk-geo {
+  position: absolute;
+  inset: 0;
+}
+.pk-geo-box {
+  fill: color-mix(in srgb, var(--app-accent) 14%, transparent);
+  stroke: var(--app-accent);
+  stroke-width: 1.5;
+}
+.pk-geo-ring {
+  fill: none;
+  stroke: var(--app-danger);
+  stroke-width: 1.5;
+  opacity: 0.5;
+}
+.pk-geo-point {
+  fill: var(--app-danger);
+  stroke: var(--ui-bg-popover);
+  stroke-width: 1.5;
+}
+.pk-geo-scale line {
+  stroke: var(--ui-fg-secondary);
+  stroke-width: 1.5;
+}
+.pk-geo-scale text {
+  fill: var(--ui-fg-secondary);
+  font-size: var(--ui-text-caption);
+}
+.pk-map-ask {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  gap: 4px;
+}
+.pk-map-off {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+.pk-map-off .app-btn {
+  background: color-mix(in srgb, var(--ui-bg-popover) 85%, transparent);
+}
+.pk-map-credit {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  padding: 0 4px;
+  border-radius: var(--ui-radius-small);
+  background: color-mix(in srgb, var(--ui-bg-popover) 80%, transparent);
+  color: var(--ui-fg-secondary);
+  font-size: var(--ui-text-caption);
+}

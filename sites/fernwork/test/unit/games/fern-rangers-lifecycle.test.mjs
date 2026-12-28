@@ -1,0 +1,19 @@
+import{test}from'node:test';import assert from'node:assert/strict';import{readFile}from'node:fs/promises';
+const source=await readFile(new URL('../../../tools/js/games/fern-rangers-3d.js',import.meta.url),'utf8');
+let serial=0;
+class Art{constructor(){this.id=++serial;this.library={setProgressListener:(listener,signal)=>{this.listener=listener;this.signal=signal;}};this.batches=new Map();this.channels=new Map();this.templates=new Map();this.actors=[];}async prepareTroops(){this.batches.set('troops',{});this.listener?.({phase:'download',loaded:10,total:10,done:true});}reset(){}dispose(){this.disposed=true;}async batch(id){this.batches.set(id,{});}async prepareHulkSockets(){}async actor(){return{scene:{visible:false}};}}
+class Props{constructor(){this.batches=new Map();}async prepare(){}reset(){}dispose(){this.disposed=true;}}
+const Class=new Function('RangersArt','RangerProps','warmCampaignFormations','compileReady','BOSSES','ENEMY_ASSET','Sturmbastion3D',source.slice(source.indexOf('export class FernRangers3D'),source.indexOf('export const create')).replace('export class','class')+';return FernRangers3D;')(Art,Props,()=>{},async()=>{}, {},{},class{constructor(){this.scene={visible:true};this.art={library:{setProgressListener(){}}};this.loaded=false;}async prepare(){this.prepareMetrics={reused:this.loaded};this.loaded=true;}dispose(){}});
+const make=()=>{const r=Object.create(Class.prototype);Object.assign(r,{campaignScene:{visible:true},campaignCamera:{},env:{},prepareEpoch:0,preparing:Promise.resolve(),renderer:{compileAsync:async()=>{}},render(){},setTheme:async function(name){this.themeName=name;},resetCampaignVisuals(){this.art?.reset();this.native?.reset();},clearCampaign(){this.native?.dispose();this.art?.dispose();this.native=null;this.art=null;this.regionKey=null;this.campaignCompiled=false;}});return r;};
+const session=(theme='meadow')=>({mode:'campaign',themeName:theme,ents:[],boss:null});
+test('warm retry keeps exactly the same current-region art/native pool',async()=>{const r=make();await r.prepare(session());const art=r.art,native=r.native;await r.prepare(session());assert.equal(r.art,art);assert.equal(r.native,native);assert.equal(art.disposed,undefined);});
+test('real library download progress and caller signal reach the campaign loader',async()=>{const r=make(),events=[],controller=new AbortController();await r.prepare(session(),{onProgress:e=>events.push(e),signal:controller.signal});assert.ok(events.some(e=>e.phase==='download'));assert.ok(events.some(e=>e.phase==='prepare'));});
+test('already aborted requests publish no new prepared session',async()=>{const r=make(),controller=new AbortController();controller.abort();await assert.rejects(r.prepare(session(),{signal:controller.signal}),{name:'AbortError'});assert.equal(r.prepared,undefined);});
+test('a region switch disposes the old family instead of retaining all four',async()=>{const r=make();await r.prepare(session());const old=r.art;await r.prepare(session('frost'));assert.equal(old.disposed,true);assert.notEqual(r.art,old);await r.prepare(session('frost'));assert.equal(r.regionKey,'frost');});
+test('a superseding request aborts and clears only the old build before publishing the replacement',async()=>{
+ const r=make(),next=session(),old=session();let replacement,started=false,abortedArt;
+ const first=r.prepare(old,{onProgress:e=>{if(!started&&e.phase==='prepare'){started=true;abortedArt=r.art;replacement=r.prepare(next);}}});
+ await assert.rejects(first,{name:'AbortError'});await replacement;assert.equal(r.prepared,next);assert.equal(abortedArt.disposed,true);assert.notEqual(r.art,abortedArt);
+});
+
+test('bonus metrics distinguish the initial build from a reused fixed pool',async()=>{const r=make();await r.prepare({mode:'sturmbastion'});assert.equal(r.prepareMetrics.reused,false);const bonus=r.bonus;await r.prepare({mode:'sturmbastion'});assert.equal(r.bonus,bonus);assert.equal(r.prepareMetrics.reused,true);});
