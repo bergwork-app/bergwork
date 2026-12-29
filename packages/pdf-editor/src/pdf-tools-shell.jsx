@@ -19023,13 +19023,11 @@ function App({ shell = null, siteMenu = null }) {
     setClosingDocId(null);
     setCloseDownloadVersion(null);
   };
-  // Leaving the tab cancels its question. Returning later must not revive a stale close or download confirmation.
+  // A tab switch dismisses the question. A confirmed Save & close still owns the
+  // document it is writing, unless Keep working or a new close request cancels it.
   useLayoutEffect(() => {
     if (pendingCloseDocId && pendingCloseDocId !== activeDocId) {
-      if (closeAfterWrite.current) {
-        closeAfterWrite.current = null;
-        setCloseAction(null);
-      }
+      if (closeAfterWrite.current) setCloseAction(null);
       setClosingDocId(null);
       setCloseDownloadVersion(null);
     }
@@ -22009,6 +22007,8 @@ function App({ shell = null, siteMenu = null }) {
       setCloseDownloadVersion(Number.isFinite(target?.lastDownloadedEditVersion) &&
         target.lastDownloadedEditVersion === Number(target.editVersion || 0)
         ? { documentId: id, editVersion: target.lastDownloadedEditVersion } : null);
+      closeAfterWrite.current = null;
+      setCloseAction(null);
       setClosingDocId(id);
       setChromeMenu(''); // the document menu does not stay open behind the dialog (PDF-F50)
       return;
@@ -31873,16 +31873,17 @@ function App({ shell = null, siteMenu = null }) {
       const result = await exportPdf();
       if (!result || result.cancelled || result.documentId !== documentId) return;
       await nextFrame();
-      if (closeAfterWrite.current !== request || workspaceSnapshotRef.current.activeDocId !== documentId) return;
+      if (closeAfterWrite.current !== request) return;
       const current = workspaceSnapshotRef.current.docs.find(doc => doc.id === documentId);
       if (!current) return;
-      if (Number(current.editVersion || 0) !== result.editVersion || livePdfRuntimeRef.current?.pendingObjectEdits?.size || livePdfRuntimeRef.current?.pendingCommits?.size) {
+      const runtime = livePdfRuntimeRef.current?.documentId === documentId ? livePdfRuntimeRef.current : null;
+      if (Number(current.editVersion || 0) !== result.editVersion || runtime?.pendingObjectEdits?.size || runtime?.pendingCommits?.size) {
         setCloseDownloadVersion(null);
         showToast('There are newer changes to save before closing.', 'info');
       } else if (result.saved) {
         setCloseAction('closing');
         await discardAndCloseDoc(documentId);
-      } else if (result.downloaded) {
+      } else if (result.downloaded && workspaceSnapshotRef.current.activeDocId === documentId) {
         setCloseDownloadVersion({ documentId, editVersion: result.editVersion });
       }
     } finally {
