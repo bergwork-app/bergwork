@@ -9096,6 +9096,27 @@ body.oo-pdf-workbench-route .oo-consent-notice {
   color: var(--pdf-muted);
 }
 
+/* A short touch screen leaves almost no space between the bars after the rail, tabs and footer.
+   Use the whole editor and scroll the actions with the fields. Keep the virtual page grid bounded. */
+@media (max-height: 520px) and (pointer: coarse) {
+  .oo-pdf-shell.has-floating-toolbar.is-phone-layout .oo-pdf-drawer {
+    top: var(--pdf-chrome-inset);
+    bottom: var(--pdf-chrome-inset);
+  }
+
+  .oo-pdf-drawer-main {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .oo-pdf-drawer .oo-pdf-drawer-main > .oo-pdf-drawer-panel {
+    flex: none;
+    overflow: visible;
+  }
+
+  .oo-pdf-drawer .oo-pdf-thumb-grid { max-height: 50dvh; }
+}
+
 /* Phones: the rail becomes a labelled strip on top of the sheet. */
 @media (max-width: 760px), (max-height: 520px) and (pointer: coarse) {
   .oo-pdf-shell .oo-pdf-drawer {
