@@ -130,6 +130,7 @@ import { anyLayerPresentationLocked, layerPresentationFor, layerPresentationHasH
 import { projectNativeObjectHierarchyLayers } from './pdf-editor/model/native-object-hierarchy.js';
 import { clipboardPlacementOffset } from './pdf-editor/interaction/clipboard-placement.js';
 // Several pages selected in the Pages panel; touch reordering there.
+import { createPageMovePreview, previewPages } from './pdf-editor/interaction/page-move-preview.js';
 import { PageActions } from './pdf-editor/interaction/page-actions.jsx';
 import { effectivePageSelection, pageBlockMoves, pageMoveDestination, pageNeighbourMoves,
   pageRangeText, pageSelectionAfterClick } from './pdf-editor/interaction/page-selection.js';
@@ -3333,12 +3334,24 @@ function pageLocalStorage() {
   }
 }
 
-function savePdfWorkspace(snapshot, signal) {
+function savePdfWorkspace(snapshot, signal, autosaveRuntime = null) {
   if (workspaceClosing && !signal) return Promise.resolve(false);
   // IndexedDB readwrite transactions created by separate calls may finish out
   // of order. Serialize workspace writes so an older UI/history snapshot can
   // never overwrite the state paired with a newer committed kernel entry.
-  const run = pdfWorkspaceSaveTail.then(() => storageWatch.run(answered => writePdfWorkspace(snapshot, signal, answered)));
+  const run = pdfWorkspaceSaveTail.then(() => {
+    // A page command saves its document and view. Don't serialize the whole
+    // PDF again on the autosave timer if that write covered the exact same
+    // workspace. Check inside the queue, after any intervening writes.
+    const doc = snapshot.docs.length === 1 && snapshot.docs[0];
+    const record = durableWorkspaceDocs.record;
+    if (doc?.nativeTopologySession && autosaveRuntime?.documentId === doc.id &&
+        record?.docs?.length === 1 && record.docs[0].id === doc.id && tabDocuments.isHere(doc.id) &&
+        record.activeDocId === snapshot.activeDocId && record.activePage === snapshot.activePage &&
+        record.zoom === snapshot.zoom && doc.kernelUiRevision === autosaveRuntime.engine?.revision &&
+        durableWorkspaceDocs.holds(doc, doc.kernelUiRevision, serializePdfWorkspaceDoc)) return true;
+    return storageWatch.run(answered => writePdfWorkspace(snapshot, signal, answered));
+  });
   pdfWorkspaceSaveTail = run.catch(() => false);
   return run;
 }
@@ -4525,7 +4538,7 @@ function prepareCommittedTiles(runtime, latestDocument, result, step = null, { p
   } catch {
     regions = null;
   }
-  runtime.preparedCommitTiles = { revision, regions };
+  runtime.preparedCommitTiles = { revision, regions, preserved: new Set(result.preservedPages) };
   // Undo of a text edit restores the whole document and reports every page: only those of its step changed. The others
   // keep their rasters; before, dozens of unchanged pages rendered again in front of the one the user looks at.
   const dirtyPages = changedPagesOf(result, step?.historyMode === 'edit' ? null : runtime.historyStepPages?.get(step?.historyItem));
@@ -13936,23 +13949,20 @@ async function refreshNativeTopologyDocumentSource(doc, runtime) {
   }
   const sourceId = doc.nativeSessionSourceId || doc.pages[0]?.sourceId || uid();
   const sourceName = `${stripExt(doc.name || 'document')}-live.pdf`;
-  const pages = [];
-  for (let pageIndex = 0; pageIndex < pdf.numPages; pageIndex += 1) {
-    const pdfPage = await pdf.getPage(pageIndex + 1);
-    const viewport = pdfPage.getViewport({ scale: 1, rotation: 0 });
-    const previous = doc.pages[pageIndex] || {};
-    pages.push({
-      ...previous,
-      sourceId,
-      sourceIndex: pageIndex,
-      pdfSourceIndex: pageIndex,
-      width: viewport.width,
-      height: viewport.height,
-      viewBox: Array.from(viewport.viewBox || [0, 0, viewport.width, viewport.height]),
-      sourceRotation: pdfPageRotation(pdfPage),
-      nativeBlankPage: false,
-    });
-  }
+  // Read page geometry with the same bounded concurrency as opening a PDF.
+  // Keep the editor's page identities and display rotations.
+  const layout = await loadPdfPageDescriptors(pdf, sourceId, await pdf.getPage(1), null);
+  const pages = layout.map(({ sourceIndex, width, height, viewBox, sourceRotation }) => ({
+    ...doc.pages[sourceIndex],
+    sourceId,
+    sourceIndex,
+    pdfSourceIndex: sourceIndex,
+    width,
+    height,
+    viewBox,
+    sourceRotation,
+    nativeBlankPage: false,
+  }));
   const previousSource = doc.sources?.find(item => item.id === sourceId) || {};
   // The bytes the session's journal starts from: a reopened session (reload, tab switch) replays every journaled
   // command, the page commands too, on them. The post-command bytes above are only what the editor shows.
@@ -19276,6 +19286,8 @@ function App({ shell = null, siteMenu = null }) {
     activeSaveKeys.some(key => key === `${documentId}:${kind}` || (!kind && key.startsWith(`${documentId}:`)))
   ), [activeSaveKeys]);
   const pageStructureTailRef = useRef(Promise.resolve());
+  const movePreview = useMemo(() => createPageMovePreview(), [activeDocId]);
+  const moveSaveDeadline = useRef(0);
   // Every request to open or append files, one after the other: a later one must not cancel an earlier one. The system
   // hands over several files as single requests (the installed web app's "Open with" and "Share"), and a file can be
   // dropped or pasted while another still loads.
@@ -19914,14 +19926,28 @@ function App({ shell = null, siteMenu = null }) {
         retiringPdfRuntimeClosures.size
       ) return;
       const version = workspaceVersionRef.current;
-      void savePdfWorkspace(workspaceSnapshotRef.current).then(saved => {
+      void savePdfWorkspace(workspaceSnapshotRef.current, undefined, runtime).then(saved => {
         if (version === workspaceVersionRef.current) workspaceDurableRef.current = saved;
         updateStorageNotice();
         if (saved && version === workspaceVersionRef.current) clearFormValueTail(pageLocalStorage(), PDF_WORKSPACE_ID, ownTailDocuments().map(doc => doc.id));
         if (!saved) showToast('Local recovery could not be saved. Export your PDF or save a project to keep your changes.', 'warning');
       });
     };
-    const handle = window.setTimeout(autosave, 350);
+    // Comparing a large stored history can block the preview frame. Only
+    // defer the background timer, never a close, hide or explicit save. The
+    // first tap sets the deadline across renders. Native commands still write
+    // their own baseline, journal and confirmed state, even during a burst.
+    const delay = () => moveSaveDeadline.current
+      ? Math.min(350, Math.max(0, moveSaveDeadline.current - performance.now())) : 350;
+    const tick = () => {
+      if (livePdfRuntimeRef.current?.pendingPageMoves && delay() > 0 && moveSaveDeadline.current) {
+        handle = window.setTimeout(tick, delay());
+        return;
+      }
+      moveSaveDeadline.current = 0;
+      autosave();
+    };
+    let handle = window.setTimeout(tick, delay());
     // Queue the live snapshot after any unfinished close write, even if the debounce fired before close.
     const resume = () => {
       window.clearTimeout(handle);
@@ -20054,6 +20080,7 @@ function App({ shell = null, siteMenu = null }) {
       }
       const runtime = livePdfRuntimeRef.current;
       if (
+        runtime?.pendingPageMoves ||
         runtime?.pendingObjectEdits?.size ||
         runtime?.pendingCommits?.size ||
         runtime?.gestureCommits?.size ||
@@ -20227,6 +20254,7 @@ function App({ shell = null, siteMenu = null }) {
     };
     const predecessor = pageStructureTailRef.current;
     const run = predecessor.then(async () => {
+      if (options.painted) await options.painted;
       let runtime = livePdfRuntimeRef.current;
       let lockedRuntime = null;
       try {
@@ -20583,6 +20611,7 @@ function App({ shell = null, siteMenu = null }) {
     targetId,
     payload = {},
     batch = null,
+    painted = null,
     project,
     label,
     resources = [],
@@ -20632,7 +20661,9 @@ function App({ shell = null, siteMenu = null }) {
       const currentPageFollows = (from, to) => {
         const { activeDocId: openId, activePage: index } = workspaceSnapshotRef.current;
         const next = openId === docId && from.length === to.length ? to.findIndex(page => page.id === from[index]?.id) : -1;
-        if (next >= 0 && next !== index && from.every(page => to.some(other => other.id === page.id))) setActivePage(next);
+        if (next < 0 || next === index) return;
+        const remaining = new Set(to.map(page => page.id));
+        if (from.every(page => remaining.has(page.id))) setActivePage(next);
       };
       try {
       const transactionPayload = typeof payload === 'function' ? payload(latestDoc) : payload;
@@ -20665,7 +20696,7 @@ function App({ shell = null, siteMenu = null }) {
       await waitForPageListCommit();
       uiSettled = true;
       // The pages are shown changed before the file is: `committed` settles once it is written, or refused.
-      resolveUiReady?.({ projected, pending: true, committed: topologyBarrier });
+      resolveUiReady?.({ beforePages: latestDoc.pages, projected, pending: true, committed: topologyBarrier });
       const slow = window.setTimeout(() => showToast(`${label || 'Page change'}: checking and writing the file…`, 'info', 8000, { scope: docId }), 1500);
       const ended = () => window.clearTimeout(slow);
       topologyBarrier.then(ended, ended);
@@ -20792,23 +20823,22 @@ function App({ shell = null, siteMenu = null }) {
             editableDocSnapshot(projected),
             editableDocSnapshot(latestDoc),
           );
-          const historyPast = [...(current.historyPast || [])];
-          if (historyPast.at(-1)?.__historyTransition?.optimisticId === optimisticId) historyPast.pop();
-          return applyEditableSnapshot(current, rolledBack, {
-            editVersion: Math.max(0, Number(current.editVersion || 0) - 1),
-            historyPast,
-            historyFuture: current.historyFuture || [],
-            historyMerge: null,
-          });
-        }, { history: false, internal: true });
-        await nextFrame();
+          return applyEditableSnapshot(current, rolledBack);
+        }, {
+          history: false, internal: true,
+          // A history-free update keeps the old stacks. Remove the failed
+          // step afterwards, including when a later draft is already there.
+          after: doc => withoutOptimisticHistoryTransition(doc, optimisticId, latestDoc),
+        });
+        // The next queued operation must read the rolled-back order.
+        await waitForPageListCommit();
       }
       throw error;
     } finally {
       runtime.pageStructureBusy = false;
       releaseTopologyBarrier();
     }
-    }, { publishBusy: false });
+    }, { publishBusy: false, painted });
     durable.then(result => {
       if (uiSettled) return;
       uiSettled = true;
@@ -20852,6 +20882,15 @@ function App({ shell = null, siteMenu = null }) {
     // Kind verlauf: a style change made before this Undo/Redo enters the history first; the step then takes it.
     const styleGate = afterStyleInputs();
     if (styleGate) return holdDocumentInput(initialRuntime, styleGate.then(resume));
+    // A move may already be visible in Pages but still be waiting for
+    // the preceding transaction to enter the history.
+    if (initialRuntime?.pendingPageMoves) {
+      // Keep page actions disabled from the Undo request, so a later
+      // arrow press cannot become the change that Undo takes back.
+      setLiveCommitCount(count => count + 1);
+      return initialRuntime.pendingPageMoves.then(ok => ok && resume())
+        .finally(() => setLiveCommitCount(count => Math.max(0, count - 1)));
+    }
     // Undo and Redo work or say why not. Nothing to take back and nothing on its way: the grey button says it.
     const steps = direction === 'undo' ? initialDoc.historyPast : initialDoc.historyFuture;
     if (!steps?.length && !liveCommitCountRef.current && !initialRuntime?.pendingCommits?.size) return;
@@ -27141,62 +27180,6 @@ function App({ shell = null, siteMenu = null }) {
     return () => { delete window.__fernworkPdfDeletePages; };
   }, [deletePagesById]);
 
-  const moveActivePage = useCallback((dir) => {
-    if (!activeDoc) return;
-    const documentId = activeDoc.id;
-    const pageIndex = activePage, asked = viewChoice.count;
-    const target = pageIndex + dir;
-    const pageId = activeDoc.pages[pageIndex]?.id;
-    if (!pageId || target < 0 || target >= activeDoc.pages.length) return;
-    void executeNativePageTopology(documentId, {
-      type: CommandType.PAGE_MOVE,
-      targetId: pageId,
-      payload: doc => {
-        const currentIndex = doc.pages.findIndex(page => page.id === pageId);
-        return { destinationIndex: currentIndex + dir };
-      },
-      label: 'Move page',
-      project: (doc, payload) => {
-        const next = [...doc.pages];
-        const currentIndex = next.findIndex(page => page.id === pageId);
-        if (currentIndex < 0) return doc;
-        const [moved] = next.splice(currentIndex, 1);
-        next.splice(payload.destinationIndex, 0, moved);
-        return { ...doc, pages: next };
-      },
-    }).then(result => {
-      if (!result) throw Object.assign(new Error('Native topology is unavailable.'), { code: 'unsupported-operation' });
-      if (workspaceSnapshotRef.current.activeDocId !== documentId || keepNewerChoice(documentId, asked)) return;
-      setActivePage(target);
-      // Keep the moved page in view (and current): scrolling picks the page at
-      // the centre of the view as the current one.
-      const choice = viewChoice;
-      requestAnimationFrame(() => workspaceSnapshotRef.current.activeDocId === documentId && choice === viewChoice && viewportRef.current
-        ?.querySelector(`.oo-pdf-sheet[data-page-index="${target}"]`)
-        ?.scrollIntoView({ block: 'center', inline: 'nearest' }));
-    }).catch(async error => {
-      if (!pageModelTakesOver(documentId, error)) throw error;
-      const fallbackRisks = nativeTopologyFallbackRisks(error), undoStep = `page-change-${uid()}`;
-      const changed = await enqueuePageStructureChange(documentId, () => {
-        updateDoc(documentId, doc => {
-          const next = [...doc.pages];
-          const currentIndex = next.findIndex(page => page.id === pageId);
-          if (currentIndex < 0) return doc;
-          const [moved] = next.splice(currentIndex, 1);
-          next.splice(target, 0, moved);
-          return { ...doc, pages: next };
-        }, { resetMerge: true, kernelBacked: false, internal: true, optimisticId: undoStep });
-        return true;
-      }, { materializeLive: true });
-      if (changed && fallbackRisks.length) askAboutPages({ docId: documentId, risks: fallbackRisks, undoStep });
-      if (workspaceSnapshotRef.current.activeDocId !== documentId) return;
-      if (!keepNewerChoice(documentId, asked)) setActivePage(target);
-      if (changed && !fallbackRisks.length) {
-        await consolidatePagesForEditing({ documentId, undoStep });
-      }
-    }).catch(error => showToast(userFacingError(error, 'Could not move the page.'), 'error', undefined, { scope: documentId }));
-  }, [activeDoc, activePage, consolidatePagesForEditing, enqueuePageStructureChange, executeNativePageTopology, keepNewerChoice, updateDoc]);
-
   const prepareFormDesignCopy = useCallback(async () => {
     if (!activeDoc) return;
     setPageStructureCount(count => count + 1);
@@ -27566,7 +27549,7 @@ function App({ shell = null, siteMenu = null }) {
   // Prepare the commands and the page list together. Every destination is relative
   // to the order left by the preceding command, including a drop beyond the block.
   // One projection also keeps the page-model fallback to one Undo step.
-  const runPageTopologySteps = useCallback(async (documentId, steps, { consolidateAfterFallback = false } = {}) => {
+  const runPageTopologySteps = useCallback(async (documentId, steps, { consolidateAfterFallback = false, preview } = {}) => {
     const prepare = doc => {
       let projected = doc;
       const commands = [];
@@ -27580,15 +27563,21 @@ function App({ shell = null, siteMenu = null }) {
     try {
       const result = await executeNativePageTopology(documentId, {
         label: steps.length > 1 ? steps[0].pluralLabel : steps[0].label,
-        payload: prepare,
+        painted: preview?.painted,
+        payload: doc => {
+          preview?.check(doc.pages);
+          return prepare(doc);
+        },
         batch: (_doc, plan) => plan.commands,
         project: (_doc, plan) => plan.projected,
       });
       if (!result) throw Object.assign(new Error('Native topology is unavailable.'), { code: 'unsupported-operation' });
+      return result;
     } catch (error) {
       if (!pageModelTakesOver(documentId, error)) throw error;
       const risks = nativeTopologyFallbackRisks(error), undoStep = `page-change-${uid()}`;
-      const changed = await enqueuePageStructureChange(documentId, () => {
+      const changed = await enqueuePageStructureChange(documentId, latest => {
+        preview?.check(latest.pages);
         updateDoc(documentId, doc => prepare(doc).projected, { resetMerge: true, kernelBacked: false, internal: true, optimisticId: undoStep });
         return true;
       }, { materializeLive: true });
@@ -27619,45 +27608,54 @@ function App({ shell = null, siteMenu = null }) {
 
   // A thumbnail click: plain selects that page, Shift a range, Ctrl/⌘ adds or removes one page.
   const selectThumbPage = useCallback((index, { shift = false, toggle = false } = {}) => {
-    const pageIds = (activeDoc?.pages || []).map(page => page.id);
+    if (!activeDoc) return;
+    const pageIds = previewPages(activeDoc.pages, movePreview.get()).map(page => page.id);
     const next = pageSelectionAfterClick({
-      pageIds, activeIndex: activePage, selectedIds: pageSelectionIds,
+      pageIds, activeIndex: pageIds.indexOf(activeDoc.pages[activePage]?.id), selectedIds: pageSelectionIds,
       anchorId: pageSelectionAnchorRef.current, index, shift, toggle,
     });
     if (!next) return;
     setPageSelectionIds(next.ids);
     pageSelectionAnchorRef.current = next.anchorId;
-    if ((!shift && !toggle) || next.go !== activePage) goToPage(next.go);
-  }, [activeDoc, activePage, goToPage, pageSelectionIds]);
+    const target = activeDoc.pages.findIndex(page => page.id === pageIds[next.go]);
+    if ((!shift && !toggle) || target !== activePage) goToPage(target);
+  }, [activeDoc, activePage, goToPage, movePreview, pageSelectionIds]);
 
-  // Drop at a gap between thumbnails: the dragged page, or all selected pages when it is one of them. `single`
-  // (Alt+↑/↓ on a focused thumbnail) moves only that page.
-  const movePagesToGap = useCallback((draggedId, gap, { single = false } = {}) => {
-    if (!activeDoc) return;
+  // Arrows, typed positions and drops all act on the order the user sees.
+  const movePagesToGap = useCallback((draggedId, gap, { single = false, dir = 0 } = {}) => {
+    if (!activeDoc || !draggedId) return;
     const documentId = activeDoc.id;
-    const pageIds = activeDoc.pages.map(page => page.id);
-    const selectedIds = selectedPageIndices.map(index => pageIds[index]);
+    const pageIds = previewPages(activeDoc.pages, movePreview.get()).map(page => page.id);
+    const selectedIds = selectedPageIndices.map(index => activeDoc.pages[index].id);
     const moving = !single && selectedIds.length > 1 && selectedIds.includes(draggedId) ? selectedIds : [draggedId];
-    const moves = pageBlockMoves(pageIds, moving, gap);
-    if (!moves.length) return;
-    const currentId = moving.includes(pageIds[activePage]) ? pageIds[activePage] : draggedId, asked = viewChoice.count;
-    void runPageTopologySteps(documentId, moves.map(pageMoveStep), { consolidateAfterFallback: true })
-      .then(() => showPagesAfterChange(documentId, moving, currentId, asked))
-      .catch(error => showToast(userFacingError(error, 'Could not reorder the page.'), 'error', undefined, { scope: documentId }));
-  }, [activeDoc, activePage, pageMoveStep, runPageTopologySteps, selectedPageIndices, showPagesAfterChange]);
-
-  const moveSelectedPages = useCallback((dir) => {
-    if (!activeDoc) return;
-    if (selectedPageIndices.length < 2) { moveActivePage(dir); return; }
-    const documentId = activeDoc.id;
-    const pageIds = activeDoc.pages.map(page => page.id);
-    const moves = pageNeighbourMoves(pageIds, selectedPageIndices, dir);
-    if (!moves) return;
-    const ids = selectedPageIndices.map(index => pageIds[index]), asked = viewChoice.count;
-    void runPageTopologySteps(documentId, moves.map(pageMoveStep), { consolidateAfterFallback: true })
-      .then(() => showPagesAfterChange(documentId, ids, pageIds[activePage], asked))
-      .catch(error => showToast(userFacingError(error, 'Could not move the pages.'), 'error', undefined, { scope: documentId }));
-  }, [activeDoc, activePage, moveActivePage, pageMoveStep, runPageTopologySteps, selectedPageIndices, showPagesAfterChange]);
+    const moves = dir && moving.length > 1
+      ? pageNeighbourMoves(pageIds, moving.map(id => pageIds.indexOf(id)), dir)
+      : pageBlockMoves(pageIds, moving, dir ? pageIds.indexOf(draggedId) + (dir < 0 ? -1 : 2) : gap);
+    if (!moves?.length) return;
+    const activeId = activeDoc.pages[activePage]?.id;
+    const currentId = moving.includes(activeId) ? activeId : draggedId, asked = viewChoice.count;
+    moveSaveDeadline.current ||= performance.now() + 2000;
+    const preview = movePreview.stage(pageIds, moves);
+    const runtime = livePdfRuntimeRef.current;
+    const pending = runPageTopologySteps(documentId, moves.map(pageMoveStep), { consolidateAfterFallback: true, preview })
+      .then(result => {
+        if (preview.isLatest()) showPagesAfterChange(documentId, moving, currentId, asked);
+        // Keep later moves tied to this write even after its sheets appeared.
+        if (result?.committed) result.committed.then(preview.finish, preview.cancel);
+        else preview.finish();
+        return true;
+      }, error => {
+        preview.cancel();
+        showToast(userFacingError(error, 'Could not reorder the page.'), 'error', undefined, { scope: documentId });
+        return false;
+      });
+    if (runtime?.documentId === documentId) {
+      runtime.pendingPageMoves = pending;
+      pending.then(() => {
+        if (runtime.pendingPageMoves === pending) runtime.pendingPageMoves = null;
+      });
+    }
+  }, [activeDoc, activePage, movePreview, pageMoveStep, runPageTopologySteps, selectedPageIndices, showPagesAfterChange]);
 
   const duplicateSelectedPages = useCallback(() => {
     if (!activeDoc) return;
@@ -27706,18 +27704,21 @@ function App({ shell = null, siteMenu = null }) {
     }
     const documentId = activeDoc.id;
     const pageIds = selectedPageIndices.map(index => activeDoc.pages[index].id);
-    const firstIndex = selectedPageIndices[0];
-    const message = pageIds.length === 1 ? `Page ${firstIndex + 1} deleted.` : `${pageIds.length} pages deleted.`;
-    const remaining = activeDoc.pages.filter(page => !pageIds.includes(page.id));
-    const nextCurrentId = remaining[Math.min(remaining.length - 1, Math.max(0, firstIndex - 1))]?.id;
     const asked = viewChoice.count;
     // All selected pages go in one transaction and one Undo step.
     void deletePagesById(pageIds).then(deleted => {
       if (deleted === false || workspaceSnapshotRef.current.activeDocId !== documentId) return;
+      // Earlier moves may have finished or rolled back since the click.
+      // Use the order that this deletion actually changed.
+      const ids = new Set(pageIds);
+      const firstIndex = deleted.beforePages.findIndex(page => ids.has(page.id));
+      const message = pageIds.length === 1 ? `Page ${firstIndex + 1} deleted.` : `${pageIds.length} pages deleted.`;
+      const nextIndex = Math.max(0, firstIndex - 1);
+      const nextCurrentId = deleted.projected.pages[nextIndex]?.id;
       setSelected(null);
       if (!keepNewerChoice(documentId, asked)) {
         setPageSelectionIds([]);
-        setActivePage(Math.max(0, firstIndex - 1));
+        setActivePage(nextIndex);
         // The page before the deleted ones becomes current and is shown.
         if (nextCurrentId) showPagesAfterChange(documentId, [nextCurrentId], nextCurrentId, asked);
       }
@@ -28623,6 +28624,7 @@ function App({ shell = null, siteMenu = null }) {
       requireValidPdfPropertyInputs(rootRef.current);
     },
     hasPendingInput: id => stepsPending() || pageStructureBusy || liveCommitCountRef.current > 0 ||
+      (livePdfRuntimeRef.current?.documentId === id && Boolean(livePdfRuntimeRef.current?.pendingPageMoves)) ||
       (workspaceSnapshotRef.current.activeDocId === id && Boolean(editingTextRef.current || pendingTextDraftIdsRef.current.size ||
         formNativeStore.get().editing || rootRef.current?.querySelector('textarea:focus, input:focus, [contenteditable="true"]:focus'))),
     exportRef: desktopExportRef, setDocs, setActiveDocId, setActivePage, setZoom, setSelected, closeDoc, discardAndCloseDoc,
@@ -28660,7 +28662,7 @@ function App({ shell = null, siteMenu = null }) {
     return () => window.removeEventListener('keydown', onFileShortcut, true);
   }, [onFileShortcut]);
 
-  const exportRange = useCallback((rangeText) => {
+  const exportRange = useCallback((rangeText, pages = activeDoc?.pages) => {
     if (!activeDoc) return;
     const indices = parsePageRanges(rangeText, activeDoc.pages.length);
     if (!indices.length) {
@@ -28674,7 +28676,7 @@ function App({ shell = null, siteMenu = null }) {
       return;
     }
     void exportPdf({
-      pages: indices.map(index => activeDoc.pages[index]).filter(Boolean),
+      pages: indices.map(index => pages[index]).filter(Boolean),
       suffix: 'range',
     });
   }, [activeDoc, exportPdf]);
@@ -34176,13 +34178,14 @@ function App({ shell = null, siteMenu = null }) {
         onDuplicatePage={duplicateSelectedPages}
         // Page tools.
         onInsertPages={openInsertPagesDialog}
-        onInsertFilesAt={(files, index) => { void appendFiles(files, pageInsertionTarget(activeDoc, index)); }}
+        onInsertFilesAt={(files, index) => { void appendFiles(files, pageInsertionTarget({ ...activeDoc, pages: previewPages(activeDoc.pages, movePreview.get()) }, index)); }}
         onInsertBlankAt={insertBlankPageAt}
-        onExportPageIndices={indices => { void exportPdf({ pages: indices.map(index => activeDoc?.pages?.[index]).filter(Boolean), suffix: 'pages' }); }}
+        onExportPages={pages => { void exportPdf({ pages, suffix: 'pages' }); }}
         onCommitPageBoxes={commitPageBoxes}
         onSplit={splitPdf}
         exportModeRequest={pagesExportRequest}
-        onMovePage={moveSelectedPages}
+        movePreview={movePreview}
+        onMovePage={dir => movePagesToGap(activeDoc.pages[activePage]?.id, null, { dir })}
         onGoToPage={goToPage}
         onUpdateBookmarks={updateBookmarks}
         onReorderPage={reorderPageById}
@@ -49527,11 +49530,12 @@ function ToolDrawer(props) {
     exportBlocked = false,
     placementPanel = null,
     panel,
-    doc,
+    doc: sourceDoc,
+    movePreview,
     pdfiumRuntime,
     pdfiumRevision,
     docs,
-    activePage,
+    activePage: sourceActivePage,
     imageToPlace,
     utilityStatus,
     searchQuery,
@@ -49594,12 +49598,18 @@ function ToolDrawer(props) {
     onInsertPages,
     onInsertFilesAt,
     onInsertBlankAt,
-    onExportPageIndices,
+    onExportPages,
     onCommitPageBoxes,
     onSplit,
     exportModeRequest = null,
   } = props;
-  const selectedPages = selectedPagesProp?.length ? selectedPagesProp : [activePage];
+  const preview = useSyncExternalStore(movePreview.subscribe, movePreview.get);
+  const pages = sourceDoc && panel === 'document' ? previewPages(sourceDoc.pages, preview) : sourceDoc?.pages;
+  const doc = pages === sourceDoc?.pages ? sourceDoc : { ...sourceDoc, pages };
+  const activePage = doc === sourceDoc ? sourceActivePage : pages.indexOf(sourceDoc.pages[sourceActivePage]);
+  const selectedPages = doc !== sourceDoc
+    ? effectivePageSelection(pages.map(page => page.id), activePage, selectedPagesProp.map(i => sourceDoc.pages[i].id))
+    : selectedPagesProp?.length ? selectedPagesProp : [activePage];
   // The drawer remounts on tab changes. Remember only these typed settings for the
   // open PDF. Credentials, files and previews stay in the mounted drawer.
   const { drawerDrafts } = props;
@@ -50178,15 +50188,16 @@ function ToolDrawer(props) {
                 const inSelection = selectedPages.includes(index) && selectedPages.length > 1;
                 const count = inSelection ? selectedPages.length : 1;
                 const indices = inSelection ? selectedPages : [index];
+                const sourceIndex = sourceDoc.pages.indexOf(doc.pages[index]);
                 const pages = count > 1 ? `${count} pages` : 'page';
                 return [
                   // These wait for the session in the page queue, like Add pages.
-                  { label: 'Insert blank page before', icon: 'file-plus', disabled: appendBusy, run: () => onInsertBlankAt?.(index, index) },
-                  { label: 'Insert blank page after', icon: 'file-plus', disabled: appendBusy, run: () => onInsertBlankAt?.(index + 1, index) },
-                  { label: 'Insert pages from file…', icon: 'folder-open', disabled: appendBusy, run: () => onInsertPages?.('after', index) },
+                  { label: 'Insert blank page before', icon: 'file-plus', disabled: appendBusy, run: () => onInsertBlankAt?.(sourceIndex, sourceIndex) },
+                  { label: 'Insert blank page after', icon: 'file-plus', disabled: appendBusy, run: () => onInsertBlankAt?.(sourceIndex + 1, sourceIndex) },
+                  { label: 'Insert pages from file…', icon: 'folder-open', disabled: appendBusy, run: () => onInsertPages?.('after', sourceIndex) },
                   'separator',
                   { label: `Crop or resize ${pages}…`, icon: 'crop', run: () => { setBoxScope(count > 1 ? 'selected' : 'current'); onPanel?.('pageBoxes'); } },
-                  { label: `Export ${pages}`, icon: 'download', disabled: structureBusy, run: () => onExportPageIndices?.(indices) },
+                  { label: `Export ${pages}`, icon: 'download', disabled: structureBusy, run: () => onExportPages?.(indices.map(i => doc.pages[i])) },
                   { label: `Duplicate ${pages}`, icon: 'copy', disabled: structureBusy, run: onDuplicatePage },
                   { label: `Delete ${pages}`, icon: 'trash-2', danger: true, disabled: structureBusy || count >= pageCount, run: onDeletePage },
                 ];
@@ -50211,7 +50222,7 @@ function ToolDrawer(props) {
               onStep={(direction, modifiers) => setSplitSize(stepNumberText(splitSize, direction, { ...modifiers, min: 0.1, fallback: 10 }).slice(0, 7))} />}
             {exportMode === 'bookmarks' && <span className="oo-pdf-panel-row-spacer" />}
             {exportMode === 'range'
-              ? <button type="button" className="oo-pdf-panel-button" aria-label="Export range" disabled={!doc || structureBusy} onClick={() => onExportRange(rangeText)}><Icon name="download" /><span>Export</span></button>
+              ? <button type="button" className="oo-pdf-panel-button" aria-label="Export range" disabled={!doc || structureBusy} onClick={() => onExportRange(rangeText, doc.pages)}><Icon name="download" /><span>Export</span></button>
               : <button type="button" className="oo-pdf-panel-button" aria-label="Split" aria-busy={splitBusy} disabled={!doc || structureBusy || splitBusy || pageCount < 2}
                 title={exportMode === 'count'
                   ? `Makes ${Math.max(1, Math.ceil(pageCount / Math.max(1, Number(splitCount) || 1)))} PDFs of ${Math.max(1, Number(splitCount) || 1)} page${Number(splitCount) === 1 ? '' : 's'} each, saved as one zip.`
@@ -51719,6 +51730,7 @@ function PageThumbnail({
   };
   const dropMarker = touchDropSide || dragOver;
 
+  const painted = useRef(null);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     let cancelled = false;
@@ -51735,6 +51747,18 @@ function PageThumbnail({
           await Promise.resolve(pdfiumRuntime.nativeCommitTail).catch(() => {});
           if (cancelled || pdfiumRuntime.engine?.revision !== revision) return;
         }
+        // A preserved page keeps its mounted canvas even when the shared
+        // raster cache has evicted it. A content edit still requests a raster.
+        const last = painted.current;
+        const revision = pdfiumRuntime.engine.revision;
+        const carried = pdfiumRuntime.preparedCommitTiles;
+        if (last?.runtime === pdfiumRuntime && last.id === page.id && last.rotation === page.rotation &&
+            (last.revision === revision || (last.revision + 1 === revision &&
+              carried?.revision === revision && carried.preserved.has(page.id)))) {
+          last.revision = revision;
+          canvasRef.current.dataset.renderRevision = String(revision);
+          return;
+        }
         const dimensions = pageDimensions(page);
         const scale = 92 / Math.max(1, dimensions.width);
         const raster = await requestPdfiumRaster(pdfiumRuntime, {
@@ -51750,10 +51774,12 @@ function PageThumbnail({
         if (cancelled) return;
         const canvas = canvasRef.current;
         if (!canvas || !paintPdfiumRaster(canvas, raster)) return;
+        painted.current = { runtime: pdfiumRuntime, id: page.id, rotation: page.rotation, revision: raster.revision };
         canvas.style.width = `${Math.round(dimensions.width * scale)}px`;
         canvas.style.height = `${Math.round(dimensions.height * scale)}px`;
         return;
       }
+      painted.current = null;
       if (page.nativeBlankPage === true) {
         const canvas = canvasRef.current;
         if (!canvas) return;
