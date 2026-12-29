@@ -45,6 +45,11 @@ berg:work: `apps/bergwork-pdf/scripts/build-frontend.mjs`. Product names, PDF ma
   `split`). Diagnostics with `__fernworkPdfDebug`: `window.__fernworkPdfRenderWorkers` (`rendered`, `fallbacks`,
   `loads`, `lastLoadMs`); in a worker `__fernworkPdfWasmHeapBytes`. Test hook `__fernworkPdfTestTransactionDelayMs`
   (worker scope) holds a transaction like a long native commit (`pdf-render-edit-split.spec.ts`).
+- Link outlines use a single `linkOutlines` bit in raster and preview keys. In the worker, `pageLinkBorders`
+  inspects unparsed annotations. For pages with only simple links, `linkDisplayView` skips annotation painting
+  in both tiles and previews when outlines are off or all borders have width zero. Mixed pages and visible
+  borders use an isolated reader to keep generated appearances and temporary flags out of the writable PDF.
+  PDF.js fallback and print use `rendering/pdfjs-link-borders.js`.
 - Main-thread side: `pdf-editor/engine/session-orchestrator.js` (serializes writes; preview reads wait for the write
   tail), `pdf-editor/model/semantic-kernel.js` (serial kernel tail, journal before/after the engine call),
   `pdf-editor/model/journal-store.js` (IndexedDB + OPFS bindings sidecar; `MemoryCommandJournalStore` for tests and the

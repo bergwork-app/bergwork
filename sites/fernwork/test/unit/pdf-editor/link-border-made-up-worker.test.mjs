@@ -1,5 +1,4 @@
-// A link border without a colour stays out of the page picture also after the page was drawn for a thumbnail or parsed
-// by a render worker (annotation mode `document`): that drawing writes PDFium's blue frame into the link as its /AP.
+// PDFium may synthesize /AP when asked to draw links. No display operation may add it to the saved document.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -13,7 +12,7 @@ async function runtime(t) {
   const workerUrl = new URL('../../../../../packages/pdf-editor/src/pdfium-worker.js', import.meta.url);
   const filename = fileURLToPath(workerUrl);
   const source = await readFile(workerUrl, 'utf8');
-  const bundle = await build({ stdin: { contents: `${source}\nexport { init, openEngineSession, closeEngineSession, renderSessionPageProgressively, fidelityBaselineYieldChannel };`, resolveDir: dirname(filename), sourcefile: filename }, bundle: true, write: false, platform: 'node', format: 'cjs', define: { 'import.meta.url': JSON.stringify(workerUrl.href) }, external: ['harfbuzzjs'] });
+  const bundle = await build({ stdin: { contents: `${source}\nexport { init, saveDocument, sessionTextEditPreview, renderCommittedTextPicture, openEngineSession, closeEngineSession, renderSessionPageProgressively, fidelityBaselineYieldChannel };`, resolveDir: dirname(filename), sourcefile: filename }, bundle: true, write: false, platform: 'node', format: 'cjs', define: { 'import.meta.url': JSON.stringify(workerUrl.href) }, external: ['harfbuzzjs'] });
   const instance = { exports: {} };
   new Function('self', 'require', 'module', 'exports', '__filename', '__dirname', bundle.outputFiles[0].text)({ addEventListener() {}, postMessage() {} }, createRequire(workerUrl), instance, instance.exports, filename, dirname(filename));
   t.after(() => { instance.exports.fidelityBaselineYieldChannel?.port1.close(); instance.exports.fidelityBaselineYieldChannel?.port2.close(); });
@@ -48,14 +47,38 @@ test('a link border without a colour stays out of the page picture, drawn before
   pdfium.PDFiumExt_Init();
   const session = api.openEngineSession(pdfium, { payload: { bytes: await linksPdf(), requestedSessionId: 'links' } });
   let job = 0;
-  const draw = annotationMode => api.renderSessionPageProgressively(pdfium, session,
-    { jobId: `job-${job += 1}`, pageIndex: 0, scale: 1, byteOrder: 'RGBA', annotationMode });
+  const draw = (annotationMode, linkOutlines) => api.renderSessionPageProgressively(pdfium, session,
+    { jobId: `job-${job += 1}`, pageIndex: 0, scale: 1, byteOrder: 'RGBA', annotationMode, linkOutlines });
   try {
-    for (const before of ['nothing', 'document', 'document']) {
-      if (before === 'document') await draw('document');
-      const { blue, red } = coloured(await draw('semantic-overlays'));
-      assert.equal(blue, 0, `blue frame after drawing ${before}`);
-      assert.ok(red > 100, `the red border the file names is missing after drawing ${before}`);
+    const dictionaries = async () => {
+      const doc = await PDFDocument.load(api.saveDocument(pdfium, session.documentHandle));
+      return doc.getPage(0).node.Annots().asArray().map(ref => String(doc.context.lookup(ref)));
+    };
+    const before = await dictionaries();
+    for (const [step, linkOutlines] of [false, true, false].entries()) {
+      for (const mode of ['document', 'semantic-overlays']) {
+        const { blue, red } = coloured(await draw(mode, linkOutlines));
+        assert.equal(blue, 0, mode);
+        if (linkOutlines) assert.ok(red > 100, mode);
+        else assert.equal(red, 0, mode);
+      }
+      const preview = await api.renderCommittedTextPicture(pdfium, session, { revision: 0, pageIndex: 0,
+        scale: 1, rects: [{ x: 0, y: 0, w: 200, h: 200 }], linkOutlines });
+      const { blue, red } = coloured(preview.pieces[0]);
+      assert.equal(blue, 0);
+      assert.equal(red > 100, linkOutlines);
+      // Drawing commands add an annotation to their own page. Its blue rectangle must be visible
+      // even when the red link inside it is the only other ink in the crop.
+      const drawing = await api.sessionTextEditPreview(pdfium, session, { op: 'commands', editId: 'shape',
+        pageIndex: 0, scale: 1, linkOutlines, commands: [{ commandId: 'draw', type: 'annotation.set', targetId: 'new',
+          payload: { pageIndex: 0, subtypeName: 'square', bounds: { left: 10, bottom: 20, right: 190, top: 70 },
+            strokeColor: '#0000ff', strokeEnabled: true, borderWidth: 2, opacity: 1 } }] });
+      assert.ok(drawing.supported, drawing.reason);
+      const ink = coloured(drawing.pieces[0]);
+      assert.ok(ink.blue > 100);
+      assert.equal(ink.red > 100, linkOutlines);
+      if (step === 0) assert.ok(!session.linkDisplay, 'no display reader with simple link borders switched off');
+      assert.deepEqual(await dictionaries(), before);
     }
   } finally { api.closeEngineSession(pdfium, session); pdfium.FPDF_DestroyLibrary?.(); }
 });

@@ -75,7 +75,18 @@ const FLATE_READER = {
   ],
 };
 
-export const PDFJS_WORKER_PATCHES = [WINDOWS_CODE_PAGE, WHOLE_RUNS, FLATE_READER];
+// PDF.js reports black both for a missing /C and for explicit black. Keep that distinction for
+// the display fallback and printing, and leave authored appearances and fills to PDF.js.
+const LINK_BORDER = {
+  id: 'explicit-link-border',
+  version: '4.10.38',
+  edits: [{
+    find: 'this.data.borderColor||=this.data.color;Catalog.parseDestDictionary({destDict:t,',
+    replace: 'this.data.hasLinkBorder=t.has("C")&&!t.has("AP")&&!t.has("IC")&&!t.has("MK");this.data.borderColor||=this.data.color;Catalog.parseDestDictionary({destDict:t,',
+  }],
+};
+
+export const PDFJS_WORKER_PATCHES = [WINDOWS_CODE_PAGE, WHOLE_RUNS, FLATE_READER, LINK_BORDER];
 
 export function patchPdfjsApi(source, version) {
   return patchPdfjsWorker(source, version, [{

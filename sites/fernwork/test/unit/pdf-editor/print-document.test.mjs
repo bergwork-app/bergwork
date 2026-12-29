@@ -114,6 +114,7 @@ test('an app that prints itself gets every page in order with its true size, and
   } };
   const pdf = { numPages: 2, getPage: async number => ({
     getViewport: ({ scale }) => ({ width: sizes[number - 1][0] * scale, height: sizes[number - 1][1] * scale }),
+    getAnnotations: async ({ intent }) => { assert.equal(intent, 'print'); return []; },
     render: () => ({ promise: Promise.resolve() }),
   }) };
   const printer = { sheet: async (bytes, index, width, height) => { given.push([new TextDecoder().decode(bytes), index, width, height]); },
