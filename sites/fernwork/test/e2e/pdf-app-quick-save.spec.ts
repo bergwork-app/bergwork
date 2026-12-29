@@ -191,7 +191,8 @@ test('Save accepts a corrected line after a glyph was refused while typing', asy
   await page.keyboard.insertText(' AAAᚠ');
   await field.press('Control+s');
   await page.keyboard.type('BBB');
-  await expect(page.getByRole('alert', { name: 'Font choice required' })).toBeVisible();
+  const notice = page.getByRole('alert', { name: 'Text not applied' });
+  await expect(notice).toContainText('Erste Zeile AAAᚠBBB');
   await expect.poll(() => state(page)).toMatchObject({ writes: 0, unsaved: true, saving: false });
   await expect(field).toBeFocused();
   await expect(field).toHaveValue('Erste Zeile AAAᚠBBB');
@@ -200,6 +201,7 @@ test('Save accepts a corrected line after a glyph was refused while typing', asy
   await field.press('Control+s');
   await expect.poll(() => state(page)).toMatchObject({ writes: 1, unsaved: false, saving: false });
   const bytes = Buffer.from(await page.evaluate(() => (window as any).__disk.written[0]));
+  await expect(notice).toHaveCount(0);
   expect(await extractPdfText(bytes)).toContain('New words');
 });
 

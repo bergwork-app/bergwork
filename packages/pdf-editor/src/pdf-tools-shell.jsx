@@ -18746,6 +18746,17 @@ function App({ shell = null, siteMenu = null }) {
   const [, setFieldChanged] = useState(false);
   const changedField = id => Boolean(id) && savedField.current?.id === id && savedField.current.field.isConnected &&
     savedField.current.field.value !== savedField.current.value;
+  // A line with no usable face has a kept text instead of a font choice. Both notices
+  // belong to the document and must wait for the worker to accept a correction.
+  const heldInput = id => {
+    const editing = editingTextRef.current;
+    return editing?.waitingForFont || refusedTextOf(refusedTextsRef.current, id, editing?.sourceId || editing?.id);
+  };
+  const lastTyped = (id, sourceId, options, fallback) => {
+    const field = savedField.current;
+    return options.keepOpen && field?.id === id && field.field.isConnected &&
+      editingTextRef.current?.sourceId === sourceId ? field.field.value : fallback;
+  };
   const takeField = (field, checkpoint = false) => {
     const id = workspaceSnapshotRef.current.activeDocId;
     const value = field.value;
@@ -18773,7 +18784,7 @@ function App({ shell = null, siteMenu = null }) {
     if (event.nativeEvent.isComposing) return;
     const recover = () => {
       if (workspaceClosing || field !== document.activeElement || savedField.current?.field !== field ||
-          !changedField(activeDocId) || !field.value || editingTextRef.current?.waitingForFont) return;
+          !changedField(activeDocId) || !field.value || heldInput(activeDocId)) return;
       if (documentSaveCoordinator.isPending(activeDocId) || liveCommitCountRef.current || stepsPending()) {
         recoveryTimer.current = window.setTimeout(recover, 350);
         return;
@@ -21523,13 +21534,9 @@ function App({ shell = null, siteMenu = null }) {
       const question = fontQuestions.current.get(activeDocId);
       const reopened = question && field?.waitingForFont && field.sourceId === question.sourceId && field.draftText === question.draftText;
       if (field && field !== editing && !reopened) return false;
-      try {
-        requireNoPendingText(activeDocId, { switching: true });
-        if (question) setEditingText(null);
-      } catch (error) {
-        showToast(error.message, 'warning');
-        return false;
-      }
+      // Neither a font choice nor a refused text leaves this document when another
+      // tab opens. Save and Close still check both, including in the background.
+      if (question) setEditingText(null);
     }
     setActiveDocId(id);
     if (Number.isInteger(page) && page > 0) {
@@ -24567,10 +24574,11 @@ function App({ shell = null, siteMenu = null }) {
     keepRefusedTextEdit: (error, { sourceId, edit, options, previousForCommit }) => {
       changeRefusedTexts(list => {
         const kept = refusedTextOf(list, activeDoc.id, sourceId);
-        return keepRefusedText(list, { key: sourceId, documentId: activeDoc.id, draftText: edit.text, reason: refusalReason(error),
+        const draftText = lastTyped(activeDoc.id, sourceId, options, edit.text);
+        return keepRefusedText(list, { key: sourceId, documentId: activeDoc.id, draftText, reason: refusalReason(error),
           pageId: edit.pageId || previousForCommit.pageId || livePageIdFromSourceId(sourceId, 'text'),
           before: kept?.before ?? String(previousForCommit.currentText ?? previousForCommit.text ?? ''),
-          retry: { sourceId, edit: { ...kept?.retry.edit, ...edit }, options } });
+          retry: { sourceId, edit: { ...kept?.retry.edit, ...edit, text: draftText, currentText: draftText }, options } });
       });
     },
     afterTextCommit: (result, { sourceId, nextForCommit, options }) => {
@@ -24627,9 +24635,7 @@ function App({ shell = null, siteMenu = null }) {
       // none): the banner asks for a font and keeps the typed text. (Note substitute-face-load-not-marked-busy: a
       // second load of the same face here ran outside the queue, unmarked, and wrote from the state before it.)
       const open = fontQuestions.current.get(activeDoc.id);
-      const field = savedField.current;
-      const latestText = options.keepOpen && field?.id === activeDoc.id && field.field.isConnected &&
-        editingTextRef.current?.sourceId === sourceId ? field.field.value : nextForCommit.text;
+      const latestText = lastTyped(activeDoc.id, sourceId, options, nextForCommit.text);
       const question = nextFontQuestion(open, fontFailure, { documentId: activeDoc.id, sourceId, pageId,
         previousForCommit: clonePlain(previousForCommit, {}), text: latestText, options });
       if (workspaceSnapshotRef.current.activeDocId !== activeDoc.id) {
@@ -24816,6 +24822,12 @@ function App({ shell = null, siteMenu = null }) {
       setFontActionWarning(warning => warning?.sourceId === sourceId && warning.documentId === activeDoc?.id ? null : warning);
     }
     const next = typeof edit === 'string' ? { text: edit } : edit;
+    // A blur or another Save must not resubmit a held line unchanged while the
+    // user switches documents or answers its notice. Try again has its own path.
+    if (typeof next?.text === 'string' && refusedTextOf(refusedTextsRef.current, activeDoc?.id, sourceId)?.draftText === next.text) {
+      if (!options.keepOpen) setEditingText(null);
+      return false;
+    }
     // Every letter of a line deleted: the line itself goes, with its underlines, links and marks, as with Delete on the
     // selected line. PDFium has no text object without letters (its writer stops there and the document was locked).
     const emptied = !options.unchanged && next?.text === '' && next.textFrame !== true && next.textBlock !== true;
@@ -27836,12 +27848,12 @@ function App({ shell = null, siteMenu = null }) {
 
   // Once a refused field has closed, its offer still owns an unwritten draft.
   // A later operation can have succeeded, so the queue alone cannot guard Save.
-  const requireNoPendingText = useStableCallback((documentId, { switching = false } = {}) => {
+  const requireNoPendingText = useStableCallback(documentId => {
     // A paused PDF says so itself; its notice offers the kept text after it was opened again.
     if (liveRuntimeSafetyState(livePdfRuntimeRef.current, documentId || '').exportBlocked) return;
     if (refusedTextsRef.current.some(entry => documentId ? entry.documentId === documentId
       : workspaceSnapshotRef.current.docs.some(doc => doc.id === entry.documentId))) throw new Error(REFUSED_TEXT_STOPS_FILE);
-    if (!switching && [...fontQuestions.current.values()].some(question => typeof question?.draftText === 'string' && (documentId
+    if ([...fontQuestions.current.values()].some(question => typeof question?.draftText === 'string' && (documentId
       ? question.documentId === documentId : workspaceSnapshotRef.current.docs.some(doc => doc.id === question.documentId)))) {
       throw new Error('Choose a font or correct the pending text first.');
     }
@@ -28011,11 +28023,11 @@ function App({ shell = null, siteMenu = null }) {
       const field = document.activeElement;
       const keepTyping = !requestedOptions.pages && !requestedOptions.flatten && !requestedOptions.pdfa;
       if (keepTyping && (field?.saveTextDraft || field?.matches('.oo-pdf-form-input'))) {
-        const correctingFont = editingTextRef.current?.waitingForFont;
+        const correcting = heldInput(documentId);
         const commit = takeField(field, true);
         if (commit === false) throw new Error('The text could not be applied. Save again when the document is ready.');
         // The outstanding question still protects the file until the worker accepts the correction.
-        if (correctingFont && commit) {
+        if (correcting && commit) {
           await commit;
           await nextFrame();
         }

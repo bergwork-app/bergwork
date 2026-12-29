@@ -80,6 +80,22 @@ test('a drop leaves a missing letter and its font question in the first document
   await expect(page.locator('.oo-pdf-textbox textarea')).toHaveValue('Quarterly report ᚠ');
 });
 
+test('a letter without any matching font stays with its document across a drop', async ({ page }) => {
+  await leaveFieldOpen(page, 'Hello World ᚠ');
+  await openAnother(page, 'drop');
+  await expect(page.locator('.oo-pdf-doc-tab.is-active')).toContainText('second.pdf');
+  await ready(page);
+  const kept = page.getByRole('alert', { name: 'Text not applied' });
+  await expect(kept).toHaveCount(0);
+  const first = page.locator('.oo-pdf-doc-tab').first();
+  await expect(first.getByLabel('Unsaved changes')).toBeAttached();
+  await clickDocTab(first);
+  await ready(page);
+  await expect(kept).toContainText('Hello World ᚠ');
+  await line(page, 'Hello World').dblclick();
+  await expect(page.locator('.oo-pdf-textbox textarea')).toHaveValue('Hello World ᚠ');
+});
+
 test('a stuck edit leaves both files available and never switches late', async ({ page }) => {
   await leaveFieldOpen(page, 'Slow edit');
   const gate = await gateNextCommit(page);
