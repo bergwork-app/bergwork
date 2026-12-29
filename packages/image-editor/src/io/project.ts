@@ -32,6 +32,9 @@ import {
   concat, fromMatrix, isValidTransform, makeTransform, pixelToDocument, placing, scaling, toMatrix,
   LAYER_SAMPLINGS, type LayerTransform,
 } from '../core/geometry';
+import { compositeView } from '../core/composite';
+import { prepareSampler } from '../core/resample';
+import { applyAdjustment } from '../core/adjust/apply';
 import { Raster, TILE } from '../core/raster';
 import { vectorPathsForShape } from '../core/shape';
 import { canStreamPng, pngDimensions, decodePng, decodePngNativeRGBA, encodePng, encodePngRasterStream } from './png';
@@ -494,6 +497,27 @@ export function writeArchive(document: CanvasDocument, name: string, activeLayer
   return { blob: new Blob([zipped as BlobPart], { type: 'application/zip' }), manifest };
 }
 
+const PREVIEW = 'preview.png';
+const PREVIEW_SIDE = 256;
+const PREVIEW_LIMIT = 300_000;
+
+/** A disposable composite, never an editable layer or a historical version. Avoid building
+ * full-resolution mipmaps just to sample a thumbnail. Skip unsupported live effects. */
+function projectPreview(document: CanvasDocument): Uint8Array | null {
+  if (document.width * document.height < 4_000_000 ||
+    document.layers.some(layer => layer.effects?.length || layer.filters?.length)) return null;
+  try {
+    const scale = PREVIEW_SIDE / Math.max(document.width, document.height);
+    const width = Math.max(1, Math.round(document.width * scale));
+    const height = Math.max(1, Math.round(document.height * scale));
+    const result = compositeView(document, width, height, scaling(document.width / width, document.height / height), {
+      sampler: (raster, sampling) => prepareSampler(raster, sampling, raster.width),
+      adjust: applyAdjustment,
+    });
+    return result.adjustmentsApplied ? encodePng(result.rgba, width, height, 4, { level: 1 }) : null;
+  } catch { return null; } // A preview failure must never prevent saving the document.
+}
+
 type SerializedHistoryDocumentV2 = Pick<V2DocumentSource,
   'id' | 'width' | 'height' | 'resolution' | 'globalLightAngle' | 'layers' | 'artboards'> & V2DocumentExtras;
 
@@ -517,6 +541,11 @@ export async function writeArchiveStreaming(document: CanvasDocument, name: stri
     await zip.drain();
     await progress?.(zip.metrics.emittedBytes);
   };
+  const preview = projectPreview(document);
+  if (preview) {
+    sourceHeaders.set(PREVIEW, { size: preview.length, prefix: preview });
+    await zip.add(PREVIEW, input => input.push(preview, true));
+  }
   const makeHasher = await prepareStreamingSha256();
   for (const record of [...context.assets.values()]) {
     const hash = makeHasher();
@@ -689,11 +718,22 @@ interface StreamedArchive {
 }
 
 async function unzipBlobStreaming(blob: Blob, residency?: RasterResidency,
-  limits: DocumentLimits = LITE_DOCUMENT_LIMITS, partial = false): Promise<StreamedArchive> {
+  limits: DocumentLimits = LITE_DOCUMENT_LIMITS, partial = false,
+  showPreview?: (preview: Blob) => void): Promise<StreamedArchive> {
   const entries: Record<string, Uint8Array> = Object.create(null);
   const png = new Map<string, StreamedPngRaster>();
   const makeHasher = await prepareStreamingSha256();
   for await (const file of readZipEntries(blob, partial)) {
+    if (file.name === PREVIEW) {
+      if (showPreview && file.stored && file.size <= PREVIEW_LIMIT) {
+        try {
+          const bytes = new Uint8Array(await file.stored.arrayBuffer());
+          pngDimensions(bytes, { maxSide: PREVIEW_SIDE, maxPixels: PREVIEW_SIDE ** 2 });
+          showPreview(new Blob([bytes], { type: 'image/png' }));
+        } catch { /* Optional, never used to reconstruct pixels. */ }
+      }
+      continue;
+    }
     try {
       // Retained sources can be any PNG, including indexed, Adam7, tRNS and ICC. Inspect just
       // IHDR and the start of the next chunks before committing to the scratch-backed decoder.
@@ -735,7 +775,12 @@ export async function verifyProjectSave(blob: Blob, manifest: ProjectManifestV2,
   const entries: Record<string, Uint8Array> = Object.create(null);
   for await (const file of readZipEntries(blob)) {
     if (!file.stored || file.size !== file.stored.size || !isSafeRelativePath(file.name)) invalid('saved ZIP entry');
-    if (file.name === 'manifest.json') {
+    if (file.name === PREVIEW) {
+      const expected = sourceHeaders?.get(PREVIEW);
+      if (!expected || file.size !== expected.size) invalid('saved preview');
+      const bytes = new Uint8Array(await file.stored.arrayBuffer());
+      if (expected.prefix.some((byte, i) => byte !== bytes[i])) invalid('saved preview');
+    } else if (file.name === 'manifest.json') {
       if (saved || file.size > MANIFEST_LIMIT) invalid('saved manifest');
       const json = new TextDecoder().decode(await file.stored.arrayBuffer());
       if (json !== JSON.stringify(manifest, null, 2)) invalid('saved manifest');
@@ -799,10 +844,10 @@ export async function reopenLosses({ manifest, entries }: VerifiedProject, limit
 
 /** Parses, validates and decodes an archive. Nothing is installed until everything succeeded. */
 export async function readArchive(blob: Blob, decodeImage: ImageDecoder, limits: DocumentLimits = LITE_DOCUMENT_LIMITS,
-  residency?: RasterResidency, partial = false): Promise<LoadedProject> {
+  residency?: RasterResidency, partial = false, showPreview?: (preview: Blob) => void): Promise<LoadedProject> {
   let archive: StreamedArchive;
   try {
-    archive = await unzipBlobStreaming(blob, residency, limits, partial);
+    archive = await unzipBlobStreaming(blob, residency, limits, partial, showPreview);
   } catch (error) {
     if (error instanceof ProjectError) throw error;
     const detail = error instanceof Error ? error.message : String(error);

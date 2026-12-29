@@ -193,6 +193,7 @@ export class EditorSession {
   maskPaintWhite = false;
   /** Blocks overlapping edits (import, merge, export). */
   isProjectBusy = false;
+  projectPreview: Blob | null = null;
   isImporting = false;
   /** Set while a save takes noticeably long (EditorController.save); editing goes on meanwhile. */
   isSaving = false;

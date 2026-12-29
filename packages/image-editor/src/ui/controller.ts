@@ -1017,10 +1017,10 @@ export class EditorController {
     return tab;
   }
 
-  private readProjectArchive(blob: Blob, partial = false) {
+  private readProjectArchive(blob: Blob, partial = false, showPreview?: (preview: Blob) => void) {
     // Retained non-PNG sources use the import colour/orientation pipeline.
     return readArchive(blob, (data) => decodeImageAssetInBackground(data, this.limits.maxPixels,
-      { host: this.capabilities.codecs, maxSide: this.limits.maxSide }), this.limits, this.residency ?? undefined, partial);
+      { host: this.capabilities.codecs, maxSide: this.limits.maxSide }), this.limits, this.residency ?? undefined, partial, showPreview);
   }
 
   async openArchive(blob: Blob, name?: string): Promise<ProjectTab> {
@@ -1043,7 +1043,10 @@ export class EditorController {
       }
       let loaded: Awaited<ReturnType<typeof readArchive>>;
       try {
-        loaded = await this.readProjectArchive(blob, true);
+        loaded = await this.readProjectArchive(blob, true, preview => {
+          tab.session.projectPreview = preview;
+          tab.session.notify('ui');
+        });
       } catch (error) {
         // Ambiguous legacy `.zip` files have no useful extension. Only pay for a contiguous copy
         // after the streaming Fernwork reader has established that this is not its format.
@@ -1056,6 +1059,7 @@ export class EditorController {
         copyRequired.set(tab.session, { sourceName: name ?? legacy.name, reason: 'Compositor packages can only be saved as a new project.' });
         return tab;
       }
+      tab.session.projectPreview = null;
       const projectName = name ? fileBaseName(name) : loaded.name;
       tab.session.isProjectBusy = false;
       tab.session.installProject(loaded.document, loaded.activeLayerId, projectName, loaded.history);

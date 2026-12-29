@@ -73,3 +73,32 @@ describe('project-open transaction', () => {
     expect(controller.workspace.tabs.map((tab) => tab.title)).toEqual(['Untitled', 'first', 'second']);
   });
 });
+
+it('shows only the saved composite while the original is still loading', async () => {
+  const { Raster } = await import('../../src/core/raster');
+  const { decodePng } = await import('../../src/io/png');
+  const editor = new EditorController(host, 'en', 'dark');
+  editor.session.createNewProject(2000, 2000, 'Poster');
+  editor.session.insertRaster(Raster.fromPixels(2000, 2000, 4, new Uint8Array(16_000_000).fill(255)), 'White');
+  const archive = await editor.archive();
+  const other = new EditorController(host, 'en', 'dark');
+  const opening = other.openArchive(archive, 'poster.fwimg');
+  const loading = other.session;
+  let preview: Blob | null = null;
+  loading.subscribe(() => {
+    if (!loading.projectPreview) return;
+    expect(loading.document).toBeNull();
+    expect(loading.isProjectBusy).toBe(true);
+    preview = loading.projectPreview;
+  });
+  await opening;
+  expect(preview).toBeTruthy();
+  const small = decodePng(new Uint8Array(await preview!.arrayBuffer()));
+  expect(small.width).toBe(256);
+  expect([...small.data.slice(0, 4)]).toEqual([255, 255, 255, 255]);
+  expect(loading.projectPreview).toBeNull();
+  expect(loading.document?.width).toBe(2000);
+  expect(loading.isModified).toBe(false);
+  editor.destroy();
+  other.destroy();
+});
