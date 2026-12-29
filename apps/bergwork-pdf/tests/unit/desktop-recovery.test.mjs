@@ -43,7 +43,7 @@ function setup(other) {
     newJournalStore: () => ({ deleteDocument: async id => { app.removed.push(id); return { errors: [] }; } }),
     window: { setTimeout(run, delay) { assert.equal(delay, 350); fire = run; }, clearTimeout: noop },
     useEffect: fn => fn(), workspaceReady: true, docs: app.ws.docs, activeDocId: 'a', activePage: 1, zoom: 1, liveCommitCount: 0,
-    workspaceVersionRef: { current: 1 }, workspaceDurableRef: {}, clearFormValueTail: noop, pageLocalStorage: noop,
+    workspaceVersionRef: { current: 1 }, moveSaveDeadline: { current: 0 }, workspaceDurableRef: {}, clearFormValueTail: noop, pageLocalStorage: noop,
     showToast: noop, flushFormDrafts: noop, noteFormValueTail: noop,
     workspaceSnapshotRef: app.deps.workspaceSnapshotRef, livePdfRuntimeRef: app.deps.livePdfRuntimeRef,
     storageWatch: new StorageWatch({ timers: { setInterval: noop, clearInterval: noop } }), storedDocumentBytes, journalFirst: async () => {}, updateStorageNotice: noop, noteWorkspaceStored: noop,
