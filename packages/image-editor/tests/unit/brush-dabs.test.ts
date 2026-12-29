@@ -1,3 +1,5 @@
+import { RasterResidency, TileCache } from '../../src/core/storage';
+import { MemoryScratchHost } from '../../src/platform/memoryScratchHost';
 import { describe, expect, it } from 'vitest';
 import { newLayer, type Layer } from '../../src/core/document';
 import { makeTransform, type Point } from '../../src/core/geometry';
@@ -192,4 +194,30 @@ describe('dab rasterization (exact CPU and worker commit)', () => {
     expect(worker.raster.readRegion(0, 0, worker.raster.width, worker.raster.height))
       .toEqual(sync.raster.readRegion(0, 0, sync.raster.width, sync.raster.height));
   });
+});
+
+it.each([false, true])('publishes the CPU brush result without reading evicted neighbours (dabs: %s)', async (dabs) => {
+  const size = { width: TILE * 3, height: 64 };
+  const source = solid(size.width, size.height, [23, 45, 67, 255]);
+  const residency = new RasterResidency(new TileCache(new MemoryScratchHost(), 1));
+  await residency.manage(source);
+  const lease = await residency.ensureResident([source], { x: TILE, y: 0, width: TILE, height: size.height });
+  try {
+    expect(source.tileResidency(0)).toBe('swapped');
+    const settings = { ...(dabs ? dabSettings({ spacing: 0.3 }) : DEFAULT_BRUSH_SETTINGS),
+      diameter: 12, hardness: 1, opacity: 1, red: 1, green: 0, blue: 0 };
+    const stroke = new RecordedBrushStroke({ layer: layer(size.width, size.height, source), canvas: size, settings });
+    stroke.addPoints([{ x: 350, y: 32 }, { x: 372, y: 32 }]);
+    const result = stroke.finish().raster;
+    expect(result.pixel(350, 32)).toEqual([255, 0, 0, 255]);
+    expect(source.pixel(350, 32)).toEqual([23, 45, 67, 255]);
+    expect(result.tileResidency(0)).toBe('swapped');
+    await residency.manage(result);
+    const all = await residency.ensureResident([result]);
+    try {
+      expect(result.pixel(0, 32)).toEqual([23, 45, 67, 255]);
+      expect(result.pixel(350, 32)).toEqual([255, 0, 0, 255]);
+      expect(result.pixel(700, 32)).toEqual([23, 45, 67, 255]);
+    } finally { all.release(); }
+  } finally { lease.release(); }
 });

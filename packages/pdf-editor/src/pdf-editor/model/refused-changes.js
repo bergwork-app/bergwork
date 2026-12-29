@@ -3,6 +3,7 @@
 // Save then wrote the file without it and said nothing). Two rules, for every command:
 // - typed text is kept with the notice "Try again" / "Discard", and no file is written until one of them is chosen;
 // - any other refused change is rolled back and named by its own message, and the next file written without it says so.
+import { t as tr } from '../i18n.js';
 import { userFacingError } from './user-facing-error.js';
 
 /**
@@ -98,9 +99,10 @@ export function takeFailedChanges(documentId) {
 /** @param {string} done e.g. "PDF saved" */
 export function savedWithoutNotice(done, failed, describe) {
   if (!failed.length) return '';
-  const what = failed.length === 1 ? 'one change is not in it, because it could not be applied'
-    : `${failed.length} changes are not in it, because they could not be applied`;
-  return `${done}, but ${what}: ${describe(failed.at(-1))}`;
+  return tr.plural(
+    '{done}, but one change is not in it, because it could not be applied: {reason}',
+    '{done}, but {n} changes are not in it, because they could not be applied: {reason}',
+    failed.length, { done, reason: describe(failed.at(-1)) });
 }
 
 /** Whether the recorded changes, read back from the browser's storage, reach the revision on screen. */

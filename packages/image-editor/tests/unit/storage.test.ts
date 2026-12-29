@@ -91,6 +91,26 @@ describe('scratch tile storage', () => {
     expect(writes).toBe(1);
   });
 
+  it('keeps a tile pinned by the brush while its eviction write is pending', async () => {
+    const host = new MemoryScratchHost();
+    const cache = new TileCache(host, 4);
+    const first = await cache.store(new Uint8Array([1, 2, 3, 4]), 'rgba8');
+    let resume!: () => void;
+    const pending = new Promise<void>(resolve => { resume = resolve; });
+    const write = host.write.bind(host);
+    vi.spyOn(host, 'write').mockImplementationOnce(async (key, bytes) => {
+      await pending;
+      await write(key, bytes);
+    });
+    const next = cache.store(new Uint8Array([5, 6, 7, 8]), 'rgba8');
+    expect(host.write).toHaveBeenCalledOnce();
+    const lease = await cache.pin(first);
+    resume();
+    await next;
+    expect(cache.residentTile(first)).toBe(lease.tile);
+    lease.release();
+  });
+
   it('evicts the least-recently-used immutable tile and reloads its exact bytes', async () => {
     const host = new MemoryScratchHost();
     const cache = new TileCache(host, 4);

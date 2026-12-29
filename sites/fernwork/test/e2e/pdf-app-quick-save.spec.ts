@@ -196,6 +196,8 @@ test('Save accepts a corrected line after a glyph was refused while typing', asy
   await page.keyboard.type('BBB');
   const notice = page.getByRole('alert', { name: 'Text not applied' });
   await expect(notice).toContainText('Erste Zeile AAAᚠBBB');
+  const failure = page.locator('.toast-error').filter({ hasText: 'Nothing was saved' });
+  await expect(failure).toContainText('letters.pdf');
   await expect.poll(() => state(page)).toMatchObject({ writes: 0, unsaved: true, saving: false });
   await expect(field).toBeFocused();
   await expect(field).toHaveValue('Erste Zeile AAAᚠBBB');
@@ -205,6 +207,7 @@ test('Save accepts a corrected line after a glyph was refused while typing', asy
   await expect.poll(() => state(page)).toMatchObject({ writes: 1, unsaved: false, saving: false });
   const bytes = Buffer.from(await page.evaluate(() => (window as any).__disk.written[0]));
   await expect(notice).toHaveCount(0);
+  await expect(failure).toHaveCount(0);
   expect(await extractPdfText(bytes)).toContain('New words');
 });
 

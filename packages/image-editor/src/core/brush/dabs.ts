@@ -13,7 +13,7 @@ import { makePixelArray, type PixelArray } from '../pixel/format';
 import type { DocumentSelection } from '../selection';
 import { validateBrushSettings, type BrushSettings } from './settings';
 import {
-  brushModeColor, brushSegment, continuousBrushCurve, cropTiled, initialRaster,
+  brushModeColor, brushSegment, brushSnapshot, continuousBrushCurve, cropTiled, initialRaster,
   type BeginStrokeOptions, type BrushSegment, type CloneSample, type SettledStroke, type Stroke, type StrokeResult, type StrokeUpdate,
 } from './stroke';
 import { DabPlacer, prepareDab, dabCoverage, type BrushTip, type PreparedDab } from './tip';
@@ -361,12 +361,7 @@ export class DabBrushStroke implements Stroke {
 
   private publishSnapshot(): void {
     if (!this.pendingSnapshotKeys.size) return;
-    const tiles = this.raster.tiles.slice();
-    for (const key of this.pendingSnapshotKeys) {
-      const output = this.tiles.get(key)!.output;
-      tiles[key] = isZero(output) ? null : output.slice();
-    }
-    this.raster = new Raster(this.raster.width, this.raster.height, this.raster.channels, tiles, { format: this.raster.format });
+    this.raster = brushSnapshot(this.raster, this.pendingSnapshotKeys, this.tiles);
     this.pendingSnapshotKeys.clear();
   }
 
@@ -430,7 +425,6 @@ function clearRect(buffer: Float32Array, width: number, rect: IntRect): void {
 }
 function samePoint(a: Point | undefined, b: Point): boolean { return !!a && a.x === b.x && a.y === b.y; }
 function clampSample(value: number, maximum: number): number { return Math.min(maximum, Math.max(0, Math.round(value))); }
-function isZero(data: PixelArray): boolean { for (let i = 0; i < data.length; i++) if (data[i]) return false; return true; }
 function translatedInput(m: Affine, x: number, y: number): Affine { return { ...m, tx: m.tx + m.a * x + m.c * y, ty: m.ty + m.b * x + m.d * y }; }
 function unionInt(a: IntRect | undefined, b: IntRect): IntRect {
   if (!a) return { ...b };
