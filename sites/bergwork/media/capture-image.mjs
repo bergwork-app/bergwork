@@ -81,7 +81,7 @@ async function launch({ pointer = false } = {}) {
   });
   // A first-time visitor: no remembered panel positions or settings, light appearance. (The model cache is Cache Storage.)
   await context.addInitScript((t) => {
-    try { localStorage.clear(); localStorage.setItem('bergwork.appearance', JSON.stringify({ theme: t, corners: 'round' })); } catch { /* private mode */ }
+    try { localStorage.clear(); localStorage.setItem('bergwork.appearance', JSON.stringify({ theme: t })); } catch { /* private mode */ }
   }, theme);
   await context.addInitScript(pickerStub);
   if (pointer) await context.addInitScript(cursorOverlay, { size: 24 });

@@ -2,8 +2,7 @@
  * that first in <head>), and kept outside the source fork (apps/bergwork-pdf/editor/), so Fernwork's changes keep applying.
  *
  * 1. Host page base: what Fernwork's site stylesheet gives the editor on fernwork.net (reset, form controls).
- * 2. Tokens: the editor's --pdf-* tokens from the design base's --bw-* tokens. The design base switches light/dark
- *    and round/sharp corners itself, so one mapping serves every appearance.
+ * 2. Tokens: the editor's --pdf-* tokens from the design base's --bw-* tokens. The design base switches light/dark itself, so one mapping serves every appearance.
  * 3. Components: type, islands, buttons and fields after the Builder rules (packages/ui-bergwork/README.md).
  * 4. Window: rounded corners in the transparent Linux window.
  * 5. Licences dialog (licenses-view.js).
@@ -502,13 +501,6 @@ html body .oo-pdf-mini-toolbar .oo-pdf-color-menu button.oo-pdf-color-none[aria-
   border-color: var(--bw-frame);
   background: var(--bw-control);
   color: var(--bw-fg-strong);
-}
-
-/* Sharp corners: every radius in the editor's chrome follows, as the design base's do. Dots, handles, knobs and
-   colour swatches stay round. */
-html[data-corners='sharp'] :is(.oo-pdf-shell, body.oo-pdf-workbench-route > :not(#root)) *:not(
-  .oo-pdf-resize, .oo-pdf-rotate-handle, .oo-pdf-path-point, [class*='swatch'], [class*='switch'], [class*='dot'], [class*='radio']) {
-  border-radius: 0 !important;
 }
 
 /* Empty state: the file picker and, in the web app, the sample PDF side by side (wrapping on narrow screens). */

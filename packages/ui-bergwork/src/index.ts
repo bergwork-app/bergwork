@@ -2,7 +2,7 @@
  * @bergwork/ui — the berg:work design base. Import the styles once (`@bergwork/ui/styles.css`), mount a
  * `TooltipLayer`, and build the window from `TitleBar`, islands, `SidePanel` and the status bar.
  */
-export { applyAppearance, changeAppearance, followSystemAppearance, resolvedTheme, storedAppearance, useAppearance, type Appearance, type Corners, type ThemeChoice } from './appearance';
+export { applyAppearance, changeAppearance, followSystemAppearance, resolvedTheme, storedAppearance, useAppearance, type Appearance, type ThemeChoice } from './appearance';
 export { useDismiss, usePopupPlacement, type AnchorRect } from './popup';
 export { Menu, MenuButton, type MenuEntry } from './Menu';
 export { TooltipLayer } from './Tooltip';
