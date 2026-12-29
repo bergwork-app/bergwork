@@ -78,6 +78,7 @@ test('a drop leaves a missing letter and its font question in the first document
   await ready(page);
   await expect(page.locator('.oo-pdf-doc-tab.is-active')).toContainText('subset.pdf');
   await expect(question).toBeVisible();
+  await selectAllObjects(page);
   await line(page, 'Quarterly report').dblclick();
   await expect(page.locator('.oo-pdf-textbox textarea')).toHaveValue('Quarterly report ᚠ');
 });
@@ -94,6 +95,7 @@ test('a letter without any matching font stays with its document across a drop',
   await clickDocTab(first);
   await ready(page);
   await expect(kept).toContainText('Hello World ᚠ');
+  await selectAllObjects(page);
   await line(page, 'Hello World').dblclick();
   await expect(page.locator('.oo-pdf-textbox textarea')).toHaveValue('Hello World ᚠ');
 });
