@@ -132,6 +132,7 @@ test('moving another program\'s square and circle keeps its drawing through Undo
   const reopenedSheet = page.locator('.oo-pdf-sheet').first();
   const reopenedSquare = reopenedSheet.locator('.oo-pdf-object.type-rect').first();
   await expect(reopenedSquare).toBeVisible({ timeout: 30_000 });
+  await selectAllObjects(page);
   await drag(page, reopenedSquare, 0, 50);
   const again = await shapes(await save(page, 'foreign-shapes-reopened'));
   expectRect(again.square.rect, FOREIGN_SQUARE_RECT, 60 * scale, -90 * scale);

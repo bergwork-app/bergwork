@@ -40,6 +40,7 @@ test('text rotation handle is keyboard accessible, commits once, undoes, exports
     () => page.getByRole('button', { name: 'Save PDF', exact: true }).click(), 'rotated-text-history-continued.pdf');
   expect(await extractPdfText(continued.bytes)).toContain('Hello World');
   await uploadPdf(page, continued.path);
+  await selectAllObjects(page);
   await expect(page.locator('.oo-pdf-viewport')).toHaveAttribute('data-pdf-session-status', 'open');
   // The handles follow the page text index; wait for it instead of sampling once.
   await expect(page.locator('.oo-pdf-textbox[data-source-text="Hello World"]').first()).toBeVisible({ timeout: 30_000 });
@@ -63,7 +64,10 @@ for (const pageAngle of [0, 90]) {
   for (const kind of ['text', 'image', 'path'] as const) {
     test(`absolute angle accepts negative and repeated values for ${kind} on ${pageAngle} degree page`, async ({ page }) => {
       test.setTimeout(120_000);
-      if (kind !== 'text') await uploadPdf(page, resolve('test/fixtures/ux-audit-objects.pdf'));
+      if (kind !== 'text') {
+        await uploadPdf(page, resolve('test/fixtures/ux-audit-objects.pdf'));
+        await selectAllObjects(page);
+      }
       if (pageAngle) {
         const beforePage = await revision(page);
         await rotatePage(page, 'right');

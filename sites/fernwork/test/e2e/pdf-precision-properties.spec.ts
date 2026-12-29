@@ -205,6 +205,7 @@ test.describe('Precise PDF properties', () => {
       writeFileSync(reopened, resizedBytes);
       await page.locator('.oo-pdf-shell input[type="file"][accept*=".pdf"]').first().setInputFiles(reopened);
       await expect(page.locator('.oo-pdf-doc-tab')).toHaveCount(2);
+      await selectAllObjects(page);
       await expect(page.locator('.oo-pdf-textbox[data-source-text="PRECISION TEXT"]')).toBeVisible();
       await expect(page.locator('.oo-pdf-textbox[data-current-text="PRECISION TEXT"]')).toHaveCount(1);
       await expect(page.locator('.oo-pdf-textbox[data-source-text="UNTOUCHED CONTENT"]')).toBeVisible();

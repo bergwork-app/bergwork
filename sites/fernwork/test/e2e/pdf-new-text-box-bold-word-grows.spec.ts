@@ -249,6 +249,7 @@ test('a bold word, typed on, two steps back, opened again and typed on: the box,
   await expect(page.locator('.oo-pdf-doc-menu-button')).toContainText('steps.pdf');
   await expect(page.locator('.oo-pdf-viewport')).toHaveAttribute('data-pdf-session-status', 'open');
   await settle(page);
+  await selectPdfTool(page, 'Select');
   await expect.poll(() => page.locator('.oo-pdf-textbox[data-source-text], .oo-pdf-object.type-text').evaluateAll(nodes => nodes
     .map(node => node.getAttribute('data-source-text') || (node.textContent ?? '')).join(' ').replace(/\s+/gu, ' ').trim()), { timeout: 30_000 }).toBe('Meet in the yard again');
 });

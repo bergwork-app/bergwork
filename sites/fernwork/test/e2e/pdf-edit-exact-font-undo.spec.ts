@@ -782,6 +782,7 @@ test('an empty imported-font frame survives export and can be refilled after fre
   await uploadPdf(page, empty.path);
   await clickDocTab(page.locator('.oo-pdf-doc-tab').last());
   await waitForActivePdfiumSession(page);
+  await selectAllObjects(page);
   await ensureLayersOpen(page);
   await page.getByRole('button', { name: 'PDF text: empty text', exact: true }).click();
   const reopened = page.locator('.oo-pdf-inspector .oo-pdf-layer-item.is-active .oo-pdf-layer-details');

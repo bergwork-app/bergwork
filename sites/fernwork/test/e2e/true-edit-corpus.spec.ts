@@ -164,6 +164,7 @@ test.describe('True edit local corpus', () => {
 
       await uploadPdf(page, exported.path);
       await settledDocument(page);
+      await selectAllObjects(page);
       const coldTarget = page.getByRole('button', {
         name: `PDF text: ${replacementText.trim()}`, exact: true,
       }).first();

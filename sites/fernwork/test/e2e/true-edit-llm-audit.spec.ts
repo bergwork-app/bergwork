@@ -57,6 +57,7 @@ test.describe('PDF true edit LLM visual audit artifacts', () => {
 
     await uploadPdf(page, exported.path);
     await settledDocument(page);
+    await selectAllObjects(page);
     await expect(page.getByRole('button', { name: 'PDF text: AFTER-42', exact: true })).toBeVisible();
     await expect(page.locator('.oo-pdf-sheet').first()).toBeVisible({ timeout: 30_000 });
     const afterPath = join(LLM_AUDIT_DIR, 'colored-background-after.png');

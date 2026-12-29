@@ -114,6 +114,7 @@ test('a captured original PDF object pastes into another document with its searc
   expect(text).toContain('DESTINATION');
   expect(text.match(/Hello World/gu)).toHaveLength(1);
   expect(text).not.toContain('This is page one');
+  await selectAllObjects(page);
   const pasted = page.locator('.oo-pdf-textbox[data-current-text="Hello World"]');
   await expect(pasted).toBeVisible();
   const pastedBox = await pasted.boundingBox();
