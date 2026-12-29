@@ -83,3 +83,29 @@ test('the app title bar leaves separate finger-sized targets for its actions', a
     }
   }
 });
+
+test('licence search and close fit with large text on a phone', async ({ page }, info) => {
+  await app(page);
+  await page.route('**/licenses.json', route => route.fulfill({ json: {
+    app: { name: 'PDF' }, editor: { name: 'Editor', components: [] }, rust: [],
+  } }));
+  await page.addStyleTag({ content: '.bw-licences-head :is(input, h2) { font-size: 21px; }' });
+  await page.addScriptTag({ type: 'module',
+    content: readFileSync(resolve('../../apps/bergwork-pdf/web/src/licenses-view.js'), 'utf8') + '\nvoid showLicences();',
+  });
+  const field = page.getByRole('searchbox', { name: 'Find a component' });
+  await expect(field).toBeVisible();
+  for (const width of [360, 430]) {
+    await page.setViewportSize({ width, height: 800 });
+    const space = await field.evaluate((input: HTMLInputElement) => {
+      const ctx = document.createElement('canvas').getContext('2d')!;
+      ctx.font = getComputedStyle(input).font;
+      return input.clientWidth - 16 - ctx.measureText(input.placeholder).width;
+    });
+    expect(space).toBeGreaterThan(0);
+    await info.attach('licence-' + width, { body: await page.screenshot({ scale: 'css' }), contentType: 'image/png' });
+    await expect(page.getByRole('dialog', { name: 'Licences' })).toBeInViewport({ ratio: 0.99 });
+  }
+  await page.getByRole('button', { name: 'Close licences' }).tap();
+  await expect(field).toBeHidden();
+});
