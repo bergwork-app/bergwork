@@ -18,12 +18,14 @@ function element(tag, className, text) {
 function entry(item) {
   const details = element('details', 'bw-licence-entry');
   const summary = element('summary');
+  const label = t(item.name);
+  const licence = t(item.licence || '');
   summary.append(
-    element('span', 'bw-licence-name', `${item.name}${item.version ? ` ${item.version}` : ''}`),
-    element('span', 'bw-licence-spdx', item.licence || ''),
+    element('span', 'bw-licence-name', `${label}${item.version ? ` ${item.version}` : ''}`),
+    element('span', 'bw-licence-spdx', licence),
   );
   details.append(summary);
-  details.dataset.search = `${item.name} ${item.licence || ''}`.toLowerCase();
+  details.dataset.search = `${label} ${item.name} ${licence}`.toLowerCase();
   details.addEventListener('toggle', () => {
     if (!details.open || details.dataset.rendered) return;
     details.dataset.rendered = 'true';
@@ -88,10 +90,10 @@ async function build() {
     const data = await (await fetch('./licenses.json')).json();
     body.textContent = '';
     body.append(
-      element('p', 'bw-licences-intro', t('{app} and its {editor} are licensed under the Business Source License 1.1. They include the components below; each is listed with its licence and the licence text it ships.', { app: data.app.name, editor: data.editor.name })),
+      element('p', 'bw-licences-intro', t('{app} and its {editor} are licensed under the Business Source License 1.1. They include the components below; each is listed with its licence and the licence text it ships.', { app: data.app.name, editor: t(data.editor.name) })),
       section('berg:work PDF', [data.app]),
       ...(data.host?.length ? [section(t('Window and design base'), data.host)] : []),
-      section(data.editor.name, data.editor.components, data.editor.commit ? `(${String(data.editor.commit).slice(0, 7)})` : ''),
+      section(t(data.editor.name), data.editor.components, data.editor.commit ? `(${String(data.editor.commit).slice(0, 7)})` : ''),
       ...(data.rust.length ? [section(t('Native app: Rust crates ({n})', { n: fmt.number(data.rust.length) }), data.rust, data.generatedFor)] : []),
     );
   } catch (error) {

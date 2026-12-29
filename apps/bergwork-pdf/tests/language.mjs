@@ -1,5 +1,6 @@
 // Run after npm run build:web -w @bergwork/pdf. The public four-page fixture is part of the app.
 // Usage: node apps/bergwork-pdf/tests/language.mjs <output-directory>
+import { inspectDialogs } from './lib/language-dialogs.mjs';
 import { chromium } from 'playwright';
 import { mkdir, writeFile, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -144,6 +145,16 @@ async function run(width, height, colorScheme) {
     await page.locator('.oo-pdf-sheet').first().waitFor({timeout:15000});
     await button(de.Pan).waitFor();
     await capture('open');
+    for (const [label, name] of [['Lizenzen…','licences'], ['Für Firmen…','enterprise'], ['Fehlerbericht erstellen…','report']]) {
+      await tryState(name, async () => {
+        await press('Über berg:work PDF');
+        await page.getByRole('menuitem',{name:label,exact:true}).click();
+        await page.getByRole('dialog').filter({visible:true}).first().waitFor();
+        await capture(name);
+        await close();
+      });
+    }
+    if (process.env.PDF_DIALOGS_ONLY) return await inspectDialogs(page, capture);
     await tryState('switch', async () => {
       const sheet = await page.locator('.oo-pdf-sheet').first().elementHandle();
       await change('Über berg:work PDF','Sprache','English');
@@ -239,6 +250,14 @@ async function run(width, height, colorScheme) {
         const option = page.locator('[data-chrome-popover=' + menu + '] .oo-pdf-chrome-popover').getByRole('button',{name:de[key],exact:true});
         await option.click();
         await capture('tool-' + key.toLowerCase());
+        if (key === 'Distance') {
+          const scale = page.locator('.oo-pdf-measure-scale, .oo-pdf-measure-options .oo-ui-status-main').filter({visible:true}).first();
+          if (await scale.isVisible()) {
+            await scale.click();
+            await capture('scale');
+            await close();
+          }
+        }
         await close();
         await button(de.Pan).click();
       });
@@ -251,6 +270,7 @@ async function run(width, height, colorScheme) {
       await capture('replace');
       await close();
     });
+    await inspectDialogs(page, capture);
   } catch (error) {
     await page.screenshot({timeout:30000, path:resolve(output,id+'failed.png')});
     console.error(id, (await page.locator('body').innerText()).slice(0,800));

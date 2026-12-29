@@ -1,7 +1,16 @@
 export default {
+  'PDF editor': 'PDF-Editor',
+  'League Spartan (berg:work wordmark face)': 'League Spartan (Schrift des berg:work-Logos)',
+  'OpenMoji (emoji of the document and tool areas)': 'OpenMoji (Emojis für Dokumente und Werkzeuge)',
+  'EmbedPDF PDFium build': 'PDFium von EmbedPDF',
+  'pdf-lib (runtime build)': 'pdf-lib (Laufzeitversion)',
+  'Tesseract.js and language data': 'Tesseract.js und Sprachdaten',
+  'Bundled PDF font library': 'Mitgelieferte PDF-Schriften',
+  'libheif WebAssembly build (libheif-js)': 'libheif für WebAssembly (libheif-js)',
+  'see text': 'siehe Lizenztext',
   'Licences': 'Lizenzen',
   'Close licences': 'Lizenzen schließen',
-  'Find a component…': 'Komponente suchen …',
+  'Find a component…': 'Suchen …',
   'Find a component': 'Komponente suchen',
   'Loading…': 'Wird geladen …',
   'This package ships no licence file; its licence is the SPDX expression above.':
