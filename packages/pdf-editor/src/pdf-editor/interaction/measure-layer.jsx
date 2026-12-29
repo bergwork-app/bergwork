@@ -12,7 +12,7 @@
 // The shell publishes the document's measurements and its actions through `measureStore`, so this layer needs no
 // props threaded through the page tree and re-renders only when measuring state changes.
 
-import { t as tr, locale as pdfLocale } from '../i18n.js';
+import { t as tr, fmt, locale as pdfLocale } from '../i18n.js';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -440,7 +440,7 @@ export function MeasureLayer({ page, zoom, tool, snapObjects = [], snapShapes = 
     let shown = null;
     if (finishedKind !== 'stamp' && !held?.painted) {
       setGhost(shown = { kind: finishedKind, points, caption: MEASURE_KIND_SET.has(finishedKind)
-        ? stillReading(formatMeasure(finishedKind, points, scaleAt(points[0])), measure.reading) : '' });
+        ? stillReading(formatMeasure(finishedKind, points, scaleAt(points[0]), pdfLocale()), measure.reading) : '' });
     }
     Promise.resolve(run).then(result => whenPagePainted(svgRef.current, result?.committedRevision))
       .catch(() => {}).finally(() => { setGhost(current => (current === shown ? null : current)); held?.end(); });
@@ -771,7 +771,7 @@ export function MeasureLayer({ page, zoom, tool, snapObjects = [], snapShapes = 
     const changed = edit.points;
     if (gesture.copies) {
       gesture.lift?.cancel();
-      const { kind: copied, scale } = gesture.item, shown = { kind: copied, points: changed, caption: formatMeasure(copied, changed, scale) };
+      const { kind: copied, scale } = gesture.item, shown = { kind: copied, points: changed, caption: formatMeasure(copied, changed, scale, pdfLocale()) };
       setGhost(shown);
       Promise.resolve(measure.actions.paste?.(gesture.item, page.id, changed)).then(result => whenPagePainted(svgRef.current, result?.committedRevision))
         .catch(() => {}).finally(() => setGhost(current => (current === shown ? null : current)));
@@ -822,10 +822,10 @@ export function MeasureLayer({ page, zoom, tool, snapObjects = [], snapShapes = 
   } else if (readoutKind && readoutPoints.length >= 2) {
     if (readoutKind === 'calibrate') {
       const pt = Math.hypot(readoutPoints[1].x - readoutPoints[0].x, readoutPoints[1].y - readoutPoints[0].y);
-      readout = tr("{v1} mm on the page", { v1: formatNumber(pt * PT_IN_METERS * 1000, 1) });
+      readout = tr("{v1} mm on the page", { v1: formatNumber(pt * PT_IN_METERS * 1000, 1, pdfLocale()) });
     } else {
       const scale = edit ? items.find(item => item.id === edit.id)?.scale || scaleAt(readoutPoints[0]) : scaleAt(readoutPoints[0]);
-      readout = stillReading(formatMeasure(readoutKind, readoutPoints, scale), measure.reading && !edit);
+      readout = stillReading(formatMeasure(readoutKind, readoutPoints, scale, pdfLocale()), measure.reading && !edit);
       if (readoutKind === 'area' && readoutPoints.length < 3) readout = tr("{v1} the next corner", { v1: draft?.touch ? tr("Tap") : tr("Click") });
       if (scale.source === 'default' && !edit && !measure.reading) readout += tr(" (1:1, not calibrated)");
     }
@@ -930,7 +930,7 @@ export function MeasureLayer({ page, zoom, tool, snapObjects = [], snapShapes = 
           const [a, b] = calibration.points.map(point => pdfToDisplay(page, point));
           const base = scaleForPoint(viewports, calibration.points[0], defaultScale());
           const length = Math.hypot(calibration.points[1].x - calibration.points[0].x, calibration.points[1].y - calibration.points[0].y);
-          const text = `${formatNumber(length * base.factor, base.precision ?? 2)} ${base.unitLabel || base.unit}`;
+          const text = `${formatNumber(length * base.factor, base.precision ?? 2, pdfLocale())} ${base.unitLabel || base.unit}`;
           const x = (a.x + b.x) / 2 * zoom + 10;
           const y = (a.y + b.y) / 2 * zoom;
           return (
@@ -1105,13 +1105,13 @@ function MeasureChip({ item, page, zoom, layerRef, onRemove, onStyle }) {
   }
   // What another program measured in a way Fernwork cannot: its own words, no number of ours.
   const value = item.beyond ? item.contents.split(/[\r\n]/u)[0] || tr("Measured by another program")
-    : `${formatNumber(item.value, item.scale?.precision ?? 2)} ${item.unitLabel}`;
+    : `${formatNumber(item.value, item.scale?.precision ?? 2, pdfLocale())} ${item.unitLabel}`;
   return (
     <div ref={chipRef} className="oo-pdf-measure-chip" data-measure-ui="" onPointerDown={stopAtChip} role="toolbar" aria-label={tr("{v1} measurement", { v1: tr(MEASURE_LABELS[item.kind]) })}>
       <span className="oo-pdf-measure-chip-kind">{tr(MEASURE_LABELS[item.kind])}</span>
       <strong>{value}</strong>
       {item.kind === 'area' && !item.beyond && Number.isFinite(item.perimeter) && (
-        <span>· {formatNumber(item.perimeter, item.scale?.precision ?? 2)} {item.scale?.unitLabel}</span>
+        <span>· {formatNumber(item.perimeter, item.scale?.precision ?? 2, pdfLocale())} {item.scale?.unitLabel}</span>
       )}
       {item.scale && (item.scale.label.trim() || !item.unitLabel.trim()) && <span className="oo-pdf-measure-chip-scale">{item.scale.label.trim() || noUnit()}</span>}
       {!item.beyond && <IconButton ref={styleRef} icon="settings" label={tr("Measurement style")} size="sm" aria-expanded={styleOpen} onClick={() => setStyleOpen(open => !open)} />}
@@ -1154,7 +1154,7 @@ function roundRatio(ratio) {
 
 const ratioLabel = text => String(text || '').replace(/^1\s*:\s*/u, '1 : ');
 /** The calibration factor, always with three decimals ("×1.002"). */
-const factorText = factor => `×${Number(factor).toFixed(3)}`;
+const factorText = factor => `×${formatNumber(factor, 3, pdfLocale())}`;
 /** "1:500", "1 : 500", "M 1:500", "Maßstab 1:500" read as 500 in the scale field. */
 const ratioFromText = text => String(text ?? '').replace(/^\s*(?:m(?:a(?:ß|ss)stab|assstab|aßstab)?|scale)?\s*:?\s*1\s*:\s*/iu, '');
 
@@ -1198,7 +1198,7 @@ function MeasureScalePopover({ anchor, mode, measure, target, pageScale, calibra
   const applyRatio = (ratio, nextUnit = unit, keepCalibration = false) => {
     if (!(ratio > 0)) return;
     const at = draft?.points[0] || target.at;
-    askScope(`${de ? 'Maßstab' : 'Scale'} 1 : ${ratio} · ${MEASURE_UNITS[nextUnit].label}`, recalculate => {
+    askScope(`${tr("Scale 1 :")} ${fmt.number(ratio, { useGrouping: false, maximumSignificantDigits: 6 })} · ${MEASURE_UNITS[nextUnit].label}`, recalculate => {
       measureStore.setSettings({ unit: nextUnit });
       onUnit(nextUnit);
       measure.actions.setRatio?.({ pageId, ratio, unit: nextUnit, keepCalibration, target: at, recalculate });
@@ -1217,7 +1217,7 @@ function MeasureScalePopover({ anchor, mode, measure, target, pageScale, calibra
     const [a, b] = draft.points;
     const lengthPt = Math.hypot(b.x - a.x, b.y - a.y);
     const base = scaleForPoint(measure.viewports?.[pageId] || [], a, defaultScale());
-    const measured = `${formatNumber(lengthPt * base.factor, base.precision ?? 2)} ${base.unitLabel || base.unit}`;
+    const measured = `${formatNumber(lengthPt * base.factor, base.precision ?? 2, pdfLocale())} ${base.unitLabel || base.unit}`;
     const resultFor = value => {
       if (!(value > 0)) return null;
       try { return calibrationFromMeasurement(lengthPt, value, unit, base); } catch { return null; }
@@ -1261,7 +1261,7 @@ function MeasureScalePopover({ anchor, mode, measure, target, pageScale, calibra
         <Note tone="warning">{pageScale
           ? tr("Deviates {v1} % from {v2}. This looks like a wrong scale, not a distorted scan.", { v1: Math.round(deviation * 100), v2: ratioLabel(pageScale.label) })
           : tr("No scale is set. A scale is usually better than a correction on 1 : 1.")}</Note>
-        <Button block onClick={() => applyRatio(impliedRatio, unit)}>{tr("Set scale 1 :")} {impliedRatio} {tr("instead")}</Button>
+        <Button block onClick={() => applyRatio(impliedRatio, unit)}>{tr("Set scale 1 : {ratio} instead", { ratio: fmt.number(impliedRatio, { useGrouping: false }) })}</Button>
       </>}
     </PopoverPanel>;
   }

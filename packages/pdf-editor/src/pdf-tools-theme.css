@@ -10516,7 +10516,7 @@ body.oo-pdf-workbench-route .oo-consent-notice {
 .oo-pdf-shell .oo-pdf-topbar.is-islands > .oo-pdf-island.is-end { flex: 0 0 auto; }
 .oo-pdf-shell .oo-pdf-topbar.is-islands .oo-pdf-doc-menu { flex: 0 1 auto; min-width: 72px; }
 
-/* The German labels need room for Handwerkzeug and Hilfslinien before the two groups meet. */
+/* Leave room for the German toolbar labels before the two groups meet. */
 @media (max-width: 1410px) {
   .oo-pdf-shell:lang(de) .oo-pdf-topbar.is-islands > .is-end .oo-pdf-chrome-button-text { display: none; }
   .oo-pdf-shell:lang(de) .oo-pdf-topbar.is-islands > .is-end .oo-pdf-chrome-button.has-text { padding: 0 8px; }
