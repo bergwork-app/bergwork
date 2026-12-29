@@ -47,6 +47,7 @@ export { DEFAULT_HOOKS, type CompositeHooks } from './hooks';
 import { DEFAULT_HOOKS, type CompositeHooks } from './hooks';
 
 const residentViews = new WeakMap<Raster, { signature: string; raster: Raster }>();
+const residentPreviews = new WeakMap<Raster, Raster>();
 const residentUploadLods = new WeakMap<Raster, Raster>();
 const requestedResidentUploadLods = new WeakSet<Raster>();
 const premultipliedUploadLods = new WeakSet<Raster>();
@@ -213,6 +214,8 @@ function residentView(source: Raster): Raster {
     } else tiles[index] = null;
   }
   const raster = new Raster(source.width, source.height, source.channels, tiles, { format: source.format });
+  const preview = source.reducedCopy ?? source.tileOverlay?.source.reducedCopy;
+  if (preview) residentPreviews.set(raster, preview);
   residentViews.set(source, { signature, raster });
   return raster;
 }
@@ -3002,6 +3005,29 @@ function readClamped(raster: Raster, x: number, y: number, width: number, height
   const sx1 = Math.max(sx0 + 1, Math.min(raster.width, x + width)), sy1 = Math.max(sy0 + 1, Math.min(raster.height, y + height));
   const sourceWidth = sx1 - sx0, sourceHeight = sy1 - sy0;
   const source = raster.readRegionNative(sx0, sy0, sourceWidth, sourceHeight);
+  // A sparse resident view keeps swapped tiles null and represents real transparency
+  // with zero-filled tiles. Only the former need preview samples in the filter apron.
+  const preview = residentPreviews.get(raster);
+  if (preview) {
+    for (let row = Math.floor(sy0 / TILE); row * TILE < sy1; row++) {
+      for (let col = Math.floor(sx0 / TILE); col * TILE < sx1; col++) {
+        if (raster.tiles[row * raster.cols + col]) continue;
+        const left = Math.max(sx0, col * TILE), right = Math.min(sx1, (col + 1) * TILE);
+        const top = Math.max(sy0, row * TILE), bottom = Math.min(sy1, (row + 1) * TILE);
+        for (let py = top; py < bottom; py++) {
+          const ry = Math.floor(py * preview.height / raster.height), ty = Math.floor(ry / TILE);
+          for (let px = left; px < right; px++) {
+            const rx = Math.floor(px * preview.width / raster.width), tx = Math.floor(rx / TILE);
+            const tile = preview.tiles[ty * preview.cols + tx];
+            if (!tile) continue;
+            const from = ((ry % TILE) * preview.tileWidth(tx) + rx % TILE) * ch;
+            const to = ((py - sy0) * sourceWidth + px - sx0) * ch;
+            for (let c = 0; c < ch; c++) source[to + c] = tile[from + c]!;
+          }
+        }
+      }
+    }
+  }
   const out = makePixelArray(raster.format, width * height * ch);
   const left = Math.min(width, Math.max(0, sx0 - x)), right = Math.max(left, Math.min(width, sx1 - x));
   for (let dy = 0; dy < height; dy++) {
