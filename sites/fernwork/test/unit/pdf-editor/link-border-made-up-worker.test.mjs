@@ -5,14 +5,14 @@ import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, PDFName } from 'pdf-lib';
 import { build } from '../../../../../packages/pdf-editor/node_modules/esbuild/lib/main.js';
 
 async function runtime(t) {
   const workerUrl = new URL('../../../../../packages/pdf-editor/src/pdfium-worker.js', import.meta.url);
   const filename = fileURLToPath(workerUrl);
   const source = await readFile(workerUrl, 'utf8');
-  const bundle = await build({ stdin: { contents: `${source}\nexport { init, saveDocument, sessionTextEditPreview, renderCommittedTextPicture, openEngineSession, closeEngineSession, renderSessionPageProgressively, fidelityBaselineYieldChannel };`, resolveDir: dirname(filename), sourcefile: filename }, bundle: true, write: false, platform: 'node', format: 'cjs', define: { 'import.meta.url': JSON.stringify(workerUrl.href) }, external: ['harfbuzzjs'] });
+  const bundle = await build({ stdin: { contents: `${source}\nexport { init, saveDocument, readSessionAnnotations, applySessionTransaction, sessionTextEditPreview, renderCommittedTextPicture, openEngineSession, closeEngineSession, renderSessionPageProgressively, fidelityBaselineYieldChannel };`, resolveDir: dirname(filename), sourcefile: filename }, bundle: true, write: false, platform: 'node', format: 'cjs', define: { 'import.meta.url': JSON.stringify(workerUrl.href) }, external: ['harfbuzzjs'] });
   const instance = { exports: {} };
   new Function('self', 'require', 'module', 'exports', '__filename', '__dirname', bundle.outputFiles[0].text)({ addEventListener() {}, postMessage() {} }, createRequire(workerUrl), instance, instance.exports, filename, dirname(filename));
   t.after(() => { instance.exports.fidelityBaselineYieldChannel?.port1.close(); instance.exports.fidelityBaselineYieldChannel?.port2.close(); });
@@ -81,4 +81,60 @@ test('a link border without a colour stays out of the page picture, drawn before
       assert.deepEqual(await dictionaries(), before);
     }
   } finally { api.closeEngineSession(pdfium, session); pdfium.FPDF_DestroyLibrary?.(); }
+});
+
+test('reading a missing widget appearance and drawing incomplete link appearances leave saved links intact', async t => {
+  const api = await runtime(t);
+  const pdfium = await api.init({ wasmBinary: await readFile(new URL('../../../tools/vendor/pdf-tools/pdfium.wasm', import.meta.url)) });
+  pdfium.PDFiumExt_Init();
+  t.after(() => pdfium.FPDF_DestroyLibrary?.());
+  for (const kind of ['read field', 'fill field', 'null', 'empty', 'rollover', 'empty interior', 'empty characteristics']) {
+    await t.test(kind, async () => {
+      const doc = await PDFDocument.create();
+      const page = doc.addPage([200, 200]);
+      const appearance = doc.context.register(doc.context.flateStream('0 1 0 rg 0 0 160 30 re f',
+        { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, 160, 30] }));
+      const extra = {
+        null: { AP: null }, empty: { AP: {} }, rollover: { AP: { R: appearance } },
+        'empty interior': { IC: [] }, 'empty characteristics': { MK: {} },
+      }[kind];
+      page.node.addAnnot(doc.context.register(doc.context.obj({ Type: 'Annot', Subtype: 'Link',
+        Rect: [20, 150, 180, 180], Border: [0, 0, 2], C: [1, 0, 0], Dest: [page.ref, 'Fit'], ...extra })));
+      const field = doc.getForm().createTextField('Field');
+      field.setText('Value');
+      field.addToPage(page, { x: 20, y: 30, width: 120, height: 30 });
+      if (kind === 'read field') field.acroField.getWidgets()[0].dict.delete(PDFName.of('AP'));
+      const bytes = await doc.save({ useObjectStreams: false, updateFieldAppearances: false });
+      const session = api.openEngineSession(pdfium, { payload: { bytes } });
+      try {
+        const saved = () => PDFDocument.load(api.saveDocument(pdfium, session.documentHandle));
+        const link = async () => {
+          const pdf = await saved();
+          return String(pdf.context.lookup(pdf.getPage(0).node.Annots().get(0)));
+        };
+        const before = await link();
+        if (kind === 'read field') {
+          const result = await api.readSessionAnnotations(pdfium, session, { formText: true });
+          assert.equal(result.pages[0].formText.length, 1);
+          assert.equal(await link(), before);
+        }
+        if (kind === 'fill field') {
+          const { objectNumber } = (await api.readSessionAnnotations(pdfium, session)).pages[0].annotations.find(a => a.subtype === 20);
+          await api.applySessionTransaction(pdfium, session, { transactionId: 'edit', revision: 0, payload: { commands: [{
+            commandId: 'fill', type: 'form.set-value', targetId: 'form-field:Field',
+            payload: { pageIndex: 0, objectNumber, kind: 'text', value: 'New' },
+          }] } });
+          assert.equal((await saved()).getForm().getTextField('Field').getText(), 'New');
+        }
+        const afterEdit = await link();
+        if (kind !== 'fill field') assert.equal(afterEdit, before);
+        for (const [step, linkOutlines] of [false, true, false].entries()) {
+          const picture = await api.renderSessionPageProgressively(pdfium, session,
+            { jobId: 'page-' + step, pageIndex: 0, scale: 1, byteOrder: 'RGBA', linkOutlines });
+          assert.equal(coloured(picture).red > 100, linkOutlines);
+          assert.equal(await link(), afterEdit);
+        }
+      } finally { api.closeEngineSession(pdfium, session); }
+    });
+  }
 });

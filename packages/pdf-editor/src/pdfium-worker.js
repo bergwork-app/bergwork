@@ -17648,6 +17648,24 @@ function regenerateFormAppearancesInBytes(pdfium, payload = {}) {
   }
 }
 
+// A rollover picture does not supply a normal appearance. PDFium can also have synthesized
+// a normal picture earlier, for example when a form field on this page was filled in.
+function linkHasOwnAppearance(pdfium, annot) {
+  return pdfium.FPDFAnnot_HasKey(annot, 'AP') && pdfium.EPDFAnnot_HasAppearanceStream(annot, 0) &&
+    !(pdfium.FPDFAnnot_HasKey(annot, GENERATED_APPEARANCE_KEY) &&
+      readAnnotationEntrySyntax(pdfium, annot, GENERATED_APPEARANCE_KEY)?.trim() === 'true');
+}
+
+function linkHasFill(pdfium, annot) {
+  for (const key of ['IC', 'MK']) {
+    if (!pdfium.FPDFAnnot_HasKey(annot, key)) continue;
+    const value = readAnnotationEntrySyntax(pdfium, annot, key);
+    // Keep an unreadable entry (e.g. a dictionary with an icon stream) intact.
+    if (!value || !/^\s*(?:\[\s*\]|<<\s*>>|null)\s*$/u.test(value)) return true;
+  }
+  return false;
+}
+
 // Rendering a Link without /AP makes PDFium write a generated appearance into the document.
 // Even restoring a temporary Hidden flag would leave /F 0 where the file had no /F. Inspect the
 // unparsed page once per revision, and only change flags on a display document, never the writer.
@@ -17672,10 +17690,10 @@ function pageLinkBorders(pdfium, session, pageIndex, visible) {
         // A Link can occur on more than one page. Remember it before PDFium adds /AP or we hide it.
         const object = pdfium.EPDFAnnot_GetObjectNumber(annot);
         let border = object && session.linkBorderObjects?.get(object);
-        if (!border && pdfium.FPDFAnnot_HasKey(annot, 'AP')) { onlyBorders = false; continue; }
+        if (!border && linkHasOwnAppearance(pdfium, annot)) { onlyBorders = false; continue; }
         hasLinksWithoutAppearance = true;
         if (!border) {
-          if (pdfium.FPDFAnnot_HasKey(annot, 'IC') || pdfium.FPDFAnnot_HasKey(annot, 'MK')) {
+          if (linkHasFill(pdfium, annot)) {
             onlyBorders = false;
             continue;
           }
@@ -26564,7 +26582,11 @@ function readSessionFormFieldText(pdfium, session, pageIndexes) {
   const pages = [];
   const load = typeof pdfium.EPDFPage_LoadForAnnotations === 'function' ? pdfium.EPDFPage_LoadForAnnotations : pdfium.FPDF_LoadPage;
   for (const pageIndex of pageIndexes) {
-    const pageHandle = load(session.documentHandle, pageIndex);
+    // Loading widgets into the form filler generates pictures for links too. Keep this
+    // read on the same disposable document as the rendered page when both occur together.
+    const links = documentHasFormFields(pdfium, session.documentHandle) && pageLinkBorders(pdfium, session, pageIndex, false);
+    const documentHandle = links && !links.onlyBorders ? linkReader(pdfium, session).documentHandle : session.documentHandle;
+    const pageHandle = load(documentHandle, pageIndex);
     if (!pageHandle) continue;
     try {
       const fields = [];
@@ -26580,7 +26602,7 @@ function readSessionFormFieldText(pdfium, session, pageIndexes) {
           // draw it): read that one (formular5, a list box drawn from its top index).
           if (objectNumber > 0 && !program && !formFilledPages.has(pageIndex) && documentHasFormFields(pdfium, session.documentHandle)) {
             formFilledPages.add(pageIndex);
-            withFormFill(pdfium, session.documentHandle, pageHandle, () => true);
+            withFormFill(pdfium, documentHandle, pageHandle, () => true);
             program = readAnnotationAppearanceProgram(pdfium, handle);
           }
           const metrics = program ? formFieldTextMetrics(program) : null;

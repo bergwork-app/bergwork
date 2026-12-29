@@ -20,7 +20,7 @@ async function fixture() {
       Rect: [70, y, 260, y + 30], Dest: [index.ref, 'Fit'], ...entries } as any)));
   };
   link(340, 'Chapter one', { Border: [0, 0, 1], C: [1, 0, 0] });
-  link(280, 'Chapter two', { BS: { W: 3, S: 'S' }, C: [1, 0, 0], F: 4 });
+  link(280, 'Chapter two', { BS: { W: 3, S: 'S' }, C: [1, 0, 0], F: 4, AP: {}, IC: [], MK: {} });
   link(220, 'No colour', { Border: [0, 0, 1] });
   link(160, 'No border entry', {});
   const appearance = doc.context.register(doc.context.flateStream('0 0.7 0 rg 0 0 190 30 re f', {

@@ -82,7 +82,10 @@ const LINK_BORDER = {
   version: '4.10.38',
   edits: [{
     find: 'this.data.borderColor||=this.data.color;Catalog.parseDestDictionary({destDict:t,',
-    replace: 'this.data.hasLinkBorder=t.has("C")&&!t.has("AP")&&!t.has("IC")&&!t.has("MK");this.data.borderColor||=this.data.color;Catalog.parseDestDictionary({destDict:t,',
+    replace: 'if(!t.getArray("IC")?.length&&!t.get("MK")?.size){' +
+      'if(t.get("PDFIUM_HasGeneratedAP")===true){this.appearance=null;this.data.hasAppearance=false;}' +
+      'this.data.hasLinkBorder=t.has("C")&&!this.data.hasAppearance;}' +
+      'this.data.borderColor||=this.data.color;Catalog.parseDestDictionary({destDict:t,',
   }],
 };
 
