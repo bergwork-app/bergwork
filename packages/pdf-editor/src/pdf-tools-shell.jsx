@@ -22996,10 +22996,10 @@ function App({ shell = null, siteMenu = null }) {
   // The Add pages dialog with a placement ('after' / 'before' the current page, 'end'), and a blank
   // page the size of a neighbour (`referenceIndex`, default: the current page) at `index`.
   const openInsertPagesDialog = useCallback((placement = 'after') => {
+    const { docs, activeDocId, activePage } = workspaceSnapshotRef.current;
     setEditingText(null);
     putFontQuestionAside(fontQuestions.current.get(activeDocId));
     setFontActionWarning(null);
-    const { docs, activeDocId, activePage } = workspaceSnapshotRef.current;
     const pageId = docs.find(doc => doc.id === activeDocId)?.pages[activePage]?.id;
     if (pageId) setAddPageDialog({ documentId: activeDocId, pageId,
       placement: ['after', 'before', 'end'].includes(placement) ? placement : 'after' });
@@ -24822,12 +24822,10 @@ function App({ shell = null, siteMenu = null }) {
       setFontActionWarning(warning => warning?.sourceId === sourceId && warning.documentId === activeDoc?.id ? null : warning);
     }
     const next = typeof edit === 'string' ? { text: edit } : edit;
-    // A blur or another Save must not resubmit a held line unchanged while the
-    // user switches documents or answers its notice. Try again has its own path.
-    if (typeof next?.text === 'string' && refusedTextOf(refusedTextsRef.current, activeDoc?.id, sourceId)?.draftText === next.text) {
-      if (!options.keepOpen) setEditingText(null);
-      return false;
-    }
+    // Save cannot silently retry a held line. Closing the editor with Ctrl+Enter
+    // explicitly confirms the text, including a draft restored by Reopen PDF.
+    if (options.keepOpen && typeof next?.text === 'string' &&
+        refusedTextOf(refusedTextsRef.current, activeDoc?.id, sourceId)?.draftText === next.text) return false;
     // Every letter of a line deleted: the line itself goes, with its underlines, links and marks, as with Delete on the
     // selected line. PDFium has no text object without letters (its writer stops there and the document was locked).
     const emptied = !options.unchanged && next?.text === '' && next.textFrame !== true && next.textBlock !== true;

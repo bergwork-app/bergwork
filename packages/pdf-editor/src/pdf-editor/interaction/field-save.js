@@ -43,6 +43,9 @@ export function typingKey(event) {
   }
   const redo = key === 'y' || event.shiftKey;
   const next = escape ? state.point : redo ? redoFieldChange(state.history, field.value) : undoFieldChange(state.history, field.value);
+  // A selected comment can have focus after a move without a single typed letter.
+  // Leave document Undo/Redo to the existing comment handler when this run is empty.
+  if (undo && next === null && field.matches('.oo-pdf-comment-popover textarea')) return;
   if (undo) {
     event.stopPropagation();
     event.preventDefault();
