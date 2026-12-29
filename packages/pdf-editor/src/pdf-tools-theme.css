@@ -8321,45 +8321,49 @@ body.oo-pdf-workbench-route .oo-consent-notice {
   background: var(--pdf-danger-bg, #fee2e2);
 }
 
-/* Icon toolbar (page actions, bookmark actions) */
-.oo-pdf-panel-toolbar {
+/* Keep movement and the destination on one line. The second row keeps
+   document-wide rotation apart from the actions on the selected pages. */
+.oo-pdf-page-actions {
+  display: grid;
+  gap: var(--pdf-ui-space-1);
+  padding: var(--pdf-ui-space-1);
+  border: 1px solid var(--pdf-border);
+  border-radius: var(--pdf-ui-radius);
+}
+
+.oo-pdf-page-actions-row,
+.oo-pdf-page-position {
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--pdf-border);
-  border-radius: 10px;
+  gap: var(--pdf-ui-space-1);
+  min-width: 0;
 }
 
-.oo-pdf-panel-toolbar .oo-pdf-icon-button {
-  width: 32px;
-  min-width: 32px;
-  min-height: 32px;
-  border-color: transparent;
-  background: transparent;
-  color: var(--pdf-muted);
+.oo-pdf-page-position {
+  flex: 1;
+  margin: 0 0 0 var(--pdf-ui-space-2);
 }
 
-.oo-pdf-panel-toolbar .oo-pdf-icon-button:hover:not(:disabled) {
-  border-color: transparent;
-  background: var(--pdf-hover);
-  color: var(--pdf-text);
+.oo-pdf-page-position .oo-ui-input-wrap {
+  flex: 1;
 }
 
-.oo-pdf-panel-toolbar-label {
-  padding: 0 6px;
+@media (max-width: 359px) {
+  /* Leave room for the number beside the full-size move buttons. */
+  .oo-pdf-page-position .oo-ui-stepper { display: none; }
+}
+
+.oo-pdf-page-actions-row > span {
+  margin-left: auto;
+  padding-left: var(--pdf-ui-space-2);
+  border-left: 1px solid var(--pdf-border);
   color: var(--pdf-muted);
   font-size: 12px;
-  font-weight: 550;
-  white-space: nowrap;
 }
 
-.oo-pdf-panel-toolbar-gap {
-  flex: 1 1 auto;
-  align-self: stretch;
-  max-width: 100%;
-  margin: 4px 0;
-  border-right: 1px solid var(--pdf-border);
+.oo-pdf-page-actions-row [aria-label="Delete page"] {
+  margin-left: var(--pdf-ui-space-2);
+  --_fg: var(--pdf-danger-text);
 }
 
 /* Segmented choice */
@@ -9199,15 +9203,6 @@ body.oo-pdf-workbench-route .oo-consent-notice {
   .oo-pdf-seg > label {
     min-height: 34px;
   }
-
-  /* Finger targets (F10, F34): 44 px, the row wraps on a narrow phone; Delete stands apart from Duplicate. */
-  .oo-pdf-panel-toolbar { flex-wrap: wrap; row-gap: 4px; }
-  .oo-pdf-panel-toolbar .oo-pdf-icon-button {
-    width: 44px;
-    min-width: 44px;
-    min-height: 44px;
-  }
-  .oo-pdf-panel-toolbar .oo-pdf-icon-button.is-danger { margin-left: 12px; }
 
   .oo-pdf-drawer .oo-pdf-bookmark-actions .oo-pdf-icon-button {
     width: 44px;

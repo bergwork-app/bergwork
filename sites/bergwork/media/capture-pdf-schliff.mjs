@@ -26,7 +26,7 @@ const name = `pdf-schliff${tone}`;
 
 const browser = await chromium.launch({ headless: true, ...(process.env.PLAYWRIGHT_CHROMIUM ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM } : {}) });
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1.5, colorScheme: theme, locale: 'en-US' });
-await context.addInitScript((t) => localStorage.setItem('bergwork.appearance', JSON.stringify({ theme: t, corners: 'round' })), theme);
+await context.addInitScript((t) => localStorage.setItem('bergwork.appearance', JSON.stringify({ theme: t })), theme);
 await context.addInitScript(cursorOverlay);
 const page = await context.newPage();
 const problems = [];

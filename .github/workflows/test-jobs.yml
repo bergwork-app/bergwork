@@ -1,0 +1,118 @@
+# Standard public Linux only. Larger runners incur charges even on public repositories.
+name: Test jobs
+on:
+  workflow_call:
+    inputs:
+      sha:
+        required: true
+        type: string
+      jobs:
+        required: true
+        type: string
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    if: github.repository == 'bergwork-app/bergwork' && github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: ${{ inputs.sha == github.sha && 1 || 0 }}
+          persist-credentials: false
+      # A historical commit can predate the harness. Run the exact selected tree
+      # with the same CI scripts as the workflow that selected it.
+      - &target
+        if: inputs.sha != github.sha
+        env:
+          SHA: ${{ inputs.sha }}
+        run: |
+          git checkout --detach "$SHA"
+          git restore --source="$GITHUB_SHA" --worktree -- scripts/ci
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: web
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: &web-cache
+          key: web-v1-${{ inputs.sha }}
+          path: |
+            ~/.npm/_cacache
+            ~/.cache/ms-playwright
+            sites/fernwork/tools/vendor/.prepare-stamp
+            sites/fernwork/tools/vendor/pdf-tools
+            sites/fernwork/tools/vendor/pdf-runtime
+            sites/fernwork/tools/vendor/image-pro
+            sites/fernwork/tools/vendor/office
+            sites/fernwork/tools/vendor/tesseract-5.0.4
+            sites/fernwork/tools/vendor/libheif-js-1.23.5
+            sites/fernwork/tools/js/converters/heic-decode-worker.js
+      - if: steps.web.outputs.cache-hit != 'true'
+        run: |
+          npm ci --no-fund --no-audit
+          npm run prepare:shared -w fernwork
+          npx --no-install playwright install chromium
+
+  check:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    # The larger overnight browser shards include multi-minute PDF workloads.
+    timeout-minutes: ${{ (matrix.part.kind == 'site' || matrix.part.kind == 'serial') && 75 || 35 }}
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        part: ${{ fromJSON(inputs.jobs) }}
+    name: ${{ matrix.part.name }}
+    steps:
+      - *checkout
+      - *target
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - if: ${{ !startsWith(matrix.part.kind, 'rust-') }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: *web-cache
+      - run: node scripts/ci/run.mjs
+        env:
+          PART: ${{ toJSON(matrix.part) }}
+          PW_TRACE: 'off'
+          PW_VIDEO: 'off'
+          FW_TEST_HISTORY: 'off'
+          TEMPO_RUHE_DATEI: /dev/null
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: part-${{ matrix.part.name }}
+          path: part.json
+          if-no-files-found: error
+          retention-days: 1
+
+  result:
+    if: ${{ !cancelled() }}
+    needs: [prepare, check]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - *checkout
+      - *target
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: part-*
+          path: parts
+      - run: node scripts/ci/result.mjs
+        env:
+          JOBS: ${{ inputs.jobs }}
+          CHECK: ${{ needs.check.result }}
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tests
+          path: tests.json
+          if-no-files-found: error
+          retention-days: 1

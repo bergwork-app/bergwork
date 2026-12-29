@@ -153,7 +153,6 @@
   --ui-radius-inner: 4px;
   /* The progress line: round ends (half its height). */
   --ui-radius-track: calc(var(--ui-job-track) / 2);
-  /* Dots (busy) stay dots in the sharp corner style. */
   --ui-radius-dot: 50%;
 
   /* ---- Component sizes (copied from the lab; named by what they are) ------------------------ */
@@ -572,11 +571,7 @@
   }
 }
 
-/* Corner style (owner 2026-10-24: „wir lassen beides als Option"): sharp sets every radius to 0;
- * dots stay dots. On every element, because the theme classes restate tokens below :root. The start
- * screen is square whatever the choice (proposal, owner: „gerne eckig"), its menus included. */
-:root[data-corners='sharp'],
-:root[data-corners='sharp'] *,
+/* Square start screen, including its menus. */
 :root[data-screen='start'],
 :root[data-screen='start'] * {
   --ui-radius-large: 0px;

@@ -52,10 +52,10 @@ than from the prefix, which holds only headers and link stubs.
 
 The window is the same as berg:work Image's (`apps/bergwork-image/src/app/shell.tsx`): the design base's title bar with the
 PDF mark and the berg:work wordmark (`packages/ui-bergwork/schliff/brand`), `PDF`, the document name in the middle,
-an about menu (version, licences), the appearance menu (light/dark/system, round/sharp corners, stored as
+an about menu (version, licences), the appearance menu (light/dark/system, stored as
 `bergwork.appearance` and shared with Image) and, in the app, the window buttons. The bar is the window's drag area; a
 double click maximises. On Linux the window is transparent with rounded corners (`tauri.linux.conf.json`), square when
-maximised. The editor follows `html[data-theme]` and `html[data-corners]`; `src/bergwork-pdf.css` restyles it from
+maximised. The editor follows `html[data-theme]`; `src/bergwork-pdf.css` restyles it from
 outside the shared editor sources (`packages/pdf-editor`), whose base theme speaks only `--pdf-*` tokens.
 
 The editor is mounted with `mount(element, { host })` and `shell.chrome: 'islands'`: the editor's `islandChrome` lays the

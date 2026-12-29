@@ -47,7 +47,7 @@ for (const v of views) {
     if (!file.startsWith(dist) || !existsSync(file) || statSync(file).isDirectory()) return route.fulfill({ status: 404, body: '' });
     return route.fulfill({ body: readFileSync(file), contentType: types[file.split('.').pop()] ?? 'application/octet-stream' });
   });
-  await ctx.addInitScript((theme) => localStorage.setItem('bergwork.appearance', JSON.stringify({ theme, corners: 'round' })), v.theme);
+  await ctx.addInitScript((theme) => localStorage.setItem('bergwork.appearance', JSON.stringify({ theme })), v.theme);
   const page = await ctx.newPage();
   await page.goto(`http://demo.local/index.html${v.query ?? ''}`, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
