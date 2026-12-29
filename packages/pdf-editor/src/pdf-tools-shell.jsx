@@ -27810,7 +27810,10 @@ function App({ shell = null, siteMenu = null }) {
       if (runtime && runtime === livePdfRuntimeRef.current && (!documentId || runtime.documentId === documentId)) {
         syncFormValuesToPdfium(true);
         // A Cut or Paste before this Save may still be copying: it is not in the queue of changes yet.
-        if (!await documentInputsSettled(runtime)) {
+        const stillSafe = () => Boolean(documentId && runtime === livePdfRuntimeRef.current && runtime.ready &&
+          !runtime.retiring && !runtime.readOnly && !refused.errors.length && workspaceSnapshotRef.current.activeDocId === documentId &&
+          !liveRuntimeSafetyState(runtime, documentId).exportBlocked);
+        if (!await documentInputsSettled(runtime, undefined, stillSafe)) {
           throw Object.assign(new Error('Nothing was saved: a change just made is still being prepared. Wait a moment, then save again.'), { inputsPending: true });
         }
       }

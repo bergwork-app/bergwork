@@ -380,14 +380,20 @@ export function holdDocumentInput(runtime, input) {
  * Waits for the inputs held now, not for those that come meanwhile. `false`: one hangs. A file must neither leave it out
  * unsaid nor wait for ever.
  */
-export async function documentInputsSettled(runtime, limit = 60_000) {
+export async function documentInputsSettled(runtime, limit = 60_000, mayWaitAgain = () => false) {
   const inputs = [...(runtime?.pendingInputs || [])];
   if (!inputs.length) return true;
-  let timer;
-  const late = new Promise(resolve => { timer = setTimeout(() => resolve(false), limit); });
-  const settled = await Promise.race([Promise.allSettled(inputs).then(() => true), late]);
-  clearTimeout(timer);
-  return settled;
+  const settled = Promise.allSettled(inputs).then(() => true);
+  const wait = async () => {
+    let timer;
+    try {
+      return await Promise.race([settled, new Promise(resolve => { timer = setTimeout(() => resolve(false), limit); })]);
+    } finally { clearTimeout(timer); }
+  };
+  if (await wait()) return true;
+  // Only retry the wait, on the very same inputs. Keep the refusal watcher and the destination,
+  // and never retry a write, a rejected change or a cancelled picker.
+  return mayWaitAgain() && await wait() && mayWaitAgain();
 }
 
 /**
