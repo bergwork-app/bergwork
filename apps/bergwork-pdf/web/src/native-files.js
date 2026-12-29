@@ -157,6 +157,24 @@ function installSavePicker() {
   };
 }
 
+// A command with a success message must await the host. A synthetic click only says that
+// the dialog was requested, even if it is cancelled or the final write fails.
+export async function saveDownload(blob, name, reportDownloadError) {
+  if (blocked()) return false;
+  const extension = extensionOf(name);
+  let target = name;
+  try {
+    const path = await chooseSavePath(name, extension ? [extension] : [], extension ? `${extension.toUpperCase()} file` : 'File');
+    if (!path) return false;
+    target = path;
+    await writePath(path, [blob], undefined, next => { target = next; });
+    return true;
+  } catch (error) {
+    if (error?.name !== 'AbortError') reportDownloadError(basename(target), String(error?.message ?? error));
+    return false;
+  }
+}
+
 /** Keeps the blobs behind object URLs, so a download can still be read after the page revoked its URL. */
 function installDownloads(reportDownloadError) {
   const blobs = new Map();
@@ -174,18 +192,7 @@ function installDownloads(reportDownloadError) {
     const blob = link && blobs.get(link.href);
     if (!blob) return;
     event.preventDefault();
-    if (blocked()) return;
-    const name = link.download || 'download';
-    const extension = extensionOf(name);
-    let target = name;
-    try {
-      const path = await chooseSavePath(name, extension ? [extension] : [], extension ? `${extension.toUpperCase()} file` : 'File');
-      if (!path) return;
-      target = path;
-      await writePath(path, [blob], undefined, next => { target = next; });
-    } catch (error) {
-      if (error?.name !== 'AbortError') reportDownloadError(basename(target), String(error?.message ?? error));
-    }
+    await saveDownload(blob, link.download || 'download', reportDownloadError);
   }, true);
 }
 

@@ -28457,6 +28457,7 @@ function App({ shell = null, siteMenu = null }) {
       : `${stripExt(activeDoc.name)}.${FERNWORK_PDF_PROJECT_EXT}`;
     let nativeSaveHandle = null;
     try {
+      flushFormDrafts();
       document.activeElement?.blur?.();
       requireValidPdfPropertyInputs(rootRef.current);
       requireNoPendingText(null);
@@ -28548,6 +28549,10 @@ function App({ shell = null, siteMenu = null }) {
       const entries = [];
       for (const targetDoc of targetDocs) entries.push(await projectEntry(targetDoc));
       if (documentIds.some(id => !getLatestWorkspaceDocument(id))) throw new Error('A PDF was closed. Save the current workspace again.');
+      if (targetDocs.some(doc => getLatestWorkspaceDocument(doc.id).editVersion !== doc.editVersion)) {
+        throw new Error('A document changed while preparing the workspace. Save the workspace again.');
+      }
+      requireNoPendingText(null);
       const project = serializePdfProjectEntries(entries, documentId);
       const json = pdfProjectJsonText(project);
       const blob = new Blob([json], { type: FERNWORK_PDF_PROJECT_MIME });
@@ -28558,7 +28563,7 @@ function App({ shell = null, siteMenu = null }) {
         nativeSaveHandlesRef.current.set(nativeSaveKey, nativeSaveHandle);
         saved = true;
       } else {
-        downloadBlob(blob, suggestedName);
+        if (!await downloadWithHost(shell, blob, suggestedName)) return { saved: false, downloaded: false, cancelled: true, documentId };
         downloaded = true;
       }
       // Saving drops the old saved-state fingerprint (see withSavedStateCheck).
@@ -28590,7 +28595,7 @@ function App({ shell = null, siteMenu = null }) {
         editVersion: Number(activeDoc.editVersion || 0),
       };
     }
-  }, [activeDoc]);
+  }, [activeDoc, shell]);
 
   const saveWorkspace = useCallback(() => {
     if (!activeDoc) {
@@ -30673,6 +30678,7 @@ function App({ shell = null, siteMenu = null }) {
     if (!activeDoc || !await confirmCarriedContent(activeDoc.id)) return;
     try {
       setUtilityStatus('forms', 'Saving form...');
+      flushFormDrafts();
       document.activeElement?.blur?.();
       await nextFrame();
       requireValidPdfPropertyInputs(rootRef.current);
@@ -30684,12 +30690,10 @@ function App({ shell = null, siteMenu = null }) {
       await settleCommitsForFile(runtime, activeDoc.id);
       await nextFrame();
       await settleQueuedFormValues(workspaceSnapshotRef, activeDoc.id);
-      const currentDoc = workspaceSnapshotRef.current.docs
-        .find(doc => doc.id === activeDoc.id) || activeDoc;
-      const live = await materializeLiveRuntimePdfBytes(
-        currentDoc,
-        livePdfRuntimeRef.current,
-      );
+      requireNoPendingText(activeDoc.id);
+      const currentDoc = getLatestWorkspaceDocument(activeDoc.id);
+      if (!currentDoc || runtime !== livePdfRuntimeRef.current) throw new Error('The active document changed. Export the form again.');
+      const live = await materializeLiveRuntimePdfBytes(currentDoc, runtime);
       const values = normalizeFormValues(currentDoc.formValues);
       const bytes = live
         ? await fillMaterializedFormPdfBytes(live.bytes, values, flatten)

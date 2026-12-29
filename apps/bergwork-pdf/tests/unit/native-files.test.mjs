@@ -439,3 +439,17 @@ test('a computer that slept during a save: the timers are due before the answer,
   assert.deepEqual(handle.nativeFile.stamp, stamps[1]);
   assert.ok(api);
 });
+
+test('a form export reports a completed write only after the selected file is written', async t => {
+  const { api, writes, written } = await host(t, { savePaths: [null, paths[1], paths[0]], readOnly: true });
+  const errors = [];
+  api.setReadOnlyPrompt(async () => false);
+  const save = () => api.saveDownload(new Blob(['form value']), 'copy.pdf', (...args) => errors.push(args));
+  assert.equal(await save(), false);
+  assert.deepEqual(writes, []);
+  assert.equal(await save(), true);
+  assert.deepEqual(written, ['form value']);
+  assert.equal(await save(), false);
+  assert.deepEqual(writes, [paths[1]]);
+  assert.deepEqual(errors, []);
+});

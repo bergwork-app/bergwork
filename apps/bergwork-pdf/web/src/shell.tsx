@@ -25,7 +25,7 @@ import { checkForUpdates, openUpdateDialog, startUpdates, updateStrings, updates
 // @ts-expect-error plain ES module without types
 import { showLicences } from './licenses-view.js';
 // @ts-expect-error plain ES module without types
-import { editorReady, installNativeFiles, openDocumentsFromSystem } from './native-files.js';
+import { editorReady, installNativeFiles, openDocumentsFromSystem, saveDownload } from './native-files.js';
 
 const APP_NAME = 'berg:work PDF';
 const locale: 'de' | 'en' = navigator.language.startsWith('de') ? 'de' : 'en';
@@ -66,7 +66,7 @@ function Shell() {
     const sample = inApp ? undefined : { label: SAMPLE_LABEL, open: () => void openSample() };
     void mountEditor(stage.current!, {
       setTitle: (title, { dirty = false } = {}) => setDocument({ title, dirty }), sample, desktop, share, print,
-      download: androidApp ? androidDownload : undefined,
+      download: androidApp ? androidDownload : inDesktopApp ? (blob, name) => saveDownload(blob, name, reportDownloadError) : undefined,
       openExternal: androidApp ? openExternal : undefined,
       claimOrphans: shouldClaimOrphans, setFullscreen: setWindowFullscreen, back: androidApp ? androidBack() : undefined,
     })

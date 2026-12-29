@@ -439,3 +439,40 @@ test('Ctrl+S explains a slow recovery write and saves the completed edit once', 
   expect(await page.evaluate(() => (window as any).__slowJournal)).toEqual(['pending', 'committed']);
   expect(await extractPdfText(Buffer.from((await writes())[0].bytes))).toContain('Agenda updated');
 });
+
+test('workspace export asks the host and never reports a cancelled or failed write as a download', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as any;
+    w.__exports = [];
+    w.__saveHost = { capabilities: { shell: { version: 1, download: async (blob: Blob, name: string) => {
+      w.__exports.push({ name, text: await blob.text() });
+      if (w.__exports.length === 2) throw new Error('Workspace write failed');
+      return w.__exports.length > 2;
+    } } } };
+  });
+  await page.route('**/tools/js/pdf-tools-shell.js*', async route => {
+    const response = await route.fetch();
+    const source = await response.text();
+    const mount = 'controller = bundle.mount(host, {';
+    expect(source).toContain(mount);
+    await route.fulfill({ response, body: source.replace(mount, `${mount} host: window.__saveHost,`) });
+  });
+  await openAndEdit(page, 'Before');
+  await page.locator('.oo-pdf-textbox[data-current-text="Before"]').dblclick();
+  await page.locator('.oo-pdf-textbox textarea').fill('Still writing');
+  const save = () => page.evaluate(() => { window.dispatchEvent(new Event('oo-save-pdf-workspace')); });
+  const copies = () => page.evaluate(() => (window as any).__exports);
+  const mark = page.locator('.oo-pdf-doc-tab').getByLabel('Unsaved changes');
+  await save();
+  await expect.poll(copies).toHaveLength(1);
+  expect((await copies())[0].text).toContain('Still writing');
+  await expect(mark).toBeAttached();
+  await expect(page.getByText('Workspace download started.')).toHaveCount(0);
+  await save();
+  await expect(page.getByText('Workspace write failed', { exact: true })).toBeVisible();
+  await expect(mark).toBeAttached();
+  await expect(page.getByText('Workspace download started.')).toHaveCount(0);
+  await save();
+  await expect.poll(copies).toHaveLength(3);
+  await expect(mark).toBeAttached();
+});
