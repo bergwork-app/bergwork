@@ -171,7 +171,7 @@ export function PdfFormEditableCombo({
       const target = event.target;
       if (!(target instanceof Node)) return;
       if (wrapperRef.current?.contains(target) || listRef.current?.contains(target)) return;
-      if (target instanceof Element && target.closest('.oo-pdf-form-accessory')) return;
+      if (target instanceof Element && target.closest('.oo-pdf-form-accessory, .oo-pdf-topbar-save')) return;
       setOpen(false);
       setActiveIndex(-1);
       field?.blur();
@@ -191,13 +191,15 @@ export function PdfFormEditableCombo({
   // Flush unsaved typing drafts synchronously on unload and document switch.
   useEffect(() => {
     if (!focused) return undefined;
-    return registerFormDraftFlusher(() => {
+    return registerFormDraftFlusher(checkpoint => {
       const next = draftRef.current;
       window.clearTimeout(commitTimerRef.current);
-      if (next === null) return;
-      const resolved = formComboStoredValue(options, next);
-      if (resolved === valueRef.current) return;
-      flushSync(() => commitValue(resolved));
+      const resolved = next === null ? valueRef.current : formComboStoredValue(options, next);
+      if (resolved !== valueRef.current) flushSync(() => commitValue(resolved));
+      if (checkpoint) {
+        entryValueRef.current = resolved;
+        commitsRef.current = 0;
+      }
     });
   }, [focused, widget, options, onChange]);
 

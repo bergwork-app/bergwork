@@ -5,10 +5,11 @@ import { extractPdfText, openPdfTools, selectAllObjects, uploadPdf } from './uti
 
 // Hand test of 0.1.4 on a busy computer: Ctrl+X, Ctrl+V, Ctrl+S one after the other. The file had an older state (once without the line), and
 // the app then said that another program had changed it. Here the engine answers late, and the disk writes when the test says so.
-async function open(page: Page, at: string) {
+async function open(page: Page, at: string, form = false) {
   const pdf = await PDFDocument.create(), sheet = pdf.addPage([420, 300]), font = await pdf.embedFont(StandardFonts.Helvetica);
   sheet.drawText('Erste Zeile', { x: 40, y: 240, size: 20, font });
   sheet.drawText('Zweite Zeile', { x: 40, y: 150, size: 20, font });
+  if (form) pdf.getForm().createTextField('draft').addToPage(sheet, { x: 40, y: 40, width: 220, height: 40 });
   writeFileSync(at, await pdf.save({ useObjectStreams: false }));
   await page.addInitScript(() => {
     const w = window as any, post = Worker.prototype.postMessage as (...args: any[]) => void;
@@ -47,6 +48,7 @@ async function open(page: Page, at: string) {
   await page.evaluate(() => { (window as any).showSaveFilePicker = async () => { throw new Error('no question expected'); }; });
   await uploadPdf(page, at);
   await expect(page.locator('.oo-pdf-viewport')).toHaveAttribute('data-pdf-session-status', 'open', { timeout: 30_000 });
+  if (form) return page.locator('[data-field-name=draft]').first();
   await selectAllObjects(page);
   const line = page.locator('.oo-pdf-textbox[data-current-text="Erste Zeile"]');
   await line.first().click();
@@ -138,4 +140,29 @@ test('Save keeps the selection and typing during the write belongs to the next S
   await page.keyboard.type('E');
   await expect(field).toHaveValue('Erste Zeile ABDE');
   await expect(page.locator('.oo-pdf-doc-tab').getByLabel('Unsaved changes')).toBeAttached();
+});
+
+test('Save in a form starts a new typing run for Undo and Escape', async ({ page }, info) => {
+  const field = await open(page, info.outputPath('form.pdf'), true);
+  await field.click();
+  await page.keyboard.type('AAA');
+  await page.getByRole('button', { name: 'Save PDF', exact: true }).first().click();
+  await expect.poll(() => state(page)).toMatchObject({ writes: 1, unsaved: false, saving: false });
+  await expect(field).toBeFocused();
+  await page.keyboard.type('B');
+  await expect(field).toHaveValue('AAAB');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(field).toHaveValue('AAA');
+  await page.keyboard.press('ControlOrMeta+y');
+  await expect(field).toHaveValue('AAAB');
+  await expect.poll(async () => (await state(page)).unsaved).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(field).toHaveValue('AAA');
+  await expect.poll(async () => (await state(page)).unsaved).toBe(false);
+  await page.keyboard.press('ControlOrMeta+s');
+  await expect.poll(() => state(page)).toMatchObject({ writes: 2, unsaved: false, saving: false });
+  for (const bytes of await page.evaluate(() => (window as any).__disk.written)) {
+    const pdf = await PDFDocument.load(Buffer.from(bytes));
+    expect(pdf.getForm().getTextField('draft').getText()).toBe('AAA');
+  }
 });

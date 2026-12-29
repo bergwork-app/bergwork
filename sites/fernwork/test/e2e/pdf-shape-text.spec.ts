@@ -203,7 +203,10 @@ test('saved while still writing, the first text with its faces on the way, then 
   expect(first.contents).toBe('Tor 7 Łódź');
   expect(asked, 'the faces were still on their way').toBeGreaterThan(0);
 
-  if (await editor(page).count()) await page.keyboard.press('Escape');
+  await expect(editor(page)).toBeFocused();
+  await page.keyboard.type('!');
+  await expect(editor(page)).toHaveValue('Tor 7 Łódź!');
+  await page.keyboard.press('Escape');
   await waitIdle(page);
   await openLayers(page, 'Properties');
   const row = page.locator('.oo-pdf-layer-item.is-active').first();
@@ -215,7 +218,7 @@ test('saved while still writing, the first text with its faces on the way, then 
   await page.keyboard.press('End');
   await page.keyboard.type(' b');
   const second = await saveNow('form-text-fett');
-  expect(second.contents).toBe('Tor 7 Łódź b');
+  expect(second.contents).toBe('Tor 7 Łódź! b');
   expect(second.look.fontWeight).toBe('700');
   expect(recorder.toasts.filter(toast => toast.type === 'error')).toEqual([]);
 
@@ -228,7 +231,7 @@ test('saved while still writing, the first text with its faces on the way, then 
     centred(ink);
     expect(ink.right - ink.left, 'the whole line is drawn').toBeGreaterThan(55);
     // The letters themselves: Helvetica has no Ł and ź, PDFium wrote "ÿ" for them.
-    expect(drawnText(info.outputPath(`${name}.pdf`), info.outputPath(`${name}-flach.pdf`))).toContain(name === 'form-text-fett' ? 'Tor 7 Łódź b' : 'Tor 7 Łódź');
+    expect(drawnText(info.outputPath(`${name}.pdf`), info.outputPath(`${name}-flach.pdf`))).toContain(name === 'form-text-fett' ? 'Tor 7 Łódź! b' : 'Tor 7 Łódź');
   }
 });
 

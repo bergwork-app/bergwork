@@ -23135,7 +23135,8 @@ function App({ shell = null, siteMenu = null }) {
       after: meta?.escape ? (result, before) => {
         const session = formSessionsRef.current.get(sessionKey);
         formSessionsRef.current.delete(sessionKey);
-        if (!session?.clean || Number(before.editVersion || 0) !== session.editVersion + Number(meta.commits || 0)) return result;
+        if (!session?.clean || Number(before.savedEditVersion || 0) !== session.editVersion ||
+            Number(before.editVersion || 0) !== session.editVersion + Number(meta.commits || 0)) return result;
         return { ...result, savedEditVersion: Number(result.editVersion || 0) };
       } : undefined,
     });
@@ -27970,7 +27971,7 @@ function App({ shell = null, siteMenu = null }) {
       if (keepTyping && field?.saveTextDraft) {
         if (takeField(field) === false) throw new Error('The text could not be applied. Save again when the document is ready.');
       }
-      else if (keepTyping && field?.matches('.oo-pdf-form-input')) flushFormDrafts();
+      else if (keepTyping && field?.matches('.oo-pdf-form-input')) flushFormDrafts({ checkpoint: true });
       else field?.blur?.();
       requireValidPdfPropertyInputs(rootRef.current);
       requireNoPendingText(documentId);
@@ -36318,11 +36319,17 @@ function PdfFormTextField({ widget, value, zoom, pageHeight, interactive, onChan
   valueRef.current = value;
   useEffect(() => {
     if (!focused) return undefined;
-    return registerFormDraftFlusher(() => {
-      const next = draftRef.current;
+    return registerFormDraftFlusher(checkpoint => {
+      const next = draftRef.current ?? valueRef.current;
       window.clearTimeout(commitTimerRef.current);
-      if (next === null || next === valueRef.current) return;
-      flushSync(() => commitValue(next));
+      if (next !== valueRef.current) flushSync(() => commitValue(next));
+      // Save used to end the focus session. Keep its boundary for Escape and for typing runs,
+      // without blurring the field or throwing away its undo history.
+      if (checkpoint) {
+        entryValueRef.current = next;
+        commitsRef.current = 0;
+        breakFieldRun(undoRef.current);
+      }
     });
   }, [focused, widget, onChange]);
   const finish = () => {
@@ -36488,7 +36495,7 @@ function PdfFormTextField({ widget, value, zoom, pageHeight, interactive, onChan
 // preventDefault runs after document capture, too late to undo an explicit blur.
 function blurOutsideFormField(field, target) {
   if (!field || !(target instanceof Node) || field.contains(target)) return;
-  if (target instanceof Element && target.closest('.oo-pdf-form-accessory')) return;
+  if (target instanceof Element && target.closest('.oo-pdf-form-accessory, .oo-pdf-topbar-save')) return;
   field.blur();
 }
 
@@ -47232,15 +47239,17 @@ function AnnotationObject({ page, ann, zoom, zIndex, paintLayer = 0, selected, e
     writingLiftRef.current?.start();
   }, [writing]);
   useEffect(() => () => writingLiftRef.current?.cancel(), []);
-  const endShapeText = (value, look) => {
+  const endShapeText = (value, look, keepOpen = false) => {
     const lift = writingLiftRef.current;
     const next = normalizedShapeText({ ...shapeTextDefaults(ann), ...ann.shapeText, ...look, text: value }, ann) || undefined;
     // Words and look: a Bold alone counts too. Without words there is nothing to keep, and no step.
     if (JSON.stringify(next || null) === JSON.stringify(normalizedShapeText(ann.shapeText, ann) || null)) {
+      if (keepOpen) return;
       lift?.cancel();
       onCancelEdit?.(ann.id, { keepSelection: true });
       return;
     }
+    if (keepOpen) return onCommitEdit?.(ann.id, { shapeText: next }, ann, true);
     lift?.release();
     const pending = onCommitEdit?.(ann.id, { shapeText: next }, ann);
     if (pending === false) { lift?.cancel(); return; }
