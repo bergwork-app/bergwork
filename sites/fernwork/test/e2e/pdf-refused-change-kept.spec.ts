@@ -62,14 +62,18 @@ test('a failed save stays with its tab until that PDF is saved', async ({ page }
   const failure = page.locator('.toast-error').filter({ hasText: 'Nothing was saved' });
   await expect(failure).toContainText('refused.pdf');
 
+  const ready = () => expect(page.locator('.oo-pdf-viewport')).toHaveAttribute('data-pdf-session-status', 'open');
   await uploadPdf(page, 'bookmarked.pdf');
   await expect(page.locator('.oo-pdf-doc-tab.is-active')).toContainText('bookmarked.pdf');
   await expect(failure).toBeHidden();
+  await ready();
   const other = page.waitForEvent('download');
   await saveButton(page).click();
   await other;
   await clickDocTab(page.locator('.oo-pdf-doc-tab').first());
   await expect(failure).toBeVisible();
+  // The tab's notice is back before its editing session is ready for Try again.
+  await ready();
   await notice(page).getByRole('button', { name: 'Try again' }).click();
   await expect(notice(page)).toHaveCount(0);
   await expect(failure).toBeVisible();
