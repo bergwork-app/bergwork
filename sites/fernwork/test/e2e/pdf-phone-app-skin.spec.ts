@@ -133,3 +133,24 @@ test('placing an image takes back the placement hint over its controls', async (
   await expect(hint).toHaveCount(0, { timeout: 1_000 });
   await info.attach('image-placed', { body: await page.screenshot({ scale: 'css' }), contentType: 'image/png' });
 });
+
+test('opening a new PDF leaves the previous insertion tool behind', async ({ page }) => {
+  await app(page);
+  const bar = page.locator('.oo-pdf-toolbar');
+  const hand = bar.getByRole('button', { name: 'Pan', exact: true });
+  await bar.getByRole('button', { name: 'Insert', exact: true }).tap();
+  await page.locator('.oo-pdf-chrome-popover').getByRole('button', { name: 'Text', exact: true }).tap();
+  await expect(hand).toHaveAttribute('aria-pressed', 'false');
+
+  const pdf = await PDFDocument.create();
+  const sheet = pdf.addPage([595, 842]);
+  pdf.getForm().createTextField('Department').addToPage(sheet, { x: 46, y: 500, width: 480, height: 34 });
+  await page.locator('.oo-pdf-shell input[type="file"][accept*=".pdf"]').first().setInputFiles({
+    name: 'registration.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await pdf.save()),
+  });
+  const field = page.getByRole('textbox', { name: 'Department', exact: true });
+  await expect(field).toBeVisible();
+  await expect(hand).toHaveAttribute('aria-pressed', 'true');
+  await field.tap();
+  await expect(field).toBeFocused();
+});
