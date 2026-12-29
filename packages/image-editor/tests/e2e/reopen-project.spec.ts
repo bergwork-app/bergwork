@@ -70,6 +70,8 @@ for (const [memory, tileBudgetBytes] of [['normal memory', undefined], ['almost 
     const before = await middle(page);
 
     await reopen(page);
+    // A stale opening overlay can cover a fully loaded document and intercept the next stroke.
+    await expect(page.getByTestId('project-opening')).toHaveCount(0);
     await expect.poll(() => middle(page), { timeout: 20_000 }).toBe(before);
     // Another project in between, then back.
     await page.getByTestId('new-canvas').click();
