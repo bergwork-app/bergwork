@@ -11561,7 +11561,7 @@ html body .oo-pdf-mini-toolbar .oo-pdf-mini-width input:not([type='range']) {
  * comment's popover a strip on the keyboard: its field one row beside Done. */
 @media (max-height: 360px) and (pointer: coarse) {
   .oo-pdf-shell.is-phone-typing .oo-pdf-form-accessory { padding: 1px 8px; box-shadow: none; }
-  .oo-pdf-shell.is-phone-typing .oo-pdf-form-accessory button { min-height: 36px; }
+  .oo-pdf-shell.is-phone-typing .oo-pdf-form-accessory button { height: 36px !important; min-height: 36px !important; }
   /* The text card's format controls bring their own 44 px touch heights: 36 px in the strip. */
   .oo-pdf-phone-card.is-typing .oo-ui-card-row :is(button, select, input, .oo-ui-button, .oo-ui-select, .oo-ui-number) {
     height: 36px !important;

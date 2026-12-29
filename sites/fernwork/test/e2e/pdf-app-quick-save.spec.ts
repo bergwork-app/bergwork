@@ -191,7 +191,8 @@ test('Save accepts a corrected line after a glyph was refused while typing', asy
   await page.keyboard.insertText(' AAAᚠ');
   await field.press('Control+s');
   await page.keyboard.type('BBB');
-  await expect(page.getByRole('alert').filter({ hasText: /font/i }).first()).toBeVisible();
+  await expect(page.getByRole('alert', { name: 'Font choice required' })).toBeVisible();
+  await expect.poll(() => state(page)).toMatchObject({ writes: 0, unsaved: true, saving: false });
   await expect(field).toBeFocused();
   await expect(field).toHaveValue('Erste Zeile AAAᚠBBB');
   await field.press('Control+a');
@@ -258,6 +259,8 @@ for (const kind of ['frame', 'text box', 'shape', 'comment']) {
       const text = sheet.doc.context.lookup(ref, PDFDict).lookup(PDFName.of('Contents'));
       return text instanceof PDFString || text instanceof PDFHexString ? text.decodeText() : '';
     });
-    expect([await extractPdfText(bytes), ...(notes || [])].join(' ')).toContain('AlphaBeta');
+    // The PDF reader can return individual positioned letters as separate runs.
+    const text = (await extractPdfText(bytes)).replace(/\s+/gu, '');
+    expect([text, ...(notes || [])].join(' ').match(/AlphaBeta/gu)).toHaveLength(1);
   });
 }

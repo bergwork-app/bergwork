@@ -18393,8 +18393,6 @@ function afterSelectionOutlinePaint(callback) {
   };
 }
 
-const CommentSaveButton = React.createContext(null);
-
 function App({ shell = null, siteMenu = null }) {
   const [docs, setDocs] = useState([]);
   // Umbau U2c1: the one place where the stores take over `doc.textEdits`, after every change of it (commits, Undo and
@@ -49438,6 +49436,7 @@ function PanelSection({ title, aside, className = '', children }) {
 
 // Explanations do not stand in the panels (few apps show running help text); they go into the (i) next to
 // the panel title. Status lines (`role`) and hints marked `visible` (empty states, warnings) stay where they are.
+const CommentSaveButton = React.createContext(null);
 const PanelInfoTargetContext = React.createContext(null);
 function PanelHint({ children, role, id, className = '', visible = false }) {
   const infoTarget = React.useContext(PanelInfoTargetContext);
