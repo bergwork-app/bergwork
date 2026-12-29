@@ -18711,9 +18711,25 @@ function App({ shell = null, siteMenu = null }) {
       button.click();
     }));
   }, []);
-  const [fontActionWarning, setFontActionWarning] = useState(null);
-  const fontActionWarningRef = useRef(null);
-  fontActionWarningRef.current = fontActionWarning;
+  // A font question owns the draft in its document, also while another tab is in front.
+  // Read synchronously: a switch or export can follow the refusal before the next render.
+  const fontQuestions = useRef(new Map());
+  const [, refreshQuestions] = useState(0);
+  const fontActionWarning = fontQuestions.current.get(activeDocId) || null;
+  const setFontActionWarning = useCallback(change => {
+    const questions = fontQuestions.current;
+    const before = questions.get(activeDocId) || null;
+    const next = typeof change === 'function' ? change(before) : change;
+    if (next === before) return;
+    if (next) questions.set(activeDocId, next);
+    else questions.delete(activeDocId);
+    refreshQuestions(tick => tick + 1);
+  }, [activeDocId]);
+  useEffect(() => {
+    for (const id of fontQuestions.current.keys()) {
+      if (!docs.some(doc => doc.id === id)) fontQuestions.current.delete(id);
+    }
+  }, [docs]);
   // Typed text PDFium did not take (model/refused-changes.js): kept until the user tries again or discards it. The ref is
   // the truth: a file asked for in the same moment must already see it.
   const refusedTextsRef = useRef([]);
@@ -18742,7 +18758,7 @@ function App({ shell = null, siteMenu = null }) {
   }, [editingText]);
   // Work that is in no file yet: changes, and typed text that is still only kept.
   const hasOpenWork = useCallback(doc => changedField(doc?.id) || hasUnsavedPdfChanges(doc) || refusedTextsRef.current.some(entry => entry.documentId === doc?.id) ||
-    (holdsTypedText(fontActionWarningRef.current) && fontActionWarningRef.current.documentId === doc?.id), []);
+    holdsTypedText(fontQuestions.current.get(doc?.id)), []);
   // Another line asks for a font, or the user goes on to something else: the text this question holds is kept with "Try again" / "Discard".
   const putFontQuestionAside = useCallback(question => {
     if (!holdsTypedText(question)) return;
@@ -20068,7 +20084,7 @@ function App({ shell = null, siteMenu = null }) {
       // Back already asked "Save / Don't save / Keep editing" (the draft stays in the browser either way).
       if (backLeaveConfirmed()) return;
       // Kept text lives in this page only, whatever the workspace has stored.
-      if ([...refusedTextsRef.current, ...(holdsTypedText(fontActionWarningRef.current) ? [fontActionWarningRef.current] : [])]
+      if ([...refusedTextsRef.current, ...[...fontQuestions.current.values()].filter(holdsTypedText)]
         .some(entry => workspaceSnapshotRef.current.docs.some(doc => doc.id === entry.documentId))) {
         event.preventDefault();
         event.returnValue = '';
@@ -21462,9 +21478,13 @@ function App({ shell = null, siteMenu = null }) {
         return false;
       }
       if (workspaceSnapshotRef.current.activeDocId !== activeDocId) return false;
-      if (editingTextRef.current && editingTextRef.current !== editing) return false;
+      const field = editingTextRef.current;
+      const question = fontQuestions.current.get(activeDocId);
+      const reopened = question && field?.waitingForFont && field.sourceId === question.sourceId && field.draftText === question.draftText;
+      if (field && field !== editing && !reopened) return false;
       try {
-        requireNoPendingText(activeDocId);
+        requireNoPendingText(activeDocId, { switching: true });
+        if (question) setEditingText(null);
       } catch (error) {
         showToast(error.message, 'warning');
         return false;
@@ -22929,13 +22949,13 @@ function App({ shell = null, siteMenu = null }) {
   // page the size of a neighbour (`referenceIndex`, default: the current page) at `index`.
   const openInsertPagesDialog = useCallback((placement = 'after') => {
     setEditingText(null);
-    putFontQuestionAside(fontActionWarningRef.current);
+    putFontQuestionAside(fontQuestions.current.get(activeDocId));
     setFontActionWarning(null);
     const { docs, activeDocId, activePage } = workspaceSnapshotRef.current;
     const pageId = docs.find(doc => doc.id === activeDocId)?.pages[activePage]?.id;
     if (pageId) setAddPageDialog({ documentId: activeDocId, pageId,
       placement: ['after', 'before', 'end'].includes(placement) ? placement : 'after' });
-  }, [putFontQuestionAside]);
+  }, [activeDocId, putFontQuestionAside, setFontActionWarning]);
   const insertPageIndex = addPageDialog?.documentId === activeDocId
     ? activeDoc?.pages.findIndex(page => page.id === addPageDialog.pageId) : -1;
   const insertBlankPageAt = useCallback((index, referenceIndex = activePage) => {
@@ -24562,7 +24582,7 @@ function App({ shell = null, siteMenu = null }) {
       // counts as busy until it lands. A failure that reaches this point had that substitute tried already (or has
       // none): the banner asks for a font and keeps the typed text. (Note substitute-face-load-not-marked-busy: a
       // second load of the same face here ran outside the queue, unmarked, and wrote from the state before it.)
-      const open = fontActionWarningRef.current;
+      const open = fontQuestions.current.get(activeDoc.id);
       const field = savedField.current;
       const latestText = options.keepOpen && field?.id === activeDoc.id && field.field.isConnected &&
         editingTextRef.current?.sourceId === sourceId ? field.field.value : nextForCommit.text;
@@ -24573,7 +24593,6 @@ function App({ shell = null, siteMenu = null }) {
         return holdsTypedText(question);
       }
       if (open && (open.documentId !== activeDoc.id || open.sourceId !== sourceId)) putFontQuestionAside(open);
-      fontActionWarningRef.current = question;
       setFontActionWarning(question);
       if (holdsTypedText(question)) {
         setEditingText({ type: 'sourceText', sourceId, pageId, draftText: question.draftText, waitingForFont: true });
@@ -24932,7 +24951,6 @@ function App({ shell = null, siteMenu = null }) {
     // The field may hold other letters than when the button was drawn.
     const question = holdsTypedText(warning) ? { ...warning, draftText: text } : warning;
     if (question.draftText !== warning.draftText) {
-      fontActionWarningRef.current = question;
       setFontActionWarning(question);
     }
     const offer = offeredFace(question);
@@ -24951,14 +24969,14 @@ function App({ shell = null, siteMenu = null }) {
       .then(file => uploadTextFont(warning.sourceId, file, previous, { text, widthPatch, commitOptions }, { silent: true }))
       .catch(error => {
         // Refused, the question stands again and says why; a font that did not load says it here.
-        if (fontActionWarningRef.current?.refusedOffers?.includes(offer.id)) return;
+        if (fontQuestions.current.get(activeDoc.id)?.refusedOffers?.includes(offer.id)) return;
         showToast(userFacingError(error, 'Font embedding failed.'), 'error');
       });
   }, [activeDoc, updateTextEdit, uploadTextFont]);
   const discardFontQuestion = useCallback(() => {
     setFontActionWarning(null);
     setEditingText(null);
-  }, []);
+  }, [setFontActionWarning]);
 
   const importTextFontFromPdf = useCallback(async (sourceId, sourceSeed = {}, importOptions = {}) => {
     const runtime = livePdfRuntimeRef.current;
@@ -27774,13 +27792,12 @@ function App({ shell = null, siteMenu = null }) {
 
   // Once a refused field has closed, its offer still owns an unwritten draft.
   // A later operation can have succeeded, so the queue alone cannot guard Save.
-  const requireNoPendingText = useStableCallback(documentId => {
+  const requireNoPendingText = useStableCallback((documentId, { switching = false } = {}) => {
     // A paused PDF says so itself; its notice offers the kept text after it was opened again.
     if (liveRuntimeSafetyState(livePdfRuntimeRef.current, documentId || '').exportBlocked) return;
     if (refusedTextsRef.current.some(entry => documentId ? entry.documentId === documentId
       : workspaceSnapshotRef.current.docs.some(doc => doc.id === entry.documentId))) throw new Error(REFUSED_TEXT_STOPS_FILE);
-    // The ref has the question at once, the state only with the next render.
-    if ([fontActionWarningRef.current, fontActionWarning].some(question => typeof question?.draftText === 'string' && (documentId
+    if (!switching && [...fontQuestions.current.values()].some(question => typeof question?.draftText === 'string' && (documentId
       ? question.documentId === documentId : workspaceSnapshotRef.current.docs.some(doc => doc.id === question.documentId)))) {
       throw new Error('Choose a font or correct the pending text first.');
     }
@@ -28626,7 +28643,7 @@ function App({ shell = null, siteMenu = null }) {
     workspaceReady, workspaceStorageAvailable, setWorkspaceClosing,
     heldText: id => {
       const entries = refusedTextsRef.current.filter(entry => entry.documentId === id);
-      const warning = fontActionWarningRef.current;
+      const warning = fontQuestions.current.get(id);
       if (warning?.documentId === id && holdsTypedText(warning)) entries.push(warning);
       return entries;
     },

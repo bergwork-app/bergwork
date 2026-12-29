@@ -66,8 +66,17 @@ test('a drop leaves a missing letter and its font question in the first document
   await leaveFieldOpen(page, 'Quarterly report ᚠ', subset, 'Quarterly report');
   await openAnother(page, 'drop');
   await expect(page.locator('.oo-pdf-doc-tab')).toHaveCount(2);
-  await expect(page.getByRole('alert', { name: 'Font choice required' })).toBeVisible();
+  const question = page.getByRole('alert', { name: 'Font choice required' });
+  await expect(page.locator('.oo-pdf-doc-tab.is-active')).toContainText('second.pdf');
+  await ready(page);
+  await expect(question).toHaveCount(0);
+  const first = page.locator('.oo-pdf-doc-tab').first();
+  await expect(first.getByLabel('Unsaved changes')).toBeAttached();
+  await clickDocTab(first);
+  await ready(page);
   await expect(page.locator('.oo-pdf-doc-tab.is-active')).toContainText('subset.pdf');
+  await expect(question).toBeVisible();
+  await line(page, 'Quarterly report').dblclick();
   await expect(page.locator('.oo-pdf-textbox textarea')).toHaveValue('Quarterly report ᚠ');
 });
 
