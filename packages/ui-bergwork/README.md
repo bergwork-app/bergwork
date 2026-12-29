@@ -10,7 +10,7 @@ npm run typecheck --workspace @bergwork/ui
 ```
 
 The demo (`demo/`) is a berg:work Image window with mock data: every component in context, light and dark,
-round and sharp corners, desktop and phone. It runs no editor code.
+desktop and phone. It runs no editor code.
 
 ## Use
 
@@ -44,7 +44,7 @@ light desktop does not flash dark; `useAppearance` keeps it in step afterwards.
 - **Chips (§8a):** single-choice chips show their value; multi-choice chips show a count (0 included, two
   digits) so they never change size; panel toggles show the frame.
 - **Tooltips (§8):** one product tooltip, no browser `title` tooltips; truncated text shows its full text.
-- **Appearance (§9):** light / dark / system and round / sharp corners from the title bar.
+- **Appearance (§9):** light / dark / system from the title bar.
 
 ## Not yet
 

@@ -1,22 +1,20 @@
 /**
- * Appearance: light / dark / system and round / sharp corners (Builder §9). An app setting, so it sits in
+ * Appearance: light / dark / system (Builder §9). An app setting, so it sits in
  * the title bar, not in the work bars. Stored per browser; the page renders correctly without storage.
  */
 import { useCallback, useEffect, useState } from 'react';
 
 export type ThemeChoice = 'light' | 'dark' | 'system';
-export type Corners = 'round' | 'sharp';
-export interface Appearance { readonly theme: ThemeChoice; readonly corners: Corners }
+export interface Appearance { readonly theme: ThemeChoice }
 
 const KEY = 'bergwork.appearance';
-const DEFAULT: Appearance = { theme: 'system', corners: 'round' };
+const DEFAULT: Appearance = { theme: 'system' };
 
 function read(): Appearance {
   try {
     const value = JSON.parse(globalThis.localStorage?.getItem(KEY) ?? 'null') as Partial<Appearance> | null;
     return {
       theme: value?.theme === 'light' || value?.theme === 'dark' || value?.theme === 'system' ? value.theme : DEFAULT.theme,
-      corners: value?.corners === 'sharp' ? 'sharp' : 'round',
     };
   } catch { return DEFAULT; }
 }
@@ -30,11 +28,10 @@ export function resolvedTheme(choice: ThemeChoice): 'light' | 'dark' {
   return choice === 'system' ? systemTheme() : choice;
 }
 
-/** Applies an appearance to the document root (data-theme, data-corners, hc-theme-*). Call before first paint to avoid a flash. */
+/** Applies an appearance to the document root (data-theme, hc-theme-*). Call before first paint to avoid a flash. */
 export function applyAppearance(appearance: Appearance = read(), root: HTMLElement = document.documentElement): void {
   const theme = resolvedTheme(appearance.theme);
   root.dataset['theme'] = theme;
-  root.dataset['corners'] = appearance.corners;
   // Die Schliff-Tokens (schliff/look.css) lesen das Thema an diesen Klassen ab, wie in berg:work Projects.
   root.classList.toggle('hc-theme-light', theme === 'light');
   root.classList.toggle('hc-theme-dark', theme === 'dark');
