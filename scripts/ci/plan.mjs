@@ -59,10 +59,11 @@ if (all) {
     const { specs, single, units, warnings, notRun } = JSON.parse(lines.pop());
     console.log({ warnings, notRun });
     if (units.length) jobs.find(job => job.kind === 'packages').units = units;
-    const files = [...new Set([...specs, ...single.map(([file]) => file)])];
-    serial = files.filter(f => SERIAL_SPECS.includes(f.replace(/\.spec\.ts$/, '')));
+    // Preserve individual test selections. One corpus file alone defines 200 cases.
+    const files = [...specs, ...single.map(pair => pair.join(' › '))];
+    serial = files.filter(f => SERIAL_SPECS.includes(f.split(' › ')[0].replace(/\.spec\.ts$/, '')));
     const parallel = files.filter(f => !serial.includes(f));
-    if (parallel.length) add('affected', Math.min(2, parallel.length), { files: parallel });
+    if (parallel.length) add('affected', Math.min(4, Math.ceil(parallel.length / 8)), { files: parallel });
   }
   jobs.sort((a, b) => Number(b.kind.startsWith('affected')) - Number(a.kind.startsWith('affected')));
   add('critical');
