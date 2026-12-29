@@ -69,6 +69,7 @@ test('the line style of a drawn shape: picked, wider, undone, remembered, saved 
   writeFileSync(file, bytes);
   await gotoEditor(page);
   await openPdf(page, file);
+  await selectPdfTool(page, 'Select');
   const rect = (await page.locator('.oo-pdf-object.type-rect').boundingBox())!;
   await page.mouse.click(rect.x + 3, rect.y + rect.height / 2);
   await expect(mini(page)).toHaveValue('dash');
