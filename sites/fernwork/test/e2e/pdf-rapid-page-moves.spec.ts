@@ -120,3 +120,28 @@ test('a refused move rolls back the preview and cancels moves based on it', asyn
   await page.keyboard.press('Control+z');
   await expect.poll(() => order(page)).toEqual(original);
 });
+
+test('a pending move guards close and a queued deletion uses the new page numbers', async ({ page }, info) => {
+  await open(page, info);
+  const original = await order(page);
+  const gate = await gateNextCommit(page);
+  const down = page.getByRole('button', { name: 'Move down', exact: true });
+  try {
+    await expect.poll(() => page.evaluate(() => window.dispatchEvent(new Event('beforeunload', { cancelable: true })))).toBe(true);
+    // Ask to close on the same turn, before the first transaction starts.
+    expect(await down.evaluate(button => {
+      (button as HTMLButtonElement).click();
+      return window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+    })).toBe(false);
+    await expect.poll(gate.held).toBe(1);
+    await down.click();
+    await expect(thumb(page, 1)).toHaveAttribute('data-page-id', original[2]!);
+    await thumb(page, 1).click();
+    await page.getByRole('button', { name: 'Delete page', exact: true }).click();
+  } finally {
+    await gate.open();
+  }
+  await expect(page.locator('.toast').filter({ hasText: 'Page 2 deleted.' })).toBeVisible();
+  await expect.poll(() => order(page)).toEqual([1, 0, 3, 4, 5, 6, 7].map(i => original[i]));
+  await expect(thumb(page, 0)).toHaveClass(/is-active/);
+});

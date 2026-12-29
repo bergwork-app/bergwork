@@ -20080,6 +20080,7 @@ function App({ shell = null, siteMenu = null }) {
       }
       const runtime = livePdfRuntimeRef.current;
       if (
+        runtime?.pendingPageMoves ||
         runtime?.pendingObjectEdits?.size ||
         runtime?.pendingCommits?.size ||
         runtime?.gestureCommits?.size ||
@@ -20695,7 +20696,7 @@ function App({ shell = null, siteMenu = null }) {
       await waitForPageListCommit();
       uiSettled = true;
       // The pages are shown changed before the file is: `committed` settles once it is written, or refused.
-      resolveUiReady?.({ projected, pending: true, committed: topologyBarrier });
+      resolveUiReady?.({ beforePages: latestDoc.pages, projected, pending: true, committed: topologyBarrier });
       const slow = window.setTimeout(() => showToast(`${label || 'Page change'}: checking and writing the file…`, 'info', 8000, { scope: docId }), 1500);
       const ended = () => window.clearTimeout(slow);
       topologyBarrier.then(ended, ended);
@@ -20883,7 +20884,13 @@ function App({ shell = null, siteMenu = null }) {
     if (styleGate) return holdDocumentInput(initialRuntime, styleGate.then(resume));
     // A move may already be visible in Pages but still be waiting for
     // the preceding transaction to enter the history.
-    if (initialRuntime?.pendingPageMoves) return initialRuntime.pendingPageMoves.then(ok => ok && resume());
+    if (initialRuntime?.pendingPageMoves) {
+      // Keep page actions disabled from the Undo request, so a later
+      // arrow press cannot become the change that Undo takes back.
+      setLiveCommitCount(count => count + 1);
+      return initialRuntime.pendingPageMoves.then(ok => ok && resume())
+        .finally(() => setLiveCommitCount(count => Math.max(0, count - 1)));
+    }
     // Undo and Redo work or say why not. Nothing to take back and nothing on its way: the grey button says it.
     const steps = direction === 'undo' ? initialDoc.historyPast : initialDoc.historyFuture;
     if (!steps?.length && !liveCommitCountRef.current && !initialRuntime?.pendingCommits?.size) return;
@@ -27693,18 +27700,21 @@ function App({ shell = null, siteMenu = null }) {
     }
     const documentId = activeDoc.id;
     const pageIds = selectedPageIndices.map(index => activeDoc.pages[index].id);
-    const firstIndex = selectedPageIndices[0];
-    const message = pageIds.length === 1 ? `Page ${firstIndex + 1} deleted.` : `${pageIds.length} pages deleted.`;
-    const remaining = activeDoc.pages.filter(page => !pageIds.includes(page.id));
-    const nextCurrentId = remaining[Math.min(remaining.length - 1, Math.max(0, firstIndex - 1))]?.id;
     const asked = viewChoice.count;
     // All selected pages go in one transaction and one Undo step.
     void deletePagesById(pageIds).then(deleted => {
       if (deleted === false || workspaceSnapshotRef.current.activeDocId !== documentId) return;
+      // Earlier moves may have finished or rolled back since the click.
+      // Use the order that this deletion actually changed.
+      const ids = new Set(pageIds);
+      const firstIndex = deleted.beforePages.findIndex(page => ids.has(page.id));
+      const message = pageIds.length === 1 ? `Page ${firstIndex + 1} deleted.` : `${pageIds.length} pages deleted.`;
+      const nextIndex = Math.max(0, firstIndex - 1);
+      const nextCurrentId = deleted.projected.pages[nextIndex]?.id;
       setSelected(null);
       if (!keepNewerChoice(documentId, asked)) {
         setPageSelectionIds([]);
-        setActivePage(Math.max(0, firstIndex - 1));
+        setActivePage(nextIndex);
         // The page before the deleted ones becomes current and is shown.
         if (nextCurrentId) showPagesAfterChange(documentId, [nextCurrentId], nextCurrentId, asked);
       }
@@ -28610,6 +28620,7 @@ function App({ shell = null, siteMenu = null }) {
       requireValidPdfPropertyInputs(rootRef.current);
     },
     hasPendingInput: id => stepsPending() || pageStructureBusy || liveCommitCountRef.current > 0 ||
+      (livePdfRuntimeRef.current?.documentId === id && Boolean(livePdfRuntimeRef.current?.pendingPageMoves)) ||
       (workspaceSnapshotRef.current.activeDocId === id && Boolean(editingTextRef.current || pendingTextDraftIdsRef.current.size ||
         formNativeStore.get().editing || rootRef.current?.querySelector('textarea:focus, input:focus, [contenteditable="true"]:focus'))),
     exportRef: desktopExportRef, setDocs, setActiveDocId, setActivePage, setZoom, setSelected, closeDoc, discardAndCloseDoc,
