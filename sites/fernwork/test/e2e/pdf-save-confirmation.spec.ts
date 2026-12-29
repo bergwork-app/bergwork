@@ -1,6 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { clickAndDownload, extractPdfText, fixturePath, openPdfTools, uploadPdf, validatePdfWithExternalReaders, validatePdfWithRequiredQpdf, selectAllObjects, clickInDocumentMenu, saveWorkspaceFromSettings } from './util';
+import { clickAndDownload, extractPdfText, fixturePath, openPdfTools, uploadPdf, validatePdfWithExternalReaders, validatePdfWithRequiredQpdf, selectAllObjects, switchTab, clickInDocumentMenu, saveWorkspaceFromSettings } from './util';
 
 type SaveBehavior = 'success' | 'delayed-close' | 'abort' | 'write-failure';
 
@@ -440,12 +440,13 @@ test('Ctrl+S explains a slow recovery write and saves the completed edit once', 
   expect(await extractPdfText(Buffer.from((await writes())[0].bytes))).toContain('Agenda updated');
 });
 
-test('workspace export asks the host and never reports a cancelled or failed write as a download', async ({ page }) => {
+async function installExportHost(page: Page) {
   await page.addInitScript(() => {
     const w = window as any;
     w.__exports = [];
     w.__saveHost = { capabilities: { shell: { version: 1, download: async (blob: Blob, name: string) => {
       w.__exports.push({ name, text: await blob.text() });
+      if (name.endsWith('-range.pdf')) return true;
       if (w.__exports.length === 2) throw new Error('Workspace write failed');
       return w.__exports.length > 2;
     } } } };
@@ -457,6 +458,10 @@ test('workspace export asks the host and never reports a cancelled or failed wri
     expect(source).toContain(mount);
     await route.fulfill({ response, body: source.replace(mount, `${mount} host: window.__saveHost,`) });
   });
+}
+
+test('workspace export asks the host and never reports a cancelled or failed write as a download', async ({ page }) => {
+  await installExportHost(page);
   await openAndEdit(page, 'Before', true);
   await page.locator('.oo-pdf-textbox[data-current-text="Before"]').dblclick();
   await page.locator('.oo-pdf-textbox textarea').fill('Still writing');
@@ -475,4 +480,17 @@ test('workspace export asks the host and never reports a cancelled or failed wri
   await save();
   await expect.poll(copies).toHaveLength(3);
   await expect(mark).toBeAttached();
+});
+
+test('a range confirmed by the phone is saved and leaves the original marked as changed', async ({ page }) => {
+  await installExportHost(page);
+  await openAndEdit(page, 'New text', true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await switchTab(page, 'organize');
+  await page.getByLabel('Range', { exact: true }).fill('1');
+  await page.getByRole('button', { name: 'Export range' }).click();
+  await expect(page.getByText('PDF saved.', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => (window as any).__exports[0].name)).toMatch(/-range.pdf$/);
+  await expect(page.getByText('Download started.', { exact: true })).toHaveCount(0);
+  await expect(page.locator('.oo-pdf-doc-tab').getByLabel('Unsaved changes')).toBeAttached();
 });

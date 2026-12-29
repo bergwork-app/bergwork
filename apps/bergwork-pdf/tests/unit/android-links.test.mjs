@@ -69,3 +69,28 @@ test('Android accepts the four PDF link schemes in both the host and the opener 
     .flatMap(p => p.allow.map(entry => entry.url));
   assert.deepEqual(scopes.sort(), ['http://*', 'https://*', 'mailto:*', 'tel:*']);
 });
+
+test('Android explains a rejected PDF annotation without storing or dispatching its address', () => {
+  const src = readFileSync(new URL('../../../../packages/pdf-editor/src/pdf-tools-shell.jsx', import.meta.url), 'utf8');
+  const section = (start, end) => src.slice(src.indexOf(start), src.indexOf(end, src.indexOf(start)));
+  const make = Function('annotations', 'explainBlockedLinks', 'document', 'showToast', 'window',
+    section('const SAFE_LINK_PROTOCOLS', 'function PdfPageLinks(') +
+    'const viewport = { convertToViewportRectangle: rect => rect }, page = { id: "p" }, doc = { id: "d" }, pageIndex = 0;' +
+    section('const found = [];\n      for (const [index, annotation]', '// Plain-text web addresses') +
+    'const lastFollowRef = { current: null };' +
+    section('const follow = (link, event) => {', 'return (\n    <div className={`oo-pdf-link-layer') +
+    'return { found, follow };');
+  const annotation = { id: '4R', subtype: 'Link', rect: [1, 2, 20, 40], unsafeUrl: 'ftp://example.org/ab' };
+  const notices = [];
+  assert.deepEqual(make([annotation], false).found, [], 'still omitted in the browser');
+  for (const lang of ['de', 'en']) {
+    const { found, follow } = make([annotation], true, { documentElement: { lang } },
+      (message, type) => notices.push([message, type]), { dispatchEvent: () => assert.fail('must never follow a refused link') });
+    assert.equal(found.length, 1);
+    assert.equal(found[0].url, '');
+    assert.ok(!JSON.stringify(found).includes(annotation.unsafeUrl));
+    follow(found[0], {});
+    assert.match(notices.at(-1)[0], lang === 'de' ? /Sicherheitsgründen/ : /safety reasons/);
+    assert.equal(notices.at(-1)[1], 'warning');
+  }
+});
