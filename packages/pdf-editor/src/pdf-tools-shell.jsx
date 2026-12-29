@@ -155,6 +155,7 @@ import { afterTap } from './pdf-editor/interaction/tap-pause.js';
 import { createWidthFit } from './pdf-editor/interaction/width-fit.js';
 import { anyPageInView, changedObjectKey, objectFramesByPage } from './pdf-editor/interaction/history-changed-object.js';
 import { editingAfterHistoryStep, historyEntryIndex, pastWithDraftOnTop, pastWithLaterEntries, redoEntriesOf, textLinesTakenBack, togetherRedoCount, togetherStepIndex, undoEntriesOf, undoStepIndex } from './pdf-editor/model/history-step.js';
+import { forgetTypingPoint, recordTyping, saveTypingPoint, typingKey } from './pdf-editor/interaction/field-save.js';
 import { beginCommentTyping, commentFieldUndoes, noteCommentTyping } from './pdf-editor/interaction/comment-field-undo.js';
 import { clearTypingExtent, finishHeldEditor, heldEditorArea, holdEditorForBars } from './pdf-editor/interaction/bar-selection-hold.js'; // Selection survives the bars
 import { handoverEdit, lineLayoutOf, openWaitingField, takeOver, typesText, waitingTextTyped } from './pdf-editor/interaction/waiting-text-field.js';
@@ -18391,6 +18392,8 @@ function afterSelectionOutlinePaint(callback) {
   };
 }
 
+const CommentSaveButton = React.createContext(null);
+
 function App({ shell = null, siteMenu = null }) {
   const [docs, setDocs] = useState([]);
   // Umbau U2c1: the one place where the stores take over `doc.textEdits`, after every change of it (commits, Undo and
@@ -18744,11 +18747,12 @@ function App({ shell = null, siteMenu = null }) {
   const [, setFieldChanged] = useState(false);
   const changedField = id => Boolean(id) && savedField.current?.id === id && savedField.current.field.isConnected &&
     savedField.current.field.value !== savedField.current.value;
-  const takeField = field => {
+  const takeField = (field, checkpoint = false) => {
     const id = workspaceSnapshotRef.current.activeDocId;
     const value = field.value;
-    const commit = field.saveTextDraft();
+    const commit = field.saveTextDraft ? field.saveTextDraft() : flushFormDrafts({ checkpoint });
     if (commit === false) return false;
+    if (checkpoint && (field.saveTextDraft || field.matches('.is-combo-edit'))) saveTypingPoint(field);
     savedField.current = { id, field, value };
     setFieldChanged(false);
     return commit;
@@ -18756,6 +18760,29 @@ function App({ shell = null, siteMenu = null }) {
   useLayoutEffect(() => {
     if (!editingText) { savedField.current = null; setFieldChanged(false); }
   }, [editingText]);
+  // Continue the recovery journal after a pause in typing. Do not start a second native step
+  // while a file is being prepared, or take an unfinished composition from the keyboard.
+  const recoveryTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(recoveryTimer.current), [activeDocId, editingText]);
+  const noteTyping = event => {
+    const field = event.target;
+    recordTyping(field, event.nativeEvent.inputType);
+    if (savedField.current?.field !== field) return;
+    setFieldChanged(changedField(activeDocId));
+    if (!field.saveTextDraft) return; // form fields already have their own 350 ms timer
+    window.clearTimeout(recoveryTimer.current);
+    if (event.nativeEvent.isComposing) return;
+    const recover = () => {
+      if (workspaceClosing || field !== document.activeElement || savedField.current?.field !== field ||
+          !changedField(activeDocId) || !field.value || editingTextRef.current?.waitingForFont) return;
+      if (documentSaveCoordinator.isPending(activeDocId) || liveCommitCountRef.current || stepsPending()) {
+        recoveryTimer.current = window.setTimeout(recover, 350);
+        return;
+      }
+      takeField(field);
+    };
+    recoveryTimer.current = window.setTimeout(recover, 1000);
+  };
   // Work that is in no file yet: changes, and typed text that is still only kept.
   const hasOpenWork = useCallback(doc => changedField(doc?.id) || hasUnsavedPdfChanges(doc) || refusedTextsRef.current.some(entry => entry.documentId === doc?.id) ||
     holdsTypedText(fontQuestions.current.get(doc?.id)), []);
@@ -23134,7 +23161,8 @@ function App({ shell = null, siteMenu = null }) {
       after: meta?.escape ? (result, before) => {
         const session = formSessionsRef.current.get(sessionKey);
         formSessionsRef.current.delete(sessionKey);
-        if (!session?.clean || Number(before.editVersion || 0) !== session.editVersion + Number(meta.commits || 0)) return result;
+        if (!session?.clean || Number(before.savedEditVersion || 0) !== session.editVersion ||
+            Number(before.editVersion || 0) !== session.editVersion + Number(meta.commits || 0)) return result;
         return { ...result, savedEditVersion: Number(result.editVersion || 0) };
       } : undefined,
     });
@@ -24539,6 +24567,8 @@ function App({ shell = null, siteMenu = null }) {
           fontActionWarning?.documentId === activeDoc.id && fontActionWarning.sourceId === sourceId &&
           typeof fontActionWarning.draftText === 'string') {
         setFontActionWarning(warning => warning === fontActionWarning ? null : warning);
+        if (options.keepOpen) setEditingText(current => current?.sourceId === sourceId && current.waitingForFont
+          ? { ...current, waitingForFont: false, draftText: undefined } : current);
         return result;
       }
       const explicitFontApplied = nextForCommit.fontOverride === true && (
@@ -27966,11 +27996,16 @@ function App({ shell = null, siteMenu = null }) {
       // invalid draft or an already unsafe editing session.
       const field = document.activeElement;
       const keepTyping = !requestedOptions.pages && !requestedOptions.flatten && !requestedOptions.pdfa;
-      if (keepTyping && field?.saveTextDraft) {
-        if (takeField(field) === false) throw new Error('The text could not be applied. Save again when the document is ready.');
-      }
-      else if (keepTyping && field?.matches('.oo-pdf-form-input')) flushFormDrafts();
-      else field?.blur?.();
+      if (keepTyping && (field?.saveTextDraft || field?.matches('.oo-pdf-form-input'))) {
+        const correctingFont = editingTextRef.current?.waitingForFont;
+        const commit = takeField(field, true);
+        if (commit === false) throw new Error('The text could not be applied. Save again when the document is ready.');
+        // The outstanding question still protects the file until the worker accepts the correction.
+        if (correctingFont && commit) {
+          await commit;
+          await nextFrame();
+        }
+      } else field?.blur?.();
       requireValidPdfPropertyInputs(rootRef.current);
       requireNoPendingText(documentId);
       const initialSafety = liveRuntimeSafetyState(livePdfRuntimeRef.current, documentId);
@@ -28581,8 +28616,9 @@ function App({ shell = null, siteMenu = null }) {
           ? { ...doc, savedEditVersion: savedVersions.get(doc.id), savedStateKey: undefined }
           : { ...doc, lastDownloadedEditVersion: savedVersions.get(doc.id) }
         : doc));
-      showToast(saved ? 'Workspace saved.' : 'Workspace download started.', 'success');
-      for (const id of savedVersions.keys()) nameChangesLeftOut(id, saved ? 'Workspace saved' : 'Workspace download started');
+      const message = saved || shell?.download ? 'Workspace saved' : 'Workspace download started';
+      showToast(`${message}.`, 'success');
+      for (const id of savedVersions.keys()) nameChangesLeftOut(id, message);
       return { saved, downloaded, cancelled: false, documentId, editVersion: savedVersions.get(documentId) };
     } catch (error) {
       if (nativeSaveWasCancelled(error)) {
@@ -33527,6 +33563,14 @@ function App({ shell = null, siteMenu = null }) {
       recent={desktopWindow.recent} onRefreshRecent={desktopWindow.refreshRecent}
       onOpenRecent={shell?.desktop ? path => void shell.desktop.openRecent(path) : null} />
   );
+  // While writing on a phone the top bar steps aside. Keep Save in the active typing
+  // bar without moving focus, closing the keyboard or replacing the current selection.
+  const typingSave = phoneLayout && phoneTyping ? (
+    <IconButton label="Save PDF" icon="save" variant="quiet" tabIndex={-1}
+      busy={isDocumentSavePending(activeDocId, 'pdf')} disabled={fileActionsDisabled('pdf')}
+      onPointerDown={event => { event.preventDefault(); event.stopPropagation(); }}
+      onClick={event => { event.stopPropagation(); void exportPdf(); }} />
+  ) : null;
   const saveControl = phoneLayout ? (
     <button className="oo-pdf-chrome-button oo-pdf-topbar-save" type="button" aria-label="Save PDF"
       title={activeSafety.exportBlocked ? activeSafety.reason : 'Save the PDF'} aria-busy={isDocumentSavePending(activeDocId, 'pdf')}
@@ -33776,8 +33820,15 @@ function App({ shell = null, siteMenu = null }) {
         if (event.target.closest('.oo-pdf-topbar-save') && (document.activeElement?.saveTextDraft ||
             document.activeElement?.matches('.oo-pdf-form-input'))) event.preventDefault();
       }}
-      onInputCapture={event => {
-        if (savedField.current?.field === event.target) setFieldChanged(changedField(activeDocId));
+      onInputCapture={noteTyping}
+      onKeyDownCapture={typingKey}
+      onBlurCapture={event => {
+        const field = event.target;
+        forgetTypingPoint(field);
+        if (savedField.current?.field === field && field.matches('.oo-pdf-form-input')) {
+          savedField.current = null;
+          setFieldChanged(false);
+        }
       }}
       /* Whether a document is open, for the host page (a site may fold its header on a phone then). */
       data-pdf-document={activeDoc ? 'open' : 'none'}
@@ -33816,7 +33867,7 @@ function App({ shell = null, siteMenu = null }) {
           hidden={miniToolbarHidden} refreshing={historyRefreshing || miniToolbarResting}
           ready={!miniToolbar.key || miniToolbarObjectKey(inspectorSelected) === miniToolbar.key} />}
       {phoneCardShown && (
-        <PhoneSelectionCard entry={phoneCardEntry} stack={selectionStack} onStackPick={pickSelectionStack}
+        <PhoneSelectionCard typingSave={typingSave} entry={phoneCardEntry} stack={selectionStack} onStackPick={pickSelectionStack}
           pathEditable={selectedPathEditable} onEditPoints={editSelectedPathPoints}
           onDuplicate={() => duplicateSelection()} onDelete={() => deleteSelection()}
           onClose={() => setSelected(null)}
@@ -34044,6 +34095,7 @@ function App({ shell = null, siteMenu = null }) {
         ) : !activeDoc ? (
           <EmptyDropzone filesForDrop={filesForDrop} onFiles={openFiles} error={openError} onDismissError={() => setOpenError('')} sample={shell?.sample} />
         ) : (
+          <CommentSaveButton.Provider value={typingSave}>
           <PdfViewport
             pictureCrop={pictureCrop}
             doc={activeDoc}
@@ -34117,6 +34169,7 @@ function App({ shell = null, siteMenu = null }) {
             consolidatingPages={applyingEdits}
             pageStructureBusy={pageStructureBusy}
           />
+          </CommentSaveButton.Provider>
         )}
         <ApplyStatus
           label={normalizingRotation
@@ -34295,6 +34348,7 @@ function App({ shell = null, siteMenu = null }) {
           <button type="button" tabIndex={-1} aria-label="Next field" disabled={!formFieldNav.hasNext} onClick={() => stepFormField(1)}>
             <Icon name="chevron-down" /><span>Next</span>
           </button>
+          {typingSave}
           <button type="button" tabIndex={-1} className="is-primary" aria-label="Done filling in" onClick={finishFormFilling}>Done</button>
         </div>
       )}
@@ -36328,11 +36382,17 @@ function PdfFormTextField({ widget, value, zoom, pageHeight, interactive, onChan
   valueRef.current = value;
   useEffect(() => {
     if (!focused) return undefined;
-    return registerFormDraftFlusher(() => {
-      const next = draftRef.current;
+    return registerFormDraftFlusher(checkpoint => {
+      const next = draftRef.current ?? valueRef.current;
       window.clearTimeout(commitTimerRef.current);
-      if (next === null || next === valueRef.current) return;
-      flushSync(() => commitValue(next));
+      if (next !== valueRef.current) flushSync(() => commitValue(next));
+      // Save used to end the focus session. Keep its boundary for Escape and for typing runs,
+      // without blurring the field or throwing away its undo history.
+      if (checkpoint) {
+        entryValueRef.current = next;
+        commitsRef.current = 0;
+        breakFieldRun(undoRef.current);
+      }
     });
   }, [focused, widget, onChange]);
   const finish = () => {
@@ -36498,7 +36558,7 @@ function PdfFormTextField({ widget, value, zoom, pageHeight, interactive, onChan
 // preventDefault runs after document capture, too late to undo an explicit blur.
 function blurOutsideFormField(field, target) {
   if (!field || !(target instanceof Node) || field.contains(target)) return;
-  if (target instanceof Element && target.closest('.oo-pdf-form-accessory')) return;
+  if (target instanceof Element && target.closest('.oo-pdf-form-accessory, .oo-pdf-topbar-save')) return;
   field.blur();
 }
 
@@ -47063,11 +47123,13 @@ function AnnotationObject({ page, ann, zoom, zIndex, paintLayer = 0, selected, e
   // the removed field never blurs. Whatever closes the popover commits the pending text (F23).
   const latestCommentRef = useRef(ann);
   latestCommentRef.current = ann;
-  const commitCommentText = useCallback((value) => {
+  const commitCommentText = useCallback((value, keepOpen = false) => {
     const previousForCommit = commentEditRef.current;
     if (!previousForCommit) return;
-    commentEditRef.current = null;
-    onUpdate(ann.id, { text: value }, { commitGesture: true, gestureReason: 'comment-text-commit', previousForCommit });
+    const result = onUpdate(ann.id, { text: value }, { commitGesture: true, gestureReason: 'comment-text-commit', previousForCommit });
+    if (result === false) return false;
+    commentEditRef.current = keepOpen ? { ...latestCommentRef.current, text: value } : null;
+    return result;
   }, [ann.id, onUpdate]);
   const commentPopoverOpen = Boolean(selected && ann.type === 'comment' && commentPopover);
   const commitCommentTextRef = useRef(commitCommentText);
@@ -47240,15 +47302,17 @@ function AnnotationObject({ page, ann, zoom, zIndex, paintLayer = 0, selected, e
     writingLiftRef.current?.start();
   }, [writing]);
   useEffect(() => () => writingLiftRef.current?.cancel(), []);
-  const endShapeText = (value, look) => {
+  const endShapeText = (value, look, keepOpen = false) => {
     const lift = writingLiftRef.current;
     const next = normalizedShapeText({ ...shapeTextDefaults(ann), ...ann.shapeText, ...look, text: value }, ann) || undefined;
     // Words and look: a Bold alone counts too. Without words there is nothing to keep, and no step.
     if (JSON.stringify(next || null) === JSON.stringify(normalizedShapeText(ann.shapeText, ann) || null)) {
+      if (keepOpen) return;
       lift?.cancel();
       onCancelEdit?.(ann.id, { keepSelection: true });
       return;
     }
+    if (keepOpen) return onCommitEdit?.(ann.id, { shapeText: next }, ann, true);
     lift?.release();
     const pending = onCommitEdit?.(ann.id, { shapeText: next }, ann);
     if (pending === false) { lift?.cancel(); return; }
@@ -47846,6 +47910,7 @@ function AnnotationObject({ page, ann, zoom, zIndex, paintLayer = 0, selected, e
               <Icon name="minus" />
             </button>
             {/* A phone: Done ends writing the comment as in every other typing bar (phone-typing-state). */}
+            {commentPhoneDone && <CommentSaveButton.Consumer>{button => button}</CommentSaveButton.Consumer>}
             {commentPhoneDone && <Button variant="primary" icon="check" className="oo-pdf-comment-done"
               onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); }}
               onClick={(event) => {
@@ -47857,6 +47922,7 @@ function AnnotationObject({ page, ann, zoom, zIndex, paintLayer = 0, selected, e
               }}>Done</Button>}
           </div>
           <textarea
+            ref={node => { if (node) node.saveTextDraft = () => commitCommentText(node.value, true); }}
             value={ann.text || ''}
             placeholder="Comment"
             disabled={locked}

@@ -203,7 +203,14 @@ test('saved while still writing, the first text with its faces on the way, then 
   expect(first.contents).toBe('Tor 7 Łódź');
   expect(asked, 'the faces were still on their way').toBeGreaterThan(0);
 
-  if (await editor(page).count()) await page.keyboard.press('Escape');
+  await expect(editor(page)).toBeFocused();
+  await page.keyboard.type('!');
+  await expect(editor(page)).toHaveValue('Tor 7 Łódź!');
+  await page.keyboard.press('Control+z');
+  await expect(editor(page)).toHaveValue('Tor 7 Łódź');
+  await page.keyboard.press('Control+y');
+  await expect(editor(page)).toHaveValue('Tor 7 Łódź!');
+  await page.keyboard.press('Escape');
   await waitIdle(page);
   await openLayers(page, 'Properties');
   const row = page.locator('.oo-pdf-layer-item.is-active').first();

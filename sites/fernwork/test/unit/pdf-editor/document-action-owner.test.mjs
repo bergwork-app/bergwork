@@ -239,9 +239,12 @@ for (const tool of ['image', 'sign']) test(`late ${tool} picker cannot arm the n
 });
 
 test('saving the workspace includes only the documents open when asked, and stops if one closed', async () => {
-  const snapshot = { docs: [{ id: 'A', pages: [], editVersion: 1 }] };
+  const snapshot = { activeDocId: 'A', docs: [{ id: 'A', pages: [], editVersion: 1 }] };
   const writes = [];
+  const closing = Promise.withResolvers();
+  let flushed = 0;
   const save = extract('const performWorkspaceExport = useCallback(', 'const saveWorkspace = useCallback(', 'performWorkspaceExport', {
+    shell: null, flushFormDrafts: () => { flushed += 1; }, retiringPdfRuntimeClosures: new Map([['B', closing.promise]]),
     ...commits, useCallback: f => f, activeDoc: snapshot.docs[0], workspaceSnapshotRef: { current: snapshot },
     getLatestWorkspaceDocument: id => snapshot.docs.find(doc => doc.id === id), livePdfRuntimeRef: {}, document: {}, rootRef: {},
     requireValidPdfPropertyInputs: noop, requireNoPendingText: noop, nextFrame: noop, waitForStyleInputs: noop,
@@ -258,7 +261,11 @@ test('saving the workspace includes only the documents open when asked, and stop
   assert.equal((await first).saved, true);
   assert.equal(snapshot.docs[1].savedEditVersion, undefined);
   const second = save();
+  await tick();
+  assert.equal(flushed, 2);
+  assert.equal(writes.length, 1, 'the other tab is still committing');
   snapshot.docs.pop();
+  closing.resolve();
   assert.equal((await second).saved, false);
   assert.deepEqual(writes, [{ ids: ['A'], id: 'A' }]);
 });

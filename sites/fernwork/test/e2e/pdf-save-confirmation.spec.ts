@@ -474,5 +474,39 @@ test('workspace export asks the host and never reports a cancelled or failed wri
   await expect(page.getByText('Workspace download started.')).toHaveCount(0);
   await save();
   await expect.poll(copies).toHaveLength(3);
+  await expect(page.getByText('Workspace saved.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Workspace download started.')).toHaveCount(0);
   await expect(mark).toBeAttached();
+});
+
+test('typing after Save reaches recovery while the line stays open and the file keeps the saved text', async ({ page }) => {
+  await page.addInitScript(() => { (window as any).__fernworkPdfDebug = true; });
+  await installNativeSaveStub(page, 'success');
+  await openPdfTools(page, 'document', { disableNativeSavePicker: false });
+  await uploadPdf(page, 'text-basic.pdf');
+  const viewport = page.locator('.oo-pdf-viewport');
+  await expect(viewport).toHaveAttribute('data-pdf-session-status', 'open');
+  await selectAllObjects(page);
+  await page.locator('.oo-pdf-textbox[data-source-text="Hello World"]').dblclick();
+  const field = page.locator('.oo-pdf-textbox textarea');
+  await field.fill('Saved');
+  await field.press('Control+s');
+  const writes = () => page.evaluate(() => (window as any).__fernworkNativeSaveStub.writes);
+  await expect.poll(writes).toHaveLength(1);
+  await expect(field).toBeFocused();
+  await page.keyboard.type(' and continued');
+  await expect.poll(() => page.evaluate(async () => {
+    const record = await (window as any).__fernworkPdfDebugRuntime?.kernel.loadRecoveryRecord();
+    return record?.entries?.filter((row: any) => row.status === 'committed').length;
+  }), { timeout: 30_000 }).toBe(2);
+  await expect(field).toBeFocused();
+  const saved = await writes();
+  expect(saved).toHaveLength(1);
+  expect(await extractPdfText(Buffer.from(saved[0].bytes))).not.toContain('continued');
+  await page.reload();
+  await expect(viewport).toHaveAttribute('data-pdf-session-status', 'open', { timeout: 30_000 });
+  await selectAllObjects(page);
+  await expect(page.locator('.oo-pdf-textbox[data-current-text="Saved and continued"]')).toBeVisible();
+  await expect(page.locator('.oo-pdf-doc-tab').getByLabel('Unsaved changes')).toBeAttached();
+  await expect(page.getByRole('alert', { name: 'Restored with differences' })).toHaveCount(0);
 });
