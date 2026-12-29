@@ -18759,7 +18759,7 @@ function App({ shell = null, siteMenu = null }) {
       }
       takeField(field);
     };
-    recoveryTimer.current = window.setTimeout(recover, 1500);
+    recoveryTimer.current = window.setTimeout(recover, 1000);
   };
   // Work that is in no file yet: changes, and typed text that is still only kept.
   const hasOpenWork = useCallback(doc => changedField(doc?.id) || hasUnsavedPdfChanges(doc) || refusedTextsRef.current.some(entry => entry.documentId === doc?.id) ||
@@ -47053,11 +47053,13 @@ function AnnotationObject({ page, ann, zoom, zIndex, paintLayer = 0, selected, e
   // the removed field never blurs. Whatever closes the popover commits the pending text (F23).
   const latestCommentRef = useRef(ann);
   latestCommentRef.current = ann;
-  const commitCommentText = useCallback((value) => {
+  const commitCommentText = useCallback((value, keepOpen = false) => {
     const previousForCommit = commentEditRef.current;
     if (!previousForCommit) return;
-    commentEditRef.current = null;
-    onUpdate(ann.id, { text: value }, { commitGesture: true, gestureReason: 'comment-text-commit', previousForCommit });
+    const result = onUpdate(ann.id, { text: value }, { commitGesture: true, gestureReason: 'comment-text-commit', previousForCommit });
+    if (result === false) return false;
+    commentEditRef.current = keepOpen ? { ...latestCommentRef.current, text: value } : null;
+    return result;
   }, [ann.id, onUpdate]);
   const commentPopoverOpen = Boolean(selected && ann.type === 'comment' && commentPopover);
   const commitCommentTextRef = useRef(commitCommentText);
@@ -47847,6 +47849,7 @@ function AnnotationObject({ page, ann, zoom, zIndex, paintLayer = 0, selected, e
               }}>Done</Button>}
           </div>
           <textarea
+            ref={node => { if (node) node.saveTextDraft = () => commitCommentText(node.value, true); }}
             value={ann.text || ''}
             placeholder="Comment"
             disabled={locked}

@@ -88,3 +88,22 @@ test('a comment left by choosing another tool keeps the text in the saved PDF', 
   const saved = await clickAndDownload(page, () => page.getByRole('button', { name: 'Save PDF', exact: true }).click(), 'comment-pan');
   expect(await commentContents(new Uint8Array(saved.bytes))).toEqual(['Zweiter Weg']);
 });
+
+test('Save leaves a note open and backs up the next words without changing the saved copy', async ({ page }, info) => {
+  const file = info.outputPath('note.pdf');
+  await onePage(file);
+  await openEveryday(page, file);
+  const area = await placeComment(page, 'Check this');
+  await area.evaluate(node => (node as HTMLTextAreaElement).setSelectionRange(6, 10));
+  const saved = await clickAndDownload(page, () => page.keyboard.press('Control+s'), 'note');
+  expect(await commentContents(saved.bytes)).toEqual(['Check this']);
+  await expect(area).toBeFocused();
+  await page.keyboard.type('again');
+  await expect(area).toHaveValue('Check again');
+  const before = await revision(page);
+  await expect.poll(() => revision(page)).toBeGreaterThan(before);
+  await expect(area).toBeFocused();
+  await expect(page.locator('.oo-pdf-doc-tab').getByLabel('Unsaved changes')).toBeAttached();
+  const next = await clickAndDownload(page, () => page.keyboard.press('Control+s'), 'continued-note');
+  expect(await commentContents(next.bytes)).toEqual(['Check again']);
+});
