@@ -41,7 +41,7 @@ const problems = [];
 
 async function open({ file = null, video = false } = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, colorScheme: theme, locale: 'en-US' });
-  await context.addInitScript((t) => localStorage.setItem('bergwork.appearance', JSON.stringify({ theme: t, corners: 'round' })), theme);
+  await context.addInitScript((t) => localStorage.setItem('bergwork.appearance', JSON.stringify({ theme: t })), theme);
   if (video) await context.addInitScript(cursorOverlay);
   const page = await context.newPage();
   page.on('pageerror', (error) => problems.push(String(error)));

@@ -13,7 +13,6 @@
  *   - status colours only for success / warning / error.
  *
  * Theme: html[data-theme="dark" | "light"] (set by useAppearance; without it the OS decides).
- * Corners: html[data-corners="sharp"] sets every radius to 0; status dots stay round.
  */
 
 :root,
@@ -212,13 +211,4 @@
     --bw-row: 44px;
     --bw-control-h: 44px;
   }
-}
-
-/* Sharp corners: an appearance option (Builder §9). Status dots stay round. */
-[data-corners='sharp'] {
-  --bw-radius-window: 0px;
-  --bw-radius-island: 0px;
-  --bw-radius-menu: 0px;
-  --bw-radius-control: 0px;
-  --bw-radius-row: 0px;
 }

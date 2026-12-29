@@ -210,7 +210,12 @@ for (const device of ['desktop', 'phone'] as Device[]) {
       // goes last. The angle goes after the size: the size of a turned object is that of its frame, not the typed one.
       const order = [...Array(count).keys()];
       const labelOf = async (index: number) => (await fields.nth(index).getAttribute('aria-label')) || '';
-      const rank = async (index: number) => { const name = await labelOf(index); return /stroke|^width$/i.test(name) && count < 3 ? 2 : /stroke/i.test(name) ? 2 : /angle/i.test(name) ? 1 : 0; };
+      const rank = async (index: number) => {
+        const name = await labelOf(index);
+        // Moving the page can dismiss the selection's mini toolbar. Check its fields first.
+        if (name === 'Move to') return 3;
+        return /stroke|^width$/i.test(name) && count < 3 ? 2 : /stroke/i.test(name) ? 2 : /angle/i.test(name) ? 1 : 0;
+      };
       const ranks = await Promise.all(order.map(rank));
       order.sort((x, y) => ranks[x] - ranks[y] || x - y);
       for (const index of order) {
@@ -233,7 +238,11 @@ for (const device of ['desktop', 'phone'] as Device[]) {
           await target.waitForTimeout(500);
           if (await field.getAttribute('aria-invalid') === 'true') { await field.press('Escape'); continue; }
           const shown = await field.inputValue();
-          if (!(Math.abs(parseFloat(shown.replace(',', '.')) - Number(typed)) < 0.0005)) problems.push(`${where}: "${name}": typed ${typed}, shows "${shown}"`);
+          // A page position is bounded by the document. Entering 7 in the three-page plan must show exactly 3.
+          if (name === 'Move to') {
+            const expected = String(Math.min(Number(typed), await target.locator('.oo-pdf-sheet').count()));
+            if (shown !== expected) problems.push(`${where}: "${name}": typed ${typed}, expected "${expected}", shows "${shown}"`);
+          } else if (!(Math.abs(parseFloat(shown.replace(',', '.')) - Number(typed)) < 0.0005)) problems.push(`${where}: "${name}": typed ${typed}, shows "${shown}"`);
         }
       }
       return { problems, count };

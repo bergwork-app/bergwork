@@ -5,7 +5,6 @@ try {
   const a = JSON.parse(localStorage.getItem('bergwork.appearance') || 'null') || {};
   const light = a.theme === 'light' || (a.theme !== 'dark' && matchMedia('(prefers-color-scheme: light)').matches);
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
-  document.documentElement.dataset.corners = a.corners === 'sharp' ? 'sharp' : 'round';
   // Schliff-Look (packages/ui-bergwork/schliff): die Tokens lesen das Thema an hc-theme-light/-dark.
   document.documentElement.dataset.look = 'schliff';
   document.documentElement.classList.add(light ? 'hc-theme-light' : 'hc-theme-dark');

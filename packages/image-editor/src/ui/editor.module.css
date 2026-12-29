@@ -10,7 +10,7 @@
 
 .root {
   /* Every colour, font and radius comes from the berg:work design base (packages/ui-bergwork, tokens.css): light and dark
-     follow the root's data-theme, sharp corners the page's data-corners. The --cmp-* names stay so the editor's
+     follow the root's data-theme. The --cmp-* names stay so the editor's
      modules need no edits. */
   --cmp-bg: var(--bw-void);
   --cmp-surface: var(--bw-surface-sunken);
