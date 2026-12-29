@@ -66,6 +66,17 @@ jobs:
       - name: Native test bundle
         if: contains(inputs.apps, matrix.app)
         run: |
+          # On a case-insensitive volume Vite resolves Enterprise.tsx to
+          # enterprise.ts first. Keep the exact source tree on case-sensitive APFS.
+          if [[ -f packages/ui-bergwork/schliff/enterprise/Enterprise.ts ]]; then
+            volume="$RUNNER_TEMP/build"
+            disk="$RUNNER_TEMP/build.sparsebundle"
+            hdiutil create -size 12g -type SPARSEBUNDLE -fs APFSX -volname TestBuild "$disk"
+            hdiutil attach -nobrowse -mountpoint "$volume" "$disk"
+            git worktree add --detach "$volume/code" "$GITHUB_SHA"
+            cd "$volume/code"
+            test ! -f packages/ui-bergwork/schliff/enterprise/Enterprise.ts
+          fi
           rustup toolchain install 1.98 --profile minimal --no-self-update
           export RUSTUP_TOOLCHAIN=1.98
           npm ci
@@ -90,9 +101,11 @@ jobs:
           test "${#bundle[@]}" = 1
           test -d "${bundle[0]}"
           lipo "${bundle[0]}/Contents/MacOS/bergwork-$APP" -verify_arch "$(uname -m)"
+          app="$PWD/${bundle[0]}"
+          cd "$GITHUB_WORKSPACE"
           mkdir out
-          ditto -c -k --keepParent "${bundle[0]}" "out/$APP.zip"
-          swift scripts/ci/mac-smoke.swift "${bundle[0]}" "$APP"
+          ditto -c -k --keepParent "$app" "out/$APP.zip"
+          swift scripts/ci/mac-smoke.swift "$app" "$APP"
       - if: always() && contains(inputs.apps, matrix.app)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

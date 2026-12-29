@@ -12024,6 +12024,7 @@ async function withLineCompanionsShown(pdfium, pageHandle, plan, fragments, rend
       if (!handle) continue;
       try {
         // PDFium keeps the picture it once drew: such a mark is hidden and drawn anew on a page of its own.
+        if (next.subtype === 2 && (pdfium.FPDFAnnot_GetFlags(handle) & PDF_ANNOTATION_FLAGS.hidden)) continue;
         const anew = (next.redraw || next.picture) && !next.removed;
         if (anew) {
           redrawn.push({ ...next, ...(next.picture ? { rect: next.reflow.rect } : {}), entries: Object.fromEntries(['C', 'CA', 'Border', 'BS']
@@ -12420,7 +12421,7 @@ function loadTextEditPreviewPage(pdfium, session, state) {
   const command = textEditPreviewCommand(session, state.request, state.request.sourceText, state.editId);
   const edit = normalizeCommandEdit(session, command);
   if (edit.textFrame === true || session.complexTexts.has(command.targetId)) return { supported: false, reason: 'text-frame' };
-  const pageHandle = pdfium.FPDF_LoadPage(session.documentHandle, state.pageIndex);
+  const pageHandle = pdfium.FPDF_LoadPage(state.displayDocument, state.pageIndex);
   if (!pageHandle) throw pdfEngineError(EngineErrorCode.PDFIUM_FAILURE, `Could not load page ${state.pageIndex + 1}.`);
   let keep = false;
   try {
@@ -12451,7 +12452,7 @@ function loadTextEditPreviewPage(pdfium, session, state) {
       let admitted = false;
       try {
         admitted = !!prepareNativeEnvelopeTextReplacement(nativeEnvelopeRuntime(pdfium), {
-          documentHandle: session.documentHandle, pageHandle, pageIndex: state.pageIndex, selected, replacement: sourceText,
+          documentHandle: state.displayDocument, pageHandle, pageIndex: state.pageIndex, selected, replacement: sourceText,
         });
       } catch { admitted = false; }
       envelope = {
@@ -12501,11 +12502,15 @@ function openTextEditPreview(pdfium, session, payload) {
   }
   // What identifies the line and its commit payload; not the per-key fields (text, overlays, substitute).
   const { surfaces: _surfaces, text: _text, seq: _seq, substitute: _substitute, frame: _frame, ...request } = payload;
+  const { view, skipAnnotations } = linkDisplayView(pdfium, session, pageIndex, !!payload.linkOutlines);
   const state = {
     editId: String(payload.editId || ''),
     pageIndex,
     request: { ...request, pageIndex, sourceText },
     pageHandle: 0,
+    displayDocument: view.documentHandle,
+    skipAnnotations,
+    linkOutlines: !!payload.linkOutlines,
     documentHandle: session.documentHandle,
     revision: session.revision,
     proofs: new Map(),
@@ -12636,7 +12641,7 @@ function releaseTextEditPreviewCopy(pdfium, state) {
 
 function textEditPreviewCopy(pdfium, session, state) {
   if (state.copy) return state.copy;
-  const bytes = saveDocument(pdfium, session.documentHandle, { internalSnapshot: true });
+  const bytes = saveDocument(pdfium, state.displayDocument, { internalSnapshot: true });
   const memory = mallocBytes(pdfium, bytes);
   const documentHandle = pdfium.FPDF_LoadMemDocument(memory.ptr, memory.byteLength, '');
   if (!documentHandle) {
@@ -12754,11 +12759,15 @@ function openTextFrameEditPreview(pdfium, session, payload) {
   const startedAt = performance.now();
   const { surfaces: _surfaces, text: _text, seq: _seq, substitute: _substitute, frame: _frame, ...request } = payload;
   const sourceText = String(payload.sourceText ?? '');
+  const { view, skipAnnotations } = linkDisplayView(pdfium, session, pageIndex, !!payload.linkOutlines);
   const state = {
     editId: String(payload.editId || ''),
     pageIndex,
     request: { ...request, pageIndex, sourceText },
     pageHandle: 0,
+    displayDocument: view.documentHandle,
+    skipAnnotations,
+    linkOutlines: !!payload.linkOutlines,
     documentHandle: session.documentHandle,
     revision: session.revision,
     proofs: new Map(),
@@ -12998,7 +13007,7 @@ async function writeTextFramePreview(pdfium, session, state, frame, text, below 
 
 // The live page as it is, for the frame's caret before the first change.
 function textFramePreviewSourcePage(pdfium, session, state, frame) {
-  const pageHandle = pdfium.FPDF_LoadPage(session.documentHandle, state.pageIndex);
+  const pageHandle = pdfium.FPDF_LoadPage(state.displayDocument, state.pageIndex);
   if (!pageHandle) throw pdfEngineError(EngineErrorCode.PDFIUM_FAILURE, `Could not load page ${state.pageIndex + 1}.`);
   const bounds = rectUnion(state.originalBounds);
   return {
@@ -13230,7 +13239,7 @@ async function renderTextEditPreview(pdfium, session, payload) {
   const startedAt = performance.now();
   let state = session.textEditPreview;
   const stale = !state || state.editId !== String(payload.editId || '') || state.revision !== session.revision ||
-    state.documentHandle !== session.documentHandle;
+    state.documentHandle !== session.documentHandle || state.linkOutlines !== !!payload.linkOutlines;
   let openMs = 0;
   if (stale) {
     let opened;
@@ -13250,6 +13259,7 @@ async function renderTextEditPreview(pdfium, session, payload) {
     openMs = opened.openMs;
     state = session.textEditPreview;
   }
+  if (state.displayDocument !== session.documentHandle) linkDisplayView(pdfium, session, state.pageIndex, state.linkOutlines);
   // A draft older than one already drawn (a retry that waited for the shell) must not paint over it.
   const seq = Number(payload.seq) || 0;
   if (seq && seq < (state.lastSeq || 0)) return { revision: session.revision, supported: true, superseded: true };
@@ -13385,7 +13395,7 @@ async function renderTextEditPreview(pdfium, session, payload) {
           textEditPreviewCommand(session, state.request, text, state.editId, state.sourceText, substitute), text);
         route = 'substitute';
       }
-      const written = complex ? { route: 'substitute' } : writeTextReplacement(pdfium, session.documentHandle, state.pageHandle, {
+      const written = complex ? { route: 'substitute' } : writeTextReplacement(pdfium, state.displayDocument, state.pageHandle, {
         commandType: command.type,
         edit,
         match: state.match,
@@ -13417,6 +13427,7 @@ async function renderTextEditPreview(pdfium, session, payload) {
     : planLineCompanions(pdfium, state.pageHandle, state.run, route === 'replaced' && state.applied?.caretLayout ||
       (text ? layoutPositionedRun(state.run, text, state.run.widthOf(state.run.carrierFont))
         : { text: '', along: [], across: [], advances: [] }), state.besideLine);
+  if (companions && state.skipAnnotations) companions.annotations = [];
   const rectBounds = rect => rect && { left: rect[0], bottom: rect[1], right: rect[2], top: rect[3] };
   // Where they stood stays part of the picture for every later key.
   state.companionBounds = [...(state.companionBounds || []), ...(companions?.paths || []).map(path => path.before),
@@ -13463,7 +13474,7 @@ async function renderTextEditPreview(pdfium, session, payload) {
   if (route === 'frame') {
     // A frame can overflow into its neighbours: its edges go where the picture does not change across them.
     try {
-      rect = await settleTextEditPreviewRect(pdfium, complex.pageHandle, rect, fullWidth, fullHeight);
+      rect = await settleTextEditPreviewRect(pdfium, complex.pageHandle, rect, fullWidth, fullHeight, undefined, state.skipAnnotations);
     } catch (error) {
       complex.release();
       throw error;
@@ -13481,7 +13492,7 @@ async function renderTextEditPreview(pdfium, session, payload) {
   let pieces;
   try {
     const draw = marksPage => renderTextEditPreviewPieces(pdfium, complex ? complex.pageHandle : state.pageHandle, rect, surfaces,
-      fullWidth, fullHeight, marksPage);
+      fullWidth, fullHeight, marksPage, state.skipAnnotations);
     pieces = companions?.paths.length || companions?.annotations.length
       ? await withLineCompanionsShown(pdfium, state.pageHandle, companions, state.markFragments ||= new Map(), draw) : await draw();
   } catch (error) {
@@ -13537,7 +13548,7 @@ async function renderTextEditPreview(pdfium, session, payload) {
 // transparent ones, so an edge through ink (a neighbouring line a frame overflows into) shows differently than the tile
 // would. Each edge moves outward (up to `reach` device pixels) to where two rows or columns on either side of it are
 // the same, so the mixing there gives what the tile gives.
-async function settleTextEditPreviewRect(pdfium, pageHandle, rect, fullWidth, fullHeight, reach = 48) {
+async function settleTextEditPreviewRect(pdfium, pageHandle, rect, fullWidth, fullHeight, reach = 48, skipAnnotations = false) {
   const left = Math.max(0, rect.x - reach);
   const top = Math.max(0, rect.y - reach);
   const right = Math.min(fullWidth, rect.x + rect.width + reach);
@@ -13550,11 +13561,11 @@ async function settleTextEditPreviewRect(pdfium, pageHandle, rect, fullWidth, fu
     pdfium.FPDFBitmap_FillRect(bitmapHandle, 0, 0, width, height, 0xffffffff);
     await renderPageBitmapProgressively(pdfium, {
       bitmapHandle, pageHandle, startX: -left, startY: -top, fullWidth, fullHeight, rotation: 0,
-      flags: PDFIUM_RENDER_FLAGS.annotations | PDFIUM_RENDER_FLAGS.lcdText | PDFIUM_RENDER_FLAGS.reverseByteOrder,
+      flags: (skipAnnotations ? 0 : PDFIUM_RENDER_FLAGS.annotations) | PDFIUM_RENDER_FLAGS.lcdText | PDFIUM_RENDER_FLAGS.reverseByteOrder,
       shouldAbort: () => false, sliceMs: 60_000,
     });
     // The fields as the tiles draw them (formular2): a field next to the edited text is part of the picture.
-    if (typeof drawFormFieldsOfPage === 'function') drawFormFieldsOfPage(pdfium, pageHandle, bitmapHandle, -left, -top, fullWidth, fullHeight, 0,
+    if (!skipAnnotations && typeof drawFormFieldsOfPage === 'function') drawFormFieldsOfPage(pdfium, pageHandle, bitmapHandle, -left, -top, fullWidth, fullHeight, 0,
       PDFIUM_RENDER_FLAGS.annotations | PDFIUM_RENDER_FLAGS.lcdText | PDFIUM_RENDER_FLAGS.reverseByteOrder);
     const stride = pdfium.FPDFBitmap_GetStride(bitmapHandle);
     const buffer = pdfium.FPDFBitmap_GetBuffer(bitmapHandle);
@@ -13588,7 +13599,7 @@ async function settleTextEditPreviewRect(pdfium, pageHandle, rect, fullWidth, fu
 // One piece per overlay, cut at that tile's edges and rendered from them: PDFium draws a glyph that a bitmap edge
 // cuts slightly differently than inside a bitmap, so a piece that ends where a tile ends must start there too.
 // `rect` and the surfaces are in the full-page device grid of the tiles (`fullWidth` × `fullHeight`).
-async function renderTextEditPreviewPieces(pdfium, pageHandle, rect, surfaces, fullWidth, fullHeight, marksPageHandle = 0) {
+async function renderTextEditPreviewPieces(pdfium, pageHandle, rect, surfaces, fullWidth, fullHeight, marksPageHandle = 0, skipAnnotations = false) {
   const pieces = surfaces.length
     ? surfaces.map(surface => {
       const left = Math.max(rect.x, surface.x);
@@ -13619,12 +13630,12 @@ async function renderTextEditPreviewPieces(pdfium, pageHandle, rect, surfaces, f
         await renderPageBitmapProgressively(pdfium, {
           bitmapHandle, pageHandle: drawnPage,
           startX: -left, startY: -top, fullWidth, fullHeight, rotation: 0,
-          flags: PDFIUM_RENDER_FLAGS.annotations | PDFIUM_RENDER_FLAGS.lcdText | PDFIUM_RENDER_FLAGS.reverseByteOrder,
+          flags: (skipAnnotations ? 0 : PDFIUM_RENDER_FLAGS.annotations) | PDFIUM_RENDER_FLAGS.lcdText | PDFIUM_RENDER_FLAGS.reverseByteOrder,
           shouldAbort: () => false, sliceMs: 60_000,
         });
       }
       // The form fields over it, as on a tile (formular2: a field inside the preview rectangle stays drawn).
-      if (typeof drawFormFieldsOfPage === 'function') drawFormFieldsOfPage(pdfium, pageHandle, bitmapHandle, -left, -top, fullWidth, fullHeight, 0,
+      if (!skipAnnotations && typeof drawFormFieldsOfPage === 'function') drawFormFieldsOfPage(pdfium, pageHandle, bitmapHandle, -left, -top, fullWidth, fullHeight, 0,
         PDFIUM_RENDER_FLAGS.annotations | PDFIUM_RENDER_FLAGS.lcdText | PDFIUM_RENDER_FLAGS.reverseByteOrder);
       const stride = pdfium.FPDFBitmap_GetStride(bitmapHandle);
       const buffer = pdfium.FPDFBitmap_GetBuffer(bitmapHandle);
@@ -13776,6 +13787,8 @@ async function renderCommittedTextPicture(pdfium, session, payload) {
   }
   // Renders that need a serialized clone of the live document cost a save: the tiles come as soon.
   if (session.renderRequiresSerializedClone) return unsupported('serialized-render');
+  const { view, skipAnnotations } = linkDisplayView(pdfium, session, pageIndex, !!payload.linkOutlines);
+  session = view;
   const pageHandle = acquireRenderPage(pdfium, session, pageIndex);
   if (!pageHandle) return unsupported('page-unavailable');
   // `displayRects`: the boxes are measured on the page as it is shown, so a page with /Rotate needs no conversion.
@@ -13842,8 +13855,8 @@ async function renderCommittedTextPicture(pdfium, session, payload) {
   let pieces;
   try {
     // As the editor's tiles (`semantic-overlays`): comments, FreeText and popups are the shell's to draw.
-    suppressedSemantic = temporarilyHideSemanticAnnotations(pdfium, pageHandle, { hide });
-    pieces = await renderTextEditPreviewPieces(pdfium, pageHandle, rect, surfaces, fullWidth, fullHeight);
+    if (!skipAnnotations) suppressedSemantic = temporarilyHideSemanticAnnotations(pdfium, pageHandle, { hide });
+    pieces = await renderTextEditPreviewPieces(pdfium, pageHandle, rect, surfaces, fullWidth, fullHeight, 0, skipAnnotations);
   } finally {
     suppressedSemantic?.restore();
     if (hiddenContent && !hiddenContent.restore()) session.tainted = true;
@@ -13942,11 +13955,22 @@ function openCommandsPreview(pdfium, session, payload) {
     editId: String(payload.editId || ''),
     pageIndex,
     revision: session.revision,
+    displayDocument: session.documentHandle,
+    linkOutlines: !!payload.linkOutlines,
     documentHandle: session.documentHandle,
     copy: null,
     pageHandle: 0,
   };
   textEditPreviewCopy(pdfium, session, state);
+  // This private page must paint the new drawing, even when every existing annotation is a hidden link.
+  const copy = { documentHandle: state.copy.documentHandle, pageCount: session.pageCount, renderOnly: true };
+  try {
+    const links = pageLinkBorders(pdfium, copy, pageIndex, state.linkOutlines);
+    if (links) setDisplayLinkFlags(pdfium, copy, pageIndex, links, state.linkOutlines);
+  } catch (error) {
+    releaseTextEditPreviewCopy(pdfium, state);
+    throw error;
+  }
   state.pageHandle = pdfium.FPDF_LoadPage(state.copy.documentHandle, pageIndex);
   if (!state.pageHandle) {
     releaseTextEditPreviewCopy(pdfium, state);
@@ -13978,7 +14002,7 @@ async function renderCommandsPreview(pdfium, session, payload) {
   let openMs = 0;
   const pageIndex = Number(payload.pageIndex ?? session.pageIds.indexOf(payload.pageId));
   if (!state || state.revision !== session.revision || state.documentHandle !== session.documentHandle ||
-      state.pageIndex !== pageIndex) {
+      state.pageIndex !== pageIndex || state.linkOutlines !== !!payload.linkOutlines) {
     const opened = openCommandsPreview(pdfium, session, payload);
     if (!opened.supported) return { revision: session.revision, ...opened };
     state = session.commandsPreview;
@@ -14226,7 +14250,7 @@ async function renderTransformPreview(pdfium, session, payload) {
   let state = session.commandsPreview;
   let openMs = 0;
   if (!state || state.revision !== session.revision || state.documentHandle !== session.documentHandle ||
-      state.pageIndex !== pageIndex) {
+      state.pageIndex !== pageIndex || state.linkOutlines !== !!payload.linkOutlines) {
     const opened = openCommandsPreview(pdfium, session, payload);
     if (!opened.supported) return { revision: session.revision, ...opened };
     state = session.commandsPreview;
@@ -17624,19 +17648,147 @@ function regenerateFormAppearancesInBytes(pdfium, payload = {}) {
   }
 }
 
-// PDFium's form drawing gives a link with a border and no colour (/C) a blue one; no other viewer shows it. A picture
-// (/AP) counts only when the file has it: drawn once without this (a thumbnail, a render worker's first parse), the
-// link carries the blue frame as a picture PDFium wrote itself.
-function linkBorderIsMadeUp(pdfium, annotHandle) {
-  if (typeof pdfium.FPDFAnnot_HasKey !== 'function' || pdfium.FPDFAnnot_HasKey(annotHandle, 'C') ||
-      pdfium.FPDFAnnot_HasKey(annotHandle, 'AP') && !pdfium.FPDFAnnot_HasKey(annotHandle, GENERATED_APPEARANCE_KEY)) return false;
-  if (!pdfium.FPDFAnnot_HasKey(annotHandle, 'Border') || typeof pdfium.FPDFAnnot_GetBorder !== 'function') return true;
-  const ptr = pdfium.pdfium.wasmExports.malloc(12);
-  try {
-    return !pdfium.FPDFAnnot_GetBorder(annotHandle, ptr, ptr + 4, ptr + 8) || readFloat(pdfium, ptr + 8) > 0;
-  } finally {
-    pdfium.pdfium.wasmExports.free(ptr);
+// A rollover picture does not supply a normal appearance. PDFium can also have synthesized
+// a normal picture earlier, for example when a form field on this page was filled in.
+function linkHasOwnAppearance(pdfium, annot) {
+  return pdfium.FPDFAnnot_HasKey(annot, 'AP') && pdfium.EPDFAnnot_HasAppearanceStream(annot, 0) &&
+    !(pdfium.FPDFAnnot_HasKey(annot, GENERATED_APPEARANCE_KEY) &&
+      readAnnotationEntrySyntax(pdfium, annot, GENERATED_APPEARANCE_KEY)?.trim() === 'true');
+}
+
+function linkHasFill(pdfium, annot) {
+  for (const key of ['IC', 'MK']) {
+    if (!pdfium.FPDFAnnot_HasKey(annot, key)) continue;
+    const value = readAnnotationEntrySyntax(pdfium, annot, key);
+    // Keep an unreadable entry (e.g. a dictionary with an icon stream) intact.
+    if (!value || !/^\s*(?:\[\s*\]|<<\s*>>|null)\s*$/u.test(value)) return true;
   }
+  return false;
+}
+
+// Rendering a Link without /AP makes PDFium write a generated appearance into the document.
+// Even restoring a temporary Hidden flag would leave /F 0 where the file had no /F. Inspect the
+// unparsed page once per revision, and only change flags on a display document, never the writer.
+function pageLinkBorders(pdfium, session, pageIndex, visible) {
+  if (!Number.isSafeInteger(pageIndex) || pageIndex < 0 || pageIndex >= session.pageCount) return null;
+  const pages = session.linkBorderPages ||= new Map();
+  if (pages.has(pageIndex)) return pages.get(pageIndex);
+  // With outlines on, parse the links in the reader that will draw them. Otherwise a dense
+  // index pays twice to load every indirect dictionary. Wait for the first link that can draw a border.
+  const reader = session.linkDisplay || session;
+  const page = pdfium.EPDFPage_LoadForAnnotations(reader.documentHandle, pageIndex);
+  if (!page) throw pdfEngineError(EngineErrorCode.PDFIUM_FAILURE, 'Could not read the page annotations.');
+  try {
+    const count = pdfium.FPDFPage_GetAnnotCount(page);
+    const borders = [];
+    let onlyBorders = count > 0, hasLinksWithoutAppearance = false;
+    for (let index = 0; index < count; index++) {
+      const annot = pdfium.FPDFPage_GetAnnot(page, index);
+      if (!annot) { onlyBorders = false; continue; }
+      try {
+        if (pdfium.FPDFAnnot_GetSubtype(annot) !== 2) { onlyBorders = false; continue; }
+        // A Link can occur on more than one page. Remember it before PDFium adds /AP or we hide it.
+        const object = pdfium.EPDFAnnot_GetObjectNumber(annot);
+        let border = object && session.linkBorderObjects?.get(object);
+        if (!border && linkHasOwnAppearance(pdfium, annot)) { onlyBorders = false; continue; }
+        hasLinksWithoutAppearance = true;
+        if (!border) {
+          if (linkHasFill(pdfium, annot)) {
+            onlyBorders = false;
+            continue;
+          }
+          // A zero-width Link paints nothing, but FPDF_ANNOT still adds PDFIUM_HasGeneratedAP.
+          // Only the leading zero-width links need a width check to rule out an entirely blank layer.
+          if (onlyBorders && !borders.length && annotationBorderWidth(pdfium, annot, 1) === 0) continue;
+          if (visible && !session.renderOnly && !session.linkDisplay) {
+            linkReader(pdfium, session);
+            return pageLinkBorders(pdfium, session, pageIndex, visible);
+          }
+          border = { colour: pdfium.FPDFAnnot_HasKey(annot, 'C'), suppressed: false };
+          if (object) (session.linkBorderObjects ||= new Map()).set(object, border);
+        }
+        borders.push({ index, border });
+      } finally { pdfium.FPDFPage_CloseAnnot(annot); }
+    }
+    const result = hasLinksWithoutAppearance ? { borders, onlyBorders } : null;
+    pages.set(pageIndex, result);
+    return result;
+  } finally { pdfium.FPDF_ClosePage(page); }
+}
+
+// A render worker already owns a disposable document. The edit worker opens a second reader over the
+// same immutable input, or over the committed bytes after an edit. All its link pages share that reader.
+function linkReader(pdfium, session) {
+  if (session.renderOnly) return session;
+  if (session.linkDisplay) return session.linkDisplay;
+  let ptr = 0;
+  let documentHandle = session.revision === session.initialRevision
+    ? pdfium.FPDF_LoadMemDocument(session.inputPtr, session.inputByteLength, '') : 0;
+  if (!documentHandle) {
+    const bytes = session.committedSnapshotRevision === session.revision && session.committedSnapshotBytes ||
+      saveDocument(pdfium, session.documentHandle, { internalSnapshot: true });
+    const memory = mallocBytes(pdfium, bytes);
+    ptr = memory.ptr;
+    documentHandle = pdfium.FPDF_LoadMemDocument(ptr, memory.byteLength, '');
+    if (!documentHandle) {
+      pdfium.pdfium.wasmExports.free(ptr);
+      throw pdfEngineError(EngineErrorCode.PDFIUM_FAILURE, 'Could not open the display copy.');
+    }
+  }
+  session.linkDisplay = Object.assign(Object.create(session), { documentHandle, displayPtr: ptr,
+    renderPageCache: null, inspectionPage: null });
+  return session.linkDisplay;
+}
+
+function linkDisplayView(pdfium, session, pageIndex, visible) {
+  const links = pageLinkBorders(pdfium, session, pageIndex, visible);
+  // When the entire annotation layer is empty we can safely draw the writer without FPDF_ANNOT.
+  // This includes edit previews, where reopening a large document after each revision is expensive.
+  const skipAnnotations = !!links?.onlyBorders && (!visible || !links.borders.length);
+  if (!links || skipAnnotations) return { view: session, skipAnnotations, onlyBorders: links?.onlyBorders };
+  const view = linkReader(pdfium, session);
+  setDisplayLinkFlags(pdfium, view, pageIndex, links, visible);
+  return { view, skipAnnotations: false, onlyBorders: links.onlyBorders };
+}
+
+function setDisplayLinkFlags(pdfium, view, pageIndex, links, visible) {
+  if (view.linkOutlines !== visible) {
+    view.linkOutlines = visible;
+    view.linkPagesReady = new Set();
+  }
+  if (view.linkPagesReady.has(pageIndex)) return;
+  let page = 0;
+  try {
+    for (const { index, border } of links.borders) {
+      // PDFium invents a blue border without /C. Never show that, even with outlines on.
+      const suppress = !visible || !border.colour;
+      if (suppress === border.suppressed) continue;
+      page ||= pdfium.EPDFPage_LoadForAnnotations(view.documentHandle, pageIndex);
+      if (!page) throw pdfEngineError(EngineErrorCode.PDFIUM_FAILURE, 'Could not open the display page.');
+      const annot = pdfium.FPDFPage_GetAnnot(page, index);
+      if (!annot) throw pdfEngineError(EngineErrorCode.PDFIUM_FAILURE, 'Could not read the display link.');
+      try {
+        border.flags ??= pdfium.FPDFAnnot_GetFlags(annot);
+        if (!pdfium.FPDFAnnot_SetFlags(annot, suppress ? border.flags | PDF_ANNOTATION_FLAGS.hidden : border.flags)) {
+          throw pdfEngineError(EngineErrorCode.PDFIUM_FAILURE, 'Could not set link border visibility.');
+        }
+        border.suppressed = suppress;
+      } finally { pdfium.FPDFPage_CloseAnnot(annot); }
+    }
+  } finally { if (page) pdfium.FPDF_ClosePage(page); }
+  view.linkPagesReady.add(pageIndex);
+}
+
+function closeLinkDisplay(pdfium, session) {
+  const view = session.linkDisplay;
+  session.linkDisplay = null;
+  session.linkBorderPages?.clear();
+  session.linkBorderObjects?.clear();
+  session.linkPagesReady?.clear();
+  if (!view || view === session) return;
+  dropRenderPageCache(pdfium, view);
+  pdfium.FPDF_CloseDocument(view.documentHandle);
+  if (view.displayPtr) pdfium.pdfium.wasmExports.free(view.displayPtr);
 }
 
 // `keep`: annotation indexes that stay drawn (a drawing preview's new FreeText is PDFium's to draw, PDF-A15 XC-9).
@@ -17662,7 +17814,6 @@ function temporarilyHideSemanticAnnotations(pdfium, pageHandle, { keep = null, h
   const replyIndexes = new Set();
   const linkedPopupIndexes = new Set();
   const semanticIndexes = new Set();
-  const madeUpIndexes = new Set();
   const count = Number(pdfium.FPDFPage_GetAnnotCount(pageHandle) || 0);
   for (let annotIndex = 0; annotIndex < count; annotIndex += 1) {
     const annotHandle = pdfium.FPDFPage_GetAnnot(pageHandle, annotIndex);
@@ -17673,7 +17824,6 @@ function temporarilyHideSemanticAnnotations(pdfium, pageHandle, { keep = null, h
       // /Annots order: it is not one of the shell's semantic overlays.
       if ([1, 3, 16].includes(subtype) && !keep?.has(annotIndex) &&
           !(subtype === 3 && isTextBoxFreeTextAnnotation(pdfium, annotHandle))) semanticIndexes.add(annotIndex);
-      if (subtype === 2 && linkBorderIsMadeUp(pdfium, annotHandle)) madeUpIndexes.add(annotIndex);
       const inReplyTo = linkedAnnotationDescriptor(pdfium, pageHandle, annotHandle, 'IRT');
       if (!Number.isSafeInteger(inReplyTo?.index)) continue;
       replyIndexes.add(annotIndex);
@@ -17685,7 +17835,7 @@ function temporarilyHideSemanticAnnotations(pdfium, pageHandle, { keep = null, h
   }
 
   const originalFlags = [];
-  const indexesToHide = new Set([...semanticIndexes, ...madeUpIndexes, ...replyIndexes, ...linkedPopupIndexes, ...(hide || [])]);
+  const indexesToHide = new Set([...semanticIndexes, ...replyIndexes, ...linkedPopupIndexes, ...(hide || [])]);
   const restore = () => {
     let restored = true;
     for (let index = originalFlags.length - 1; index >= 0; index -= 1) {
@@ -26432,7 +26582,11 @@ function readSessionFormFieldText(pdfium, session, pageIndexes) {
   const pages = [];
   const load = typeof pdfium.EPDFPage_LoadForAnnotations === 'function' ? pdfium.EPDFPage_LoadForAnnotations : pdfium.FPDF_LoadPage;
   for (const pageIndex of pageIndexes) {
-    const pageHandle = load(session.documentHandle, pageIndex);
+    // Loading widgets into the form filler generates pictures for links too. Keep this
+    // read on the same disposable document as the rendered page when both occur together.
+    const links = documentHasFormFields(pdfium, session.documentHandle) && pageLinkBorders(pdfium, session, pageIndex, false);
+    const documentHandle = links && !links.onlyBorders ? linkReader(pdfium, session).documentHandle : session.documentHandle;
+    const pageHandle = load(documentHandle, pageIndex);
     if (!pageHandle) continue;
     try {
       const fields = [];
@@ -26448,7 +26602,7 @@ function readSessionFormFieldText(pdfium, session, pageIndexes) {
           // draw it): read that one (formular5, a list box drawn from its top index).
           if (objectNumber > 0 && !program && !formFilledPages.has(pageIndex) && documentHasFormFields(pdfium, session.documentHandle)) {
             formFilledPages.add(pageIndex);
-            withFormFill(pdfium, session.documentHandle, pageHandle, () => true);
+            withFormFill(pdfium, documentHandle, pageHandle, () => true);
             program = readAnnotationAppearanceProgram(pdfium, handle);
           }
           const metrics = program ? formFieldTextMetrics(program) : null;
@@ -31649,6 +31803,7 @@ function writeSplicedPageContent(pdfium, session, pageHandle) {
 }
 
 async function applySessionTransaction(pdfium, session, request) {
+  if (session.linkBorderPages) closeLinkDisplay(pdfium, session);
   const commands = request?.payload?.commands;
   const batchPage = Array.isArray(commands) && commands.length > session.limits.maxCommandsPerTransaction
     ? boundedAtomicObjectBatchPage(session, commands) : -1;
@@ -33638,7 +33793,7 @@ function annotationsBlendWithPage(pdfium, session, pageHandle, active, hide, cro
   return false;
 }
 
-async function renderSessionDragComposition(pdfium, session, payload = {}) {
+async function renderSessionDragComposition(pdfium, session, payload = {}, skipAnnotations = false) {
   const requestStartedAt = performance.now();
   const pageIndex = Number(payload.pageIndex);
   const pageEpoch = Number(payload.pageEpoch);
@@ -33731,7 +33886,7 @@ async function renderSessionDragComposition(pdfium, session, payload = {}) {
     // under it, which a transparent layer cannot do: it goes into the layer below and the moved object passes over it
     // (dark letters look the same). A CAD plan with a drawing's worth of annotations keeps the outline: looking takes
     // 3 ms, finding the target there 0.8 s.
-    const annotationCount = Number(pdfium.FPDFPage_GetAnnotCount(pageHandle));
+    const annotationCount = skipAnnotations ? 0 : Number(pdfium.FPDFPage_GetAnnotCount(pageHandle));
     if (!Number.isSafeInteger(annotationCount) || annotationCount < 0 || annotationCount > 100000) {
       return outline('unproven-annotation-appearance');
     }
@@ -34206,6 +34361,8 @@ function renderSessionTextFrameDragPreview(pdfium, session, payload = {}) {
     Number(binding.pageEpoch) !== currentEpoch) {
     throw pdfEngineError(EngineErrorCode.UNSUPPORTED_OPERATION, 'Text-frame drag preview requires one verified bound frame.');
   }
+  const { view, skipAnnotations } = linkDisplayView(pdfium, session, pageIndex, !!payload.linkOutlines);
+  session = view;
   const pageHandle = pdfium.FPDF_LoadPage(session.documentHandle, pageIndex);
   if (!pageHandle) throw pdfEngineError(EngineErrorCode.PDFIUM_FAILURE, 'Could not load text-frame preview page.');
   let foregroundBitmap = 0;
@@ -34303,9 +34460,9 @@ function renderSessionTextFrameDragPreview(pdfium, session, payload = {}) {
     if (!foregroundBitmap || !backgroundBitmap) throw pdfEngineError(EngineErrorCode.PDFIUM_FAILURE, 'Could not allocate text-frame preview bitmaps.');
     pdfium.FPDFBitmap_FillRect(foregroundBitmap, 0, 0, width, height, 0x00000000);
     pdfium.FPDFBitmap_FillRect(backgroundBitmap, 0, 0, width, height, 0xffffffff);
-    suppressedReplies = temporarilyHideSemanticAnnotations(pdfium, pageHandle);
+    if (!skipAnnotations) suppressedReplies = temporarilyHideSemanticAnnotations(pdfium, pageHandle);
     hiddenLayers = temporarilyHideRequestedPageContent(pdfium, session, pageHandle, pageIndex, payload);
-    const flags = PDFIUM_RENDER_FLAGS.annotations | PDFIUM_RENDER_FLAGS.lcdText;
+    const flags = (skipAnnotations ? 0 : PDFIUM_RENDER_FLAGS.annotations) | PDFIUM_RENDER_FLAGS.lcdText;
     const args = [pageHandle, targetHandle, -cropLeft, -cropTop, fullWidth, fullHeight, rotation, flags];
     const common = {
       stableId, pageIndex, pageEpoch: currentEpoch, revision: session.revision, rotation, scale, rasterScale,
@@ -34390,6 +34547,8 @@ async function renderSessionTextFrameReflowPreview(pdfium, session, payload = {}
     Number(binding.pageEpoch) !== requestedEpoch) {
     throw pdfEngineError(EngineErrorCode.UNSUPPORTED_OPERATION, 'Text-frame reflow preview requires one current bound frame.');
   }
+  const { view, skipAnnotations } = linkDisplayView(pdfium, session, pageIndex, !!payload.linkOutlines);
+  session = view;
   let livePage = pdfium.FPDF_LoadPage(session.documentHandle, pageIndex);
   if (!livePage) throw pdfEngineError(EngineErrorCode.PDFIUM_FAILURE, 'Could not load the live text-frame page.');
   let scratchDocument = 0;
@@ -34743,11 +34902,11 @@ async function renderSessionTextFrameReflowPreview(pdfium, session, payload = {}
       backgroundBitmap=pdfium.FPDFBitmap_Create(pixelWidth,pixelHeight,1);
       pdfium.FPDFBitmap_FillRect(foregroundBitmap,0,0,pixelWidth,pixelHeight,0x00000000);
       pdfium.FPDFBitmap_FillRect(backgroundBitmap,0,0,pixelWidth,pixelHeight,0xffffffff);
-      suppressedReplies=temporarilyHideSemanticAnnotations(pdfium,livePage);
+      if (!skipAnnotations) suppressedReplies = temporarilyHideSemanticAnnotations(pdfium, livePage);
       hiddenLayers=temporarilyHideRequestedPageContent(pdfium,session,livePage,pageIndex,payload);
       const paintOrder=textFramePreviewPaintOrder(pdfium,livePage,freshMatch.objectIndex,
         {fullWidth,fullHeight,rotation,rasterScale,displayWidth,displayHeight});
-      const flags=PDFIUM_RENDER_FLAGS.annotations|PDFIUM_RENDER_FLAGS.lcdText;
+      const flags = (skipAnnotations ? 0 : PDFIUM_RENDER_FLAGS.annotations) | PDFIUM_RENDER_FLAGS.lcdText;
       if(!pdfium.PDFiumExt_RenderPageObjectIsolation(foregroundBitmap,scratchPage,candidateMatch.objectHandle,-left,-top,fullWidth,fullHeight,rotation,flags,1))
         return {stableId,pageIndex,pageEpoch:requestedEpoch,revision:expectedRevision,previewKind:'outline',
           reason:'backdrop-dependent-native-paint',rotation,scale:requestedScale,rasterScale,
@@ -35020,6 +35179,8 @@ async function renderSessionPageProgressively(pdfium, session, payload = {}) {
   if (!Number.isFinite(scale) || scale <= 0 || scale > session.limits.maxRenderScale) {
     throw pdfEngineError(EngineErrorCode.RESOURCE_LIMIT, 'Render scale is outside engine limits.');
   }
+  const { view, skipAnnotations, onlyBorders } = linkDisplayView(pdfium, session, pageIndex, !!payload.linkOutlines);
+  session = view;
   let renderDocumentHandle = session.documentHandle;
   let renderCloneHandle = 0;
   let renderClonePtr = 0;
@@ -35109,7 +35270,7 @@ async function renderSessionPageProgressively(pdfium, session, payload = {}) {
     const annotationMode = payload.annotationMode === ANNOTATION_RENDER_MODE.semanticOverlays
       ? ANNOTATION_RENDER_MODE.semanticOverlays
       : ANNOTATION_RENDER_MODE.document;
-    if (annotationMode === ANNOTATION_RENDER_MODE.semanticOverlays) {
+    if (!onlyBorders && annotationMode === ANNOTATION_RENDER_MODE.semanticOverlays) {
       suppressedReplies = temporarilyHideSemanticAnnotations(pdfium, pageHandle);
     }
     hiddenLayers = temporarilyHideRequestedPageContent(pdfium, session, pageHandle, pageIndex, payload);
@@ -35128,13 +35289,13 @@ async function renderSessionPageProgressively(pdfium, session, payload = {}) {
         fullWidth,
         fullHeight,
         rotation,
-        flags: PDFIUM_RENDER_FLAGS.annotations | PDFIUM_RENDER_FLAGS.lcdText
+        flags: (skipAnnotations ? 0 : PDFIUM_RENDER_FLAGS.annotations) | PDFIUM_RENDER_FLAGS.lcdText
           | (rgbaOutput ? PDFIUM_RENDER_FLAGS.reverseByteOrder : 0),
         shouldAbort: renderBecameObsolete,
       });
       // The form fields over the page, drawn with it (one picture: they zoom and scroll with the tiles).
       const formStartedAt = performance.now();
-      if (drawPageFormFields(pdfium, renderDocumentHandle, pageHandle, bitmapHandle, -Math.round(tileX * scale),
+      if (!skipAnnotations && drawPageFormFields(pdfium, renderDocumentHandle, pageHandle, bitmapHandle, -Math.round(tileX * scale),
         -Math.round(tileY * scale), fullWidth, fullHeight, rotation, PDFIUM_RENDER_FLAGS.annotations |
         PDFIUM_RENDER_FLAGS.lcdText | (rgbaOutput ? PDFIUM_RENDER_FLAGS.reverseByteOrder : 0))) {
         renderTiming.formMs = performance.now() - formStartedAt;
@@ -35324,6 +35485,7 @@ function closeEngineSession(pdfium, session) {
   if (session.textEditPreview) closeTextEditPreview(pdfium, session);
   if (typeof releaseDeferredTextEditPreviewCopies === 'function') releaseDeferredTextEditPreviewCopies(session);
   if (session.commandsPreview) closeCommandsPreview(pdfium, session);
+  if (session.linkDisplay) closeLinkDisplay(pdfium, session);
   dropRenderPageCache(pdfium, session);
   disposeDetachedDeletedObjects(pdfium, session);
   if (typeof releaseFontProofImports === 'function') releaseFontProofImports(pdfium, session);
@@ -35884,7 +36046,11 @@ async function executeEngineSessionRequest(pdfium, request) {
         if (request.revision !== session.revision) {
           throw pdfEngineError(EngineErrorCode.REVISION_CONFLICT, `Drag composition revision ${request.revision} does not match ${session.revision}.`);
         }
-        result = await renderSessionDragComposition(pdfium, session, request.payload);
+        {
+          const { view, skipAnnotations } = linkDisplayView(pdfium, session,
+            Number(request.payload.pageIndex), !!request.payload.linkOutlines);
+          result = await renderSessionDragComposition(pdfium, view, request.payload, skipAnnotations);
+        }
         transfer = result.previewKind === 'raster'
           ? [result.belowPixels.buffer, result.spritePixels.buffer, result.upperPixels.buffer]
           : [];

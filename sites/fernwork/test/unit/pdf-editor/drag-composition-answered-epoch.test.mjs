@@ -64,7 +64,7 @@ return dragCompositionRetainedBytes;`)();
   );
   const compile = new Function('surface', 'page', 'pageSize', 'zoom', 'pdfiumRuntime',
     'viewportRef', 'dragCompositionRequestRef', 'compositionCapacityRetry',
-    'hiddenVisibilityKey', 'hiddenNativeStableIds', 'hiddenAnnotationObjectNumbers',
+    'hiddenVisibilityKey', 'hiddenNativeStableIds', 'hiddenAnnotationObjectNumbers', 'linkOutlines',
     'heldDragCompositions', 'atomicDragTargetId', 'normalizedDelta', 'uid',
     'rgbaPreviewImageBitmap', 'releaseDragCompositionReservation',
     'notifyCompositionCapacityReleased', 'cancelDragCompositionEntry',
@@ -74,7 +74,7 @@ return dragCompositionRetainedBytes;`)();
   const load = compile(surface, { id: 'page-1', sourceIndex: 0, rotation: 0 },
     { width: 460, height: 330 }, zoom, runtime,
     { current: { getBoundingClientRect: () => ({ left: 0, top: 0, right: 1200, bottom: 800, width: 1200, height: 800 }) } },
-    ref, { recordRefusal() {}, clear() {} }, '', [], [],
+    ref, { recordRefusal() {}, clear() {} }, '|', [], [], false,
     () => new Map(), () => 'image:source', value => value,
     () => `job-${++sequence}`,
     async (_pixels, width, height) => ({ width, height, close: () => calls.closed++ }),

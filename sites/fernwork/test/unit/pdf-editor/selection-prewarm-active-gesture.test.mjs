@@ -74,7 +74,7 @@ test('actual composition loader admits gestures but an active prewarm has no lea
   let nextJob = 0;
   const compile = new Function('surface', 'page', 'pageSize', 'zoom', 'pdfiumRuntime',
     'viewportRef', 'dragCompositionRequestRef', 'compositionCapacityRetry',
-    'hiddenVisibilityKey', 'hiddenNativeStableIds', 'hiddenAnnotationObjectNumbers',
+    'hiddenVisibilityKey', 'hiddenNativeStableIds', 'hiddenAnnotationObjectNumbers', 'linkOutlines',
     'heldDragCompositions', 'atomicDragTargetId',
     'normalizedDelta', 'uid', 'rgbaPreviewImageBitmap',
     'releaseDragCompositionReservation', 'notifyCompositionCapacityReleased',
@@ -88,7 +88,7 @@ test('actual composition loader admits gestures but an active prewarm has no lea
   const dragCompositionRetainedBytes = new Function(`${retained}\nreturn dragCompositionRetainedBytes;`)();
   const load = compile(surface, page, pageSize, 1, runtime,
     { current: { getBoundingClientRect: () => ({ left: 0, top: 0, right: 460, bottom: 330 }) } },
-    dragCompositionRequestRef, { recordRefusal() {}, clear() {} }, '', [], [],
+    dragCompositionRequestRef, { recordRefusal() {}, clear() {} }, '|', [], [], false,
     () => new Map(), () => 'image:source', value => value,
     () => `job-${++nextJob}`, () => { throw new Error('outline must not decode pixels'); },
     (owner, entry, notify) => {

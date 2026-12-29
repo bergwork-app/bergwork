@@ -11,7 +11,8 @@ import { lineCompanionCommandInputs } from '../../../../../packages/pdf-editor/s
 let worker;
 let widthOf;
 before(async () => {
-  worker = await inspectionWorker({ extraExports: ['bindSessionSemanticTextWithCapabilities', 'sessionLineCompanions', 'sessionTextEditPreview', 'executeEngineSessionRequest'] });
+  worker = await inspectionWorker({ extraExports: ['bindSessionSemanticTextWithCapabilities', 'sessionLineCompanions',
+    'sessionTextEditPreview', 'executeEngineSessionRequest', 'renderSessionPageProgressively', 'renderCommittedTextPicture'] });
   const font = await (await PDFDocument.create()).embedFont(StandardFonts.Courier);
   widthOf = text => font.widthOfTextAtSize(text, 10);
 });
@@ -264,12 +265,40 @@ test('a deleted line takes its underlines, links and marks along; a field and ot
   assert.deepEqual(annotations.map(item => item.rect), [[at(0), 185, at(3), 196], [at(4), 197, at(7), 209]]);
 });
 
+test('zero-width links on the edited line need no display reader and leave the saved annotations untouched', async () => {
+  const bytes = await fixture([say('one two')], [
+    { Subtype: 'Link', Rect: [at(0), 197, at(3), 209], Border: [0, 0, 0] },
+    { Subtype: 'Link', Rect: [at(4), 197, at(7), 209], BS: { W: 0 }, C: [1, 0, 0] },
+  ]);
+  const session = worker.open(bytes);
+  const line = read(session).find(object => object.typeName === 'text' && object.text.trim() === 'one two');
+  const links = async () => {
+    const saved = await PDFDocument.load(worker.api.saveDocument(worker.pdfium, session.documentHandle));
+    return saved.getPage(0).node.Annots().asArray().map(ref => String(saved.context.lookup(ref)));
+  };
+  const before = await links();
+  for (const linkOutlines of [false, true]) {
+    const options = { pageIndex: 0, scale: 2, linkOutlines };
+    await worker.api.renderSessionPageProgressively(worker.pdfium, session, { ...options, jobId: 'tile-' + linkOutlines });
+    const picture = await worker.api.renderCommittedTextPicture(worker.pdfium, session, {
+      ...options, revision: 0, rects: [{ x: 30, y: 80, w: 100, h: 40 }],
+    });
+    assert.ok(picture.supported, picture.reason);
+    const draft = await worker.api.sessionTextEditPreview(worker.pdfium, session, {
+      ...options, op: 'render', editId: 'draft', stableId: line.stableId, sourceText: 'one two', text: 'one long two', fontSize: line.fontSize,
+    });
+    assert.ok(draft.supported, draft.reason);
+    assert.deepEqual(await links(), before);
+    assert.ok(!session.linkDisplay, 'no second reader on a page of zero-width links');
+  }
+});
+
 // The preview draws what the commit writes, and leaves the document as it was.
-async function preview(bytes, sourceText, text) {
+async function preview(bytes, sourceText, text, linkOutlines = true) {
   const session = worker.open(bytes);
   const line = read(session).find(object => object.typeName === 'text' && object.text.trim() === sourceText);
   const draw = draft => worker.api.sessionTextEditPreview(worker.pdfium, session, { op: 'render', editId: 'e', pageIndex: 0,
-    stableId: line.stableId, sourceText, text: draft, scale: 2, fontSize: line.fontSize });
+    linkOutlines, stableId: line.stableId, sourceText, text: draft, scale: 2, fontSize: line.fontSize });
   const save = () => Buffer.from(worker.api.saveDocument(worker.pdfium, session.documentHandle)).toString('latin1');
   // Drawing a page alone already gives marks without a picture one of PDFium's: compare with the unchanged line drawn.
   await draw(sourceText);
@@ -324,6 +353,16 @@ const PICTURES = {
     BS: { W: 1, S: 'S' }, Rect: [at(8) - 1, 197, at(11) + 1, 209] }]],
   'a framed link': [[say('one two six')], [{ Subtype: 'Link', Rect: [at(8), 197, at(11), 209], Border: [0, 0, 1], C: [0, 0, 1] }]],
 };
+test('an inline edit keeps the hidden border out of both the old and new link position', async () => {
+  const [content, annotations] = PICTURES['a framed link'];
+  const { pieces } = await preview(await fixture(content, annotations), 'one two six', 'one twenty six', false);
+  assert.equal(pieces.length, 1);
+  const pixels = pieces[0].pixels;
+  let blue = 0;
+  for (let at = 0; at < pixels.length; at += 4) if (pixels[at + 2] - pixels[at] > 60) blue++;
+  assert.equal(blue, 0);
+});
+
 for (const [name, [content, annotations]] of Object.entries(PICTURES)) {
   test(`preview and saved file look the same: ${name}`, async () => {
     const bytes = await fixture(content, annotations);

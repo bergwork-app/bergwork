@@ -25,7 +25,7 @@ export function textFrameDragPreviewKey(input = {}) {
       !hiddenAnnotationObjectNumbers || hiddenAnnotationObjectNumbers.some((value, index) =>
         !Number.isSafeInteger(value) || value <= 0 || (index > 0 && hiddenAnnotationObjectNumbers[index - 1] >= value))) return null;
   return JSON.stringify([input.sessionId, input.revision, input.pageEpoch, input.pageIndex, input.stableId,
-    input.rotation, input.displayRotation ?? input.rotation, input.scale, hiddenNativeStableIds, hiddenAnnotationObjectNumbers]);
+    input.rotation, input.displayRotation ?? input.rotation, input.scale, input.linkOutlines === true, hiddenNativeStableIds, hiddenAnnotationObjectNumbers]);
 }
 
 export function validateTextFrameDragPreview(result, expected = {}) {

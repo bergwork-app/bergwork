@@ -240,6 +240,7 @@ import { base14RichResources } from './pdf-editor/text/base14-rich-frame.js';
 import { standardFontFallback } from './pdf-editor/text/standard-font-fallback.js';
 import { holdsTypedText, nextFontQuestion, offeredFace } from './pdf-editor/model/font-question.js';
 import { createPrintTurns } from './pdf-editor/rendering/print-turns.js';
+import { drawPdfJsLinkBorders } from './pdf-editor/rendering/pdfjs-link-borders.js';
 import { canPrintPdfNatively, printPdfAsImages, printPdfBytesNatively, printPdfThroughHost } from './pdf-editor/rendering/print-document.js';
 import {
   FORM_CHECKED, FORM_UNCHECKED, formFieldLabel, formFieldsHolding, readableFieldName, formValueFor, formValuesWithChange, formWidgetFontSize,
@@ -444,6 +445,7 @@ import { keepingItsFile } from './pdf-editor/model/file-binding.js';
 import { createSaveAgain } from './pdf-editor/persistence/save-again.js';
 import { withImportedMarks } from './pdf-editor/model/imported-marks.js';
 
+const LinkOutlinesContext = React.createContext(false);
 const pdfjsLib = window.pdfjsLib;
 const PDFLib = window.PDFLib;
 
@@ -4646,6 +4648,7 @@ function rasterRequestFromKey(key, page) {
     rotation: match[2] ? 0 : turn,
     displayRotation: match[2] ? turn : null,
     annotationMode: key.annotationMode || 'document',
+    linkOutlines: key.linkOutlines === true,
     hiddenNativeStableIds: match[4] ? match[4].split(',') : [],
     hiddenAnnotationObjectNumbers: match[5] ? match[5].split(',').map(Number) : [],
   };
@@ -4753,6 +4756,7 @@ function pdfiumRasterCacheKey({
   rotation,
   displayRotation = null,
   annotationMode = 'document',
+  linkOutlines = false,
   visibilityKey = '',
 }) {
   const turn = displayRotation == null ? `${normalizedDelta(rotation || 0)}` : `display-${normalizedDelta(displayRotation)}`;
@@ -4761,7 +4765,7 @@ function pdfiumRasterCacheKey({
     revision,
     scale,
     tile,
-    annotationMode,
+    annotationMode, linkOutlines,
   };
 }
 
@@ -4772,6 +4776,7 @@ function pdfiumRasterRequestKey(runtime, {
   rotation = 0,
   displayRotation = null,
   annotationMode = 'document',
+  linkOutlines = false,
   hiddenNativeStableIds = [],
   hiddenAnnotationObjectNumbers = [],
 }) {
@@ -4782,7 +4787,7 @@ function pdfiumRasterRequestKey(runtime, {
     tile,
     rotation,
     displayRotation,
-    annotationMode,
+    annotationMode, linkOutlines,
     visibilityKey: `${hiddenNativeStableIds.join(',')}|${hiddenAnnotationObjectNumbers.join(',')}`,
   });
 }
@@ -4806,6 +4811,7 @@ async function requestPdfiumRaster(runtime, {
   rotation = 0,
   displayRotation = null,
   annotationMode = 'document',
+  linkOutlines = false,
   hiddenNativeStableIds = [],
   hiddenAnnotationObjectNumbers = [],
   priority = RenderPriority.VISIBLE,
@@ -4816,7 +4822,7 @@ async function requestPdfiumRaster(runtime, {
 }) {
   const requestedRevision = runtime.engine.revision;
   const key = pdfiumRasterRequestKey(runtime, {
-    pageId, scale, tile, rotation, displayRotation, annotationMode, hiddenNativeStableIds, hiddenAnnotationObjectNumbers,
+    pageId, scale, tile, rotation, displayRotation, annotationMode, linkOutlines, hiddenNativeStableIds, hiddenAnnotationObjectNumbers,
   });
   const cached = runtime.cache.get(key);
   if (cached) return cached;
@@ -4827,7 +4833,7 @@ async function requestPdfiumRaster(runtime, {
     if (raster && Number(raster.revision) === Number(runtime.engine.revision)) return raster;
     if (signal?.aborted) throw new DOMException('Render cancelled.', 'AbortError');
     return requestPdfiumRaster(runtime, {
-      pageId, pageIndex, scale, tile, rotation, displayRotation, annotationMode, hiddenNativeStableIds,
+      pageId, pageIndex, scale, tile, rotation, displayRotation, annotationMode, linkOutlines, hiddenNativeStableIds,
       hiddenAnnotationObjectNumbers, priority, onScreen, order, signal,
     });
   }
@@ -4847,7 +4853,7 @@ async function requestPdfiumRaster(runtime, {
     const job = jobs.get(patchBase);
     if (!job) {
       const created = renderPdfiumRasterForKey(runtime, key, requestedRevision, patchBase, patchCrop, {
-        pageId, pageIndex, scale, tile, rotation, displayRotation, annotationMode, hiddenNativeStableIds,
+        pageId, pageIndex, scale, tile, rotation, displayRotation, annotationMode, linkOutlines, hiddenNativeStableIds,
         hiddenAnnotationObjectNumbers, priority, onScreen, order, signal,
       });
       const forget = () => { if (jobs.get(patchBase) === created) jobs.delete(patchBase); };
@@ -4864,19 +4870,19 @@ async function requestPdfiumRaster(runtime, {
     return job.catch(error => {
       if (signal?.aborted || !job.creatorSignal?.aborted) throw error;
       return requestPdfiumRaster(runtime, {
-        pageId, pageIndex, scale, tile, rotation, displayRotation, annotationMode, hiddenNativeStableIds,
+        pageId, pageIndex, scale, tile, rotation, displayRotation, annotationMode, linkOutlines, hiddenNativeStableIds,
         hiddenAnnotationObjectNumbers, priority, onScreen, order, signal,
       });
     });
   }
   return renderPdfiumRasterForKey(runtime, key, requestedRevision, null, null, {
-    pageId, pageIndex, scale, tile, rotation, displayRotation, annotationMode, hiddenNativeStableIds,
+    pageId, pageIndex, scale, tile, rotation, displayRotation, annotationMode, linkOutlines, hiddenNativeStableIds,
     hiddenAnnotationObjectNumbers, priority, onScreen, order, signal, acceptOverview,
   });
 }
 
 async function renderPdfiumRasterForKey(runtime, key, requestedRevision, patchBase, patchCrop, {
-  pageId, pageIndex, scale, tile, rotation, displayRotation, annotationMode, hiddenNativeStableIds,
+  pageId, pageIndex, scale, tile, rotation, displayRotation, annotationMode, linkOutlines, hiddenNativeStableIds,
   hiddenAnnotationObjectNumbers, priority, onScreen, order, signal, acceptOverview,
 }) {
   const jobId = `pdfium-render-${uid()}`;
@@ -4895,7 +4901,7 @@ async function renderPdfiumRasterForKey(runtime, key, requestedRevision, patchBa
         tile,
         rotation: ((normalizedDelta(rotation) % 360) + 360) % 360 / 90,
         ...(displayRotation == null ? {} : { displayRotation: normalizedDelta(displayRotation) / 90 }),
-        annotationMode,
+        annotationMode, linkOutlines,
         hiddenNativeStableIds,
         hiddenAnnotationObjectNumbers,
         // RGBA straight from PDFium: the paint path then wraps the buffer
@@ -12215,7 +12221,7 @@ async function drawPdfiumRasterFallbackPage(fallback, pageIndex, scale, width, h
     fallback.pageIds = opened.pageIds || [];
   }
   const result = await fallback.engine.render({
-    pageId: fallback.pageIds[pageIndex], pageIndex, scale, byteOrder: 'RGBA', jobId: `raster-copy-${uid()}`,
+    pageId: fallback.pageIds[pageIndex], pageIndex, scale, linkOutlines: true, byteOrder: 'RGBA', jobId: `raster-copy-${uid()}`,
   });
   const rasterWidth = Math.max(1, Number(result?.width) || 0);
   const rasterHeight = Math.max(1, Number(result?.height) || 0);
@@ -33855,6 +33861,7 @@ function App({ shell = null, siteMenu = null }) {
   );
 
   return (
+    <LinkOutlinesContext.Provider value={linksVisible}>
     <div
       className={`oo-pdf-shell ${inspectorOpen && activeDoc ? 'has-inspector' : ''} ${inspectorOpen && activeDoc && inspectorKeepsPagePlace ? 'inspector-keeps-page-place' : ''} ${drawerOpen ? 'has-drawer' : ''} ${searchOpen ? 'is-searching' : ''} ${applyingEdits || normalizingRotation ? 'is-applying-edits' : ''} ${nativeMutationPending ? 'is-live-committing' : ''} ${visibleLoadProgress ? 'is-document-loading' : ''} ${pdfFullscreen ? 'is-pdf-fullscreen' : ''} ${linksVisible ? 'links-visible' : ''} ${linkFollowArmed ? 'is-link-follow-armed' : ''} ${hostTitleBar ? 'has-host-titlebar' : ''} has-floating-toolbar ${phoneLayout ? 'is-phone-layout' : ''} ${phoneLayout && phoneTyping ? 'is-phone-typing' : ''} ${panelClearance.drawer ? 'drawer-clears-toolbar' : ''} ${panelClearance.inspector ? 'inspector-clears-toolbar' : ''} ${chromeMenu === 'doc' || chromeMenu === 'tools' || chromeMenu === 'save' || chromeMenu === 'more' ? 'has-topbar-menu' : chromeMenu ? 'has-toolbar-menu' : ''}`}
       ref={rootRef}
@@ -34572,6 +34579,7 @@ function App({ shell = null, siteMenu = null }) {
         </div>
       )}
     </div>
+    </LinkOutlinesContext.Provider>
   );
 }
 
@@ -37664,10 +37672,11 @@ function PdfPageTile({
   const [renderRetry, setRenderRetry] = useState(0);
   const transientRetryRef = useRef({ contentKey: '', signal: null, attempts: 0 });
   const usesPdfium = Boolean(pdfiumRuntime && !renderPreviewPdf);
-  const visibilityKey = `${hiddenNativeStableIds.join(',')}|${hiddenAnnotationObjectNumbers.join(',')}`;
+  const linkOutlines = React.useContext(LinkOutlinesContext);
+  const visibilityKey = `${hiddenNativeStableIds.join(',')}|${hiddenAnnotationObjectNumbers.join(',')}${linkOutlines ? '|links' : ''}`;
   const contentKey = usesPdfium
     ? `pdfium:${pdfiumRuntime.engine?.sessionId}:${pdfiumRevision}:${page.rotation}:${visibilityKey}`
-    : `pdfjs:${renderPreviewPdf ? `preview:${renderPreviewKey}` : `${page.sourceId}:${page.sourceIndex}`}:${page.rotation}`;
+    : `pdfjs:${renderPreviewPdf ? `preview:${renderPreviewKey}` : `${page.sourceId}:${page.sourceIndex}`}:${page.rotation}:${linkOutlines}`;
   const liveBarrier = usesPdfium && (atomicBarrier ||
     (pdfiumRuntime.atomicGeneration?.hasBarrier(page.id) &&
       paintedKeysRef.current[displayedSlotRef.current] !== contentKey));
@@ -37691,7 +37700,7 @@ function PdfPageTile({
     tile: { x: tile.x, y: tile.y, width: tile.w, height: tile.h },
     rotation: 0,
     displayRotation: page.rotation || 0,
-    annotationMode: 'semantic-overlays',
+    annotationMode: 'semantic-overlays', linkOutlines,
     hiddenNativeStableIds: hiddenRef.current.hiddenNativeStableIds,
     hiddenAnnotationObjectNumbers: hiddenRef.current.hiddenAnnotationObjectNumbers,
   });
@@ -37901,6 +37910,7 @@ function PdfPageTile({
           transform: [1, 0, 0, 1, -tile.x * renderScale, -tile.y * renderScale],
         });
         await renderTask.promise;
+        if (linkOutlines && !cancelled) await drawPdfJsLinkBorders(pdfPage, bufferContext, viewport, 'display', tile.x * renderScale, tile.y * renderScale);
       });
       const canvas = canvasRefs.current[paintSlot];
       if (cancelled || !canvas) return;
@@ -38037,9 +38047,10 @@ function retainedTileCovered(item, grid, paintedKeys, reactKeyFor, viewSettled =
 // its tile layer: below the tile zoom (Fit width) there is no tile layer yet when the gesture starts.
 function useZoomTargetPrerender({ page, pageSize, pageRef, viewportRef, pdfiumRuntime, renderPreviewPdf,
   hiddenNativeStableIds, hiddenAnnotationObjectNumbers }) {
+  const linkOutlines = React.useContext(LinkOutlinesContext);
   const prerenderInputRef = useRef(null);
   prerenderInputRef.current = { page, pageSize, renderPreviewPdf, pdfiumRuntime, hiddenNativeStableIds,
-    hiddenAnnotationObjectNumbers };
+    hiddenAnnotationObjectNumbers, linkOutlines };
   useEffect(() => {
     const viewport = viewportRef?.current;
     if (!viewport) return undefined;
@@ -38069,7 +38080,7 @@ function useZoomTargetPrerender({ page, pageSize, pageRef, viewportRef, pdfiumRu
         { pageSize: input.pageSize, renderScale: scale, gridZoom: pageTileGridZoom(targetZoom) })
         .map(tile => ({ tile, order: Math.hypot(tile.x + tile.w / 2 - focus.x, tile.y + tile.h / 2 - focus.y) }))
         .sort((a, b) => a.order - b.order);
-      const visibility = `${input.hiddenNativeStableIds.join(',')}|${input.hiddenAnnotationObjectNumbers.join(',')}`;
+      const visibility = `${input.hiddenNativeStableIds.join(',')}|${input.hiddenAnnotationObjectNumbers.join(',')}:${input.linkOutlines}`;
       const key = `${runtime.engine.revision}:${scale}:${visibility}:${tiles.map(item => item.tile.key).join('|')}`;
       if (prerender?.key === key) return;
       stop();
@@ -38082,7 +38093,7 @@ function useZoomTargetPrerender({ page, pageSize, pageRef, viewportRef, pdfiumRu
           tile: { x: tile.x, y: tile.y, width: tile.w, height: tile.h },
           rotation: 0,
           displayRotation: input.page.rotation || 0,
-          annotationMode: 'semantic-overlays',
+          annotationMode: 'semantic-overlays', linkOutlines: input.linkOutlines,
           hiddenNativeStableIds: input.hiddenNativeStableIds,
           hiddenAnnotationObjectNumbers: input.hiddenAnnotationObjectNumbers,
           priority: RenderPriority.VISIBLE,
@@ -38318,7 +38329,7 @@ function publishTileCoverageEffect({ atomicBarrier, coverageKey, coveragePublish
   }
 }
 
-function renderTileGridEffect({ coveragePublished, grid, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, page, pageSize, pdfiumRuntime, renderPreviewPdf }) {
+function renderTileGridEffect({ linkOutlines, coveragePublished, grid, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, page, pageSize, pdfiumRuntime, renderPreviewPdf }) {
   if (!coveragePublished || !pdfiumRuntime || renderPreviewPdf || !grid.area) return undefined;
   const { direction = { x: 0, y: 0 }, area, gridZoom: ringGridZoom } = grid;
   if (!direction.x && !direction.y) return undefined;
@@ -38347,7 +38358,7 @@ function renderTileGridEffect({ coveragePublished, grid, hiddenAnnotationObjectN
       tile: { x: tile.x, y: tile.y, width: tile.w, height: tile.h },
       rotation: 0,
       displayRotation: page.rotation || 0,
-      annotationMode: 'semantic-overlays',
+      annotationMode: 'semantic-overlays', linkOutlines,
       hiddenNativeStableIds,
       hiddenAnnotationObjectNumbers,
       priority: RenderPriority.BACKGROUND,
@@ -38381,6 +38392,7 @@ function PdfPageTileLayer({
   // Interactive zoom reaches React only once it has settled. Resolve the new
   // tile identity in that same commit; intermediate values live exclusively
   // on the composited page-stack transform.
+  const linkOutlines = React.useContext(LinkOutlinesContext);
   const renderScale = pageTileRenderScale(zoom);
   const gridZoom = pageTileGridZoom(zoom);
   const identityKey = `${renderSourceKey}:${renderSourcePageIndex}:${page.rotation}`;
@@ -38410,7 +38422,7 @@ function PdfPageTileLayer({
   const gridControllerKey = gridRequestsActive ? gridRequestKey : `${gridRequestKey}:paused`;
   const gridAbortController = useMemo(() => new AbortController(), [gridControllerKey, gridAbortEpoch]);
   useLayoutEffect(() => abortTileGridEffect({ activeGridAbortRef, gridAbortController, gridRequestsActive }), [gridAbortController, gridRequestsActive]);
-  const coverageKey = `${renderSourceKey}:${renderSourcePageIndex}:${page.rotation}:${grid.scale.toFixed(3)}:${pdfiumRevision}:${hiddenNativeStableIds.join(',')}:${hiddenAnnotationObjectNumbers.join(',')}:${strictVisibleTiles.map(tile => tile.key).join('|')}`;
+  const coverageKey = `${renderSourceKey}:${renderSourcePageIndex}:${page.rotation}:${grid.scale.toFixed(3)}:${pdfiumRevision}:${hiddenNativeStableIds.join(',')}:${hiddenAnnotationObjectNumbers.join(',')}${linkOutlines ? '|links' : ''}:${strictVisibleTiles.map(tile => tile.key).join('|')}`;
   const atomicBarrier = atomicRequested &&
     pdfiumRuntime?.atomicShownCoverageKeys?.get(page.id) !== coverageKey;
   const onTileReadiness = useScopeFreeCallback((tileKey, ready) => {
@@ -38478,7 +38490,7 @@ function PdfPageTileLayer({
   // Prefetch ring: once the view is covered, render one tile ring ahead of the
   // pan direction into the raster cache (no canvases). Tiles entering the view
   // then paint synchronously from the cache in their first frame.
-  useEffect(() => renderTileGridEffect({ coveragePublished, grid, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, page, pageSize, pdfiumRuntime, renderPreviewPdf }), [coveragePublished, grid, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, page.id, page.sourceIndex, pageSize, pdfiumRevision, pdfiumRuntime, renderPreviewPdf]);
+  useEffect(() => renderTileGridEffect({ linkOutlines, coveragePublished, grid, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, page, pageSize, pdfiumRuntime, renderPreviewPdf }), [linkOutlines, coveragePublished, grid, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, page.id, page.sourceIndex, pageSize, pdfiumRevision, pdfiumRuntime, renderPreviewPdf]);
 
   if (!visibleTiles.length && !retainedTiles.length) return null;
   const renderTile = (tile, scale, isRetained, key) => (
@@ -38754,7 +38766,7 @@ function PdfPage(props) {
 // Pendel (heap): the page overview's paint helpers, made per render from the values they read. The canvas effect
 // calls them from its async work; written in the render they kept that whole render alive (with its page-sized
 // lists) for as long as the effect's cleanup lived.
-function createOverviewPainter({ canvasRef, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page, pageRef, pdfiumRevision, pdfiumRuntime, renderedCanvasKeyRef, stagedOverviewRef, tilesCoverViewport }) {
+function createOverviewPainter({ linkOutlines, canvasRef, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page, pageRef, pdfiumRevision, pdfiumRuntime, renderedCanvasKeyRef, stagedOverviewRef, tilesCoverViewport }) {
   const stagePdfiumOverviewCanvas = (canvas, revision, renderScale, renderKey) => {
     const previous = stagedOverviewRef.current?.canvas;
     if (previous) { previous.width = 0; previous.height = 0; }
@@ -38854,7 +38866,7 @@ function createOverviewPainter({ canvasRef, hiddenAnnotationObjectNumbers, hidde
     try {
       raster = await requestPdfiumRaster(pdfiumRuntime, {
         pageId: page.id, pageIndex: page.sourceIndex, scale: renderScale,
-        tile: crop.tile, rotation: 0, displayRotation: page.rotation || 0, annotationMode: 'semantic-overlays',
+        tile: crop.tile, rotation: 0, displayRotation: page.rotation || 0, annotationMode: 'semantic-overlays', linkOutlines,
         hiddenNativeStableIds, hiddenAnnotationObjectNumbers,
         priority: RenderPriority.VISIBLE, signal,
       });
@@ -38979,7 +38991,7 @@ function handOffCreatedPaintEffect({ createdNativeBindings, createdPaintHandoff,
   return () => observer.disconnect();
 }
 
-function prewarmDragCompositionEffect({ compositionCapacityRetry, dragCompositionRequestRef, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, page, pageRef, pageSize, pdfiumRuntime, viewportRef, zoom }) {
+function prewarmDragCompositionEffect({ linkOutlines, compositionCapacityRetry, dragCompositionRequestRef, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, page, pageRef, pageSize, pdfiumRuntime, viewportRef, zoom }) {
   const surface = pageRef.current;
   if (!surface) return undefined;
   surface.pdfReleaseRuntime = pdfiumRuntime || null;
@@ -39158,6 +39170,7 @@ function prewarmDragCompositionEffect({ compositionCapacityRetry, dragCompositio
       // A quarter: what stays is the decoded bitmaps plus up to three crop-sized canvases (retainedBytes).
       maxRawBytes: Math.floor(remaining / (detailed ? 8 : 4)),
       hiddenNativeStableIds: [...hiddenNativeStableIds],
+      linkOutlines,
       hiddenAnnotationObjectNumbers: [...hiddenAnnotationObjectNumbers],
     };
     const freeEntryMemory = () => {
@@ -39525,7 +39538,7 @@ function registerTilesAhead(runtime, pageId, pageRef) {
 
 // How a page puts the picture of an Undo or Redo on screen before React has the step (showPicturesAhead): the raster its
 // own effect would ask for, painted under the key that effect looks for, so it finds its work done.
-function registerPictureAheadEffect({ canvasRef, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page, pageRef, paintOrStagePdfiumOverview, pdfiumRevision, pdfiumRuntime, renderedCanvasKeyRef, renderPreviewPdf, zoom }) {
+function registerPictureAheadEffect({ linkOutlines, canvasRef, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page, pageRef, paintOrStagePdfiumOverview, pdfiumRevision, pdfiumRuntime, renderedCanvasKeyRef, renderPreviewPdf, zoom }) {
   const pictures = pdfiumRuntime?.pagePictures;
   if (!pictures || renderPreviewPdf) return undefined;
   if (highResTilesEnabled) return registerTilesAhead(pdfiumRuntime, page.id, pageRef);
@@ -39536,7 +39549,7 @@ function registerPictureAheadEffect({ canvasRef, hiddenAnnotationObjectNumbers, 
     if (renderedCanvasKeyRef.current !== keyAt(Number(pdfiumRevision))) return false;
     const raster = await requestPdfiumRaster(pdfiumRuntime, {
       pageId: page.id, pageIndex: page.sourceIndex, scale: renderScale, rotation: 0, displayRotation: page.rotation || 0,
-      annotationMode: 'semantic-overlays', hiddenNativeStableIds, hiddenAnnotationObjectNumbers,
+      annotationMode: 'semantic-overlays', linkOutlines, hiddenNativeStableIds, hiddenAnnotationObjectNumbers,
       priority: RenderPriority.VISIBLE,
     });
     const canvas = canvasRef.current;
@@ -39592,7 +39605,7 @@ function retryPageRaster(runtime, error, wake) {
   return stop;
 }
 
-function renderPageCanvasEffect({ canvasRef, docSource, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page, pageIndex, pageRef, paintOrStagePdfiumOverview, pdfiumRuntime, recordOverviewDiagnostic, renderPreviewKey, renderPreviewPdf, renderPreviewPending, renderedCanvasKeyRef, setPageRenderRetry, setRasterPageSize, setTileLayerRetiring, stagedOverviewRef, tryStageDirtyPdfiumOverview, zoom }) {
+function renderPageCanvasEffect({ linkOutlines, canvasRef, docSource, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page, pageIndex, pageRef, paintOrStagePdfiumOverview, pdfiumRuntime, recordOverviewDiagnostic, renderPreviewKey, renderPreviewPdf, renderPreviewPending, renderedCanvasKeyRef, setPageRenderRetry, setRasterPageSize, setTileLayerRetiring, stagedOverviewRef, tryStageDirtyPdfiumOverview, zoom }) {
   if (renderPreviewPending && !renderPreviewPdf) {
     const fallbackSize = pageDimensions(page);
     setRasterPageSize(size => (
@@ -39624,7 +39637,9 @@ function renderPageCanvasEffect({ canvasRef, docSource, hiddenAnnotationObjectNu
     renderedCanvasKeyRef.current.endsWith(`:${(highResTilesEnabled
       ? pageOverviewRenderScale(pageDimensions(page).width, pageDimensions(page).height, zoom)
       : pageCanvasRenderScale(pageDimensions(page).width, pageDimensions(page).height, zoom)).toFixed(3)}:${hiddenVisibilityKey}`);
-  const renderDelay = urgentOverview || onlyRevisionIsNew ? 0 : renderedCanvasKeyRef.current
+  const outlinesChanged = Boolean(renderedCanvasKeyRef.current) &&
+    renderedCanvasKeyRef.current.endsWith('|links') !== linkOutlines;
+  const renderDelay = urgentOverview || onlyRevisionIsNew || outlinesChanged ? 0 : renderedCanvasKeyRef.current
     ? Math.max(PAGE_RENDER_ZOOM_DEBOUNCE_MS, Number.isFinite(testRenderDelay) ? testRenderDelay : 0)
     : 0;
   const renderTimer = window.setTimeout(() => {
@@ -39677,7 +39692,7 @@ function renderPageCanvasEffect({ canvasRef, docSource, hiddenAnnotationObjectNu
           scale: renderScale,
           rotation: 0,
           displayRotation: page.rotation || 0,
-          annotationMode: 'semantic-overlays',
+          annotationMode: 'semantic-overlays', linkOutlines,
           hiddenNativeStableIds,
           hiddenAnnotationObjectNumbers,
           priority: urgentOverview || visible ? RenderPriority.VISIBLE : RenderPriority.OVERSCAN,
@@ -39713,7 +39728,7 @@ function renderPageCanvasEffect({ canvasRef, docSource, hiddenAnnotationObjectNu
       const canvasWidth = Math.max(1, Math.round(base.width * renderScale));
       const canvasHeight = Math.max(1, Math.round(base.height * renderScale));
       const renderSourceKey = renderPreviewPdf ? `preview:${renderPreviewKey}` : page.sourceId;
-      const renderKey = `${renderSourceKey}:${sourcePageIndex}:${page.rotation}:${renderScale.toFixed(3)}`;
+      const renderKey = `${renderSourceKey}:${sourcePageIndex}:${page.rotation}:${renderScale.toFixed(3)}${linkOutlines ? '|links' : ''}`;
       if (renderedCanvasKeyRef.current === renderKey && canvas.width === canvasWidth && canvas.height === canvasHeight) {
         if (!highResTilesEnabled) setTileLayerRetiring(false);
         return;
@@ -39728,6 +39743,7 @@ function renderPageCanvasEffect({ canvasRef, docSource, hiddenAnnotationObjectNu
         if (cancelled) return;
         renderTask = pdfPage.render({ canvasContext: bufferContext, viewport });
         await renderTask.promise;
+        if (linkOutlines && !cancelled) await drawPdfJsLinkBorders(pdfPage, bufferContext, viewport, 'display');
       });
       if (cancelled || (firstPictureOnly && renderedCanvasKeyRef.current)) return;
       const liveCanvas = canvasRef.current;
@@ -40557,7 +40573,8 @@ function PdfPageContent({
   // Progressive cold-open indexing may recreate these arrays without changing
   // visibility. Preview callback identity must track semantic state, otherwise
   // TextItem's stale-preview cleanup cancels a valid in-progress resize.
-  const hiddenVisibilityKey = `${[...hiddenNativeStableIds].sort().join(',')}|${[...hiddenAnnotationObjectNumbers].sort((a, b) => a - b).join(',')}`;
+  const linkOutlines = React.useContext(LinkOutlinesContext);
+  const hiddenVisibilityKey = `${[...hiddenNativeStableIds].sort().join(',')}|${[...hiddenAnnotationObjectNumbers].sort((a, b) => a - b).join(',')}${linkOutlines ? '|links' : ''}`;
   useZoomTargetPrerender({ page, pageSize, pageRef, viewportRef, pdfiumRuntime, renderPreviewPdf,
     hiddenNativeStableIds, hiddenAnnotationObjectNumbers });
   const previousDragVisibilityKeyRef = useRef(hiddenVisibilityKey);
@@ -40567,7 +40584,7 @@ function PdfPageContent({
       previousDragVisibilityKeyRef.current = hiddenVisibilityKey;
     }
   }, [hiddenVisibilityKey, page.id, pdfiumRuntime]);
-  useLayoutEffect(() => prewarmDragCompositionEffect({ compositionCapacityRetry, dragCompositionRequestRef, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, page, pageRef, pageSize, pdfiumRuntime, viewportRef, zoom }), [hiddenVisibilityKey, page.id, page.sourceIndex, pageSize.height, pageSize.width,
+  useLayoutEffect(() => prewarmDragCompositionEffect({ linkOutlines, compositionCapacityRetry, dragCompositionRequestRef, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, page, pageRef, pageSize, pdfiumRuntime, viewportRef, zoom }), [hiddenVisibilityKey, page.id, page.sourceIndex, pageSize.height, pageSize.width,
     compositionCapacityRetry, pdfiumRuntime, viewportRef, zoom]);
   // Selection preparation runs before the next pointer gesture. The pointer
   // loop only translates an already prepared native compositor or its honest
@@ -40780,6 +40797,7 @@ function PdfPageContent({
     try {
       const payload = {
         ...request,
+        linkOutlines,
         pageId: page.id,
         pageIndex: page.sourceIndex,
         stableId: String(textLike.liveStableId || textLike.stableId || ''),
@@ -40847,7 +40865,7 @@ function PdfPageContent({
     } catch (error) {
       return { supported: false, reason: String(error?.message || error) };
     }
-  }, [pdfiumRuntime, page.id, page.sourceIndex]);
+  }, [linkOutlines, pdfiumRuntime, page.id, page.sourceIndex]);
   const loadTextFrameDragPreview = useScopeFreeCallback((item) => {
     const engine = pdfiumRuntime?.engine;
     const stableId = String(item?.liveStableId || item?.stableId || '');
@@ -40866,7 +40884,7 @@ function PdfPageContent({
       // The device resolution, as the page's tiles (PDF-F56; was at most 4). The worker fits it into maxEdge.
       scale: Math.min(PDF_MAX_RENDER_SCALE, Math.max(1, Number(zoom || 1) *
         Math.min(Number(window.devicePixelRatio || 1), PDF_MAX_RENDER_DEVICE_PIXEL_RATIO))),
-      hiddenNativeStableIds: hiddenNative, hiddenAnnotationObjectNumbers: hiddenAnnotations,
+      linkOutlines, hiddenNativeStableIds: hiddenNative, hiddenAnnotationObjectNumbers: hiddenAnnotations,
     };
     const key = textFrameDragPreviewKey(expected);
     if (!key || item?.textFrame !== true ||
@@ -40879,7 +40897,7 @@ function PdfPageContent({
       try {
         const result = await Promise.race([
           engine.renderTextFrameDragPreview({
-            stableId, pageIndex: expected.pageIndex, pageEpoch, rotation: expected.rotation,
+            linkOutlines, stableId, pageIndex: expected.pageIndex, pageEpoch, rotation: expected.rotation,
             scale: expected.scale, maxEdge: 2048,
             hiddenNativeStableIds: hiddenNative, hiddenAnnotationObjectNumbers: hiddenAnnotations,
           }),
@@ -40925,12 +40943,12 @@ function PdfPageContent({
       scale: Math.min(PDF_MAX_RENDER_SCALE, Math.max(1, Number(zoom || 1) *
         Math.min(Number(window.devicePixelRatio || 1), PDF_MAX_RENDER_DEVICE_PIXEL_RATIO))),
       hiddenNativeStableIds: [...hiddenNativeStableIds].sort(),
-      hiddenAnnotationObjectNumbers: [...hiddenAnnotationObjectNumbers].map(Number).sort((a, b) => a - b),
+      linkOutlines, hiddenAnnotationObjectNumbers: [...hiddenAnnotationObjectNumbers].map(Number).sort((a, b) => a - b),
     };
     if (!textFrameDragPreviewKey(expected) || item?.textFrame !== true ||
         typeof engine?.renderTextFrameReflowPreview !== 'function') return null;
     const result = await engine.renderTextFrameReflowPreview({
-      signal,
+      linkOutlines, signal,
       stableId, pageIndex: expected.pageIndex, pageEpoch, rotation: 0, scale: expected.scale, maxEdge: 2048,
       hiddenNativeStableIds: expected.hiddenNativeStableIds,
       hiddenAnnotationObjectNumbers: expected.hiddenAnnotationObjectNumbers,
@@ -41305,7 +41323,7 @@ function PdfPageContent({
     covered: Boolean(signal?.covered), revision: Number(signal?.revision ?? -1), zoom,
   }), [zoom]);
   const { stagePdfiumOverviewCanvas, paintOrStagePdfiumOverview, recordOverviewDiagnostic, tryStageDirtyPdfiumOverview } =
-    createOverviewPainter({ canvasRef, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page, pageRef, pdfiumRevision, pdfiumRuntime, renderedCanvasKeyRef, stagedOverviewRef, tilesCoverViewport });
+    createOverviewPainter({ linkOutlines, canvasRef, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page, pageRef, pdfiumRevision, pdfiumRuntime, renderedCanvasKeyRef, stagedOverviewRef, tilesCoverViewport });
   // PDF-F39: when the page turns (Rotate page, its Undo or Redo), the overview still holds the raster of the old turn
   // until the new one is painted; drawn into the turned sheet it showed the plan squashed. Turn its pixels with the
   // page in the same commit: the old raster, upright, until the new one replaces it.
@@ -41340,7 +41358,7 @@ function PdfPageContent({
   }, [highResTilesEnabled]);
   useLayoutEffect(() => reportTileCoverageEffect({ highResTilesEnabled, page, pdfiumRevision, pdfiumRuntime, renderPreviewPdf, tilesCoverViewport }), [highResTilesEnabled, page.id, page.rotation, pdfiumRevision, pdfiumRuntime, renderPreviewPdf, tilesCoverViewport]);
   useEffect(() => releaseStagedOverviewEffect({ page, pdfiumRuntime, stagedOverviewRef }), [page.id, pdfiumRuntime]);
-  useLayoutEffect(() => registerPictureAheadEffect({ canvasRef, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page, pageRef, paintOrStagePdfiumOverview, pdfiumRevision, pdfiumRuntime, renderedCanvasKeyRef, renderPreviewPdf, zoom }), [hiddenVisibilityKey, highResTilesEnabled, page, pdfiumRevision, pdfiumRuntime, renderPreviewPdf, zoom]);
+  useLayoutEffect(() => registerPictureAheadEffect({ linkOutlines, canvasRef, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page, pageRef, paintOrStagePdfiumOverview, pdfiumRevision, pdfiumRuntime, renderedCanvasKeyRef, renderPreviewPdf, zoom }), [hiddenVisibilityKey, highResTilesEnabled, page, pdfiumRevision, pdfiumRuntime, renderPreviewPdf, zoom]);
 
   // A page that scrolls back into the render range mounts a fresh canvas.
   // When its raster is still cached, paint it before the first frame instead
@@ -41356,7 +41374,7 @@ function PdfPageContent({
       scale: renderScale,
       rotation: 0,
       displayRotation: page.rotation || 0,
-      annotationMode: 'semantic-overlays',
+      annotationMode: 'semantic-overlays', linkOutlines,
       hiddenNativeStableIds,
       hiddenAnnotationObjectNumbers,
     });
@@ -41365,7 +41383,7 @@ function PdfPageContent({
       `pdfium:${pdfiumRuntime.engine.sessionId}:${page.id}:${page.rotation}:${pdfiumRuntime.engine.revision}:${renderScale.toFixed(3)}:${hiddenVisibilityKey}`);
   }, [hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page, pdfiumRevision, pdfiumRuntime, renderPreviewPdf, renderPreviewPending, zoom]);
 
-  useEffect(() => renderPageCanvasEffect({ canvasRef, docSource: pageSource(doc, page), hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page, pageIndex, pageRef, paintOrStagePdfiumOverview, pdfiumRuntime, recordOverviewDiagnostic, renderPreviewKey, renderPreviewPdf, renderPreviewPending, renderedCanvasKeyRef, setPageRenderRetry, setRasterPageSize, setTileLayerRetiring, stagedOverviewRef, tryStageDirtyPdfiumOverview, zoom }), [doc.sources, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page.id, page.sourceId, page.sourceIndex, page.rotation, pageIndex, pageRenderRetry, pdfiumRevision, pdfiumRuntime, renderPreviewKey, renderPreviewPdf, renderPreviewPending, zoom]);
+  useEffect(() => renderPageCanvasEffect({ linkOutlines, canvasRef, docSource: pageSource(doc, page), hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page, pageIndex, pageRef, paintOrStagePdfiumOverview, pdfiumRuntime, recordOverviewDiagnostic, renderPreviewKey, renderPreviewPdf, renderPreviewPending, renderedCanvasKeyRef, setPageRenderRetry, setRasterPageSize, setTileLayerRetiring, stagedOverviewRef, tryStageDirtyPdfiumOverview, zoom }), [doc.sources, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page.id, page.sourceId, page.sourceIndex, page.rotation, pageIndex, pageRenderRetry, pdfiumRevision, pdfiumRuntime, renderPreviewKey, renderPreviewPdf, renderPreviewPending, zoom]);
 
   useEffect(() => trackVisiblePageRectEffect({ page, pageRef, pdfiumRuntime, setPageRenderRetry, setVisiblePageRect, shouldTrackNativeViewport, viewportRef, wasPhysicallyVisibleRef, zoom }), [page.id, pdfiumRuntime, shouldTrackNativeViewport, viewportRef, zoom]);
 
@@ -49703,6 +49721,7 @@ function useToolResults(docs, documentId) {
 }
 
 function ToolDrawer(props) {
+  const linkOutlines = React.useContext(LinkOutlinesContext);
   const {
     open,
     exportBlocked = false,
@@ -50443,7 +50462,7 @@ function ToolDrawer(props) {
       resizeTarget.width >= 18 && resizeTarget.height >= 18 && resizeTarget.width <= 14400 && resizeTarget.height <= 14400;
     const cropEmpty = !cropEachPage && ['top', 'right', 'bottom', 'left'].every(side => !(cropMargins[side] > 0.05));
     const cropTooLarge = !cropEachPage && (cropMargins.left + cropMargins.right > seen.width - 18 || cropMargins.top + cropMargins.bottom > seen.height - 18);
-    const paint = (canvas, cssWidth) => paintDocPagePreview(canvas, { doc, page: currentPage, pdfiumRuntime, cssWidth });
+    const paint = (canvas, cssWidth) => paintDocPagePreview(canvas, { doc, page: currentPage, pdfiumRuntime, linkOutlines, cssWidth });
     const apply = async () => {
       if (!doc) return;
       setBoxBusy(true);
@@ -50509,7 +50528,7 @@ function ToolDrawer(props) {
           <PageBoxPreview pageSize={seen} margins={cropEachPage ? { top: 0, right: 0, bottom: 0, left: 0 } : cropMargins}
             onMargins={cropEachPage ? null : setCropMargins}
             resize={boxMode === 'resize' && resizeValid ? previewTarget : null}
-            paint={paint} paintKey={`${doc.id}:${currentPage.id}:${pdfiumRevision}:${currentPage.width}x${currentPage.height}`} />
+            paint={paint} paintKey={`${doc.id}:${currentPage.id}:${pdfiumRevision}:${linkOutlines}:${currentPage.width}x${currentPage.height}`} />
         )}
         {boxMode === 'crop' ? (
           <>
@@ -50742,8 +50761,8 @@ function ToolDrawer(props) {
           const previewSize = previewPage ? pageDimensions(previewPage) : { width: 595.28, height: 841.89 };
           const pending = watermarkMode === 'text' ? !watermarkText.trim() : !watermarkImage;
           return <StampPreview pageSize={previewSize}
-            paint={previewPage ? (canvas, cssWidth) => paintDocPagePreview(canvas, { doc, page: previewPage, pdfiumRuntime, cssWidth }) : null}
-            paintKey={previewPage ? `${doc.id}:${previewPage.id}:${pdfiumRevision}:${previewSize.width}x${previewSize.height}` : ''}
+            paint={previewPage ? (canvas, cssWidth) => paintDocPagePreview(canvas, { doc, page: previewPage, pdfiumRuntime, linkOutlines, cssWidth }) : null}
+            paintKey={previewPage ? `${doc.id}:${previewPage.id}:${pdfiumRevision}:${linkOutlines}:${previewSize.width}x${previewSize.height}` : ''}
             renderStamp={pending ? null : async (canvas, cssWidth) => {
               const stamp = await watermarkStampFor(await watermarkPanelInput());
               if (!stamp) throw new Error('No preview for this text.');
@@ -51249,8 +51268,8 @@ function ToolDrawer(props) {
             <PageBoxPreview pageSize={ocrSeen} margins={regionMargins}
               onMargins={margins => setOcrRegion({ pageId: ocrPage.id, margins })}
               label="Area to recognise: drag an edge, or drag on the page to draw a new area"
-              paint={(canvas, cssWidth) => paintDocPagePreview(canvas, { doc, page: ocrPage, pdfiumRuntime, cssWidth })}
-              paintKey={`ocr:${doc.id}:${ocrPage.id}:${pdfiumRevision}:${ocrPage.width}x${ocrPage.height}`} />
+              paint={(canvas, cssWidth) => paintDocPagePreview(canvas, { doc, page: ocrPage, pdfiumRuntime, linkOutlines, cssWidth })}
+              paintKey={`ocr:${doc.id}:${ocrPage.id}:${pdfiumRevision}:${linkOutlines}:${ocrPage.width}x${ocrPage.height}`} />
           )}
           <PanelHint>Nothing is uploaded. Other languages are downloaded once when first used.</PanelHint>
         </PanelSection>
@@ -51596,7 +51615,7 @@ function OperationNotice({ notice, onDismiss }) {
 // One page painted into a canvas `cssWidth` CSS pixels wide (the Crop & resize preview, white-margin
 // detection), from the live PDFium session like the thumbnails, else with PDF.js. Resolves false when nothing was
 // painted.
-async function paintDocPagePreview(canvas, { doc, page, pdfiumRuntime = null, cssWidth = 240, deviceScale = null }) {
+async function paintDocPagePreview(canvas, { doc, page, pdfiumRuntime = null, linkOutlines = false, cssWidth = 240, deviceScale = null }) {
   if (!canvas || !doc || !page) return false;
   const dimensions = pageDimensions(page);
   const dpr = deviceScale ?? (window.devicePixelRatio || 1);
@@ -51608,7 +51627,7 @@ async function paintDocPagePreview(canvas, { doc, page, pdfiumRuntime = null, cs
       pageIndex: page.sourceIndex,
       scale: scale * dpr,
       rotation: page.rotation || 0,
-      annotationMode: 'document',
+      annotationMode: 'document', linkOutlines,
       priority: RenderPriority.VISIBLE,
     });
     return paintPdfiumRaster(canvas, raster);
@@ -51627,7 +51646,9 @@ async function paintDocPagePreview(canvas, { doc, page, pdfiumRuntime = null, cs
   const viewport = pdfPage.getViewport({ scale: (cssWidth / Math.max(1, base.width)) * dpr, rotation: page.rotation });
   canvas.width = Math.max(1, Math.round(viewport.width));
   canvas.height = Math.max(1, Math.round(viewport.height));
-  await pdfPage.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+  const context = canvas.getContext('2d');
+  await pdfPage.render({ canvasContext: context, viewport }).promise;
+  if (linkOutlines) await drawPdfJsLinkBorders(pdfPage, context, viewport, 'display');
   return true;
 }
 
@@ -51908,6 +51929,7 @@ function PageThumbnail({
   };
   const dropMarker = touchDropSide || dragOver;
 
+  const linkOutlines = React.useContext(LinkOutlinesContext);
   const painted = useRef(null);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
@@ -51931,6 +51953,7 @@ function PageThumbnail({
         const revision = pdfiumRuntime.engine.revision;
         const carried = pdfiumRuntime.preparedCommitTiles;
         if (last?.runtime === pdfiumRuntime && last.id === page.id && last.rotation === page.rotation &&
+            last.linkOutlines === linkOutlines &&
             (last.revision === revision || (last.revision + 1 === revision &&
               carried?.revision === revision && carried.preserved.has(page.id)))) {
           last.revision = revision;
@@ -51945,14 +51968,14 @@ function PageThumbnail({
           scale,
           // /Rotate may already be in the live file. Ask for the same absolute turn as the sheet.
           displayRotation: page.rotation || 0,
-          annotationMode: 'document',
+          annotationMode: 'document', linkOutlines,
           priority: RenderPriority.BACKGROUND,
           signal: controller.signal,
         });
         if (cancelled) return;
         const canvas = canvasRef.current;
         if (!canvas || !paintPdfiumRaster(canvas, raster)) return;
-        painted.current = { runtime: pdfiumRuntime, id: page.id, rotation: page.rotation, revision: raster.revision };
+        painted.current = { runtime: pdfiumRuntime, id: page.id, rotation: page.rotation, linkOutlines, revision: raster.revision };
         canvas.style.width = `${Math.round(dimensions.width * scale)}px`;
         canvas.style.height = `${Math.round(dimensions.height * scale)}px`;
         return;
@@ -51985,8 +52008,10 @@ function PageThumbnail({
       canvas.height = Math.max(1, Math.round(viewport.height));
       canvas.style.width = `${Math.round(base.width * scale)}px`;
       canvas.style.height = `${Math.round(base.height * scale)}px`;
-      renderTask = pdfPage.render({ canvasContext: canvas.getContext('2d'), viewport });
+      const context = canvas.getContext('2d');
+      renderTask = pdfPage.render({ canvasContext: context, viewport });
       await renderTask.promise;
+      if (linkOutlines && !cancelled) await drawPdfJsLinkBorders(pdfPage, context, viewport, 'display');
     })().catch(error => {
       if (cancelled) return;
       stopRetry = retryPageRaster(pdfiumRuntime, error, () => {
@@ -51999,7 +52024,7 @@ function PageThumbnail({
       controller.abort();
       try { renderTask?.cancel?.(); } catch {}
     };
-  }, [doc.id, doc.sources, page.id, page.sourceId, page.sourceIndex, page.rotation, pdfiumRevision, pdfiumRuntime, retry]);
+  }, [doc.id, doc.sources, page.id, page.sourceId, page.sourceIndex, page.rotation, pdfiumRevision, pdfiumRuntime, linkOutlines, retry]);
 
   return (
     <div
