@@ -26,7 +26,8 @@ const ci = cwd => run(cwd, 'npm', 'ci', '--prefer-offline', '--no-audit', '--no-
 const npm = (cwd, ...tasks) => tasks.forEach(task => run(cwd, 'npm', 'run', task));
 function browser(cwd, browsers, ...args) {
   if (!run(cwd, 'npx', '--no-install', 'playwright', 'install', '--with-deps', ...browsers)) return;
-  run(cwd, 'npx', '--no-install', 'playwright', 'test', '--trace=off', '--retries=1', '--global-timeout=1740000',
+  const minutes = ['site', 'serial'].includes(kind) ? 68 : 29;
+  run(cwd, 'npx', '--no-install', 'playwright', 'test', '--trace=off', '--retries=1', '--global-timeout=' + minutes * 60000,
     '--shard=' + shard, '--reporter=dot,' + resolve('scripts/ci/report.mjs'), ...args);
   if (!existsSync(report)) return stats.failed.push('No browser report');
   const data = JSON.parse(readFileSync(report));

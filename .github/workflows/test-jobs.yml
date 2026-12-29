@@ -60,7 +60,8 @@ jobs:
   check:
     needs: prepare
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    # The larger overnight browser shards include multi-minute PDF workloads.
+    timeout-minutes: ${{ (matrix.part.kind == 'site' || matrix.part.kind == 'serial') && 75 || 35 }}
     strategy:
       fail-fast: false
       max-parallel: 6

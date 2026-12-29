@@ -49,8 +49,8 @@ for (const app of ['pdf', 'image', 'projects']) {
 // The full suite includes the critical tests. Preserve the one-worker sets in both modes.
 if (all) {
   add('site-unit');
-  add('site', 10);
-  add('serial', 4);
+  add('site', 6);
+  add('serial', 3);
 } else {
   let serial = [];
   if (site) {
