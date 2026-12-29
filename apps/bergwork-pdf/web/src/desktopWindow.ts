@@ -54,7 +54,7 @@ export const setWindowFullscreen = desktopWindow ? async (fullscreen: boolean): 
 export async function openExternal(url: string): Promise<void> {
   if (androidApp) {
     // openWith retries rejected requests in the browser. Never navigate the Android editor away.
-    const de = navigator.language.startsWith('de');
+    const de = (globalThis.document?.documentElement?.lang || navigator.language).startsWith('de');
     if (!/^(https?:\/\/|mailto:|tel:)/i.test(url)) {
       showToast(de ? 'Dieser Linktyp wird nicht unterstützt.' : 'This type of link is not supported.', 'warning');
       return;

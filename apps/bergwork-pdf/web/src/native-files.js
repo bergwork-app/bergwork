@@ -58,7 +58,7 @@ async function writePath(path, parts, expected, onTarget, owner) {
         if (!open && String(error) !== 'target-read-only') throw error;
         if (!await confirmSaveAs(name, !expected, open)) throw aborted(); // no stamp: a new file, only the folder is locked
         const extension = extensionOf(name);
-        path = await chooseSavePath(name, extension ? [extension] : [], extension ? `${extension.toUpperCase()} file` : 'File', path);
+        path = await chooseSavePath(name, extension ? [extension] : [], fileDescription(extension), path);
         if (!path) throw aborted();
         onTarget?.(path);
         expected = await invoke('file_stamp', { path });
@@ -80,7 +80,13 @@ export function setUnknownStampNotice(notice) {
   reportUnknownStamp = notice;
 }
 
-const saveFailed = (name, reason) => (navigator.language?.startsWith('de')
+function fileDescription(extension) {
+  const de = globalThis.document?.documentElement?.lang === 'de';
+  if (!extension) return de ? 'Datei' : 'File';
+  return extension.toUpperCase() + (de ? '-Datei' : ' file');
+}
+
+const saveFailed = (name, reason) => ((globalThis.document?.documentElement?.lang || navigator.language).startsWith('de')
   ? `„${name}“ konnte nicht gespeichert werden. ${reason}` : `“${name}” could not be saved. ${reason}`);
 
 let confirmOverwrite = async () => false;
@@ -149,7 +155,7 @@ function installSavePicker() {
     const extensions = type
       ? Object.values(type.accept || {}).flat().map((extension) => String(extension).replace(/^\./, ''))
       : [];
-    const path = await chooseSavePath(options.suggestedName || 'document', extensions, type?.description || 'File');
+    const path = await chooseSavePath(options.suggestedName || 'document', extensions, type?.description || fileDescription());
     if (!path) throw aborted();
     const owner = options.nativeFile?.bindingVersion === 1 ? options.nativeFile : null;
     if (path === owner?.path) return fileHandle(path, owner.stamp, true);
@@ -179,7 +185,7 @@ function installDownloads(reportDownloadError) {
     const extension = extensionOf(name);
     let target = name;
     try {
-      const path = await chooseSavePath(name, extension ? [extension] : [], extension ? `${extension.toUpperCase()} file` : 'File');
+      const path = await chooseSavePath(name, extension ? [extension] : [], fileDescription(extension));
       if (!path) return;
       target = path;
       await writePath(path, [blob], undefined, next => { target = next; });
@@ -193,7 +199,7 @@ function installDownloads(reportDownloadError) {
 export async function editorReady() {
   for (let attempt = 0; attempt < 600; attempt += 1) {
     const shell = document.querySelector('.oo-pdf-shell');
-    const restoring = [...document.querySelectorAll('.oo-pdf-empty h1')].some((node) => /restoring/i.test(node.textContent));
+    const restoring = document.querySelectorAll('.oo-pdf-restore-progress').length > 0;
     if (shell && !restoring) {
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       return;
@@ -271,7 +277,7 @@ function installOpenDialog(description) {
     if (!(input instanceof HTMLInputElement) || input.type !== 'file' || !input.accept.includes('.bwpdf')) return;
     event.preventDefault();
     if (blocked()) return;
-    invoke('choose_open_paths', { description }).then(openPaths, (error) => console.error('[bergwork] open dialog', error));
+    invoke('choose_open_paths', { description: typeof description === 'function' ? description() : description }).then(openPaths, (error) => console.error('[bergwork] open dialog', error));
   }, true);
 }
 

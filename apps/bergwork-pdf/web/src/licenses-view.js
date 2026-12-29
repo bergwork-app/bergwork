@@ -1,6 +1,10 @@
 // Settings → Licences: every component the app ships with its licence and full licence text.
 // Data: licenses.json, generated at build time by scripts/collect-licenses.mjs.
 
+import { createI18n } from '../../../../packages/web-kit/src/i18n.js';
+import de from './de.js';
+
+const { t, locale, setLocale, fmt } = createI18n(de);
 let dialog = null;
 
 function element(tag, className, text) {
@@ -31,7 +35,7 @@ function entry(item) {
       details.append(link);
     }
     if (!item.texts?.length) {
-      details.append(element('p', 'bw-licence-missing', 'This package ships no licence file; its licence is the SPDX expression above.'));
+      details.append(element('p', 'bw-licence-missing', t('This package ships no licence file; its licence is the SPDX expression above.')));
     }
     for (const text of item.texts || []) {
       details.append(element('div', 'bw-licence-file', text.file), element('pre', 'bw-licence-text', text.text));
@@ -55,17 +59,17 @@ async function build() {
   const box = element('section', 'bw-licences');
   box.setAttribute('role', 'dialog');
   box.setAttribute('aria-modal', 'true');
-  box.setAttribute('aria-label', 'Licences');
+  box.setAttribute('aria-label', t('Licences'));
   const head = element('div', 'bw-licences-head');
   const close = element('button', 'bw-titlebar-button', '×');
   close.type = 'button';
-  close.setAttribute('aria-label', 'Close licences');
+  close.setAttribute('aria-label', t('Close licences'));
   const search = element('input', 'bw-licences-search');
   search.type = 'search';
-  search.placeholder = 'Find a component…';
-  search.setAttribute('aria-label', 'Find a component');
-  head.append(element('h2', null, 'Licences'), search, close);
-  const body = element('div', 'bw-licences-body', 'Loading…');
+  search.placeholder = t('Find a component…');
+  search.setAttribute('aria-label', t('Find a component'));
+  head.append(element('h2', null, t('Licences')), search, close);
+  const body = element('div', 'bw-licences-body', t('Loading…'));
   box.append(head, body);
   root.append(box);
 
@@ -84,20 +88,25 @@ async function build() {
     const data = await (await fetch('./licenses.json')).json();
     body.textContent = '';
     body.append(
-      element('p', 'bw-licences-intro', `${data.app.name} and its ${data.editor.name} are licensed under the Business Source License 1.1. They include the components below; each is listed with its licence and the licence text it ships.`),
+      element('p', 'bw-licences-intro', t('{app} and its {editor} are licensed under the Business Source License 1.1. They include the components below; each is listed with its licence and the licence text it ships.', { app: data.app.name, editor: data.editor.name })),
       section('berg:work PDF', [data.app]),
-      ...(data.host?.length ? [section('Window and design base', data.host)] : []),
+      ...(data.host?.length ? [section(t('Window and design base'), data.host)] : []),
       section(data.editor.name, data.editor.components, data.editor.commit ? `(${String(data.editor.commit).slice(0, 7)})` : ''),
-      ...(data.rust.length ? [section(`Native app: Rust crates (${data.rust.length})`, data.rust, data.generatedFor)] : []),
+      ...(data.rust.length ? [section(t('Native app: Rust crates ({n})', { n: fmt.number(data.rust.length) }), data.rust, data.generatedFor)] : []),
     );
   } catch (error) {
-    body.textContent = `The licence list could not be loaded (${error.message}).`;
+    body.textContent = t('The licence list could not be loaded ({error}).', { error: error.message });
   }
   document.body.append(root);
   return root;
 }
 
 export async function showLicences(openExternal) {
+  if (locale() !== document.documentElement.lang) {
+    dialog?.remove();
+    dialog = null;
+    setLocale(document.documentElement.lang);
+  }
   if (!dialog) {
     dialog = await build();
     if (openExternal) dialog.addEventListener('click', (event) => {

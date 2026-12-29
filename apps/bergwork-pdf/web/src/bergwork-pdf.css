@@ -403,9 +403,9 @@ body.oo-pdf-workbench-route button { font-family: var(--bw-font-ui); }
   color: var(--bw-fg-strong);
 }
 .oo-pdf-mini-toolbar button:disabled { opacity: 0.4; }
-.oo-pdf-mini-toolbar button[aria-label='Italic'] { font-style: italic; font-family: Georgia, serif; }
-.oo-pdf-mini-toolbar button[aria-label='Underline'] { text-decoration: underline; }
-.oo-pdf-mini-toolbar button[aria-label='Strikethrough'] { text-decoration: line-through; }
+.oo-pdf-mini-toolbar button[data-pdf-action='Italic'] { font-style: italic; font-family: Georgia, serif; }
+.oo-pdf-mini-toolbar button[data-pdf-action='Underline'] { text-decoration: underline; }
+.oo-pdf-mini-toolbar button[data-pdf-action='Strikethrough'] { text-decoration: line-through; }
 .oo-pdf-mini-toolbar .oo-pdf-icon,
 .oo-pdf-mini-toolbar button svg { width: 16px; height: 16px; }
 
@@ -1327,28 +1327,28 @@ html[data-look='schliff'] :is(.oo-pdf-shell, .oo-pdf-mini-toolbar, body.oo-pdf-w
 
 /* OpenMoji for the document and the tool areas (Studie 8): the line icon gives way to the emoji, same 18 px box */
 html[data-look='schliff'] .oo-pdf-shell {
-  :is(.oo-pdf-doc-menu-icon, .oo-pdf-chrome-button[aria-label='Pan'],
-    .oo-pdf-chrome-button.oo-pdf-split-main[aria-label='Edit PDF'], .oo-pdf-chrome-button[aria-label='Insert'],
-    .oo-pdf-chrome-button[aria-label='Markup'], .oo-pdf-chrome-button[aria-label='Guides'],
-    .oo-pdf-chrome-button.oo-pdf-split-main[aria-label='Document tools'], .oo-pdf-topbar-pages-control) > .oo-pdf-icon {
+  :is(.oo-pdf-doc-menu-icon, .oo-pdf-chrome-button[data-pdf-tool='pan'],
+    .oo-pdf-chrome-button.oo-pdf-split-main[data-pdf-tool='select'], .oo-pdf-chrome-button[data-pdf-tool='add'],
+    .oo-pdf-chrome-button[data-pdf-tool='markup'], .oo-pdf-chrome-button[data-pdf-tool='guides'],
+    .oo-pdf-chrome-button.oo-pdf-split-main[data-pdf-tool='tools'], .oo-pdf-topbar-pages-control) > .oo-pdf-icon {
     flex: none;
     width: 18px;
     height: 18px;
     background: var(--emoji) center / 128.6% no-repeat;
   }
-  :is(.oo-pdf-doc-menu-icon, .oo-pdf-chrome-button[aria-label='Pan'],
-    .oo-pdf-chrome-button.oo-pdf-split-main[aria-label='Edit PDF'], .oo-pdf-chrome-button[aria-label='Insert'],
-    .oo-pdf-chrome-button[aria-label='Markup'], .oo-pdf-chrome-button[aria-label='Guides'],
-    .oo-pdf-chrome-button.oo-pdf-split-main[aria-label='Document tools'], .oo-pdf-topbar-pages-control) > .oo-pdf-icon > svg {
+  :is(.oo-pdf-doc-menu-icon, .oo-pdf-chrome-button[data-pdf-tool='pan'],
+    .oo-pdf-chrome-button.oo-pdf-split-main[data-pdf-tool='select'], .oo-pdf-chrome-button[data-pdf-tool='add'],
+    .oo-pdf-chrome-button[data-pdf-tool='markup'], .oo-pdf-chrome-button[data-pdf-tool='guides'],
+    .oo-pdf-chrome-button.oo-pdf-split-main[data-pdf-tool='tools'], .oo-pdf-topbar-pages-control) > .oo-pdf-icon > svg {
     visibility: hidden;
   }
   .oo-pdf-doc-menu-icon > .oo-pdf-icon { --emoji: var(--openmoji-page-facing-up); }
-  .oo-pdf-chrome-button[aria-label='Pan'] > .oo-pdf-icon { --emoji: var(--openmoji-raised-hand); }
-  .oo-pdf-chrome-button.oo-pdf-split-main[aria-label='Edit PDF'] > .oo-pdf-icon { --emoji: var(--openmoji-pencil); }
-  .oo-pdf-chrome-button[aria-label='Insert'] > .oo-pdf-icon { --emoji: var(--openmoji-framed-picture); }
-  .oo-pdf-chrome-button[aria-label='Markup'] > .oo-pdf-icon { --emoji: var(--openmoji-crayon); }
-  .oo-pdf-chrome-button[aria-label='Guides'] > .oo-pdf-icon { --emoji: var(--openmoji-triangular-ruler); }
-  .oo-pdf-chrome-button.oo-pdf-split-main[aria-label='Document tools'] > .oo-pdf-icon { --emoji: var(--openmoji-toolbox); }
+  .oo-pdf-chrome-button[data-pdf-tool='pan'] > .oo-pdf-icon { --emoji: var(--openmoji-raised-hand); }
+  .oo-pdf-chrome-button.oo-pdf-split-main[data-pdf-tool='select'] > .oo-pdf-icon { --emoji: var(--openmoji-pencil); }
+  .oo-pdf-chrome-button[data-pdf-tool='add'] > .oo-pdf-icon { --emoji: var(--openmoji-framed-picture); }
+  .oo-pdf-chrome-button[data-pdf-tool='markup'] > .oo-pdf-icon { --emoji: var(--openmoji-crayon); }
+  .oo-pdf-chrome-button[data-pdf-tool='guides'] > .oo-pdf-icon { --emoji: var(--openmoji-triangular-ruler); }
+  .oo-pdf-chrome-button.oo-pdf-split-main[data-pdf-tool='tools'] > .oo-pdf-icon { --emoji: var(--openmoji-toolbox); }
   .oo-pdf-topbar-pages-control > .oo-pdf-icon { --emoji: var(--openmoji-bookmark-tabs); }
 }
 

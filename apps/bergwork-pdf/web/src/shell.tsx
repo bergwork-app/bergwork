@@ -3,6 +3,7 @@
  * in the desktop app, the window buttons) above the editor. The editor follows html[data-theme], which
  * useAppearance sets, so the appearance menu switches both. Same window as berg:work Image (apps/bergwork-image/src/app/shell.tsx).
  */
+import { choice, chooseLanguage, onLanguageChange, useLanguage } from './language';
 import { StrictMode, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Bot, Bug, Building2, Info, RefreshCw, ScrollText, Share2 } from 'lucide-react';
@@ -28,10 +29,9 @@ import { showLicences } from './licenses-view.js';
 import { editorReady, installNativeFiles, openDocumentsFromSystem } from './native-files.js';
 
 const APP_NAME = 'berg:work PDF';
-const locale: 'de' | 'en' = navigator.language.startsWith('de') ? 'de' : 'en';
 /** The apps (desktop, Android) keep a plain logo and offer no sample; the web app at /app/pdf/ links back to the site. */
 const inApp = inDesktopApp || androidApp;
-const ABOUT = locale === 'de' ? { about: 'Über berg:work PDF', licences: 'Lizenzen…', enterprise: 'Für Firmen…', share: 'Teilen' } : { about: 'About berg:work PDF', licences: 'Licences…', enterprise: 'For enterprise…', share: 'Share' };
+const aboutText = (locale: 'de' | 'en') => locale === 'de' ? { about: 'Über berg:work PDF', licences: 'Lizenzen…', enterprise: 'Für Firmen…', share: 'Teilen' } : { about: 'About berg:work PDF', licences: 'Licences…', enterprise: 'For enterprise…', share: 'Share' };
 
 /** „KI-Assistent verbinden“ (desktop app only): crates/agent-mcp/src/connect.rs writes this program with --mcp-stdio. */
 const connectHost: ConnectHost = {
@@ -41,6 +41,8 @@ const connectHost: ConnectHost = {
 };
 
 function Shell() {
+  const locale = useLanguage();
+  const ABOUT = aboutText(locale);
   const [appearance, setAppearance] = useAppearance();
   const [share] = useState(() => androidApp ? androidShare() : undefined);
   const [print] = useState(() => androidApp ? androidPrint() : undefined);
@@ -65,6 +67,7 @@ function Shell() {
     void startUpdates();
     const sample = inApp ? undefined : { label: SAMPLE_LABEL, open: () => void openSample() };
     void mountEditor(stage.current!, {
+      language: () => globalThis.document.documentElement.lang === 'de' ? 'de' : 'en', onLanguageChange,
       setTitle: (title, { dirty = false } = {}) => setDocument({ title, dirty }), sample, desktop, share, print,
       download: androidApp ? androidDownload : undefined,
       openExternal: androidApp ? openExternal : undefined,
@@ -123,6 +126,10 @@ function Shell() {
           <MenuButton className="bw-titlebar-button" label={ABOUT.about} tip={ABOUT.about} entries={[
             { label: version ? `${APP_NAME} ${version}` : APP_NAME, disabled: true },
             ...updateEntries,
+            { label: locale === 'de' ? 'Sprache' : 'Language', submenu: (['system', 'de', 'en'] as const).map(value => ({
+              label: { system: 'System', de: 'Deutsch', en: 'English' }[value],
+              checked: choice === value, onSelect: () => chooseLanguage(value),
+            })) },
             { type: 'divider' },
             { label: ABOUT.licences, icon: <ScrollText size={16} strokeWidth={1.7} />, onSelect: () => void showLicences(androidApp ? openExternal : undefined) },
             { label: ABOUT.enterprise, icon: <Building2 size={16} strokeWidth={1.7} />, onSelect: () => setEnterprise(true) },

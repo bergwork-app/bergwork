@@ -60,7 +60,7 @@ function sendTo<T>(command: string, request: Record<string, unknown>, contents: 
     run(command, { 'x-bergwork-android': meta })) as Promise<T>;
 }
 
-const de = navigator.language.startsWith('de');
+const german = () => (globalThis.document?.documentElement?.lang || navigator.language).startsWith('de');
 
 /**
  * Fehler aus DocumentsPlugin.kt in Worten (nie still): `no-activity`/`dialog-failed` – der Android-Dialog ließ sich nicht
@@ -70,34 +70,34 @@ function friendly(error: unknown, what: 'save' | 'share' | 'print'): string {
   const text = String((error as { message?: string })?.message ?? error);
   const detail = text.replace(/^(write-failed|share-failed|print-failed|dialog-failed):\s*/, '');
   if (text.includes('write-unverified')) {
-    return de ? 'Die gespeicherte Datei konnte nicht bestätigt werden. Wähle mit „Speichern unter“ einen anderen Ort.'
+    return german() ? 'Die gespeicherte Datei konnte nicht bestätigt werden. Wähle mit „Speichern unter“ einen anderen Ort.'
       : 'The saved file could not be verified. Use “Save as” to choose a different location.';
   }
   if (text.includes('write-restored')) {
-    return de ? 'Speichern fehlgeschlagen. Die bisherige Datei ist wiederhergestellt. Deine Änderungen bleiben offen.'
+    return german() ? 'Speichern fehlgeschlagen. Die bisherige Datei ist wiederhergestellt. Deine Änderungen bleiben offen.'
       : 'Saving failed. The original file is intact. Your changes remain open.';
   }
   if (text.includes('write-recovery')) {
-    return de ? 'Die gespeicherte Datei konnte nicht bestätigt werden. Das Original liegt in der App. Wähle „Original sichern“ jetzt oder beim nächsten Start.'
+    return german() ? 'Die gespeicherte Datei konnte nicht bestätigt werden. Das Original liegt in der App. Wähle „Original sichern“ jetzt oder beim nächsten Start.'
       : 'The saved file could not be verified. The app kept the original. Choose “Save original” now or on the next launch.';
   }
   if (what === 'print') {
     if (text.includes('no-print-service')) {
-      return de ? 'Drucken geht hier nicht: Auf diesem Gerät ist kein Android-Druckdienst verfügbar.'
+      return german() ? 'Drucken geht hier nicht: Auf diesem Gerät ist kein Android-Druckdienst verfügbar.'
         : 'Printing is not available: this device has no Android print service.';
     }
     if (text.includes('no-activity')) {
-      return de ? 'Drucken ging nicht: Der Android-Druckdialog ließ sich nicht öffnen. Bitte noch einmal versuchen.'
+      return german() ? 'Drucken ging nicht: Der Android-Druckdialog ließ sich nicht öffnen. Bitte noch einmal versuchen.'
         : 'Printing failed: Android\'s print dialog did not open. Please try again.';
     }
-    return de ? `Drucken ging nicht: ${detail}. Bitte noch einmal versuchen.` : `Printing failed: ${detail}. Please try again.`;
+    return german() ? `Drucken ging nicht: ${detail}. Bitte noch einmal versuchen.` : `Printing failed: ${detail}. Please try again.`;
   }
-  if (what === 'share') return de ? `Teilen ging nicht: ${detail}. Bitte noch einmal versuchen.` : `Sharing failed: ${detail}. Please try again.`;
+  if (what === 'share') return german() ? `Teilen ging nicht: ${detail}. Bitte noch einmal versuchen.` : `Sharing failed: ${detail}. Please try again.`;
   if (/^(no-activity|dialog-failed)/.test(text)) {
-    return de ? 'Speichern unter ging nicht: Der Android-Dialog ließ sich nicht öffnen. Bitte noch einmal versuchen – das Dokument bleibt offen.'
+    return german() ? 'Speichern unter ging nicht: Der Android-Dialog ließ sich nicht öffnen. Bitte noch einmal versuchen – das Dokument bleibt offen.'
       : 'Save as failed: Android\'s dialog did not open. Please try again – the document stays open.';
   }
-  return de ? `Speichern ging nicht: ${detail}. Das Dokument bleibt offen und ungespeichert.` : `Saving failed: ${detail}. The document stays open and unsaved.`;
+  return german() ? `Speichern ging nicht: ${detail}. Das Dokument bleibt offen und ungespeichert.` : `Saving failed: ${detail}. The document stays open and unsaved.`;
 }
 
 function aborted(): DOMException {
@@ -244,7 +244,7 @@ export function startIncoming(open: (file: File) => Promise<void>): void {
       if (item.transfer === undefined && item.data === undefined) throw new Error('Unreadable document');
       await open(new File(parts, item.name, { type: item.mime || 'application/pdf' }));
     } catch {
-      showToast(de ? `„${item.name}“ konnte nicht gelesen werden. Bitte erneut teilen.`
+      showToast(german() ? `„${item.name}“ konnte nicht gelesen werden. Bitte erneut teilen.`
         : `Could not read “${item.name}”. Please share it again.`, 'error', 0);
     }
     pending.delete(item.id);
@@ -279,7 +279,7 @@ export function startIncoming(open: (file: File) => Promise<void>): void {
             // A late reply can still acknowledge this ID. Do not send it to the editor twice.
             await Promise.race([deliver(item), new Promise<void>(resolve => {
               timer = setTimeout(() => {
-                showToast(de ? `„${item.name}“ wartet noch auf das Öffnen.` : `“${item.name}” is still waiting to open.`, 'warning');
+                showToast(german() ? `„${item.name}“ wartet noch auf das Öffnen.` : `“${item.name}” is still waiting to open.`, 'warning');
                 resolve();
               }, 15_000);
             })]);

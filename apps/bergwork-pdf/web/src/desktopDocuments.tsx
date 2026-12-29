@@ -4,6 +4,7 @@
  * disk, and the keys a desktop app has that a page does not. Windows and routing live in src-tauri/src/windows.rs; each
  * window's documents in its workspace record (editor: pdf-editor/persistence/desktop-windows.js).
  */
+import { locale, onLanguageChange } from './language';
 import { clipboardImage } from '../../../../packages/host-tauri/src/clipboardImage';
 import { desktopTauri } from './platform';
 import { useSyncExternalStore } from 'react';
@@ -108,9 +109,10 @@ const STRINGS = {
     discardBody: (name: string) => `Reloading replaces “${name}” with the version on disk. Your unsaved changes will be lost.`,
   },
 };
-const strings = STRINGS[navigator.language.startsWith('de') ? 'de' : 'en'];
+let strings = STRINGS[locale];
+onLanguageChange(() => { strings = STRINGS[locale]; });
 
-export const openDialogDescription = strings.openDialog;
+export const openDialogDescription = () => strings.openDialog;
 
 let editor: EditorDocuments | null = null;
 

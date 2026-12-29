@@ -4,6 +4,7 @@
  * wordmark (bergwork-pdf.css, "Home link"). The desktop app keeps a plain logo: the shell renders this only outside
  * Tauri. Same component as berg:work Image's (apps/bergwork-image/src/app/homeLink.tsx).
  */
+import { locale } from './language';
 import { useEffect, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -27,7 +28,7 @@ export function HomeLink({ root }: { readonly root: RefObject<HTMLElement | null
   }, [root]);
   if (!brand) return null;
   return createPortal(
-    <a className="bw-home-link" href={HOME_URL} aria-label="berg:work home" data-tip="bergwork.app"
+    <a className="bw-home-link" href={HOME_URL} aria-label={locale === 'de' ? 'berg:work – Startseite' : 'berg:work home'} data-tip="bergwork.app"
       style={width ? { width } : undefined} />,
     brand,
   );

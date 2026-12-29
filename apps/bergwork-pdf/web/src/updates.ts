@@ -10,6 +10,7 @@
  * next start); the update is installed once the last window is gone, then the new version starts.
  * In a browser nothing here runs.
  */
+import { locale, onLanguageChange } from './language';
 import { desktopTauri } from './platform';
 import { useSyncExternalStore } from 'react';
 
@@ -119,8 +120,8 @@ const STRINGS = {
     },
   },
 };
-export const updateLocale: 'de' | 'en' = navigator.language.startsWith('de') ? 'de' : 'en';
-export const updateStrings = STRINGS[updateLocale];
+export let updateStrings = STRINGS[locale];
+onLanguageChange(() => { updateStrings = STRINGS[locale]; });
 
 let state: UpdateState = { supported: false, channel: '', currentVersion: '', phase: 'idle' };
 const listeners = new Set<() => void>();
@@ -227,5 +228,5 @@ export function closeUpdateDialog(): void {
 /** Notes in the interface's language */
 export function notesText(notes: UpdateNotes | undefined): string {
   if (!notes) return '';
-  return (updateLocale === 'en' ? notes.en : notes.de) || notes.de || notes.en;
+  return (locale === 'en' ? notes.en : notes.de) || notes.de || notes.en;
 }

@@ -7,6 +7,8 @@
 import type { BackHost } from './android-back';
 
 export interface EditorShell {
+  readonly language: () => 'de' | 'en';
+  readonly onLanguageChange: (listener: () => void) => () => void;
   /** The active document for the window title; empty when none is open. */
   readonly setTitle: (title: string, options?: { readonly dirty?: boolean }) => void;
   /** A sample document the empty state offers next to the file picker (the web app only). */
@@ -31,7 +33,7 @@ export interface EditorShell {
 }
 
 interface EditorBundle {
-  mount(element: HTMLElement, options: { host: { capabilities: Record<string, unknown> } }): unknown;
+  mount(element: HTMLElement, options: { locale: string; host: { capabilities: Record<string, unknown> } }): { setLocale(locale: string): void };
   claimDesktopWorkspaces(signal: AbortSignal): Promise<string[]>;
 }
 
@@ -88,7 +90,7 @@ export async function mountEditor(element: HTMLElement, shell: EditorShell): Pro
   const orphans = await scanDesktopWindows(shell.claimOrphans, bundle);
   // 'islands': the chrome laid out as berg:work Image's (top: document and tools | file and panels; bottom: status).
   // 'manual': Properties opens on request only; formatting is in the mini toolbar at the object.
-  bundle.mount(element, { host: { capabilities: { shell: {
+  const editor = bundle.mount(element, { locale: shell.language(), host: { capabilities: { shell: {
     // 'bergwork': berg:work's names, the marks it writes into PDFs and its settings keys (packages/pdf-editor brand.js).
     // Ctrl/⌘+K opens the command palette; no site command bar owns it here.
     version: 1, product: 'bergwork', commandPaletteKey: 'mod+k',
@@ -96,5 +98,6 @@ export async function mountEditor(element: HTMLElement, shell: EditorShell): Pro
     desktop: shell.desktop,
     download: shell.download, openExternal: shell.openExternal, setFullscreen: shell.setFullscreen, back: shell.back, share: shell.share, print: shell.print,
   } } } });
+  shell.onLanguageChange(() => editor.setLocale(shell.language()));
   return orphans ?? [];
 }

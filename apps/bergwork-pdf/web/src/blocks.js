@@ -8,7 +8,7 @@ const ASK_EVERY = 20_000;
 // After sleep every timer is due at once, the answer only a moment later.
 const AFTER_WAKING = 5_000;
 
-const say = (de, en) => (globalThis.navigator?.language?.startsWith('de') ? de : en);
+const say = (de, en) => ((globalThis.document?.documentElement?.lang || navigator.language).startsWith('de') ? de : en);
 
 /** No answer must never look like endless work. */
 async function answered(work) {
