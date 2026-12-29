@@ -4,7 +4,7 @@ import { resolve, relative } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import { CRITICAL_GREP } from '../../sites/fernwork/test/support/critical-plan.mjs';
 
-const { kind, name, shard, files, units, all } = JSON.parse(process.env.PART);
+const { kind, name, shard, files, units, all, serial } = JSON.parse(process.env.PART);
 const site = 'sites/fernwork', image = 'packages/image-editor', projects = 'apps/bergwork-projects';
 const report = resolve('browser.json');
 const stats = { name, failed: [], known: [], local: [] };
@@ -22,7 +22,7 @@ function run(cwd, command, ...args) {
   }
   return p.status === 0;
 }
-const ci = cwd => run(cwd, 'npm', 'ci', '--no-audit', '--no-fund');
+const ci = cwd => run(cwd, 'npm', 'ci', '--prefer-offline', '--no-audit', '--no-fund');
 const npm = (cwd, ...tasks) => tasks.forEach(task => run(cwd, 'npm', 'run', task));
 function browser(cwd, browsers, ...args) {
   if (!run(cwd, 'npx', '--no-install', 'playwright', 'install', '--with-deps', ...browsers)) return;
@@ -80,22 +80,31 @@ function check() {
     run('apps/bergwork-pdf', 'node', '--test', 'tests/unit/*.test.mjs');
     npm('packages/ui-bergwork', 'typecheck', 'test');
     for (const pkg of ['hardware-profile', 'office-editor', 'pdf-editor', 'test-tempo']) npm('packages/' + pkg, 'test');
+  }
+  if (kind.startsWith('image') || (kind === 'packages' && !units)) return;
+  siteChecks();
+}
+function siteChecks() {
+  if (!run('.', 'sudo', 'apt-get', 'update') || !run('.', 'sudo', 'apt-get', 'install', '-y',
+    'qpdf', 'poppler-utils', 'mupdf-tools', 'ghostscript', 'fonts-liberation', 'fonts-dejavu-core')) return;
+  if (!run(site, 'node', 'test/fixtures/fetch-mandatory-pdf-corpus.mjs')) return;
+  const escaped = file => file.replace(/[.*+?^\x24{}()|[\]\\]/g, '\\$&');
+  if (units || kind === 'site-unit') {
+    npm(site, 'prepare:shared', 'fixtures');
+    run(site, 'node', 'scripts/test-known.mjs', ...(units?.map(f => relative(site, f)) ?? ['test/unit/**/*.test.mjs']));
+  } else if (files) {
+    // The critical pass owns the critical cases even if the diff selects their file.
+    browser(site, ['chromium'], '--workers=3',
+      '--project=chromium', '--grep-invert', '@weekly|@critical', '--pass-with-no-tests',
+      ...files.map(file => 'test/e2e/' + escaped(file) + '$'));
   } else {
-    if (!run('.', 'sudo', 'apt-get', 'update') || !run('.', 'sudo', 'apt-get', 'install', '-y',
-      'qpdf', 'poppler-utils', 'mupdf-tools', 'ghostscript', 'fonts-liberation', 'fonts-dejavu-core')) return;
-    if (!run(site, 'node', 'test/fixtures/fetch-mandatory-pdf-corpus.mjs')) return;
-    if (kind === 'site-unit') {
-      npm(site, 'prepare:shared', 'fixtures');
-      run(site, 'node', 'scripts/test-known.mjs', ...(units?.map(f => relative(site, f)) ?? ['test/unit/**/*.test.mjs']));
-    } else if (files) {
-      browser(site, ['chromium'], '--workers=1', '--project=chromium', '--grep-invert', '@weekly',
-        ...files.map(file => 'test/e2e/' + file.replace(/[.*+?^\x24{}()|[\]\\]/g, '\\$&') + '$'));
-    } else {
-      const critical = kind.startsWith('critical');
-      env.PW_SPEC_SET = kind.endsWith('serial') ? 'serial' : 'parallel';
-      browser(site, critical ? ['chromium'] : ['chromium', 'webkit'],
-        '--workers=' + (env.PW_SPEC_SET === 'serial' ? 1 : 3), ...(critical ? ['--project=chromium', ...CRITICAL_GREP] : []));
-    }
+    const critical = kind.startsWith('critical');
+    // A single serial pass covers the selected files and the critical cases without duplicates.
+    const grep = [...CRITICAL_GREP];
+    if (serial?.length) grep[1] = [grep[1], ...serial.map(escaped)].join('|');
+    env.PW_SPEC_SET = kind.endsWith('serial') ? 'serial' : 'parallel';
+    browser(site, critical ? ['chromium'] : ['chromium', 'webkit'],
+      '--workers=' + (env.PW_SPEC_SET === 'serial' ? 1 : 3), ...(critical ? ['--project=chromium', ...grep] : []));
   }
 }
 check();
