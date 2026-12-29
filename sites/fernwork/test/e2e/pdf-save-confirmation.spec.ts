@@ -457,7 +457,7 @@ test('workspace export asks the host and never reports a cancelled or failed wri
     expect(source).toContain(mount);
     await route.fulfill({ response, body: source.replace(mount, `${mount} host: window.__saveHost,`) });
   });
-  await openAndEdit(page, 'Before');
+  await openAndEdit(page, 'Before', true);
   await page.locator('.oo-pdf-textbox[data-current-text="Before"]').dblclick();
   await page.locator('.oo-pdf-textbox textarea').fill('Still writing');
   const save = () => page.evaluate(() => { window.dispatchEvent(new Event('oo-save-pdf-workspace')); });

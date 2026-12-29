@@ -28497,9 +28497,14 @@ function App({ shell = null, siteMenu = null }) {
       const safety = liveRuntimeSafetyState(runtime, activeDoc.id);
       if (safety.exportBlocked) throw new Error(safety.reason);
       await settleCommitsForFile(runtime, null);
+      // A tab we just left may still be writing its final text to its own journal.
+      await Promise.all(documentIds.map(id => retiringPdfRuntimeClosures.get(id)));
       await nextFrame();
-      requireNoPendingText(null);
       await settleQueuedFormValues(workspaceSnapshotRef, activeDoc.id);
+      requireNoPendingText(null);
+      if (runtime !== livePdfRuntimeRef.current || workspaceSnapshotRef.current.activeDocId !== documentId) {
+        throw new Error('The active document changed. Save the workspace again.');
+      }
       const projectEntry = async currentDoc => {
         const currentObjectIndex = currentDoc.scene?.pdfiumObjectIndex || {};
         const indexedPages = { ...(currentObjectIndex.pages || {}) };
