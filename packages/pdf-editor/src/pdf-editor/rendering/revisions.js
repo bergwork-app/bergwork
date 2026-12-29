@@ -6,6 +6,7 @@
  * @property {number} revision
  * @property {number} scale
  * @property {{ x: number, y: number, width: number, height: number } | null} tile
+ * @property {boolean} [linkOutlines]
  * @property {'document' | 'semantic-overlays'} [annotationMode]
  */
 
@@ -25,7 +26,7 @@ export function serializeRasterKey(key) {
   const annotationMode = key.annotationMode && key.annotationMode !== 'document'
     ? `:${key.annotationMode}`
     : '';
-  return `${key.pageId}@${key.revision}:${key.scale}:${tile}${annotationMode}`;
+  return `${key.pageId}@${key.revision}:${key.scale}:${tile}${annotationMode}${key.linkOutlines ? ':links' : ''}`;
 }
 
 /**

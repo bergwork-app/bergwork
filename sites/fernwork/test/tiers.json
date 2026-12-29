@@ -1,6 +1,15 @@
 {
   "about": "Test tiers register (docs/testing/STRATEGY.md). rules: path globs (repository-relative) -> spec files (globs relative to test/e2e, or \"@critical\") that `npm run test:affected` adds for code the impact map cannot see (Web Workers, CSS, new files) or after an escape. escapes: every bug that got past the tier that should have caught it (Florian found it, or a higher tier did), with the test that finds it now and what was promoted. weekly: tests demoted to the full run only (tag @weekly in the spec, reason here). Checked by test/unit/pdf-editor/test-tiers.test.mjs.",
   "rules": [
+    { "paths": ["packages/pdf-editor/src/pdf-tools-shell.jsx", "packages/pdf-editor/src/pdfium-worker.js",
+        "packages/pdf-editor/src/pdf-editor/rendering/print-document.js", "packages/pdf-editor/src/pdf-editor/rendering/pdfjs-link-borders.js",
+        "packages/pdf-editor/src/pdf-editor/rendering/revisions.js",
+        "packages/pdf-editor/src/pdf-editor/engine/session-orchestrator.js", "packages/pdf-editor/scripts/pdfjs-worker-patches.mjs"],
+      "units": ["sites/fernwork/test/unit/pdf-editor/link-border-made-up-worker.test.mjs",
+        "sites/fernwork/test/unit/pdf-editor/line-companions-worker.test.mjs",
+        "sites/fernwork/test/unit/pdf-editor/text-frame-drag-preview-worker.test.mjs"],
+      "specs": ["pdf-link-border-without-colour.spec.ts"],
+      "why": "The outline switch must also hide PDF borders without changing what is saved or printed", "since": "2026-12-29" },
     { "paths": ["packages/pdf-editor/src/pdf-editor/model/find-replace.js", "packages/pdf-editor/src/pdf-editor/model/replace-*.js",
         "packages/pdf-editor/src/pdf-editor/interaction/replace-window.jsx", "packages/pdf-editor/src/pdf-editor/text/text-query.js",
         "packages/pdf-editor/src/pdf-editor/model/source-edit-commands.js"],
@@ -155,6 +164,18 @@
     }
   ],
   "escapes": [
+    {
+      "id": "ESC-2026-12-29-LINK-OUTLINES",
+      "date": "2026-12-29",
+      "foundBy": "Document review",
+      "todo": "interne Notiz link-border-visibility",
+      "what": "Coloured link borders stayed visible with Link outlines off",
+      "before": "The toggle test used zero-width links and the border test expected red in the default view",
+      "test": "pdf-link-border-without-colour.spec.ts",
+      "ranAt": "manual review",
+      "action": "Check both outline states and the saved dictionaries in the affected set",
+      "status": "fixed with this entry"
+    },
     {
       "id": "ESC-2026-12-29-OPEN-WHILE-TYPING",
       "date": "2026-12-29",
