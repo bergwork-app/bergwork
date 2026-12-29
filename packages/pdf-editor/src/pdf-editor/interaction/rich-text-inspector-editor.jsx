@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { commitStepLater, dropWaitingStep } from './geometry-properties.jsx';
 import { InspectorSelect, PropSection } from './inspector-controls.jsx';
@@ -69,7 +70,7 @@ function richStandardOptionValue(option) {
 export function RichTextInspectorEditor({ document, availableFontResources = [], onCommit, onUploadFont,
   onRequestFontFamily, onFontFamilyFailed = null, cataloguedFamilies = [], onRequestHistory, nativeTextFrame = false,
   externalWholeTextControls = false, disabled = false, textExtras = null, fontExtras = null,
-  textSectionTitle = 'Text', fontSectionTitle = 'Font', preserveStandardTraits = true,
+  textSectionTitle = tr("Text"), fontSectionTitle = tr("Font"), preserveStandardTraits = true,
   // Mini toolbar: only the character-formatting row, every change committed at once, and the range a
   // canvas text editor has selected ({ text, start, end } in UTF-16 offsets) as the target instead of this editor's
   // own textarea. `compactExtras` follow the row (paragraph alignment).
@@ -88,6 +89,7 @@ export function RichTextInspectorEditor({ document, availableFontResources = [],
   // object runs), the text box stays editable. Leaving it hands the commit to the row (`onQueueText(commit)`, true
   // when taken); the row calls `commit` after that change, and the draft is committed on the object as it left it.
   onQueueText = null }) {
+  const showsOwnFontControls = !externalWholeTextControls;
   const [draft, setDraft] = useState(document);
   const [selection, setSelection] = useState({ start: 0, end: 0 });
   const [typingPatch, setTypingPatch] = useState({});
@@ -295,7 +297,7 @@ export function RichTextInspectorEditor({ document, availableFontResources = [],
   const pushBounded = (stack, snapshot) => {
     const bytesForEntry = snapshotBytes(snapshot);
     if (bytesForEntry > LOCAL_HISTORY_MAX_BYTES) {
-      setHistoryNotice('Local rich-text undo is unavailable for this unusually large text frame. Apply or cancel the edit before using document Undo.');
+      setHistoryNotice(tr("Local rich-text undo is unavailable for this unusually large text frame. Apply or cancel the edit before using document Undo."));
       return false;
     }
     const entry = { ...snapshot, bytes: bytesForEntry, sequence: historySequenceRef.current += 1 };
@@ -581,7 +583,7 @@ export function RichTextInspectorEditor({ document, availableFontResources = [],
     } catch (error) {
       if (requestEpoch === uploadEpochRef.current &&
           baselineIdentity === documentContentIdentity(baselineRef.current)) {
-        setUploadError(String(error?.message || 'Font selection failed.'));
+        setUploadError(String(error?.message || tr("Font selection failed.")));
         restoreSelection();
       }
     } finally {
@@ -743,7 +745,7 @@ export function RichTextInspectorEditor({ document, availableFontResources = [],
       if (uploadEpoch === uploadEpochRef.current &&
           baselineIdentity === documentContentIdentity(baselineRef.current)) {
         uploadEquivalentIdentityRef.current = null;
-        setUploadError(String(error?.message || 'Font upload failed.'));
+        setUploadError(String(error?.message || tr("Font upload failed.")));
       }
     }).finally(() => {
       if (uploadEpoch === uploadEpochRef.current) {
@@ -759,7 +761,7 @@ export function RichTextInspectorEditor({ document, availableFontResources = [],
     state.decoration.underline === true ? 'U' : '',
     state.decoration.strike === true ? 'S' : '',
   ].filter(Boolean).join(' ');
-  const fontSummary = `${state.family || 'Mixed'}${state.fontSize == null ? '' : ` · ${displaySize(state.fontSize)} pt`}${fontTraits ? ` · ${fontTraits}` : ''}`;
+  const fontSummary = `${state.family || tr("Mixed")}${state.fontSize == null ? '' : ` · ${displaySize(state.fontSize)} pt`}${fontTraits ? ` · ${fontTraits}` : ''}`;
   const stepSize = (direction, modifiers = {}) => {
     const typed = Number(sizeDraftRef.current ?? displaySize(shownFontSize));
     const next = Math.max(0.01, stepNumber(Number.isFinite(typed) ? typed : (shownFontSize ?? 12), direction, modifiers));
@@ -767,9 +769,9 @@ export function RichTextInspectorEditor({ document, availableFontResources = [],
     setSizeDraft(sizeDraftRef.current);
     commitStepLater(sizeStepTimerRef, () => finishSizeRef.current?.());
   };
-  const sizeField = <Input label={compact && renderCompactBar ? 'Size' : 'Rich text size'} unit={compact ? undefined : 'pt'} numeric inputMode="decimal" disabled={compact && !textSelectionActive ? controlsDisabled : styleControlsDisabled} onStep={stepSize}
+  const sizeField = <Input label={compact && renderCompactBar ? tr("Size") : tr("Rich text size")} unit={compact ? undefined : 'pt'} numeric inputMode="decimal" disabled={compact && !textSelectionActive ? controlsDisabled : styleControlsDisabled} onStep={stepSize}
     presets={FONT_SIZE_PRESETS} onPreset={size => { sizeDraftRef.current = String(size); setSizeDraft(String(size)); finishSize(); }}
-    value={sizeDraft ?? displaySize(shownFontSize)} placeholder={shownFontSize == null ? 'Mixed' : ''}
+    value={sizeDraft ?? displaySize(shownFontSize)} placeholder={shownFontSize == null ? tr("Mixed") : ''}
     onFocus={event => { sizeDraftRef.current = shownFontSize == null ? '' : displaySize(shownFontSize); setSizeDraft(sizeDraftRef.current); event.target.select(); }}
     onChange={event => {
       sizeDraftRef.current = event.target.value;
@@ -788,35 +790,35 @@ export function RichTextInspectorEditor({ document, availableFontResources = [],
     setSizeDraft(sizeDraftRef.current);
     finishSize();
   }, !controlsDisabled && compactPart !== 'font');
-  const compactFontPicker = <InspectorSelect label="Font" disabled={fontSelectDisabled} value={fontPickerValue}
+  const compactFontPicker = <InspectorSelect data-pdf-action="Font" label={tr("Font")} disabled={fontSelectDisabled} value={fontPickerValue}
       dataValue={state.family ?? ''} shortField
       groups={state.family == null
-        ? [{ label: '', options: [{ value: '', label: 'Mixed' }] }, ...fontOptionGroups]
+        ? [{ label: '', options: [{ value: '', label: tr("Mixed") }] }, ...fontOptionGroups]
         : fontOptionGroups}
-      onChange={value => { void chooseFontOption(value); }} searchable searchLabel="Search fonts"
-      emptyText="No fonts match" fontPreview onUploadFile={onUploadFont ? uploadFontFromPicker : null}
+      onChange={value => { void chooseFontOption(value); }} searchable searchLabel={tr("Search fonts")}
+      emptyText={tr("No fonts match")} fontPreview onUploadFile={onUploadFont ? uploadFontFromPicker : null}
       uploadDisabled={controlsDisabled} onOpenChange={value => { fontPickerOpenRef.current = value; }} />;
   // The mini toolbar at the object keeps its own compact markup (the selection bar owns its look).
   const compactRow = (
-  <div className={`oo-rich-text-toolbar ${externalWholeTextControls ? 'has-external-whole-text-controls' : ''}`} role="toolbar" aria-label="Character formatting">
-    {!externalWholeTextControls && compactFontPicker}
+  <div className={`oo-rich-text-toolbar ${externalWholeTextControls ? 'has-external-whole-text-controls' : ''}`} role="toolbar" aria-label={tr("Character formatting")}>
+    {showsOwnFontControls && compactFontPicker}
     <div className="oo-rich-text-face-toggles">
-      {!externalWholeTextControls && <>
-        <button type="button" aria-label="Bold" title={boldFaces.some(face => !face) ? missingHint('Upload the matching regular or bold font face to change this style.') : 'Bold for selected characters or text typed next'} onMouseDown={preserveButtonSelection} disabled={styleControlsDisabled || boldFaces.some(face => !face)} aria-pressed={state.weight == null ? 'mixed' : state.weight === '700'}
+      {showsOwnFontControls && <>
+        <button type="button" data-pdf-action="Bold" aria-label={tr("Bold")} title={boldFaces.some(face => !face) ? missingHint(tr("Upload the matching regular or bold font face to change this style.")) : tr("Bold for selected characters or text typed next")} onMouseDown={preserveButtonSelection} disabled={styleControlsDisabled || boldFaces.some(face => !face)} aria-pressed={state.weight == null ? 'mixed' : state.weight === '700'}
           onClick={() => { if (!handOver({ kind: 'fontStyle', trait: 'bold' })) applyFacePlan(boldPatch); }}>B</button>
-        <button type="button" aria-label="Italic" title={italicFaces.some(face => !face) ? missingHint('Upload the matching upright or italic font face to change this style.') : 'Italic for selected characters or text typed next'} onMouseDown={preserveButtonSelection} disabled={styleControlsDisabled || italicFaces.some(face => !face)} aria-pressed={allSelectedSlanted ? 'true' : state.style == null ? 'mixed' : 'false'}
+        <button type="button" data-pdf-action="Italic" aria-label={tr("Italic")} title={italicFaces.some(face => !face) ? missingHint(tr("Upload the matching upright or italic font face to change this style.")) : tr("Italic for selected characters or text typed next")} onMouseDown={preserveButtonSelection} disabled={styleControlsDisabled || italicFaces.some(face => !face)} aria-pressed={allSelectedSlanted ? 'true' : state.style == null ? 'mixed' : 'false'}
           onClick={() => { if (!handOver({ kind: 'fontStyle', trait: 'italic' })) applyFacePlan(italicPatch); }}>I</button>
       </>}
-      <button type="button" aria-label="Underline" title="Underline for selected characters or text typed next (Ctrl/⌘+U)" onMouseDown={preserveButtonSelection} disabled={styleControlsDisabled}
+      <button type="button" data-pdf-action="Underline" aria-label={tr("Underline")} title={tr("Underline for selected characters or text typed next (Ctrl/⌘+U)")} onMouseDown={preserveButtonSelection} disabled={styleControlsDisabled}
         aria-pressed={state.decoration.underline == null ? 'mixed' : state.decoration.underline}
         onClick={() => { if (!handOver({ kind: 'decoration', key: 'underline' })) applyPatch(underlinePatch); }}>U</button>
-      <button type="button" aria-label="Strikethrough" title="Strikethrough for selected characters or text typed next" onMouseDown={preserveButtonSelection} disabled={styleControlsDisabled}
+      <button type="button" data-pdf-action="Strikethrough" aria-label={tr("Strikethrough")} title={tr("Strikethrough for selected characters or text typed next")} onMouseDown={preserveButtonSelection} disabled={styleControlsDisabled}
         aria-pressed={state.decoration.strike == null ? 'mixed' : state.decoration.strike}
         onClick={() => { if (!handOver({ kind: 'decoration', key: 'strike' })) applyPatch(strikePatch); }}>S</button>
     </div>
-    {!externalWholeTextControls && <>
-      <label className="oo-rich-text-size">Size {sizeField}</label>
-      <label>Color <input ref={colorPick.inputRef} aria-label="Rich text color" type="color" disabled={styleControlsDisabled}
+    {showsOwnFontControls && <>
+      <label className="oo-rich-text-size">{tr("Size")} {sizeField}</label>
+      <label>{tr("Color")} <input ref={colorPick.inputRef} aria-label={tr("Rich text color")} type="color" disabled={styleControlsDisabled}
         value={colorPick.draft ?? shownColor}
         onChange={event => colorPick.input(event.target.value)} /></label>
     </>}
@@ -826,16 +828,16 @@ export function RichTextInspectorEditor({ document, availableFontResources = [],
   const italicBlocked = italicFaces.some(face => !face);
   const styleOptions = [
     ...(externalWholeTextControls ? [] : [
-      { value: 'bold', label: 'Bold', icon: 'bold', iconOnly: true, disabled: boldBlocked, mixed: state.weight == null,
-        title: boldBlocked ? missingHint('Upload the matching regular or bold font face to change this style.') : 'Bold for selected characters or text typed next' },
-      { value: 'italic', label: 'Italic', icon: 'italic', iconOnly: true, disabled: italicBlocked,
+      { value: 'bold', label: tr("Bold"), icon: 'bold', iconOnly: true, disabled: boldBlocked, mixed: state.weight == null,
+        title: boldBlocked ? missingHint(tr("Upload the matching regular or bold font face to change this style.")) : tr("Bold for selected characters or text typed next") },
+      { value: 'italic', label: tr("Italic"), icon: 'italic', iconOnly: true, disabled: italicBlocked,
         mixed: !allSelectedSlanted && state.style == null,
-        title: italicBlocked ? missingHint('Upload the matching upright or italic font face to change this style.') : 'Italic for selected characters or text typed next' },
+        title: italicBlocked ? missingHint(tr("Upload the matching upright or italic font face to change this style.")) : tr("Italic for selected characters or text typed next") },
     ]),
-    { value: 'underline', label: 'Underline', icon: 'underline', iconOnly: true, mixed: state.decoration.underline == null,
-      title: 'Underline for selected characters or text typed next (Ctrl/⌘+U)' },
-    { value: 'strike', label: 'Strikethrough', icon: 'strikethrough', iconOnly: true, mixed: state.decoration.strike == null,
-      title: 'Strikethrough for selected characters or text typed next' },
+    { value: 'underline', label: tr("Underline"), icon: 'underline', iconOnly: true, mixed: state.decoration.underline == null,
+      title: tr("Underline for selected characters or text typed next (Ctrl/⌘+U)") },
+    { value: 'strike', label: tr("Strikethrough"), icon: 'strikethrough', iconOnly: true, mixed: state.decoration.strike == null,
+      title: tr("Strikethrough for selected characters or text typed next") },
   ];
   const styleValue = [
     state.weight === '700' && 'bold', allSelectedSlanted && 'italic',
@@ -852,21 +854,21 @@ export function RichTextInspectorEditor({ document, availableFontResources = [],
     else if (changed === 'strike') applyPatch(strikePatch);
   };
   const formattingRow = compact ? compactRow : (
-    <div className={`oo-rich-text-toolbar ${externalWholeTextControls ? 'has-external-whole-text-controls' : ''}`} role="toolbar" aria-label="Character formatting">
-      {!externalWholeTextControls && <InspectorSelect label="Font" disabled={fontSelectDisabled} value={fontPickerValue}
+    <div className={`oo-rich-text-toolbar ${externalWholeTextControls ? 'has-external-whole-text-controls' : ''}`} role="toolbar" aria-label={tr("Character formatting")}>
+      {showsOwnFontControls && <InspectorSelect data-pdf-action="Font" label={tr("Font")} disabled={fontSelectDisabled} value={fontPickerValue}
         dataValue={state.family ?? ''}
         groups={state.family == null
-          ? [{ label: '', options: [{ value: '', label: 'Mixed' }] }, ...fontOptionGroups]
+          ? [{ label: '', options: [{ value: '', label: tr("Mixed") }] }, ...fontOptionGroups]
           : fontOptionGroups}
-        onChange={value => { void chooseFontOption(value); }} searchable searchLabel="Search fonts"
-        emptyText="No fonts match" fontPreview onUploadFile={onUploadFont ? uploadFontFromPicker : null}
+        onChange={value => { void chooseFontOption(value); }} searchable searchLabel={tr("Search fonts")}
+        emptyText={tr("No fonts match")} fontPreview onUploadFile={onUploadFont ? uploadFontFromPicker : null}
         uploadDisabled={controlsDisabled} onOpenChange={value => { fontPickerOpenRef.current = value; }} />}
       <FieldRow className="oo-rich-text-style-row">
-        {!externalWholeTextControls && sizeField}
-        <ToggleGroup label="Character style" className="oo-rich-text-face-toggles" value={styleValue} options={styleOptions}
+        {showsOwnFontControls && sizeField}
+        <ToggleGroup label={tr("Character style")} className="oo-rich-text-face-toggles" value={styleValue} options={styleOptions}
           disabled={styleControlsDisabled} onMouseDown={preserveButtonSelection} onChange={styleToggled} />
       </FieldRow>
-      {!externalWholeTextControls && <ColorWell label="Rich text color" showValue disabled={styleControlsDisabled}
+      {showsOwnFontControls && <ColorWell label={tr("Rich text color")} showValue disabled={styleControlsDisabled}
         className="oo-rich-text-color" value={shownColor}
         onChoose={applyRgb} />}
     </div>
@@ -880,12 +882,12 @@ export function RichTextInspectorEditor({ document, availableFontResources = [],
       {uploadError && <span className="oo-rich-text-error" role="alert">{uploadError}</span>}
     </div>;
   }
-  if (compact && renderCompactBar && !externalWholeTextControls) {
-    const boldTitle = boldFaces.some(face => !face) ? missingHint('Upload the matching regular or bold font face to change this style.') : 'Bold for selected characters or text typed next';
-    const italicTitle = italicFaces.some(face => !face) ? missingHint('Upload the matching upright or italic font face to change this style.') : 'Italic for selected characters or text typed next';
+  if (compact && renderCompactBar && showsOwnFontControls) {
+    const boldTitle = boldFaces.some(face => !face) ? missingHint(tr("Upload the matching regular or bold font face to change this style.")) : tr("Bold for selected characters or text typed next");
+    const italicTitle = italicFaces.some(face => !face) ? missingHint(tr("Upload the matching upright or italic font face to change this style.")) : tr("Italic for selected characters or text typed next");
     return <div className="oo-rich-text-inspector is-compact" data-font-resource-count={fontResourcePool.length}
       aria-disabled={editorAriaDisabled} aria-busy={commitPending || fontLoading || undefined}
-      title={externalSelectionStale ? 'Apply the typed text first (click outside the text), then format it.' : undefined}>
+      title={externalSelectionStale ? tr("Apply the typed text first (click outside the text), then format it.") : undefined}>
       {renderCompactBar({
         font: compactFontPicker,
         styles: {
@@ -894,10 +896,10 @@ export function RichTextInspectorEditor({ document, availableFontResources = [],
           italic: { pressed: allSelectedSlanted, disabled: styleControlsDisabled || italicFaces.some(face => !face), title: italicTitle,
             onClick: () => { if (!handOver({ kind: 'fontStyle', trait: 'italic' })) applyFacePlan(italicPatch); } },
           underline: { pressed: state.decoration.underline === true, disabled: styleControlsDisabled,
-            title: 'Underline for selected characters or text typed next (Ctrl/⌘+U)',
+            title: tr("Underline for selected characters or text typed next (Ctrl/⌘+U)"),
             onClick: () => { if (!handOver({ kind: 'decoration', key: 'underline' })) applyPatch(underlinePatch); } },
           strike: { pressed: state.decoration.strike === true, disabled: styleControlsDisabled,
-            title: 'Strikethrough for selected characters or text typed next',
+            title: tr("Strikethrough for selected characters or text typed next"),
             onClick: () => { if (!handOver({ kind: 'decoration', key: 'strike' })) applyPatch(strikePatch); } },
         },
         size: sizeField,
@@ -910,7 +912,7 @@ export function RichTextInspectorEditor({ document, availableFontResources = [],
   if (compact) {
     return <div className="oo-rich-text-inspector is-compact" data-font-resource-count={fontResourcePool.length}
       aria-disabled={editorAriaDisabled} aria-busy={commitPending || fontLoading || undefined}
-      title={externalSelectionStale ? 'Apply the typed text first (click outside the text), then format it.' : undefined}>
+      title={externalSelectionStale ? tr("Apply the typed text first (click outside the text), then format it.") : undefined}>
       {formattingRow}
       {compactExtras}
       {uploadError && <span className="oo-rich-text-error" role="alert">{uploadError}</span>}
@@ -925,7 +927,7 @@ export function RichTextInspectorEditor({ document, availableFontResources = [],
     }} onBlur={leaveEditor}>
     <PropSection sectionKey={textSectionTitle === 'Content' ? 'content' : 'text'} title={textSectionTitle}
       summary={textSummary.length > 30 ? `${textSummary.slice(0, 30)}…` : textSummary}>
-    <TextArea ref={textareaRef} label="Rich text" rows={3} value={displayText}
+    <TextArea ref={textareaRef} data-pdf-action="Rich text" label={tr("Rich text")} rows={3} value={displayText}
       disabled={textQueueOpen ? commitPending || fontLoading : controlsDisabled}
       onFocus={event => {
         focusedRef.current = true;
@@ -1032,13 +1034,13 @@ export function RichTextInspectorEditor({ document, availableFontResources = [],
           event.currentTarget.blur();
         }
       }} />
-    {state.mixed && <Note icon={null} className="oo-rich-text-mixed">Mixed character styles</Note>}
+    {state.mixed && <Note icon={null} className="oo-rich-text-mixed">{tr("Mixed character styles")}</Note>}
     {historyNotice && <Note tone="warning" role="status" className="oo-rich-text-error">{historyNotice}</Note>}
     {textExtras && <div className="oo-rich-text-external-controls" data-rich-text-external-controls="true">{textExtras}</div>}
     </PropSection>
     <PropSection sectionKey={fontSectionTitle === 'Appearance' ? 'appearance' : 'font'} title={fontSectionTitle} summary={fontSummary}>
       {formattingRow}
-      {!externalWholeTextControls && (boldFaces.some(face => !face) || italicFaces.some(face => !face)) && <Note icon={null} className="oo-rich-text-hint is-face-hint">{missingHint('Bold or italic needs the matching font file; upload that face. Existing characters keep their exact font.')}</Note>}
+      {showsOwnFontControls && (boldFaces.some(face => !face) || italicFaces.some(face => !face)) && <Note icon={null} className="oo-rich-text-hint is-face-hint">{missingHint(tr("Bold or italic needs the matching font file; upload that face. Existing characters keep their exact font."))}</Note>}
       {uploadError && <Note tone="danger" className="oo-rich-text-error">{uploadError}</Note>}
       {fontExtras}
     </PropSection>
