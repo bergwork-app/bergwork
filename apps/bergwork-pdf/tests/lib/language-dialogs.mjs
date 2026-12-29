@@ -21,16 +21,17 @@ async function bundle() {
     setLocale('de');
     const noop = () => {};
     const activeDoc = {name: 'Beispiel.pdf', id: 1}, docs = [activeDoc];
-    const closingDocId = 1, closeSaving = false, activeSafety = {}, activeSessionOpening = false;
+    const closingDocId = 1, activeSafety = {}, activeSessionOpening = false;
     const visibleLoadProgress = {fileName: activeDoc.name, fileIndex: 1, fileCount: 3, value: 0.6};
     const confirmDownloadedDocumentClose = noop;
-    function Closing({closeDownloadVersion}) {
+    function Closing({closeDownloadVersion, closeAction = null}) {
+      const closeSaving = Boolean(closeAction), keepWorking = noop;
       return (${block('{closingDocId && ', '\n      </div>}')}</div>);
     }
     const samples = {
       unsaved: (${block('{backLeaveAsk && (', '\n      )}')}),
       loading: (${block('{visibleLoadProgress && (', '\n      )}')}),
-      close: <Closing />, download: <Closing closeDownloadVersion />,
+      close: <Closing />, writing: <Closing closeAction="writing" />, download: <Closing closeDownloadVersion />,
       recover: <ReopenPausedDialog ask={{...activeDoc,canReload:true}} keptText="Entwurf" onClose={noop} onOpenOriginal={noop}/>,
       original: <ReopenPausedDialog ask={activeDoc} keptText="Entwurf" onClose={noop} onOpenOriginal={noop}/>,
       password: <ProtectedPdfDialog prompt={{file:activeDoc}} onClose={noop} onSubmit={noop}/>,

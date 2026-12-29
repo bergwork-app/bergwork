@@ -204,6 +204,10 @@ async function run(width, height, colorScheme) {
       }
       await page.locator('.oo-pdf-page-actions').waitFor();
       await capture('pages');
+      await page.locator('.oo-pdf-thumb').first().click({button:'right'});
+      await page.getByRole('menu', {name:de['Page actions']}).waitFor();
+      await capture('page-menu');
+      await close();
       await close();
     });
     for (const key of ['Bookmarks','Page numbers','Watermark','Crop & resize pages','Forms','Comments','Sign','OCR',
@@ -257,6 +261,9 @@ async function run(width, height, colorScheme) {
             await capture('scale');
             await close();
           }
+          await press(de['Measurement style']);
+          await capture('dimensions');
+          await close();
         }
         await close();
         await button(de.Pan).click();
@@ -269,6 +276,15 @@ async function run(width, height, colorScheme) {
       await page.keyboard.press('Control+h');
       await capture('replace');
       await close();
+    });
+    if (phone) await tryState('filling', async () => {
+      const field = page.locator('.oo-pdf-sheet [data-field-name="checked_by"]').first();
+      await field.tap();
+      await page.keyboard.type('Test');
+      const bar = page.getByRole('toolbar', { name:de['Form field navigation'] });
+      await bar.waitFor();
+      await capture('filling');
+      await bar.getByRole('button', { name:de['Done filling in'] }).tap();
     });
     await inspectDialogs(page, capture);
   } catch (error) {
