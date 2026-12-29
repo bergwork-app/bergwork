@@ -18392,6 +18392,8 @@ function afterSelectionOutlinePaint(callback) {
   };
 }
 
+const CommentSaveButton = React.createContext(null);
+
 function App({ shell = null, siteMenu = null }) {
   const [docs, setDocs] = useState([]);
   // Umbau U2c1: the one place where the stores take over `doc.textEdits`, after every change of it (commits, Undo and
@@ -33531,6 +33533,14 @@ function App({ shell = null, siteMenu = null }) {
       recent={desktopWindow.recent} onRefreshRecent={desktopWindow.refreshRecent}
       onOpenRecent={shell?.desktop ? path => void shell.desktop.openRecent(path) : null} />
   );
+  // While writing on a phone the top bar steps aside. Keep Save in the active typing
+  // bar without moving focus, closing the keyboard or replacing the current selection.
+  const typingSave = phoneLayout && phoneTyping ? (
+    <IconButton label="Save PDF" icon="save" variant="quiet" tabIndex={-1}
+      busy={isDocumentSavePending(activeDocId, 'pdf')} disabled={fileActionsDisabled('pdf')}
+      onPointerDown={event => { event.preventDefault(); event.stopPropagation(); }}
+      onClick={event => { event.stopPropagation(); void exportPdf(); }} />
+  ) : null;
   const saveControl = phoneLayout ? (
     <button className="oo-pdf-chrome-button oo-pdf-topbar-save" type="button" aria-label="Save PDF"
       title={activeSafety.exportBlocked ? activeSafety.reason : 'Save the PDF'} aria-busy={isDocumentSavePending(activeDocId, 'pdf')}
@@ -33827,7 +33837,7 @@ function App({ shell = null, siteMenu = null }) {
           hidden={miniToolbarHidden} refreshing={historyRefreshing || miniToolbarResting}
           ready={!miniToolbar.key || miniToolbarObjectKey(inspectorSelected) === miniToolbar.key} />}
       {phoneCardShown && (
-        <PhoneSelectionCard entry={phoneCardEntry} stack={selectionStack} onStackPick={pickSelectionStack}
+        <PhoneSelectionCard typingSave={typingSave} entry={phoneCardEntry} stack={selectionStack} onStackPick={pickSelectionStack}
           pathEditable={selectedPathEditable} onEditPoints={editSelectedPathPoints}
           onDuplicate={() => duplicateSelection()} onDelete={() => deleteSelection()}
           onClose={() => setSelected(null)}
@@ -34055,6 +34065,7 @@ function App({ shell = null, siteMenu = null }) {
         ) : !activeDoc ? (
           <EmptyDropzone filesForDrop={filesForDrop} onFiles={openFiles} error={openError} onDismissError={() => setOpenError('')} sample={shell?.sample} />
         ) : (
+          <CommentSaveButton.Provider value={typingSave}>
           <PdfViewport
             pictureCrop={pictureCrop}
             doc={activeDoc}
@@ -34128,6 +34139,7 @@ function App({ shell = null, siteMenu = null }) {
             consolidatingPages={applyingEdits}
             pageStructureBusy={pageStructureBusy}
           />
+          </CommentSaveButton.Provider>
         )}
         <ApplyStatus
           label={normalizingRotation
@@ -34306,6 +34318,7 @@ function App({ shell = null, siteMenu = null }) {
           <button type="button" tabIndex={-1} aria-label="Next field" disabled={!formFieldNav.hasNext} onClick={() => stepFormField(1)}>
             <Icon name="chevron-down" /><span>Next</span>
           </button>
+          {typingSave}
           <button type="button" tabIndex={-1} className="is-primary" aria-label="Done filling in" onClick={finishFormFilling}>Done</button>
         </div>
       )}
@@ -47867,6 +47880,7 @@ function AnnotationObject({ page, ann, zoom, zIndex, paintLayer = 0, selected, e
               <Icon name="minus" />
             </button>
             {/* A phone: Done ends writing the comment as in every other typing bar (phone-typing-state). */}
+            {commentPhoneDone && <CommentSaveButton.Consumer>{button => button}</CommentSaveButton.Consumer>}
             {commentPhoneDone && <Button variant="primary" icon="check" className="oo-pdf-comment-done"
               onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); }}
               onClick={(event) => {

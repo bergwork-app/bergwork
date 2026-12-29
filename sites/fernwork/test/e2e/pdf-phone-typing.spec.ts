@@ -413,7 +413,7 @@ test('Save in a new text box leaves the phone editor ready for the next characte
   await expect(field).toBeFocused();
   await page.keyboard.type('First');
   const downloaded = page.waitForEvent('download');
-  await page.keyboard.press('Control+s');
+  await page.getByRole('button', { name: 'Save PDF', exact: true }).tap();
   await page.keyboard.type(' draft');
   await expect(field).toHaveValue('First draft');
   await downloaded;
@@ -426,4 +426,23 @@ test('Save in a new text box leaves the phone editor ready for the next characte
   await field.press('Control+Enter');
   await expect(page.locator('.oo-pdf-object textarea')).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => (window as any).__fernworkPdfSession.revision)).toBeGreaterThan(1);
+});
+
+test('Save in the phone form bar keeps focus and lets Escape discard only the next entry', async ({ page }, info) => {
+  await page.setViewportSize({ width: 360, height: 760 });
+  const file = info.outputPath('form.pdf');
+  await formPdf(file);
+  await page.addInitScript(() => { (window as any).showSaveFilePicker = undefined; });
+  await open(page, file);
+  const field = page.locator('[data-field-name=vorname]');
+  await field.tap();
+  await page.keyboard.type('Alpha');
+  const download = page.waitForEvent('download');
+  await page.locator('.oo-pdf-form-accessory').getByRole('button', { name: 'Save PDF' }).tap();
+  await download;
+  await expect(field).toBeFocused();
+  await page.keyboard.type('Beta');
+  await expect(field).toHaveValue('AlphaBeta');
+  await field.press('Escape');
+  await expect(field).toHaveValue('Alpha');
 });

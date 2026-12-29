@@ -4544,6 +4544,8 @@ body.oo-pdf-workbench-route .oo-dialog-footer .btn {
     font: inherit;
   }
 
+  .oo-pdf-shell.is-phone-typing .oo-pdf-form-accessory button:not(.is-primary) > span:not(:first-child) { display: none; }
+
   .oo-pdf-form-accessory button.is-primary {
     margin-left: auto;
     border-color: var(--pdf-accent);
