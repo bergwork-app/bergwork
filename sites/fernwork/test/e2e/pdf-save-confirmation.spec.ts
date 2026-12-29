@@ -93,6 +93,23 @@ async function openCloseDialog(page: Page) {
   return dialog;
 }
 
+test('Keep working cancels the close but lets the one file write finish', async ({ page }) => {
+  await installNativeSaveStub(page, 'delayed-close');
+  await openAndEdit(page, 'Keep this tab');
+  const dialog = await openCloseDialog(page);
+  await dialog.getByRole('button', { name: 'Save PDF & close', exact: true }).click();
+  const events = () => page.evaluate(() => (window as any).__fernworkNativeSaveStub.events as string[]);
+  await expect.poll(events).toContain('close-start');
+  await expect(dialog.getByRole('button', { name: 'Saving…' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Keep working' }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.evaluate(() => (window as any).__fernworkNativeSaveStub.releaseClose());
+  await expect.poll(events).toContain('close-end');
+  await expect(page.locator('.oo-pdf-doc-tab').getByLabel('Unsaved changes')).toHaveCount(0);
+  await expect(page.locator('.oo-pdf-textbox[data-current-text="Keep this tab"]')).toBeVisible();
+  expect((await events()).filter(event => event === 'write')).toHaveLength(1);
+});
+
 test('confirmed native PDF save waits for writable close before closing the draft', { tag: '@critical' }, async ({ page }, testInfo) => {
   await installNativeSaveStub(page, 'delayed-close');
   await openAndEdit(page, 'NATIVE SAVE CONFIRMED');

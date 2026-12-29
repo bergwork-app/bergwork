@@ -19001,14 +19001,29 @@ function App({ shell = null, siteMenu = null }) {
   // A host shortcut can switch documents while the confirmation is open.
   const closingDocId = pendingCloseDocId === activeDocId ? pendingCloseDocId : null;
   const [closeDownloadVersion, setCloseDownloadVersion] = useState(null);
+  const [closeAction, setCloseAction] = useState(null);
+  const closeSaving = Boolean(closeAction);
+  const closeAfterWrite = useRef(null);
+  // Like closing a desktop window: stop waiting without interrupting an actual write.
+  // Its late reply must not close this tab, even if a fresh question has opened since.
+  const keepWorking = () => {
+    if (closeAction === 'closing') return;
+    closeAfterWrite.current = null;
+    setCloseAction(null);
+    setClosingDocId(null);
+    setCloseDownloadVersion(null);
+  };
   // Leaving the tab cancels its question. Returning later must not revive a stale close or download confirmation.
   useLayoutEffect(() => {
     if (pendingCloseDocId && pendingCloseDocId !== activeDocId) {
+      if (closeAfterWrite.current) {
+        closeAfterWrite.current = null;
+        setCloseAction(null);
+      }
       setClosingDocId(null);
       setCloseDownloadVersion(null);
     }
   }, [activeDocId, pendingCloseDocId]);
-  const [closeSaving, setCloseSaving] = useState(false);
   const [activeSaveKeys, setActiveSaveKeys] = useState([]);
   // Consent belongs to this open document only, never to its workspace or its file name.
   const passwordSaveChoices = useRef(new Map());
@@ -31838,22 +31853,31 @@ function App({ shell = null, siteMenu = null }) {
   const saveAndCloseDocument = async () => {
     const documentId = closingDocId;
     if (!documentId || activeDoc?.id !== documentId) return;
-    setCloseSaving(true);
+    const request = {};
+    closeAfterWrite.current = request;
+    setCloseAction('writing');
     try {
       const result = await exportPdf();
       if (!result || result.cancelled || result.documentId !== documentId) return;
       await nextFrame();
+      if (closeAfterWrite.current !== request || workspaceSnapshotRef.current.activeDocId !== documentId) return;
       const current = workspaceSnapshotRef.current.docs.find(doc => doc.id === documentId);
       if (!current) return;
       if (Number(current.editVersion || 0) !== result.editVersion || livePdfRuntimeRef.current?.pendingObjectEdits?.size || livePdfRuntimeRef.current?.pendingCommits?.size) {
         setCloseDownloadVersion(null);
         showToast('There are newer changes to save before closing.', 'info');
       } else if (result.saved) {
+        setCloseAction('closing');
         await discardAndCloseDoc(documentId);
       } else if (result.downloaded) {
         setCloseDownloadVersion({ documentId, editVersion: result.editVersion });
       }
-    } finally { setCloseSaving(false); }
+    } finally {
+      if (closeAfterWrite.current === request) {
+        closeAfterWrite.current = null;
+        setCloseAction(null);
+      }
+    }
   };
 
   const confirmDownloadedDocumentClose = async () => {
@@ -31864,9 +31888,9 @@ function App({ shell = null, siteMenu = null }) {
       showToast('There are newer changes to save before closing.', 'info');
       return;
     }
-    setCloseSaving(true);
+    setCloseAction('closing');
     try { await discardAndCloseDoc(closingDocId); }
-    finally { setCloseSaving(false); }
+    finally { setCloseAction(null); }
   };
 
   const selectedAnnotation = activeDoc?.annotations.find(ann =>
@@ -34355,7 +34379,7 @@ function App({ shell = null, siteMenu = null }) {
 
       {closingDocId && <div className="oo-pdf-modal-backdrop" onKeyDown={event => {
         event.stopPropagation();
-        if (event.key === 'Escape' && !closeSaving) setClosingDocId(null);
+        if (event.key === 'Escape') keepWorking();
         if (event.key === 'Tab') {
           const buttons = [...event.currentTarget.querySelectorAll('button:not(:disabled)')];
           const first = buttons[0];
@@ -34376,13 +34400,15 @@ function App({ shell = null, siteMenu = null }) {
             {activeSessionOpening ? 'The document is still opening. Save PDF & close is available as soon as it has opened; Don\'t save works now.' : activeSafety.reason}
           </p>}
           <div className="oo-pdf-action-grid is-dialog-actions">
-            <button type="button" autoFocus disabled={closeSaving} onClick={() => setClosingDocId(null)}>Cancel</button>
+            <button type="button" autoFocus disabled={closeAction === 'closing'} onClick={keepWorking}>
+              {closeAction === 'writing' ? 'Keep working' : 'Cancel'}
+            </button>
             {/* Discarding must always be possible: discardAndCloseDoc waits for
                 in-flight native commits itself before closing the session. */}
             {!closeDownloadVersion && <button type="button" disabled={closeSaving} onClick={async () => {
-              setCloseSaving(true);
+              setCloseAction('closing');
               try { await discardAndCloseDoc(closingDocId); }
-              finally { setCloseSaving(false); }
+              finally { setCloseAction(null); }
             }}>Don't save</button>}
             {closeDownloadVersion && <button type="button" disabled={closeSaving || activeSafety.exportBlocked}
               onClick={() => saveAndCloseDocument()}>Save again</button>}
