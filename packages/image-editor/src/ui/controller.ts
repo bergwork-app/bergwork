@@ -1017,10 +1017,10 @@ export class EditorController {
     return tab;
   }
 
-  private readProjectArchive(blob: Blob, partial = false) {
+  private readProjectArchive(blob: Blob, partial = false, showPreview?: (preview: Blob) => void) {
     // Retained non-PNG sources use the import colour/orientation pipeline.
     return readArchive(blob, (data) => decodeImageAssetInBackground(data, this.limits.maxPixels,
-      { host: this.capabilities.codecs, maxSide: this.limits.maxSide }), this.limits, this.residency ?? undefined, partial);
+      { host: this.capabilities.codecs, maxSide: this.limits.maxSide }), this.limits, this.residency ?? undefined, partial, showPreview);
   }
 
   async openArchive(blob: Blob, name?: string): Promise<ProjectTab> {
@@ -1043,7 +1043,10 @@ export class EditorController {
       }
       let loaded: Awaited<ReturnType<typeof readArchive>>;
       try {
-        loaded = await this.readProjectArchive(blob, true);
+        loaded = await this.readProjectArchive(blob, true, preview => {
+          tab.session.projectPreview = preview;
+          tab.session.notify('ui');
+        });
       } catch (error) {
         // Ambiguous legacy `.zip` files have no useful extension. Only pay for a contiguous copy
         // after the streaming Fernwork reader has established that this is not its format.
@@ -1056,6 +1059,7 @@ export class EditorController {
         copyRequired.set(tab.session, { sourceName: name ?? legacy.name, reason: 'Compositor packages can only be saved as a new project.' });
         return tab;
       }
+      tab.session.projectPreview = null;
       const projectName = name ? fileBaseName(name) : loaded.name;
       tab.session.isProjectBusy = false;
       tab.session.installProject(loaded.document, loaded.activeLayerId, projectName, loaded.history);
@@ -1171,17 +1175,20 @@ export class EditorController {
   }
 
   private async archiveResult(session: EditorSession,
-    emitChunk?: (chunk: Uint8Array) => void | Promise<void>): Promise<Awaited<ReturnType<typeof writeArchiveStreaming>> & { markSaved: () => void }> {
+    emitChunk?: (chunk: Uint8Array) => void | Promise<void>,
+    progress?: (bytes: number) => Promise<void>, signal?: AbortSignal): Promise<Awaited<ReturnType<typeof writeArchiveStreaming>> & { markSaved: () => void }> {
     const document = session.document;
     if (!document) throw new ProjectError('no-document', 'There is no canvas to save.');
+    signal?.throwIfAborted();
     if (this.saveWithoutCompositorBarrier) await this.whenContentResolved();
     else await this.whenFullyResolved();
+    signal?.throwIfAborted();
     session.commitTransform();
     const final = session.document ?? document;
     const name = session.projectName ?? this.workspace.current.title;
     const markSaved = session.history.captureSavePoint();
     const archived = await writeArchiveStreaming(final, name, session.activeLayerId, this.residency ?? undefined,
-      this.saveHistoryWithProject ? session.history.exportState() : undefined, emitChunk);
+      this.saveHistoryWithProject ? session.history.exportState() : undefined, emitChunk, progress);
     return { ...archived, markSaved };
   }
 
@@ -1491,16 +1498,26 @@ export class EditorController {
     }
     // Serialize repeat shortcuts for this tab, including Save As and its chosen destination.
     const previous = this.saves.get(session);
-    const operation = previous ? previous.then(() => this.saveTab(tab, saveAs)) : this.saveTab(tab, saveAs);
+    const cancellation = this.saveCancellations.get(session) ?? new AbortController();
+    this.saveCancellations.set(session, cancellation);
+    const run = () => cancellation.signal.aborted ? Promise.resolve() : this.saveTab(tab, saveAs, cancellation);
+    const operation = previous ? previous.then(run) : run();
     this.saves.set(session, operation);
     try { await operation; }
-    finally { if (this.saves.get(session) === operation) this.saves.delete(session); }
+    finally {
+      if (this.saves.get(session) === operation) {
+        this.saves.delete(session);
+        this.saveCancellations.delete(session);
+      }
+    }
   }
 
+  private readonly saveCancellations = new WeakMap<EditorSession, AbortController>();
   private readonly saves = new Map<EditorSession, Promise<void>>();
   private exporting = 0;
 
-  private async saveTab(tab: ProjectTab, saveAs: boolean): Promise<void> {
+  private async saveTab(tab: ProjectTab, saveAs: boolean, cancellation: AbortController): Promise<void> {
+    const { signal } = cancellation;
     const session = tab.session;
     if (!session.document || !this.workspace.tabs.includes(tab)) return;
     let reserved: ProjectFile | undefined;
@@ -1527,17 +1544,39 @@ export class EditorController {
         reserved = destination;
       }
       const target = destination?.target;
-      const sink = target && targetHost.openFileSink ? await targetHost.openFileSink(target) : null;
+      type Phase = NonNullable<EditorSession['saveProgress']>['phase'];
+      const cancel = () => cancellation.abort();
+      let last = performance.now();
+      const stage = (phase: Phase, mb = 0) => {
+        signal.throwIfAborted();
+        const cancellable = phase === 'Saving…' || phase === 'Checking project…';
+        session.saveProgress = { phase, mb, cancel: cancellable ? cancel : undefined };
+        if (session.isSaving) session.notify('ui');
+      };
+      const progress = async (bytes: number) => {
+        signal.throwIfAborted();
+        // A download can run exclusively in microtasks. Give paint and input a turn too.
+        if (performance.now() - last < 64) return;
+        const phase = session.saveProgress!.phase;
+        stage(phase, Math.floor(bytes / 1_000_000));
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        last = performance.now();
+        signal.throwIfAborted();
+      };
+      stage('Saving…');
+      const sink = target && targetHost.openFileSink ? await targetHost.openFileSink(target, signal) : null;
       const photoshop = !!target && /\.ps[db]$/i.test(target.name);
       type Archive = Awaited<ReturnType<typeof writeArchiveStreaming>>;
       let checked: VerifiedProject | undefined;
-      const verify = async (archive: Archive, read: () => Promise<Blob | null | undefined>) => {
+      const verify = async (archive: Archive, read: () => Promise<Blob | null | undefined>, published = false) => {
+        stage(published ? 'Checking saved file…' : 'Checking project…');
         try {
           const saved = await read() ?? (sink ? null : archive.blob);
           if (!saved || saved.size !== archive.metrics.emittedBytes) throw new Error('Unexpected project file length.');
-          const sound = await verifyProjectSave(saved, archive.manifest, this.limits, archive.sourceHeaders);
+          const sound = await verifyProjectSave(saved, archive.manifest, this.limits, archive.sourceHeaders, progress);
           checked ??= sound;
         } catch (error) {
+          signal.throwIfAborted();
           session.history.markUnsaved();
           session.notify('document');
           throw new ProjectError('save-check', technicalErrorMessage(error, 'Archive verification failed.'));
@@ -1545,13 +1584,15 @@ export class EditorController {
       };
       const verifyPublished = async (archive: Archive) => {
         if (target && (files?.readSaveTarget || targetHost.readSaveTarget)) {
-          await verify(archive, () => files?.readSaveTarget ? files.readSaveTarget(target) : targetHost.readSaveTarget!(target));
+          await verify(archive, () => files?.readSaveTarget ? files.readSaveTarget(target) : targetHost.readSaveTarget!(target), true);
         }
       };
       let markSaved: () => void;
       if (target && photoshop) {
         try {
+          signal.throwIfAborted();
           await this.whenFullyResolved();
+          signal.throwIfAborted();
           session.commitTransform();
           await this.prepareRender();
           const document = session.document;
@@ -1575,7 +1616,10 @@ export class EditorController {
           const written = await session.runHydrated('save', () => writePsdDocumentInBackground(prepared,
             { format: psdFormatForName(target.name, document) }));
           const blob = new Blob([written.bytes as Uint8Array<ArrayBuffer>], { type: 'image/vnd.adobe.photoshop' });
-          if (sink) { await sink.write(written.bytes); await sink.close(); }
+          signal.throwIfAborted();
+          if (sink) await sink.write(written.bytes);
+          stage('Finishing save…');
+          if (sink) await sink.close();
           else if (files) await files.writeFile(target, blob);
           else throw new Error('The selected PSD destination is unavailable.');
           this.psdWriteNotices(written.notices);
@@ -1588,20 +1632,23 @@ export class EditorController {
           // temporary file, so keep immutable Blob parts for a pre-commit format check.
           const parts: Blob[] | null = sink.readPending ? null : [];
           const result = await this.archiveResult(session, async (chunk) => {
+            signal.throwIfAborted();
             parts?.push(new Blob([chunk as BlobPart]));
             await sink.write(chunk);
-          });
+          }, progress, signal);
           archived = result;
           markSaved = result.markSaved;
           await verify(archived, async () => sink.readPending ? sink.readPending() : new Blob(parts!));
+          stage('Finishing save…');
           await sink.close();
         } catch (error) { await sink.abort().catch(() => {}); throw error; }
         if (!sink.readPending) await verifyPublished(archived);
         session.projectName = target.name.replace(/(\.fwimg|\.compositor\.zip|\.zip)$/i, '');
       } else {
-        const archived = await this.archiveResult(session), blob = archived.blob;
+        const archived = await this.archiveResult(session, undefined, progress, signal), blob = archived.blob;
         markSaved = archived.markSaved;
         await verify(archived, async () => blob);
+        stage('Finishing save…');
         if (target && files) {
           await files.writeFile(target, blob);
           await verifyPublished(archived);
@@ -1643,6 +1690,7 @@ export class EditorController {
       else this.reportError('save-failed', error, this.t('Save failed'));
     } finally {
       clearTimeout(slow);
+      session.saveProgress = null;
       if (session.isSaving) { session.isSaving = false; session.notify('ui'); }
       if (reserved) this.projects.release(reserved);
     }

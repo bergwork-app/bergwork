@@ -93,6 +93,23 @@ async function openCloseDialog(page: Page) {
   return dialog;
 }
 
+test('Keep working cancels the close but lets the one file write finish', async ({ page }) => {
+  await installNativeSaveStub(page, 'delayed-close');
+  await openAndEdit(page, 'Keep this tab');
+  const dialog = await openCloseDialog(page);
+  await dialog.getByRole('button', { name: 'Save PDF & close', exact: true }).click();
+  const events = () => page.evaluate(() => (window as any).__fernworkNativeSaveStub.events as string[]);
+  await expect.poll(events).toContain('close-start');
+  await expect(dialog.getByRole('button', { name: 'Saving…' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Keep working' }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.evaluate(() => (window as any).__fernworkNativeSaveStub.releaseClose());
+  await expect.poll(events).toContain('close-end');
+  await expect(page.locator('.oo-pdf-doc-tab').getByLabel('Unsaved changes')).toHaveCount(0);
+  await expect(page.locator('.oo-pdf-textbox[data-current-text="Keep this tab"]')).toBeVisible();
+  expect((await events()).filter(event => event === 'write')).toHaveLength(1);
+});
+
 test('confirmed native PDF save waits for writable close before closing the draft', { tag: '@critical' }, async ({ page }, testInfo) => {
   await installNativeSaveStub(page, 'delayed-close');
   await openAndEdit(page, 'NATIVE SAVE CONFIRMED');
@@ -438,4 +455,75 @@ test('Ctrl+S explains a slow recovery write and saves the completed edit once', 
   await expect(notice).toHaveCount(0);
   expect(await page.evaluate(() => (window as any).__slowJournal)).toEqual(['pending', 'committed']);
   expect(await extractPdfText(Buffer.from((await writes())[0].bytes))).toContain('Agenda updated');
+});
+
+test('workspace export asks the host and never reports a cancelled or failed write as a download', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as any;
+    w.__exports = [];
+    w.__saveHost = { capabilities: { shell: { version: 1, download: async (blob: Blob, name: string) => {
+      w.__exports.push({ name, text: await blob.text() });
+      if (w.__exports.length === 2) throw new Error('Workspace write failed');
+      return w.__exports.length > 2;
+    } } } };
+  });
+  await page.route('**/tools/js/pdf-tools-shell.js*', async route => {
+    const response = await route.fetch();
+    const source = await response.text();
+    const mount = 'controller = bundle.mount(host, {';
+    expect(source).toContain(mount);
+    await route.fulfill({ response, body: source.replace(mount, `${mount} host: window.__saveHost,`) });
+  });
+  await openAndEdit(page, 'Before', true);
+  await page.locator('.oo-pdf-textbox[data-current-text="Before"]').dblclick();
+  await page.locator('.oo-pdf-textbox textarea').fill('Still writing');
+  const save = () => page.evaluate(() => { window.dispatchEvent(new Event('oo-save-pdf-workspace')); });
+  const copies = () => page.evaluate(() => (window as any).__exports);
+  const mark = page.locator('.oo-pdf-doc-tab').getByLabel('Unsaved changes');
+  await save();
+  await expect.poll(copies).toHaveLength(1);
+  expect((await copies())[0].text).toContain('Still writing');
+  await expect(mark).toBeAttached();
+  await expect(page.getByText('Workspace download started.')).toHaveCount(0);
+  await save();
+  await expect(page.getByText('Workspace write failed', { exact: true })).toBeVisible();
+  await expect(mark).toBeAttached();
+  await expect(page.getByText('Workspace download started.')).toHaveCount(0);
+  await save();
+  await expect.poll(copies).toHaveLength(3);
+  await expect(page.getByText('Workspace saved.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Workspace download started.')).toHaveCount(0);
+  await expect(mark).toBeAttached();
+});
+
+test('typing after Save reaches recovery while the line stays open and the file keeps the saved text', async ({ page }) => {
+  await page.addInitScript(() => { (window as any).__fernworkPdfDebug = true; });
+  await installNativeSaveStub(page, 'success');
+  await openPdfTools(page, 'document', { disableNativeSavePicker: false });
+  await uploadPdf(page, 'text-basic.pdf');
+  const viewport = page.locator('.oo-pdf-viewport');
+  await expect(viewport).toHaveAttribute('data-pdf-session-status', 'open');
+  await selectAllObjects(page);
+  await page.locator('.oo-pdf-textbox[data-source-text="Hello World"]').dblclick();
+  const field = page.locator('.oo-pdf-textbox textarea');
+  await field.fill('Saved');
+  await field.press('Control+s');
+  const writes = () => page.evaluate(() => (window as any).__fernworkNativeSaveStub.writes);
+  await expect.poll(writes).toHaveLength(1);
+  await expect(field).toBeFocused();
+  await page.keyboard.type(' and continued');
+  await expect.poll(() => page.evaluate(async () => {
+    const record = await (window as any).__fernworkPdfDebugRuntime?.kernel.loadRecoveryRecord();
+    return record?.entries?.filter((row: any) => row.status === 'committed').length;
+  }), { timeout: 30_000 }).toBe(2);
+  await expect(field).toBeFocused();
+  const saved = await writes();
+  expect(saved).toHaveLength(1);
+  expect(await extractPdfText(Buffer.from(saved[0].bytes))).not.toContain('continued');
+  await page.reload();
+  await expect(viewport).toHaveAttribute('data-pdf-session-status', 'open', { timeout: 30_000 });
+  await selectAllObjects(page);
+  await expect(page.locator('.oo-pdf-textbox[data-current-text="Saved and continued"]')).toBeVisible();
+  await expect(page.locator('.oo-pdf-doc-tab').getByLabel('Unsaved changes')).toBeAttached();
+  await expect(page.getByRole('alert', { name: 'Restored with differences' })).toHaveCount(0);
 });

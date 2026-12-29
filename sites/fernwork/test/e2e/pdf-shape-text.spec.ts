@@ -97,6 +97,7 @@ test('double click writes in the shape: wrapped, centred, one Undo step; saved a
   writeFileSync(file, bytes);
   await gotoEditor(page);
   await openPdf(page, file);
+  await selectPdfTool(page, 'Select');
   const again = (await shape(page).boundingBox())!;
   expect((await textInk(page, again)).count).toBeGreaterThan(150);
   await page.mouse.click(again.x + again.width / 2, again.y + again.height / 2);
@@ -203,7 +204,14 @@ test('saved while still writing, the first text with its faces on the way, then 
   expect(first.contents).toBe('Tor 7 Łódź');
   expect(asked, 'the faces were still on their way').toBeGreaterThan(0);
 
-  if (await editor(page).count()) await page.keyboard.press('Escape');
+  await expect(editor(page)).toBeFocused();
+  await page.keyboard.type('!');
+  await expect(editor(page)).toHaveValue('Tor 7 Łódź!');
+  await page.keyboard.press('Control+z');
+  await expect(editor(page)).toHaveValue('Tor 7 Łódź');
+  await page.keyboard.press('Control+y');
+  await expect(editor(page)).toHaveValue('Tor 7 Łódź!');
+  await page.keyboard.press('Escape');
   await waitIdle(page);
   await openLayers(page, 'Properties');
   const row = page.locator('.oo-pdf-layer-item.is-active').first();
@@ -301,7 +309,9 @@ for (const [how, input] of Object.entries(COMPOSED)) {
   test(`${how} typed on a selected line of the PDF writes at its end`, async ({ page }) => {
     await start(page);
     await selectPdfTool(page, 'Select');
-    const line = page.locator('.oo-pdf-textbox[data-source-text*="Lageplan 1"]').first();
+    // systemFixture reuses an existing file. The same heading had a different
+    // name in older cached copies of system-plan.pdf.
+    const line = page.locator('.oo-pdf-textbox:is([data-source-text="Plan sheet 1"], [data-source-text*="Lageplan 1"])').first();
     await line.click();
     await expect(line).toHaveClass(/is-selected/);
     await page.waitForTimeout(500);

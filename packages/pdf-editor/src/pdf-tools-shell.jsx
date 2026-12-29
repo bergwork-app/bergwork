@@ -131,6 +131,7 @@ import { anyLayerPresentationLocked, layerPresentationFor, layerPresentationHasH
 import { projectNativeObjectHierarchyLayers } from './pdf-editor/model/native-object-hierarchy.js';
 import { clipboardPlacementOffset } from './pdf-editor/interaction/clipboard-placement.js';
 // Several pages selected in the Pages panel; touch reordering there.
+import { createPageMovePreview, previewPages } from './pdf-editor/interaction/page-move-preview.js';
 import { PageActions } from './pdf-editor/interaction/page-actions.jsx';
 import { effectivePageSelection, pageBlockMoves, pageMoveDestination, pageNeighbourMoves,
   pageRangeText, pageSelectionAfterClick } from './pdf-editor/interaction/page-selection.js';
@@ -157,6 +158,7 @@ import { afterTap } from './pdf-editor/interaction/tap-pause.js';
 import { createWidthFit } from './pdf-editor/interaction/width-fit.js';
 import { anyPageInView, changedObjectKey, objectFramesByPage } from './pdf-editor/interaction/history-changed-object.js';
 import { editingAfterHistoryStep, historyEntryIndex, pastWithDraftOnTop, pastWithLaterEntries, redoEntriesOf, textLinesTakenBack, togetherRedoCount, togetherStepIndex, undoEntriesOf, undoStepIndex } from './pdf-editor/model/history-step.js';
+import { forgetTypingPoint, recordTyping, saveTypingPoint, typingKey } from './pdf-editor/interaction/field-save.js';
 import { beginCommentTyping, commentFieldUndoes, noteCommentTyping } from './pdf-editor/interaction/comment-field-undo.js';
 import { clearTypingExtent, finishHeldEditor, heldEditorArea, holdEditorForBars } from './pdf-editor/interaction/bar-selection-hold.js'; // Selection survives the bars
 import { handoverEdit, lineLayoutOf, openWaitingField, takeOver, typesText, waitingTextTyped } from './pdf-editor/interaction/waiting-text-field.js';
@@ -239,6 +241,7 @@ import { base14RichResources } from './pdf-editor/text/base14-rich-frame.js';
 import { standardFontFallback } from './pdf-editor/text/standard-font-fallback.js';
 import { holdsTypedText, nextFontQuestion, offeredFace } from './pdf-editor/model/font-question.js';
 import { createPrintTurns } from './pdf-editor/rendering/print-turns.js';
+import { drawPdfJsLinkBorders } from './pdf-editor/rendering/pdfjs-link-borders.js';
 import { canPrintPdfNatively, printPdfAsImages, printPdfBytesNatively, printPdfThroughHost } from './pdf-editor/rendering/print-document.js';
 import {
   FORM_CHECKED, FORM_UNCHECKED, formFieldLabel, formFieldsHolding, readableFieldName, formValueFor, formValuesWithChange, formWidgetFontSize,
@@ -443,6 +446,7 @@ import { keepingItsFile } from './pdf-editor/model/file-binding.js';
 import { createSaveAgain } from './pdf-editor/persistence/save-again.js';
 import { withImportedMarks } from './pdf-editor/model/imported-marks.js';
 
+const LinkOutlinesContext = React.createContext(false);
 const pdfjsLib = window.pdfjsLib;
 const PDFLib = window.PDFLib;
 
@@ -3334,12 +3338,24 @@ function pageLocalStorage() {
   }
 }
 
-function savePdfWorkspace(snapshot, signal) {
+function savePdfWorkspace(snapshot, signal, autosaveRuntime = null) {
   if (workspaceClosing && !signal) return Promise.resolve(false);
   // IndexedDB readwrite transactions created by separate calls may finish out
   // of order. Serialize workspace writes so an older UI/history snapshot can
   // never overwrite the state paired with a newer committed kernel entry.
-  const run = pdfWorkspaceSaveTail.then(() => storageWatch.run(answered => writePdfWorkspace(snapshot, signal, answered)));
+  const run = pdfWorkspaceSaveTail.then(() => {
+    // A page command saves its document and view. Don't serialize the whole
+    // PDF again on the autosave timer if that write covered the exact same
+    // workspace. Check inside the queue, after any intervening writes.
+    const doc = snapshot.docs.length === 1 && snapshot.docs[0];
+    const record = durableWorkspaceDocs.record;
+    if (doc?.nativeTopologySession && autosaveRuntime?.documentId === doc.id &&
+        record?.docs?.length === 1 && record.docs[0].id === doc.id && tabDocuments.isHere(doc.id) &&
+        record.activeDocId === snapshot.activeDocId && record.activePage === snapshot.activePage &&
+        record.zoom === snapshot.zoom && doc.kernelUiRevision === autosaveRuntime.engine?.revision &&
+        durableWorkspaceDocs.holds(doc, doc.kernelUiRevision, serializePdfWorkspaceDoc)) return true;
+    return storageWatch.run(answered => writePdfWorkspace(snapshot, signal, answered));
+  });
   pdfWorkspaceSaveTail = run.catch(() => false);
   return run;
 }
@@ -4526,7 +4542,7 @@ function prepareCommittedTiles(runtime, latestDocument, result, step = null, { p
   } catch {
     regions = null;
   }
-  runtime.preparedCommitTiles = { revision, regions };
+  runtime.preparedCommitTiles = { revision, regions, preserved: new Set(result.preservedPages) };
   // Undo of a text edit restores the whole document and reports every page: only those of its step changed. The others
   // keep their rasters; before, dozens of unchanged pages rendered again in front of the one the user looks at.
   const dirtyPages = changedPagesOf(result, step?.historyMode === 'edit' ? null : runtime.historyStepPages?.get(step?.historyItem));
@@ -4633,6 +4649,7 @@ function rasterRequestFromKey(key, page) {
     rotation: match[2] ? 0 : turn,
     displayRotation: match[2] ? turn : null,
     annotationMode: key.annotationMode || 'document',
+    linkOutlines: key.linkOutlines === true,
     hiddenNativeStableIds: match[4] ? match[4].split(',') : [],
     hiddenAnnotationObjectNumbers: match[5] ? match[5].split(',').map(Number) : [],
   };
@@ -4740,6 +4757,7 @@ function pdfiumRasterCacheKey({
   rotation,
   displayRotation = null,
   annotationMode = 'document',
+  linkOutlines = false,
   visibilityKey = '',
 }) {
   const turn = displayRotation == null ? `${normalizedDelta(rotation || 0)}` : `display-${normalizedDelta(displayRotation)}`;
@@ -4748,7 +4766,7 @@ function pdfiumRasterCacheKey({
     revision,
     scale,
     tile,
-    annotationMode,
+    annotationMode, linkOutlines,
   };
 }
 
@@ -4759,6 +4777,7 @@ function pdfiumRasterRequestKey(runtime, {
   rotation = 0,
   displayRotation = null,
   annotationMode = 'document',
+  linkOutlines = false,
   hiddenNativeStableIds = [],
   hiddenAnnotationObjectNumbers = [],
 }) {
@@ -4769,7 +4788,7 @@ function pdfiumRasterRequestKey(runtime, {
     tile,
     rotation,
     displayRotation,
-    annotationMode,
+    annotationMode, linkOutlines,
     visibilityKey: `${hiddenNativeStableIds.join(',')}|${hiddenAnnotationObjectNumbers.join(',')}`,
   });
 }
@@ -4793,6 +4812,7 @@ async function requestPdfiumRaster(runtime, {
   rotation = 0,
   displayRotation = null,
   annotationMode = 'document',
+  linkOutlines = false,
   hiddenNativeStableIds = [],
   hiddenAnnotationObjectNumbers = [],
   priority = RenderPriority.VISIBLE,
@@ -4803,7 +4823,7 @@ async function requestPdfiumRaster(runtime, {
 }) {
   const requestedRevision = runtime.engine.revision;
   const key = pdfiumRasterRequestKey(runtime, {
-    pageId, scale, tile, rotation, displayRotation, annotationMode, hiddenNativeStableIds, hiddenAnnotationObjectNumbers,
+    pageId, scale, tile, rotation, displayRotation, annotationMode, linkOutlines, hiddenNativeStableIds, hiddenAnnotationObjectNumbers,
   });
   const cached = runtime.cache.get(key);
   if (cached) return cached;
@@ -4814,7 +4834,7 @@ async function requestPdfiumRaster(runtime, {
     if (raster && Number(raster.revision) === Number(runtime.engine.revision)) return raster;
     if (signal?.aborted) throw new DOMException('Render cancelled.', 'AbortError');
     return requestPdfiumRaster(runtime, {
-      pageId, pageIndex, scale, tile, rotation, displayRotation, annotationMode, hiddenNativeStableIds,
+      pageId, pageIndex, scale, tile, rotation, displayRotation, annotationMode, linkOutlines, hiddenNativeStableIds,
       hiddenAnnotationObjectNumbers, priority, onScreen, order, signal,
     });
   }
@@ -4834,7 +4854,7 @@ async function requestPdfiumRaster(runtime, {
     const job = jobs.get(patchBase);
     if (!job) {
       const created = renderPdfiumRasterForKey(runtime, key, requestedRevision, patchBase, patchCrop, {
-        pageId, pageIndex, scale, tile, rotation, displayRotation, annotationMode, hiddenNativeStableIds,
+        pageId, pageIndex, scale, tile, rotation, displayRotation, annotationMode, linkOutlines, hiddenNativeStableIds,
         hiddenAnnotationObjectNumbers, priority, onScreen, order, signal,
       });
       const forget = () => { if (jobs.get(patchBase) === created) jobs.delete(patchBase); };
@@ -4851,19 +4871,19 @@ async function requestPdfiumRaster(runtime, {
     return job.catch(error => {
       if (signal?.aborted || !job.creatorSignal?.aborted) throw error;
       return requestPdfiumRaster(runtime, {
-        pageId, pageIndex, scale, tile, rotation, displayRotation, annotationMode, hiddenNativeStableIds,
+        pageId, pageIndex, scale, tile, rotation, displayRotation, annotationMode, linkOutlines, hiddenNativeStableIds,
         hiddenAnnotationObjectNumbers, priority, onScreen, order, signal,
       });
     });
   }
   return renderPdfiumRasterForKey(runtime, key, requestedRevision, null, null, {
-    pageId, pageIndex, scale, tile, rotation, displayRotation, annotationMode, hiddenNativeStableIds,
+    pageId, pageIndex, scale, tile, rotation, displayRotation, annotationMode, linkOutlines, hiddenNativeStableIds,
     hiddenAnnotationObjectNumbers, priority, onScreen, order, signal, acceptOverview,
   });
 }
 
 async function renderPdfiumRasterForKey(runtime, key, requestedRevision, patchBase, patchCrop, {
-  pageId, pageIndex, scale, tile, rotation, displayRotation, annotationMode, hiddenNativeStableIds,
+  pageId, pageIndex, scale, tile, rotation, displayRotation, annotationMode, linkOutlines, hiddenNativeStableIds,
   hiddenAnnotationObjectNumbers, priority, onScreen, order, signal, acceptOverview,
 }) {
   const jobId = `pdfium-render-${uid()}`;
@@ -4882,7 +4902,7 @@ async function renderPdfiumRasterForKey(runtime, key, requestedRevision, patchBa
         tile,
         rotation: ((normalizedDelta(rotation) % 360) + 360) % 360 / 90,
         ...(displayRotation == null ? {} : { displayRotation: normalizedDelta(displayRotation) / 90 }),
-        annotationMode,
+        annotationMode, linkOutlines,
         hiddenNativeStableIds,
         hiddenAnnotationObjectNumbers,
         // RGBA straight from PDFium: the paint path then wraps the buffer
@@ -12202,7 +12222,7 @@ async function drawPdfiumRasterFallbackPage(fallback, pageIndex, scale, width, h
     fallback.pageIds = opened.pageIds || [];
   }
   const result = await fallback.engine.render({
-    pageId: fallback.pageIds[pageIndex], pageIndex, scale, byteOrder: 'RGBA', jobId: `raster-copy-${uid()}`,
+    pageId: fallback.pageIds[pageIndex], pageIndex, scale, linkOutlines: true, byteOrder: 'RGBA', jobId: `raster-copy-${uid()}`,
   });
   const rasterWidth = Math.max(1, Number(result?.width) || 0);
   const rasterHeight = Math.max(1, Number(result?.height) || 0);
@@ -13937,23 +13957,20 @@ async function refreshNativeTopologyDocumentSource(doc, runtime) {
   }
   const sourceId = doc.nativeSessionSourceId || doc.pages[0]?.sourceId || uid();
   const sourceName = `${stripExt(doc.name || 'document')}-live.pdf`;
-  const pages = [];
-  for (let pageIndex = 0; pageIndex < pdf.numPages; pageIndex += 1) {
-    const pdfPage = await pdf.getPage(pageIndex + 1);
-    const viewport = pdfPage.getViewport({ scale: 1, rotation: 0 });
-    const previous = doc.pages[pageIndex] || {};
-    pages.push({
-      ...previous,
-      sourceId,
-      sourceIndex: pageIndex,
-      pdfSourceIndex: pageIndex,
-      width: viewport.width,
-      height: viewport.height,
-      viewBox: Array.from(viewport.viewBox || [0, 0, viewport.width, viewport.height]),
-      sourceRotation: pdfPageRotation(pdfPage),
-      nativeBlankPage: false,
-    });
-  }
+  // Read page geometry with the same bounded concurrency as opening a PDF.
+  // Keep the editor's page identities and display rotations.
+  const layout = await loadPdfPageDescriptors(pdf, sourceId, await pdf.getPage(1), null);
+  const pages = layout.map(({ sourceIndex, width, height, viewBox, sourceRotation }) => ({
+    ...doc.pages[sourceIndex],
+    sourceId,
+    sourceIndex,
+    pdfSourceIndex: sourceIndex,
+    width,
+    height,
+    viewBox,
+    sourceRotation,
+    nativeBlankPage: false,
+  }));
   const previousSource = doc.sources?.find(item => item.id === sourceId) || {};
   // The bytes the session's journal starts from: a reopened session (reload, tab switch) replays every journaled
   // command, the page commands too, on them. The post-command bytes above are only what the editor shows.
@@ -18718,9 +18735,25 @@ function App({ shell = null, siteMenu = null }) {
       button.click();
     }));
   }, []);
-  const [fontActionWarning, setFontActionWarning] = useState(null);
-  const fontActionWarningRef = useRef(null);
-  fontActionWarningRef.current = fontActionWarning;
+  // A font question owns the draft in its document, also while another tab is in front.
+  // Read synchronously: a switch or export can follow the refusal before the next render.
+  const fontQuestions = useRef(new Map());
+  const [, refreshQuestions] = useState(0);
+  const fontActionWarning = fontQuestions.current.get(activeDocId) || null;
+  const setFontActionWarning = useCallback(change => {
+    const questions = fontQuestions.current;
+    const before = questions.get(activeDocId) || null;
+    const next = typeof change === 'function' ? change(before) : change;
+    if (next === before) return;
+    if (next) questions.set(activeDocId, next);
+    else questions.delete(activeDocId);
+    refreshQuestions(tick => tick + 1);
+  }, [activeDocId]);
+  useEffect(() => {
+    for (const id of fontQuestions.current.keys()) {
+      if (!docs.some(doc => doc.id === id)) fontQuestions.current.delete(id);
+    }
+  }, [docs]);
   // Typed text PDFium did not take (model/refused-changes.js): kept until the user tries again or discards it. The ref is
   // the truth: a file asked for in the same moment must already see it.
   const refusedTextsRef = useRef([]);
@@ -18729,9 +18762,62 @@ function App({ shell = null, siteMenu = null }) {
     refusedTextsRef.current = change(refusedTextsRef.current);
     setRefusedTexts(refusedTextsRef.current);
   }, []);
+  // Once a save has taken the field, its next keystrokes belong to a later save. Do not copy
+  // each key into the document or reset the field when the earlier step lands.
+  const savedField = useRef(null);
+  const [, setFieldChanged] = useState(false);
+  const changedField = id => Boolean(id) && savedField.current?.id === id && savedField.current.field.isConnected &&
+    savedField.current.field.value !== savedField.current.value;
+  // A line with no usable face has a kept text instead of a font choice. Both notices
+  // belong to the document and must wait for the worker to accept a correction.
+  const heldInput = id => {
+    const editing = editingTextRef.current;
+    return editing?.waitingForFont || refusedTextOf(refusedTextsRef.current, id, editing?.sourceId || editing?.id);
+  };
+  const lastTyped = (id, sourceId, options, fallback) => {
+    const field = savedField.current;
+    return options.keepOpen && field?.id === id && field.field.isConnected &&
+      editingTextRef.current?.sourceId === sourceId ? field.field.value : fallback;
+  };
+  const takeField = (field, checkpoint = false) => {
+    const id = workspaceSnapshotRef.current.activeDocId;
+    const value = field.value;
+    const commit = field.saveTextDraft ? field.saveTextDraft() : flushFormDrafts({ checkpoint });
+    if (commit === false) return false;
+    if (checkpoint && (field.saveTextDraft || field.matches('.is-combo-edit'))) saveTypingPoint(field);
+    savedField.current = { id, field, value };
+    setFieldChanged(false);
+    return commit;
+  };
+  useLayoutEffect(() => {
+    if (!editingText) { savedField.current = null; setFieldChanged(false); }
+  }, [editingText]);
+  // Continue the recovery journal after a pause in typing. Do not start a second native step
+  // while a file is being prepared, or take an unfinished composition from the keyboard.
+  const recoveryTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(recoveryTimer.current), [activeDocId, editingText]);
+  const noteTyping = event => {
+    const field = event.target;
+    recordTyping(field, event.nativeEvent.inputType);
+    if (savedField.current?.field !== field) return;
+    setFieldChanged(changedField(activeDocId));
+    if (!field.saveTextDraft) return; // form fields already have their own 350 ms timer
+    window.clearTimeout(recoveryTimer.current);
+    if (event.nativeEvent.isComposing) return;
+    const recover = () => {
+      if (workspaceClosing || field !== document.activeElement || savedField.current?.field !== field ||
+          !changedField(activeDocId) || !field.value || heldInput(activeDocId)) return;
+      if (documentSaveCoordinator.isPending(activeDocId) || liveCommitCountRef.current || stepsPending()) {
+        recoveryTimer.current = window.setTimeout(recover, 350);
+        return;
+      }
+      takeField(field);
+    };
+    recoveryTimer.current = window.setTimeout(recover, 1000);
+  };
   // Work that is in no file yet: changes, and typed text that is still only kept.
-  const hasOpenWork = useCallback(doc => hasUnsavedPdfChanges(doc) || refusedTextsRef.current.some(entry => entry.documentId === doc?.id) ||
-    (holdsTypedText(fontActionWarningRef.current) && fontActionWarningRef.current.documentId === doc?.id), []);
+  const hasOpenWork = useCallback(doc => changedField(doc?.id) || hasUnsavedPdfChanges(doc) || refusedTextsRef.current.some(entry => entry.documentId === doc?.id) ||
+    holdsTypedText(fontQuestions.current.get(doc?.id)), []);
   // Another line asks for a font, or the user goes on to something else: the text this question holds is kept with "Try again" / "Discard".
   const putFontQuestionAside = useCallback(question => {
     if (!holdsTypedText(question)) return;
@@ -18947,14 +19033,27 @@ function App({ shell = null, siteMenu = null }) {
   // A host shortcut can switch documents while the confirmation is open.
   const closingDocId = pendingCloseDocId === activeDocId ? pendingCloseDocId : null;
   const [closeDownloadVersion, setCloseDownloadVersion] = useState(null);
-  // Leaving the tab cancels its question. Returning later must not revive a stale close or download confirmation.
+  const [closeAction, setCloseAction] = useState(null);
+  const closeSaving = Boolean(closeAction);
+  const closeAfterWrite = useRef(null);
+  // Like closing a desktop window: stop waiting without interrupting an actual write.
+  // Its late reply must not close this tab, even if a fresh question has opened since.
+  const keepWorking = () => {
+    if (closeAction === 'closing') return;
+    closeAfterWrite.current = null;
+    setCloseAction(null);
+    setClosingDocId(null);
+    setCloseDownloadVersion(null);
+  };
+  // A tab switch dismisses the question. A confirmed Save & close still owns the
+  // document it is writing, unless Keep working or a new close request cancels it.
   useLayoutEffect(() => {
     if (pendingCloseDocId && pendingCloseDocId !== activeDocId) {
+      if (closeAfterWrite.current) setCloseAction(null);
       setClosingDocId(null);
       setCloseDownloadVersion(null);
     }
   }, [activeDocId, pendingCloseDocId]);
-  const [closeSaving, setCloseSaving] = useState(false);
   const [activeSaveKeys, setActiveSaveKeys] = useState([]);
   // Consent belongs to this open document only, never to its workspace or its file name.
   const passwordSaveChoices = useRef(new Map());
@@ -19282,6 +19381,8 @@ function App({ shell = null, siteMenu = null }) {
     activeSaveKeys.some(key => key === `${documentId}:${kind}` || (!kind && key.startsWith(`${documentId}:`)))
   ), [activeSaveKeys]);
   const pageStructureTailRef = useRef(Promise.resolve());
+  const movePreview = useMemo(() => createPageMovePreview(), [activeDocId]);
+  const moveSaveDeadline = useRef(0);
   // Every request to open or append files, one after the other: a later one must not cancel an earlier one. The system
   // hands over several files as single requests (the installed web app's "Open with" and "Share"), and a file can be
   // dropped or pasted while another still loads.
@@ -19920,14 +20021,28 @@ function App({ shell = null, siteMenu = null }) {
         retiringPdfRuntimeClosures.size
       ) return;
       const version = workspaceVersionRef.current;
-      void savePdfWorkspace(workspaceSnapshotRef.current).then(saved => {
+      void savePdfWorkspace(workspaceSnapshotRef.current, undefined, runtime).then(saved => {
         if (version === workspaceVersionRef.current) workspaceDurableRef.current = saved;
         updateStorageNotice();
         if (saved && version === workspaceVersionRef.current) clearFormValueTail(pageLocalStorage(), PDF_WORKSPACE_ID, ownTailDocuments().map(doc => doc.id));
         if (!saved) showToast('Local recovery could not be saved. Export your PDF or save a project to keep your changes.', 'warning');
       });
     };
-    const handle = window.setTimeout(autosave, 350);
+    // Comparing a large stored history can block the preview frame. Only
+    // defer the background timer, never a close, hide or explicit save. The
+    // first tap sets the deadline across renders. Native commands still write
+    // their own baseline, journal and confirmed state, even during a burst.
+    const delay = () => moveSaveDeadline.current
+      ? Math.min(350, Math.max(0, moveSaveDeadline.current - performance.now())) : 350;
+    const tick = () => {
+      if (livePdfRuntimeRef.current?.pendingPageMoves && delay() > 0 && moveSaveDeadline.current) {
+        handle = window.setTimeout(tick, delay());
+        return;
+      }
+      moveSaveDeadline.current = 0;
+      autosave();
+    };
+    let handle = window.setTimeout(tick, delay());
     // Queue the live snapshot after any unfinished close write, even if the debounce fired before close.
     const resume = () => {
       window.clearTimeout(handle);
@@ -20027,6 +20142,11 @@ function App({ shell = null, siteMenu = null }) {
     };
     const flush = () => {
       if (workspaceClosing) return;
+      const field = document.activeElement;
+      if (field?.saveTextDraft && field.value && workspaceSnapshotRef.current.activeDocId &&
+          !documentSaveCoordinator.isPending(workspaceSnapshotRef.current.activeDocId)) {
+        takeField(field);
+      }
       flushFormDrafts();
       noteFormValueTail();
       if (
@@ -20052,7 +20172,7 @@ function App({ shell = null, siteMenu = null }) {
       // Back already asked "Save / Don't save / Keep editing" (the draft stays in the browser either way).
       if (backLeaveConfirmed()) return;
       // Kept text lives in this page only, whatever the workspace has stored.
-      if ([...refusedTextsRef.current, ...(holdsTypedText(fontActionWarningRef.current) ? [fontActionWarningRef.current] : [])]
+      if ([...refusedTextsRef.current, ...[...fontQuestions.current.values()].filter(holdsTypedText)]
         .some(entry => workspaceSnapshotRef.current.docs.some(doc => doc.id === entry.documentId))) {
         event.preventDefault();
         event.returnValue = '';
@@ -20060,6 +20180,8 @@ function App({ shell = null, siteMenu = null }) {
       }
       const runtime = livePdfRuntimeRef.current;
       if (
+        changedField(workspaceSnapshotRef.current.activeDocId) ||
+        runtime?.pendingPageMoves ||
         runtime?.pendingObjectEdits?.size ||
         runtime?.pendingCommits?.size ||
         runtime?.gestureCommits?.size ||
@@ -20233,6 +20355,7 @@ function App({ shell = null, siteMenu = null }) {
     };
     const predecessor = pageStructureTailRef.current;
     const run = predecessor.then(async () => {
+      if (options.painted) await options.painted;
       let runtime = livePdfRuntimeRef.current;
       let lockedRuntime = null;
       try {
@@ -20589,6 +20712,7 @@ function App({ shell = null, siteMenu = null }) {
     targetId,
     payload = {},
     batch = null,
+    painted = null,
     project,
     label,
     resources = [],
@@ -20638,7 +20762,9 @@ function App({ shell = null, siteMenu = null }) {
       const currentPageFollows = (from, to) => {
         const { activeDocId: openId, activePage: index } = workspaceSnapshotRef.current;
         const next = openId === docId && from.length === to.length ? to.findIndex(page => page.id === from[index]?.id) : -1;
-        if (next >= 0 && next !== index && from.every(page => to.some(other => other.id === page.id))) setActivePage(next);
+        if (next < 0 || next === index) return;
+        const remaining = new Set(to.map(page => page.id));
+        if (from.every(page => remaining.has(page.id))) setActivePage(next);
       };
       try {
       const transactionPayload = typeof payload === 'function' ? payload(latestDoc) : payload;
@@ -20671,8 +20797,8 @@ function App({ shell = null, siteMenu = null }) {
       await waitForPageListCommit();
       uiSettled = true;
       // The pages are shown changed before the file is: `committed` settles once it is written, or refused.
-      resolveUiReady?.({ projected, pending: true, committed: topologyBarrier });
-      const slow = window.setTimeout(() => showToast(tr("{v1}: checking and writing the file…", { v1: label || 'Page change' }), 'info', 8000, { scope: docId }), 1500);
+      resolveUiReady?.({ beforePages: latestDoc.pages, projected, pending: true, committed: topologyBarrier });
+      const slow = window.setTimeout(() => showToast(tr("{v1}: checking and writing the file…", { v1: tr(label || "Page change") }), 'info', 8000, { scope: docId }), 1500);
       const ended = () => window.clearTimeout(slow);
       topologyBarrier.then(ended, ended);
 
@@ -20798,23 +20924,22 @@ function App({ shell = null, siteMenu = null }) {
             editableDocSnapshot(projected),
             editableDocSnapshot(latestDoc),
           );
-          const historyPast = [...(current.historyPast || [])];
-          if (historyPast.at(-1)?.__historyTransition?.optimisticId === optimisticId) historyPast.pop();
-          return applyEditableSnapshot(current, rolledBack, {
-            editVersion: Math.max(0, Number(current.editVersion || 0) - 1),
-            historyPast,
-            historyFuture: current.historyFuture || [],
-            historyMerge: null,
-          });
-        }, { history: false, internal: true });
-        await nextFrame();
+          return applyEditableSnapshot(current, rolledBack);
+        }, {
+          history: false, internal: true,
+          // A history-free update keeps the old stacks. Remove the failed
+          // step afterwards, including when a later draft is already there.
+          after: doc => withoutOptimisticHistoryTransition(doc, optimisticId, latestDoc),
+        });
+        // The next queued operation must read the rolled-back order.
+        await waitForPageListCommit();
       }
       throw error;
     } finally {
       runtime.pageStructureBusy = false;
       releaseTopologyBarrier();
     }
-    }, { publishBusy: false });
+    }, { publishBusy: false, painted });
     durable.then(result => {
       if (uiSettled) return;
       uiSettled = true;
@@ -20858,6 +20983,15 @@ function App({ shell = null, siteMenu = null }) {
     // Kind verlauf: a style change made before this Undo/Redo enters the history first; the step then takes it.
     const styleGate = afterStyleInputs();
     if (styleGate) return holdDocumentInput(initialRuntime, styleGate.then(resume));
+    // A move may already be visible in Pages but still be waiting for
+    // the preceding transaction to enter the history.
+    if (initialRuntime?.pendingPageMoves) {
+      // Keep page actions disabled from the Undo request, so a later
+      // arrow press cannot become the change that Undo takes back.
+      setLiveCommitCount(count => count + 1);
+      return initialRuntime.pendingPageMoves.then(ok => ok && resume())
+        .finally(() => setLiveCommitCount(count => Math.max(0, count - 1)));
+    }
     // Undo and Redo work or say why not. Nothing to take back and nothing on its way: the grey button says it.
     const steps = direction === 'undo' ? initialDoc.historyPast : initialDoc.historyFuture;
     if (!steps?.length && !liveCommitCountRef.current && !initialRuntime?.pendingCommits?.size) return;
@@ -21425,9 +21559,9 @@ function App({ shell = null, siteMenu = null }) {
 
   // A drop, Ctrl+O or a request from the desktop need not move focus. Do this at activation:
   // a field may have opened while the file was being read. Unmounting it loses its draft.
-  const showDocument = useStableCallback(async (id, { opening = false, page } = {}) => {
+  const showDocument = useStableCallback(async (id, { opening = false, fresh = false, page } = {}) => {
     const editing = editingTextRef.current;
-    if (activeDocId && activeDocId !== id && (editing || opening)) {
+    if (activeDocId && activeDocId !== id && (editing || opening || fresh)) {
       const runtime = inputRuntimeRef.current;
       if (editing && !finishShapeWriting()) {
         if (heldEditorArea()) {
@@ -21445,15 +21579,17 @@ function App({ shell = null, siteMenu = null }) {
         return false;
       }
       if (workspaceSnapshotRef.current.activeDocId !== activeDocId) return false;
-      if (editingTextRef.current && editingTextRef.current !== editing) return false;
-      try {
-        requireNoPendingText(activeDocId);
-      } catch (error) {
-        showToast(error.message, 'warning');
-        return false;
-      }
+      const field = editingTextRef.current;
+      const question = fontQuestions.current.get(activeDocId);
+      const reopened = question && field?.waitingForFont && field.sourceId === question.sourceId && field.draftText === question.draftText;
+      if (field && field !== editing && !reopened) return false;
+      // Neither a font choice nor a refused text leaves this document when another
+      // tab opens. Save and Close still check both, including in the background.
+      if (question) setEditingText(null);
     }
     setActiveDocId(id);
+    // Keep the tool when switching tabs, but let the first tap in a new file reach its form fields.
+    if (fresh) setTool('pan');
     if (Number.isInteger(page) && page > 0) {
       openAtPageRef.current = { page, frames: 0 };
       setOpenAtPageTick(tick => tick + 1);
@@ -21546,7 +21682,7 @@ function App({ shell = null, siteMenu = null }) {
       setDocs(prev => [...prev, ...loaded]);
       // At once: the next request may be for the same file and come before the list is rendered.
       openDocsRef.current = [...openDocsRef.current, ...loaded];
-      if (!await showDocument(projectActiveDocId || loaded[0].id, { opening: true })) return false;
+      if (!await showDocument(projectActiveDocId || loaded[0].id, { fresh: true })) return false;
       setSelected(null);
       setActivePage(0);
       initialMobileFitRef.current = window.matchMedia?.(PDF_COMPACT_QUERY).matches
@@ -21924,6 +22060,8 @@ function App({ shell = null, siteMenu = null }) {
       setCloseDownloadVersion(Number.isFinite(target?.lastDownloadedEditVersion) &&
         target.lastDownloadedEditVersion === Number(target.editVersion || 0)
         ? { documentId: id, editVersion: target.lastDownloadedEditVersion } : null);
+      closeAfterWrite.current = null;
+      setCloseAction(null);
       setClosingDocId(id);
       setChromeMenu(''); // the document menu does not stay open behind the dialog (PDF-F50)
       return;
@@ -22596,6 +22734,11 @@ function App({ shell = null, siteMenu = null }) {
     });
   }, [searchMatches.length]);
 
+  // The prompt sits over the selected image's controls on a phone. Retire it when the tool is put down.
+  useEffect(() => {
+    if (tool === 'image' && imageToPlace) return showToast('Click a page to place the image.', 'info');
+  }, [tool, imageToPlace]);
+
   // The host can switch tabs even while its native picker is open. Arm the placement tool only in the tab
   // that asked for it. Choosing a picture alone does not insert it: the next page click decides its location.
   const markImagePicker = event => { event.currentTarget.dataset.documentId = activeDocId || ''; };
@@ -22616,7 +22759,6 @@ function App({ shell = null, siteMenu = null }) {
       if (!owner || workspaceSnapshotRef.current.activeDocId !== owner) return;
       setImageToPlace({ ...image, name: file.name || 'image' });
       setTool('image');
-      showToast('Click a page to place the image.', 'info');
     } catch (error) {
       showToast(userFacingError(error, 'Image could not be loaded.'), 'error');
     }
@@ -22815,7 +22957,7 @@ function App({ shell = null, siteMenu = null }) {
         await loadFilesInTurn(() => appendFilesNow([], pending.target, [loaded]), []);
       } else {
         setDocs(previous => [...previous, loaded]);
-        if (!await showDocument(loaded.id, { opening: true })) return;
+        if (!await showDocument(loaded.id, { fresh: true })) return;
         setSelected(null);
         setActivePage(0);
         initialMobileFitRef.current = window.matchMedia?.(PDF_COMPACT_QUERY).matches
@@ -22915,14 +23057,14 @@ function App({ shell = null, siteMenu = null }) {
   // The Add pages dialog with a placement ('after' / 'before' the current page, 'end'), and a blank
   // page the size of a neighbour (`referenceIndex`, default: the current page) at `index`.
   const openInsertPagesDialog = useCallback((placement = 'after') => {
-    setEditingText(null);
-    putFontQuestionAside(fontActionWarningRef.current);
-    setFontActionWarning(null);
     const { docs, activeDocId, activePage } = workspaceSnapshotRef.current;
+    setEditingText(null);
+    putFontQuestionAside(fontQuestions.current.get(activeDocId));
+    setFontActionWarning(null);
     const pageId = docs.find(doc => doc.id === activeDocId)?.pages[activePage]?.id;
     if (pageId) setAddPageDialog({ documentId: activeDocId, pageId,
       placement: ['after', 'before', 'end'].includes(placement) ? placement : 'after' });
-  }, [putFontQuestionAside]);
+  }, [activeDocId, putFontQuestionAside, setFontActionWarning]);
   const insertPageIndex = addPageDialog?.documentId === activeDocId
     ? activeDoc?.pages.findIndex(page => page.id === addPageDialog.pageId) : -1;
   const insertBlankPageAt = useCallback((index, referenceIndex = activePage) => {
@@ -23101,7 +23243,8 @@ function App({ shell = null, siteMenu = null }) {
       after: meta?.escape ? (result, before) => {
         const session = formSessionsRef.current.get(sessionKey);
         formSessionsRef.current.delete(sessionKey);
-        if (!session?.clean || Number(before.editVersion || 0) !== session.editVersion + Number(meta.commits || 0)) return result;
+        if (!session?.clean || Number(before.savedEditVersion || 0) !== session.editVersion ||
+            Number(before.editVersion || 0) !== session.editVersion + Number(meta.commits || 0)) return result;
         return { ...result, savedEditVersion: Number(result.editVersion || 0) };
       } : undefined,
     });
@@ -23124,7 +23267,7 @@ function App({ shell = null, siteMenu = null }) {
   // tiles draw it in the field's font and colour. The value itself stays editor state (doc.formValues: undo, recovery
   // copy, export); the write follows it, also after Undo/Redo, and is not a history step of its own.
   const formSyncRef = useRef({ timer: 0 });
-  const syncFormValuesToPdfium = useCallback(() => {
+  const syncFormValuesToPdfium = useCallback((includeFocused = false) => {
     const runtime = livePdfRuntimeRef.current;
     const snapshot = workspaceSnapshotRef.current;
     const doc = snapshot.docs.find(item => item.id === snapshot.activeDocId);
@@ -23134,7 +23277,7 @@ function App({ shell = null, siteMenu = null }) {
     const state = formNativeStore.get();
     if (state.docId !== doc.id || state.sessionKey !== sessionKey) return;
     const values = formValuesWithQueue(doc.formValues, doc.pendingFormValues);
-    const writes = formValueWrites(state, formWidgetsByName(doc.id), widget => formValueFor(values, widget))
+    const writes = formValueWrites(includeFocused ? { ...state, editing: null } : state, formWidgetsByName(doc.id), widget => formValueFor(values, widget))
       .filter(write => !Object.hasOwn(state.pending || {}, write.name));
     if (state.stale) formNativeStore.fresh(doc.id);
     for (const write of writes) {
@@ -23680,7 +23823,7 @@ function App({ shell = null, siteMenu = null }) {
     return updateAnnotation(id, patch, { ...options, previousForCommit: box });
   }, [activeDocId, updateAnnotation]);
 
-  const commitAnnotationEdit = useCallback((annotationId, patch, previousForCommit = null) => {
+  const commitAnnotationEdit = useCallback((annotationId, patch, previousForCommit = null, keepOpen = false) => {
     const accepted = updateAnnotation(annotationId, patch, {
       commitGesture: true,
       gestureReason: 'annotation-text-commit',
@@ -23688,7 +23831,7 @@ function App({ shell = null, siteMenu = null }) {
     });
     if (accepted === false) return false;
     pendingTextDraftIdsRef.current.delete(annotationId);
-    setEditingText(null);
+    if (!keepOpen) setEditingText(null);
     return accepted || true;
   }, [updateAnnotation]);
 
@@ -24492,10 +24635,11 @@ function App({ shell = null, siteMenu = null }) {
     keepRefusedTextEdit: (error, { sourceId, edit, options, previousForCommit }) => {
       changeRefusedTexts(list => {
         const kept = refusedTextOf(list, activeDoc.id, sourceId);
-        return keepRefusedText(list, { key: sourceId, documentId: activeDoc.id, draftText: edit.text, reason: refusalReason(error),
+        const draftText = lastTyped(activeDoc.id, sourceId, options, edit.text);
+        return keepRefusedText(list, { key: sourceId, documentId: activeDoc.id, draftText, reason: refusalReason(error),
           pageId: edit.pageId || previousForCommit.pageId || livePageIdFromSourceId(sourceId, 'text'),
           before: kept?.before ?? String(previousForCommit.currentText ?? previousForCommit.text ?? ''),
-          retry: { sourceId, edit: { ...kept?.retry.edit, ...edit }, options } });
+          retry: { sourceId, edit: { ...kept?.retry.edit, ...edit, text: draftText, currentText: draftText }, options } });
       });
     },
     afterTextCommit: (result, { sourceId, nextForCommit, options }) => {
@@ -24506,6 +24650,8 @@ function App({ shell = null, siteMenu = null }) {
           fontActionWarning?.documentId === activeDoc.id && fontActionWarning.sourceId === sourceId &&
           typeof fontActionWarning.draftText === 'string') {
         setFontActionWarning(warning => warning === fontActionWarning ? null : warning);
+        if (options.keepOpen) setEditingText(current => current?.sourceId === sourceId && current.waitingForFont
+          ? { ...current, waitingForFont: false, draftText: undefined } : current);
         return result;
       }
       const explicitFontApplied = nextForCommit.fontOverride === true && (
@@ -24549,15 +24695,15 @@ function App({ shell = null, siteMenu = null }) {
       // counts as busy until it lands. A failure that reaches this point had that substitute tried already (or has
       // none): the banner asks for a font and keeps the typed text. (Note substitute-face-load-not-marked-busy: a
       // second load of the same face here ran outside the queue, unmarked, and wrote from the state before it.)
-      const open = fontActionWarningRef.current;
+      const open = fontQuestions.current.get(activeDoc.id);
+      const latestText = lastTyped(activeDoc.id, sourceId, options, nextForCommit.text);
       const question = nextFontQuestion(open, fontFailure, { documentId: activeDoc.id, sourceId, pageId,
-        previousForCommit: clonePlain(previousForCommit, {}), text: nextForCommit.text, options });
+        previousForCommit: clonePlain(previousForCommit, {}), text: latestText, options });
       if (workspaceSnapshotRef.current.activeDocId !== activeDoc.id) {
         if (getLatestWorkspaceDocument(activeDoc.id)) putFontQuestionAside(question);
         return holdsTypedText(question);
       }
       if (open && (open.documentId !== activeDoc.id || open.sourceId !== sourceId)) putFontQuestionAside(open);
-      fontActionWarningRef.current = question;
       setFontActionWarning(question);
       if (holdsTypedText(question)) {
         setEditingText({ type: 'sourceText', sourceId, pageId, draftText: question.draftText, waitingForFont: true });
@@ -24737,6 +24883,10 @@ function App({ shell = null, siteMenu = null }) {
       setFontActionWarning(warning => warning?.sourceId === sourceId && warning.documentId === activeDoc?.id ? null : warning);
     }
     const next = typeof edit === 'string' ? { text: edit } : edit;
+    // Save cannot silently retry a held line. Closing the editor with Ctrl+Enter
+    // explicitly confirms the text, including a draft restored by Reopen PDF.
+    if (options.keepOpen && typeof next?.text === 'string' &&
+        refusedTextOf(refusedTextsRef.current, activeDoc?.id, sourceId)?.draftText === next.text) return false;
     // Every letter of a line deleted: the line itself goes, with its underlines, links and marks, as with Delete on the
     // selected line. PDFium has no text object without letters (its writer stops there and the document was locked).
     const emptied = !options.unchanged && next?.text === '' && next.textFrame !== true && next.textBlock !== true;
@@ -24751,7 +24901,7 @@ function App({ shell = null, siteMenu = null }) {
         : textStepsRef.current.updateTextEdit(sourceId, next, options);
     }));
     if (emptied) setSelected(current => (current?.type === 'text' && current.sourceId === sourceId ? null : current));
-    setEditingText(null);
+    if (!options.keepOpen || emptied) setEditingText(null);
     // The native commit's promise: the editor keeps its last picture until the page has painted it (PDF-F6).
     return pending;
   }, [activeDoc]);
@@ -24916,7 +25066,6 @@ function App({ shell = null, siteMenu = null }) {
     // The field may hold other letters than when the button was drawn.
     const question = holdsTypedText(warning) ? { ...warning, draftText: text } : warning;
     if (question.draftText !== warning.draftText) {
-      fontActionWarningRef.current = question;
       setFontActionWarning(question);
     }
     const offer = offeredFace(question);
@@ -24935,14 +25084,14 @@ function App({ shell = null, siteMenu = null }) {
       .then(file => uploadTextFont(warning.sourceId, file, previous, { text, widthPatch, commitOptions }, { silent: true }))
       .catch(error => {
         // Refused, the question stands again and says why; a font that did not load says it here.
-        if (fontActionWarningRef.current?.refusedOffers?.includes(offer.id)) return;
+        if (fontQuestions.current.get(activeDoc.id)?.refusedOffers?.includes(offer.id)) return;
         showToast(userFacingError(error, 'Font embedding failed.'), 'error');
       });
   }, [activeDoc, updateTextEdit, uploadTextFont]);
   const discardFontQuestion = useCallback(() => {
     setFontActionWarning(null);
     setEditingText(null);
-  }, []);
+  }, [setFontActionWarning]);
 
   const importTextFontFromPdf = useCallback(async (sourceId, sourceSeed = {}, importOptions = {}) => {
     const runtime = livePdfRuntimeRef.current;
@@ -27147,62 +27296,6 @@ function App({ shell = null, siteMenu = null }) {
     return () => { delete window.__fernworkPdfDeletePages; };
   }, [deletePagesById]);
 
-  const moveActivePage = useCallback((dir) => {
-    if (!activeDoc) return;
-    const documentId = activeDoc.id;
-    const pageIndex = activePage, asked = viewChoice.count;
-    const target = pageIndex + dir;
-    const pageId = activeDoc.pages[pageIndex]?.id;
-    if (!pageId || target < 0 || target >= activeDoc.pages.length) return;
-    void executeNativePageTopology(documentId, {
-      type: CommandType.PAGE_MOVE,
-      targetId: pageId,
-      payload: doc => {
-        const currentIndex = doc.pages.findIndex(page => page.id === pageId);
-        return { destinationIndex: currentIndex + dir };
-      },
-      label: 'Move page',
-      project: (doc, payload) => {
-        const next = [...doc.pages];
-        const currentIndex = next.findIndex(page => page.id === pageId);
-        if (currentIndex < 0) return doc;
-        const [moved] = next.splice(currentIndex, 1);
-        next.splice(payload.destinationIndex, 0, moved);
-        return { ...doc, pages: next };
-      },
-    }).then(result => {
-      if (!result) throw Object.assign(new Error('Native topology is unavailable.'), { code: 'unsupported-operation' });
-      if (workspaceSnapshotRef.current.activeDocId !== documentId || keepNewerChoice(documentId, asked)) return;
-      setActivePage(target);
-      // Keep the moved page in view (and current): scrolling picks the page at
-      // the centre of the view as the current one.
-      const choice = viewChoice;
-      requestAnimationFrame(() => workspaceSnapshotRef.current.activeDocId === documentId && choice === viewChoice && viewportRef.current
-        ?.querySelector(`.oo-pdf-sheet[data-page-index="${target}"]`)
-        ?.scrollIntoView({ block: 'center', inline: 'nearest' }));
-    }).catch(async error => {
-      if (!pageModelTakesOver(documentId, error)) throw error;
-      const fallbackRisks = nativeTopologyFallbackRisks(error), undoStep = `page-change-${uid()}`;
-      const changed = await enqueuePageStructureChange(documentId, () => {
-        updateDoc(documentId, doc => {
-          const next = [...doc.pages];
-          const currentIndex = next.findIndex(page => page.id === pageId);
-          if (currentIndex < 0) return doc;
-          const [moved] = next.splice(currentIndex, 1);
-          next.splice(target, 0, moved);
-          return { ...doc, pages: next };
-        }, { resetMerge: true, kernelBacked: false, internal: true, optimisticId: undoStep });
-        return true;
-      }, { materializeLive: true });
-      if (changed && fallbackRisks.length) askAboutPages({ docId: documentId, risks: fallbackRisks, undoStep });
-      if (workspaceSnapshotRef.current.activeDocId !== documentId) return;
-      if (!keepNewerChoice(documentId, asked)) setActivePage(target);
-      if (changed && !fallbackRisks.length) {
-        await consolidatePagesForEditing({ documentId, undoStep });
-      }
-    }).catch(error => showToast(userFacingError(error, 'Could not move the page.'), 'error', undefined, { scope: documentId }));
-  }, [activeDoc, activePage, consolidatePagesForEditing, enqueuePageStructureChange, executeNativePageTopology, keepNewerChoice, updateDoc]);
-
   const prepareFormDesignCopy = useCallback(async () => {
     if (!activeDoc) return;
     setPageStructureCount(count => count + 1);
@@ -27210,7 +27303,7 @@ function App({ shell = null, siteMenu = null }) {
       const bytes = await materializeDocForUtility(activeDoc);
       const loaded = await loadPdfFromBytes(`${stripExt(activeDoc.name)}-form-design.pdf`, bytes);
       setDocs(current => [...current, { ...loaded, pagesRedacted: hasRedactionMarks(activeDoc) }]);
-      if (!await showDocument(loaded.id, { opening: true })) return;
+      if (!await showDocument(loaded.id, { fresh: true })) return;
       setActivePage(Math.min(activePage, loaded.pages.length - 1));
       setSelected(null);
       showToast('Editable copy opened. The original and its history are in the previous tab.', 'success');
@@ -27572,7 +27665,7 @@ function App({ shell = null, siteMenu = null }) {
   // Prepare the commands and the page list together. Every destination is relative
   // to the order left by the preceding command, including a drop beyond the block.
   // One projection also keeps the page-model fallback to one Undo step.
-  const runPageTopologySteps = useCallback(async (documentId, steps, { consolidateAfterFallback = false } = {}) => {
+  const runPageTopologySteps = useCallback(async (documentId, steps, { consolidateAfterFallback = false, preview } = {}) => {
     const prepare = doc => {
       let projected = doc;
       const commands = [];
@@ -27586,15 +27679,21 @@ function App({ shell = null, siteMenu = null }) {
     try {
       const result = await executeNativePageTopology(documentId, {
         label: steps.length > 1 ? steps[0].pluralLabel : steps[0].label,
-        payload: prepare,
+        painted: preview?.painted,
+        payload: doc => {
+          preview?.check(doc.pages);
+          return prepare(doc);
+        },
         batch: (_doc, plan) => plan.commands,
         project: (_doc, plan) => plan.projected,
       });
       if (!result) throw Object.assign(new Error('Native topology is unavailable.'), { code: 'unsupported-operation' });
+      return result;
     } catch (error) {
       if (!pageModelTakesOver(documentId, error)) throw error;
       const risks = nativeTopologyFallbackRisks(error), undoStep = `page-change-${uid()}`;
-      const changed = await enqueuePageStructureChange(documentId, () => {
+      const changed = await enqueuePageStructureChange(documentId, latest => {
+        preview?.check(latest.pages);
         updateDoc(documentId, doc => prepare(doc).projected, { resetMerge: true, kernelBacked: false, internal: true, optimisticId: undoStep });
         return true;
       }, { materializeLive: true });
@@ -27625,45 +27724,54 @@ function App({ shell = null, siteMenu = null }) {
 
   // A thumbnail click: plain selects that page, Shift a range, Ctrl/⌘ adds or removes one page.
   const selectThumbPage = useCallback((index, { shift = false, toggle = false } = {}) => {
-    const pageIds = (activeDoc?.pages || []).map(page => page.id);
+    if (!activeDoc) return;
+    const pageIds = previewPages(activeDoc.pages, movePreview.get()).map(page => page.id);
     const next = pageSelectionAfterClick({
-      pageIds, activeIndex: activePage, selectedIds: pageSelectionIds,
+      pageIds, activeIndex: pageIds.indexOf(activeDoc.pages[activePage]?.id), selectedIds: pageSelectionIds,
       anchorId: pageSelectionAnchorRef.current, index, shift, toggle,
     });
     if (!next) return;
     setPageSelectionIds(next.ids);
     pageSelectionAnchorRef.current = next.anchorId;
-    if ((!shift && !toggle) || next.go !== activePage) goToPage(next.go);
-  }, [activeDoc, activePage, goToPage, pageSelectionIds]);
+    const target = activeDoc.pages.findIndex(page => page.id === pageIds[next.go]);
+    if ((!shift && !toggle) || target !== activePage) goToPage(target);
+  }, [activeDoc, activePage, goToPage, movePreview, pageSelectionIds]);
 
-  // Drop at a gap between thumbnails: the dragged page, or all selected pages when it is one of them. `single`
-  // (Alt+↑/↓ on a focused thumbnail) moves only that page.
-  const movePagesToGap = useCallback((draggedId, gap, { single = false } = {}) => {
-    if (!activeDoc) return;
+  // Arrows, typed positions and drops all act on the order the user sees.
+  const movePagesToGap = useCallback((draggedId, gap, { single = false, dir = 0 } = {}) => {
+    if (!activeDoc || !draggedId) return;
     const documentId = activeDoc.id;
-    const pageIds = activeDoc.pages.map(page => page.id);
-    const selectedIds = selectedPageIndices.map(index => pageIds[index]);
+    const pageIds = previewPages(activeDoc.pages, movePreview.get()).map(page => page.id);
+    const selectedIds = selectedPageIndices.map(index => activeDoc.pages[index].id);
     const moving = !single && selectedIds.length > 1 && selectedIds.includes(draggedId) ? selectedIds : [draggedId];
-    const moves = pageBlockMoves(pageIds, moving, gap);
-    if (!moves.length) return;
-    const currentId = moving.includes(pageIds[activePage]) ? pageIds[activePage] : draggedId, asked = viewChoice.count;
-    void runPageTopologySteps(documentId, moves.map(pageMoveStep), { consolidateAfterFallback: true })
-      .then(() => showPagesAfterChange(documentId, moving, currentId, asked))
-      .catch(error => showToast(userFacingError(error, 'Could not reorder the page.'), 'error', undefined, { scope: documentId }));
-  }, [activeDoc, activePage, pageMoveStep, runPageTopologySteps, selectedPageIndices, showPagesAfterChange]);
-
-  const moveSelectedPages = useCallback((dir) => {
-    if (!activeDoc) return;
-    if (selectedPageIndices.length < 2) { moveActivePage(dir); return; }
-    const documentId = activeDoc.id;
-    const pageIds = activeDoc.pages.map(page => page.id);
-    const moves = pageNeighbourMoves(pageIds, selectedPageIndices, dir);
-    if (!moves) return;
-    const ids = selectedPageIndices.map(index => pageIds[index]), asked = viewChoice.count;
-    void runPageTopologySteps(documentId, moves.map(pageMoveStep), { consolidateAfterFallback: true })
-      .then(() => showPagesAfterChange(documentId, ids, pageIds[activePage], asked))
-      .catch(error => showToast(userFacingError(error, 'Could not move the pages.'), 'error', undefined, { scope: documentId }));
-  }, [activeDoc, activePage, moveActivePage, pageMoveStep, runPageTopologySteps, selectedPageIndices, showPagesAfterChange]);
+    const moves = dir && moving.length > 1
+      ? pageNeighbourMoves(pageIds, moving.map(id => pageIds.indexOf(id)), dir)
+      : pageBlockMoves(pageIds, moving, dir ? pageIds.indexOf(draggedId) + (dir < 0 ? -1 : 2) : gap);
+    if (!moves?.length) return;
+    const activeId = activeDoc.pages[activePage]?.id;
+    const currentId = moving.includes(activeId) ? activeId : draggedId, asked = viewChoice.count;
+    moveSaveDeadline.current ||= performance.now() + 2000;
+    const preview = movePreview.stage(pageIds, moves);
+    const runtime = livePdfRuntimeRef.current;
+    const pending = runPageTopologySteps(documentId, moves.map(pageMoveStep), { consolidateAfterFallback: true, preview })
+      .then(result => {
+        if (preview.isLatest()) showPagesAfterChange(documentId, moving, currentId, asked);
+        // Keep later moves tied to this write even after its sheets appeared.
+        if (result?.committed) result.committed.then(preview.finish, preview.cancel);
+        else preview.finish();
+        return true;
+      }, error => {
+        preview.cancel();
+        showToast(userFacingError(error, 'Could not reorder the page.'), 'error', undefined, { scope: documentId });
+        return false;
+      });
+    if (runtime?.documentId === documentId) {
+      runtime.pendingPageMoves = pending;
+      pending.then(() => {
+        if (runtime.pendingPageMoves === pending) runtime.pendingPageMoves = null;
+      });
+    }
+  }, [activeDoc, activePage, movePreview, pageMoveStep, runPageTopologySteps, selectedPageIndices, showPagesAfterChange]);
 
   const duplicateSelectedPages = useCallback(() => {
     if (!activeDoc) return;
@@ -27712,18 +27820,21 @@ function App({ shell = null, siteMenu = null }) {
     }
     const documentId = activeDoc.id;
     const pageIds = selectedPageIndices.map(index => activeDoc.pages[index].id);
-    const firstIndex = selectedPageIndices[0];
-    const message = pageIds.length === 1 ? tr("Page {v1} deleted.", { v1: firstIndex + 1 }) : tr("{v1} pages deleted.", { v1: pageIds.length });
-    const remaining = activeDoc.pages.filter(page => !pageIds.includes(page.id));
-    const nextCurrentId = remaining[Math.min(remaining.length - 1, Math.max(0, firstIndex - 1))]?.id;
     const asked = viewChoice.count;
     // All selected pages go in one transaction and one Undo step.
     void deletePagesById(pageIds).then(deleted => {
       if (deleted === false || workspaceSnapshotRef.current.activeDocId !== documentId) return;
+      // Earlier moves may have finished or rolled back since the click.
+      // Use the order that this deletion actually changed.
+      const ids = new Set(pageIds);
+      const firstIndex = deleted.beforePages.findIndex(page => ids.has(page.id));
+      const message = pageIds.length === 1 ? tr("Page {v1} deleted.", { v1: firstIndex + 1 }) : tr("{v1} pages deleted.", { v1: pageIds.length });
+      const nextIndex = Math.max(0, firstIndex - 1);
+      const nextCurrentId = deleted.projected.pages[nextIndex]?.id;
       setSelected(null);
       if (!keepNewerChoice(documentId, asked)) {
         setPageSelectionIds([]);
-        setActivePage(Math.max(0, firstIndex - 1));
+        setActivePage(nextIndex);
         // The page before the deleted ones becomes current and is shown.
         if (nextCurrentId) showPagesAfterChange(documentId, [nextCurrentId], nextCurrentId, asked);
       }
@@ -27763,8 +27874,7 @@ function App({ shell = null, siteMenu = null }) {
     if (liveRuntimeSafetyState(livePdfRuntimeRef.current, documentId || '').exportBlocked) return;
     if (refusedTextsRef.current.some(entry => documentId ? entry.documentId === documentId
       : workspaceSnapshotRef.current.docs.some(doc => doc.id === entry.documentId))) throw new Error(REFUSED_TEXT_STOPS_FILE);
-    // The ref has the question at once, the state only with the next render.
-    if ([fontActionWarningRef.current, fontActionWarning].some(question => typeof question?.draftText === 'string' && (documentId
+    if ([...fontQuestions.current.values()].some(question => typeof question?.draftText === 'string' && (documentId
       ? question.documentId === documentId : workspaceSnapshotRef.current.docs.some(doc => doc.id === question.documentId)))) {
       throw new Error('Choose a font or correct the pending text first.');
     }
@@ -27775,9 +27885,12 @@ function App({ shell = null, siteMenu = null }) {
     try {
       // Leaving a field normally schedules its first write on a timer. Save can beat that timer.
       if (runtime && runtime === livePdfRuntimeRef.current && (!documentId || runtime.documentId === documentId)) {
-        syncFormValuesToPdfium();
+        syncFormValuesToPdfium(true);
         // A Cut or Paste before this Save may still be copying: it is not in the queue of changes yet.
-        if (!await documentInputsSettled(runtime)) {
+        const stillSafe = () => Boolean(documentId && runtime === livePdfRuntimeRef.current && runtime.ready &&
+          !runtime.retiring && !runtime.readOnly && !refused.errors.length && workspaceSnapshotRef.current.activeDocId === documentId &&
+          !liveRuntimeSafetyState(runtime, documentId).exportBlocked);
+        if (!await documentInputsSettled(runtime, undefined, stillSafe)) {
           throw Object.assign(new Error('Nothing was saved: a change just made is still being prepared. Wait a moment, then save again.'), { inputsPending: true });
         }
       }
@@ -27908,7 +28021,7 @@ function App({ shell = null, siteMenu = null }) {
     const doc = getLatestWorkspaceDocument(documentId), runtime = livePdfRuntimeRef.current;
     if (!doc || workspaceSnapshotRef.current.activeDocId !== documentId || desktopExportRef.current?.documentId !== documentId) return 'gone';
     const coming = runtime?.documentId === documentId && (runtime.pendingInputs?.size || runtime.pendingCommits?.size);
-    return hasUnsavedPdfChanges(doc) || coming ? 'changed' : 'same';
+    return hasOpenWork(doc) || coming ? 'changed' : 'same';
   });
   const [saveAgain] = useState(() => createSaveAgain({
     running: documentId => documentSaveCoordinator.run(documentId, 'pdf', () => undefined),
@@ -27928,7 +28041,18 @@ function App({ shell = null, siteMenu = null }) {
       // Validate synchronously while the initiating click/shortcut still owns
       // transient activation. Do not open or create a destination for an
       // invalid draft or an already unsafe editing session.
-      document.activeElement?.blur?.();
+      const field = document.activeElement;
+      const keepTyping = !requestedOptions.pages && !requestedOptions.flatten && !requestedOptions.pdfa;
+      if (keepTyping && (field?.saveTextDraft || field?.matches('.oo-pdf-form-input'))) {
+        const correcting = heldInput(documentId);
+        const commit = takeField(field, true);
+        if (commit === false) throw new Error('The text could not be applied. Save again when the document is ready.');
+        // The outstanding question still protects the file until the worker accepts the correction.
+        if (correcting && commit) {
+          await commit;
+          await nextFrame();
+        }
+      } else field?.blur?.();
       requireValidPdfPropertyInputs(rootRef.current);
       requireNoPendingText(documentId);
       const initialSafety = liveRuntimeSafetyState(livePdfRuntimeRef.current, documentId);
@@ -28418,6 +28542,7 @@ function App({ shell = null, siteMenu = null }) {
       : `${stripExt(activeDoc.name)}.${FERNWORK_PDF_PROJECT_EXT}`;
     let nativeSaveHandle = null;
     try {
+      flushFormDrafts();
       document.activeElement?.blur?.();
       requireValidPdfPropertyInputs(rootRef.current);
       requireNoPendingText(null);
@@ -28457,9 +28582,14 @@ function App({ shell = null, siteMenu = null }) {
       const safety = liveRuntimeSafetyState(runtime, activeDoc.id);
       if (safety.exportBlocked) throw new Error(safety.reason);
       await settleCommitsForFile(runtime, null);
+      // A tab we just left may still be writing its final text to its own journal.
+      await Promise.all(documentIds.map(id => retiringPdfRuntimeClosures.get(id)));
       await nextFrame();
-      requireNoPendingText(null);
       await settleQueuedFormValues(workspaceSnapshotRef, activeDoc.id);
+      requireNoPendingText(null);
+      if (runtime !== livePdfRuntimeRef.current || workspaceSnapshotRef.current.activeDocId !== documentId) {
+        throw new Error('The active document changed. Save the workspace again.');
+      }
       const projectEntry = async currentDoc => {
         const currentObjectIndex = currentDoc.scene?.pdfiumObjectIndex || {};
         const indexedPages = { ...(currentObjectIndex.pages || {}) };
@@ -28509,6 +28639,10 @@ function App({ shell = null, siteMenu = null }) {
       const entries = [];
       for (const targetDoc of targetDocs) entries.push(await projectEntry(targetDoc));
       if (documentIds.some(id => !getLatestWorkspaceDocument(id))) throw new Error('A PDF was closed. Save the current workspace again.');
+      if (targetDocs.some(doc => getLatestWorkspaceDocument(doc.id).editVersion !== doc.editVersion)) {
+        throw new Error('A document changed while preparing the workspace. Save the workspace again.');
+      }
+      requireNoPendingText(null);
       const project = serializePdfProjectEntries(entries, documentId);
       const json = pdfProjectJsonText(project);
       const blob = new Blob([json], { type: FERNWORK_PDF_PROJECT_MIME });
@@ -28519,7 +28653,7 @@ function App({ shell = null, siteMenu = null }) {
         nativeSaveHandlesRef.current.set(nativeSaveKey, nativeSaveHandle);
         saved = true;
       } else {
-        downloadBlob(blob, suggestedName);
+        if (!await downloadWithHost(shell, blob, suggestedName)) return { saved: false, downloaded: false, cancelled: true, documentId };
         downloaded = true;
       }
       // Saving drops the old saved-state fingerprint (see withSavedStateCheck).
@@ -28529,8 +28663,9 @@ function App({ shell = null, siteMenu = null }) {
           ? { ...doc, savedEditVersion: savedVersions.get(doc.id), savedStateKey: undefined }
           : { ...doc, lastDownloadedEditVersion: savedVersions.get(doc.id) }
         : doc));
-      showToast(saved ? 'Workspace saved.' : 'Workspace download started.', 'success');
-      for (const id of savedVersions.keys()) nameChangesLeftOut(id, saved ? tr("Workspace saved") : tr("Workspace download started"));
+      const message = saved || shell?.download ? 'Workspace saved' : 'Workspace download started';
+      showToast(`${message}.`, 'success');
+      for (const id of savedVersions.keys()) nameChangesLeftOut(id, tr(message));
       return { saved, downloaded, cancelled: false, documentId, editVersion: savedVersions.get(documentId) };
     } catch (error) {
       if (nativeSaveWasCancelled(error)) {
@@ -28551,7 +28686,7 @@ function App({ shell = null, siteMenu = null }) {
         editVersion: Number(activeDoc.editVersion || 0),
       };
     }
-  }, [activeDoc]);
+  }, [activeDoc, shell]);
 
   const saveWorkspace = useCallback(() => {
     if (!activeDoc) {
@@ -28604,7 +28739,7 @@ function App({ shell = null, siteMenu = null }) {
     workspaceReady, workspaceStorageAvailable, setWorkspaceClosing,
     heldText: id => {
       const entries = refusedTextsRef.current.filter(entry => entry.documentId === id);
-      const warning = fontActionWarningRef.current;
+      const warning = fontQuestions.current.get(id);
       if (warning?.documentId === id && holdsTypedText(warning)) entries.push(warning);
       return entries;
     },
@@ -28629,7 +28764,10 @@ function App({ shell = null, siteMenu = null }) {
       requireValidPdfPropertyInputs(rootRef.current);
     },
     hasPendingInput: id => stepsPending() || pageStructureBusy || liveCommitCountRef.current > 0 ||
-      (workspaceSnapshotRef.current.activeDocId === id && Boolean(editingTextRef.current || pendingTextDraftIdsRef.current.size ||
+      (livePdfRuntimeRef.current?.documentId === id && Boolean(livePdfRuntimeRef.current?.pendingPageMoves)) ||
+      (workspaceSnapshotRef.current.activeDocId === id &&
+        !(savedField.current?.id === id && document.activeElement === savedField.current.field && !changedField(id)) &&
+        Boolean(editingTextRef.current || pendingTextDraftIdsRef.current.size ||
         formNativeStore.get().editing || rootRef.current?.querySelector('textarea:focus, input:focus, [contenteditable="true"]:focus'))),
     exportRef: desktopExportRef, setDocs, setActiveDocId, setActivePage, setZoom, setSelected, closeDoc, discardAndCloseDoc,
     toggleFullscreen: togglePdfFullscreen,
@@ -28666,7 +28804,7 @@ function App({ shell = null, siteMenu = null }) {
     return () => window.removeEventListener('keydown', onFileShortcut, true);
   }, [onFileShortcut]);
 
-  const exportRange = useCallback((rangeText) => {
+  const exportRange = useCallback((rangeText, pages = activeDoc?.pages) => {
     if (!activeDoc) return;
     const indices = parsePageRanges(rangeText, activeDoc.pages.length);
     if (!indices.length) {
@@ -28680,7 +28818,7 @@ function App({ shell = null, siteMenu = null }) {
       return;
     }
     void exportPdf({
-      pages: indices.map(index => activeDoc.pages[index]).filter(Boolean),
+      pages: indices.map(index => pages[index]).filter(Boolean),
       suffix: 'range',
     });
   }, [activeDoc, exportPdf]);
@@ -30632,6 +30770,7 @@ function App({ shell = null, siteMenu = null }) {
     if (!activeDoc || !await confirmCarriedContent(activeDoc.id)) return;
     try {
       setUtilityStatus('forms', tr("Saving form..."));
+      flushFormDrafts();
       document.activeElement?.blur?.();
       await nextFrame();
       requireValidPdfPropertyInputs(rootRef.current);
@@ -30643,12 +30782,10 @@ function App({ shell = null, siteMenu = null }) {
       await settleCommitsForFile(runtime, activeDoc.id);
       await nextFrame();
       await settleQueuedFormValues(workspaceSnapshotRef, activeDoc.id);
-      const currentDoc = workspaceSnapshotRef.current.docs
-        .find(doc => doc.id === activeDoc.id) || activeDoc;
-      const live = await materializeLiveRuntimePdfBytes(
-        currentDoc,
-        livePdfRuntimeRef.current,
-      );
+      requireNoPendingText(activeDoc.id);
+      const currentDoc = getLatestWorkspaceDocument(activeDoc.id);
+      if (!currentDoc || runtime !== livePdfRuntimeRef.current) throw new Error('The active document changed. Export the form again.');
+      const live = await materializeLiveRuntimePdfBytes(currentDoc, runtime);
       const values = normalizeFormValues(currentDoc.formValues);
       const bytes = live
         ? await fillMaterializedFormPdfBytes(live.bytes, values, flatten)
@@ -31750,22 +31887,32 @@ function App({ shell = null, siteMenu = null }) {
   const saveAndCloseDocument = async () => {
     const documentId = closingDocId;
     if (!documentId || activeDoc?.id !== documentId) return;
-    setCloseSaving(true);
+    const request = {};
+    closeAfterWrite.current = request;
+    setCloseAction('writing');
     try {
       const result = await exportPdf();
       if (!result || result.cancelled || result.documentId !== documentId) return;
       await nextFrame();
+      if (closeAfterWrite.current !== request) return;
       const current = workspaceSnapshotRef.current.docs.find(doc => doc.id === documentId);
       if (!current) return;
-      if (Number(current.editVersion || 0) !== result.editVersion || livePdfRuntimeRef.current?.pendingObjectEdits?.size || livePdfRuntimeRef.current?.pendingCommits?.size) {
+      const runtime = livePdfRuntimeRef.current?.documentId === documentId ? livePdfRuntimeRef.current : null;
+      if (Number(current.editVersion || 0) !== result.editVersion || runtime?.pendingObjectEdits?.size || runtime?.pendingCommits?.size) {
         setCloseDownloadVersion(null);
         showToast('There are newer changes to save before closing.', 'info');
       } else if (result.saved) {
+        setCloseAction('closing');
         await discardAndCloseDoc(documentId);
-      } else if (result.downloaded) {
+      } else if (result.downloaded && workspaceSnapshotRef.current.activeDocId === documentId) {
         setCloseDownloadVersion({ documentId, editVersion: result.editVersion });
       }
-    } finally { setCloseSaving(false); }
+    } finally {
+      if (closeAfterWrite.current === request) {
+        closeAfterWrite.current = null;
+        setCloseAction(null);
+      }
+    }
   };
 
   const confirmDownloadedDocumentClose = async () => {
@@ -31776,9 +31923,9 @@ function App({ shell = null, siteMenu = null }) {
       showToast('There are newer changes to save before closing.', 'info');
       return;
     }
-    setCloseSaving(true);
+    setCloseAction('closing');
     try { await discardAndCloseDoc(closingDocId); }
-    finally { setCloseSaving(false); }
+    finally { setCloseAction(null); }
   };
 
   const selectedAnnotation = activeDoc?.annotations.find(ann =>
@@ -33475,6 +33622,14 @@ function App({ shell = null, siteMenu = null }) {
       recent={desktopWindow.recent} onRefreshRecent={desktopWindow.refreshRecent}
       onOpenRecent={shell?.desktop ? path => void shell.desktop.openRecent(path) : null} />
   );
+  // While writing on a phone the top bar steps aside. Keep Save in the active typing
+  // bar without moving focus, closing the keyboard or replacing the current selection.
+  const typingSave = phoneLayout && phoneTyping ? (
+    <IconButton label={tr("Save PDF")} icon="save" variant="quiet" tabIndex={-1}
+      busy={isDocumentSavePending(activeDocId, 'pdf')} disabled={fileActionsDisabled('pdf')}
+      onPointerDown={event => { event.preventDefault(); event.stopPropagation(); }}
+      onClick={event => { event.stopPropagation(); void exportPdf(); }} />
+  ) : null;
   const saveControl = phoneLayout ? (
     <button className="oo-pdf-chrome-button oo-pdf-topbar-save" type="button" aria-label={tr("Save PDF")}
       title={activeSafety.exportBlocked ? activeSafety.reason : tr("Save the PDF")} aria-busy={isDocumentSavePending(activeDocId, 'pdf')}
@@ -33717,9 +33872,24 @@ function App({ shell = null, siteMenu = null }) {
   );
 
   return (
+    <LinkOutlinesContext.Provider value={linksVisible}>
     <div
       className={`oo-pdf-shell ${inspectorOpen && activeDoc ? 'has-inspector' : ''} ${inspectorOpen && activeDoc && inspectorKeepsPagePlace ? 'inspector-keeps-page-place' : ''} ${drawerOpen ? 'has-drawer' : ''} ${searchOpen ? 'is-searching' : ''} ${applyingEdits || normalizingRotation ? 'is-applying-edits' : ''} ${nativeMutationPending ? 'is-live-committing' : ''} ${visibleLoadProgress ? 'is-document-loading' : ''} ${pdfFullscreen ? 'is-pdf-fullscreen' : ''} ${linksVisible ? 'links-visible' : ''} ${linkFollowArmed ? 'is-link-follow-armed' : ''} ${hostTitleBar ? 'has-host-titlebar' : ''} has-floating-toolbar ${phoneLayout ? 'is-phone-layout' : ''} ${phoneLayout && phoneTyping ? 'is-phone-typing' : ''} ${panelClearance.drawer ? 'drawer-clears-toolbar' : ''} ${panelClearance.inspector ? 'inspector-clears-toolbar' : ''} ${chromeMenu === 'doc' || chromeMenu === 'tools' || chromeMenu === 'save' || chromeMenu === 'more' ? 'has-topbar-menu' : chromeMenu ? 'has-toolbar-menu' : ''}`}
       ref={rootRef}
+      onMouseDownCapture={event => {
+        if (event.target.closest('.oo-pdf-topbar-save') && (document.activeElement?.saveTextDraft ||
+            document.activeElement?.matches('.oo-pdf-form-input'))) event.preventDefault();
+      }}
+      onInputCapture={noteTyping}
+      onKeyDownCapture={typingKey}
+      onBlurCapture={event => {
+        const field = event.target;
+        forgetTypingPoint(field);
+        if (savedField.current?.field === field && field.matches('.oo-pdf-form-input')) {
+          savedField.current = null;
+          setFieldChanged(false);
+        }
+      }}
       /* Whether a document is open, for the host page (a site may fold its header on a phone then). */
       data-pdf-document={activeDoc ? 'open' : 'none'}
       aria-busy={Boolean(visibleLoadProgress || applyingEdits || normalizingRotation || pageStructureBusy || nativeMutationPending)}
@@ -33757,7 +33927,7 @@ function App({ shell = null, siteMenu = null }) {
           hidden={miniToolbarHidden} refreshing={historyRefreshing || miniToolbarResting}
           ready={!miniToolbar.key || miniToolbarObjectKey(inspectorSelected) === miniToolbar.key} />}
       {phoneCardShown && (
-        <PhoneSelectionCard entry={phoneCardEntry} stack={selectionStack} onStackPick={pickSelectionStack}
+        <PhoneSelectionCard typingSave={typingSave} entry={phoneCardEntry} stack={selectionStack} onStackPick={pickSelectionStack}
           pathEditable={selectedPathEditable} onEditPoints={editSelectedPathPoints}
           onDuplicate={() => duplicateSelection()} onDelete={() => deleteSelection()}
           onClose={() => setSelected(null)}
@@ -33985,6 +34155,7 @@ function App({ shell = null, siteMenu = null }) {
         ) : !activeDoc ? (
           <EmptyDropzone filesForDrop={filesForDrop} onFiles={openFiles} error={openError} onDismissError={() => setOpenError('')} sample={shell?.sample} />
         ) : (
+          <CommentSaveButton.Provider value={typingSave}>
           <PdfViewport
             pictureCrop={pictureCrop}
             doc={activeDoc}
@@ -34058,6 +34229,7 @@ function App({ shell = null, siteMenu = null }) {
             consolidatingPages={applyingEdits}
             pageStructureBusy={pageStructureBusy}
           />
+          </CommentSaveButton.Provider>
         )}
         <ApplyStatus
           label={normalizingRotation
@@ -34183,13 +34355,14 @@ function App({ shell = null, siteMenu = null }) {
         onDuplicatePage={duplicateSelectedPages}
         // Page tools.
         onInsertPages={openInsertPagesDialog}
-        onInsertFilesAt={(files, index) => { void appendFiles(files, pageInsertionTarget(activeDoc, index)); }}
+        onInsertFilesAt={(files, index) => { void appendFiles(files, pageInsertionTarget({ ...activeDoc, pages: previewPages(activeDoc.pages, movePreview.get()) }, index)); }}
         onInsertBlankAt={insertBlankPageAt}
-        onExportPageIndices={indices => { void exportPdf({ pages: indices.map(index => activeDoc?.pages?.[index]).filter(Boolean), suffix: 'pages' }); }}
+        onExportPages={pages => { void exportPdf({ pages, suffix: 'pages' }); }}
         onCommitPageBoxes={commitPageBoxes}
         onSplit={splitPdf}
         exportModeRequest={pagesExportRequest}
-        onMovePage={moveSelectedPages}
+        movePreview={movePreview}
+        onMovePage={dir => movePagesToGap(activeDoc.pages[activePage]?.id, null, { dir })}
         onGoToPage={goToPage}
         onUpdateBookmarks={updateBookmarks}
         onReorderPage={reorderPageById}
@@ -34236,13 +34409,14 @@ function App({ shell = null, siteMenu = null }) {
           <button type="button" tabIndex={-1} aria-label={tr("Next field")} disabled={!formFieldNav.hasNext} onClick={() => stepFormField(1)}>
             <Icon name="chevron-down" /><span>{tr("Next")}</span>
           </button>
+          {typingSave}
           <button type="button" tabIndex={-1} className="is-primary" aria-label={tr("Done filling in")} onClick={finishFormFilling}>{tr("Done")}</button>
         </div>
       )}
 
       {closingDocId && <div className="oo-pdf-modal-backdrop" onKeyDown={event => {
         event.stopPropagation();
-        if (event.key === 'Escape' && !closeSaving) setClosingDocId(null);
+        if (event.key === 'Escape') keepWorking();
         if (event.key === 'Tab') {
           const buttons = [...event.currentTarget.querySelectorAll('button:not(:disabled)')];
           const first = buttons[0];
@@ -34263,13 +34437,15 @@ function App({ shell = null, siteMenu = null }) {
             {activeSessionOpening ? tr("The document is still opening. Save PDF & close is available as soon as it has opened; Don't save works now.") : activeSafety.reason}
           </p>}
           <div className="oo-pdf-action-grid is-dialog-actions">
-            <button type="button" autoFocus disabled={closeSaving} onClick={() => setClosingDocId(null)}>{tr("Cancel")}</button>
+            <button type="button" autoFocus disabled={closeAction === 'closing'} onClick={keepWorking}>
+              {closeAction === 'writing' ? tr("Keep working") : tr("Cancel")}
+            </button>
             {/* Discarding must always be possible: discardAndCloseDoc waits for
                 in-flight native commits itself before closing the session. */}
             {!closeDownloadVersion && <button type="button" disabled={closeSaving} onClick={async () => {
-              setCloseSaving(true);
+              setCloseAction('closing');
               try { await discardAndCloseDoc(closingDocId); }
-              finally { setCloseSaving(false); }
+              finally { setCloseAction(null); }
             }}>{tr("Don't save")}</button>}
             {closeDownloadVersion && <button type="button" disabled={closeSaving || activeSafety.exportBlocked}
               onClick={() => saveAndCloseDocument()}>{tr("Save again")}</button>}
@@ -34414,6 +34590,7 @@ function App({ shell = null, siteMenu = null }) {
         </div>
       )}
     </div>
+    </LinkOutlinesContext.Provider>
   );
 }
 
@@ -36269,11 +36446,17 @@ function PdfFormTextField({ widget, value, zoom, pageHeight, interactive, onChan
   valueRef.current = value;
   useEffect(() => {
     if (!focused) return undefined;
-    return registerFormDraftFlusher(() => {
-      const next = draftRef.current;
+    return registerFormDraftFlusher(checkpoint => {
+      const next = draftRef.current ?? valueRef.current;
       window.clearTimeout(commitTimerRef.current);
-      if (next === null || next === valueRef.current) return;
-      flushSync(() => commitValue(next));
+      if (next !== valueRef.current) flushSync(() => commitValue(next));
+      // Save used to end the focus session. Keep its boundary for Escape and for typing runs,
+      // without blurring the field or throwing away its undo history.
+      if (checkpoint) {
+        entryValueRef.current = next;
+        commitsRef.current = 0;
+        breakFieldRun(undoRef.current);
+      }
     });
   }, [focused, widget, onChange]);
   const finish = () => {
@@ -36439,7 +36622,7 @@ function PdfFormTextField({ widget, value, zoom, pageHeight, interactive, onChan
 // preventDefault runs after document capture, too late to undo an explicit blur.
 function blurOutsideFormField(field, target) {
   if (!field || !(target instanceof Node) || field.contains(target)) return;
-  if (target instanceof Element && target.closest('.oo-pdf-form-accessory')) return;
+  if (target instanceof Element && target.closest('.oo-pdf-form-accessory, .oo-pdf-topbar-save')) return;
   field.blur();
 }
 
@@ -37500,10 +37683,11 @@ function PdfPageTile({
   const [renderRetry, setRenderRetry] = useState(0);
   const transientRetryRef = useRef({ contentKey: '', signal: null, attempts: 0 });
   const usesPdfium = Boolean(pdfiumRuntime && !renderPreviewPdf);
-  const visibilityKey = `${hiddenNativeStableIds.join(',')}|${hiddenAnnotationObjectNumbers.join(',')}`;
+  const linkOutlines = React.useContext(LinkOutlinesContext);
+  const visibilityKey = `${hiddenNativeStableIds.join(',')}|${hiddenAnnotationObjectNumbers.join(',')}${linkOutlines ? '|links' : ''}`;
   const contentKey = usesPdfium
     ? `pdfium:${pdfiumRuntime.engine?.sessionId}:${pdfiumRevision}:${page.rotation}:${visibilityKey}`
-    : `pdfjs:${renderPreviewPdf ? `preview:${renderPreviewKey}` : `${page.sourceId}:${page.sourceIndex}`}:${page.rotation}`;
+    : `pdfjs:${renderPreviewPdf ? `preview:${renderPreviewKey}` : `${page.sourceId}:${page.sourceIndex}`}:${page.rotation}:${linkOutlines}`;
   const liveBarrier = usesPdfium && (atomicBarrier ||
     (pdfiumRuntime.atomicGeneration?.hasBarrier(page.id) &&
       paintedKeysRef.current[displayedSlotRef.current] !== contentKey));
@@ -37527,7 +37711,7 @@ function PdfPageTile({
     tile: { x: tile.x, y: tile.y, width: tile.w, height: tile.h },
     rotation: 0,
     displayRotation: page.rotation || 0,
-    annotationMode: 'semantic-overlays',
+    annotationMode: 'semantic-overlays', linkOutlines,
     hiddenNativeStableIds: hiddenRef.current.hiddenNativeStableIds,
     hiddenAnnotationObjectNumbers: hiddenRef.current.hiddenAnnotationObjectNumbers,
   });
@@ -37737,6 +37921,7 @@ function PdfPageTile({
           transform: [1, 0, 0, 1, -tile.x * renderScale, -tile.y * renderScale],
         });
         await renderTask.promise;
+        if (linkOutlines && !cancelled) await drawPdfJsLinkBorders(pdfPage, bufferContext, viewport, 'display', tile.x * renderScale, tile.y * renderScale);
       });
       const canvas = canvasRefs.current[paintSlot];
       if (cancelled || !canvas) return;
@@ -37873,9 +38058,10 @@ function retainedTileCovered(item, grid, paintedKeys, reactKeyFor, viewSettled =
 // its tile layer: below the tile zoom (Fit width) there is no tile layer yet when the gesture starts.
 function useZoomTargetPrerender({ page, pageSize, pageRef, viewportRef, pdfiumRuntime, renderPreviewPdf,
   hiddenNativeStableIds, hiddenAnnotationObjectNumbers }) {
+  const linkOutlines = React.useContext(LinkOutlinesContext);
   const prerenderInputRef = useRef(null);
   prerenderInputRef.current = { page, pageSize, renderPreviewPdf, pdfiumRuntime, hiddenNativeStableIds,
-    hiddenAnnotationObjectNumbers };
+    hiddenAnnotationObjectNumbers, linkOutlines };
   useEffect(() => {
     const viewport = viewportRef?.current;
     if (!viewport) return undefined;
@@ -37905,7 +38091,7 @@ function useZoomTargetPrerender({ page, pageSize, pageRef, viewportRef, pdfiumRu
         { pageSize: input.pageSize, renderScale: scale, gridZoom: pageTileGridZoom(targetZoom) })
         .map(tile => ({ tile, order: Math.hypot(tile.x + tile.w / 2 - focus.x, tile.y + tile.h / 2 - focus.y) }))
         .sort((a, b) => a.order - b.order);
-      const visibility = `${input.hiddenNativeStableIds.join(',')}|${input.hiddenAnnotationObjectNumbers.join(',')}`;
+      const visibility = `${input.hiddenNativeStableIds.join(',')}|${input.hiddenAnnotationObjectNumbers.join(',')}:${input.linkOutlines}`;
       const key = `${runtime.engine.revision}:${scale}:${visibility}:${tiles.map(item => item.tile.key).join('|')}`;
       if (prerender?.key === key) return;
       stop();
@@ -37918,7 +38104,7 @@ function useZoomTargetPrerender({ page, pageSize, pageRef, viewportRef, pdfiumRu
           tile: { x: tile.x, y: tile.y, width: tile.w, height: tile.h },
           rotation: 0,
           displayRotation: input.page.rotation || 0,
-          annotationMode: 'semantic-overlays',
+          annotationMode: 'semantic-overlays', linkOutlines: input.linkOutlines,
           hiddenNativeStableIds: input.hiddenNativeStableIds,
           hiddenAnnotationObjectNumbers: input.hiddenAnnotationObjectNumbers,
           priority: RenderPriority.VISIBLE,
@@ -38154,7 +38340,7 @@ function publishTileCoverageEffect({ atomicBarrier, coverageKey, coveragePublish
   }
 }
 
-function renderTileGridEffect({ coveragePublished, grid, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, page, pageSize, pdfiumRuntime, renderPreviewPdf }) {
+function renderTileGridEffect({ linkOutlines, coveragePublished, grid, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, page, pageSize, pdfiumRuntime, renderPreviewPdf }) {
   if (!coveragePublished || !pdfiumRuntime || renderPreviewPdf || !grid.area) return undefined;
   const { direction = { x: 0, y: 0 }, area, gridZoom: ringGridZoom } = grid;
   if (!direction.x && !direction.y) return undefined;
@@ -38183,7 +38369,7 @@ function renderTileGridEffect({ coveragePublished, grid, hiddenAnnotationObjectN
       tile: { x: tile.x, y: tile.y, width: tile.w, height: tile.h },
       rotation: 0,
       displayRotation: page.rotation || 0,
-      annotationMode: 'semantic-overlays',
+      annotationMode: 'semantic-overlays', linkOutlines,
       hiddenNativeStableIds,
       hiddenAnnotationObjectNumbers,
       priority: RenderPriority.BACKGROUND,
@@ -38217,6 +38403,7 @@ function PdfPageTileLayer({
   // Interactive zoom reaches React only once it has settled. Resolve the new
   // tile identity in that same commit; intermediate values live exclusively
   // on the composited page-stack transform.
+  const linkOutlines = React.useContext(LinkOutlinesContext);
   const renderScale = pageTileRenderScale(zoom);
   const gridZoom = pageTileGridZoom(zoom);
   const identityKey = `${renderSourceKey}:${renderSourcePageIndex}:${page.rotation}`;
@@ -38246,7 +38433,7 @@ function PdfPageTileLayer({
   const gridControllerKey = gridRequestsActive ? gridRequestKey : `${gridRequestKey}:paused`;
   const gridAbortController = useMemo(() => new AbortController(), [gridControllerKey, gridAbortEpoch]);
   useLayoutEffect(() => abortTileGridEffect({ activeGridAbortRef, gridAbortController, gridRequestsActive }), [gridAbortController, gridRequestsActive]);
-  const coverageKey = `${renderSourceKey}:${renderSourcePageIndex}:${page.rotation}:${grid.scale.toFixed(3)}:${pdfiumRevision}:${hiddenNativeStableIds.join(',')}:${hiddenAnnotationObjectNumbers.join(',')}:${strictVisibleTiles.map(tile => tile.key).join('|')}`;
+  const coverageKey = `${renderSourceKey}:${renderSourcePageIndex}:${page.rotation}:${grid.scale.toFixed(3)}:${pdfiumRevision}:${hiddenNativeStableIds.join(',')}:${hiddenAnnotationObjectNumbers.join(',')}${linkOutlines ? '|links' : ''}:${strictVisibleTiles.map(tile => tile.key).join('|')}`;
   const atomicBarrier = atomicRequested &&
     pdfiumRuntime?.atomicShownCoverageKeys?.get(page.id) !== coverageKey;
   const onTileReadiness = useScopeFreeCallback((tileKey, ready) => {
@@ -38314,7 +38501,7 @@ function PdfPageTileLayer({
   // Prefetch ring: once the view is covered, render one tile ring ahead of the
   // pan direction into the raster cache (no canvases). Tiles entering the view
   // then paint synchronously from the cache in their first frame.
-  useEffect(() => renderTileGridEffect({ coveragePublished, grid, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, page, pageSize, pdfiumRuntime, renderPreviewPdf }), [coveragePublished, grid, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, page.id, page.sourceIndex, pageSize, pdfiumRevision, pdfiumRuntime, renderPreviewPdf]);
+  useEffect(() => renderTileGridEffect({ linkOutlines, coveragePublished, grid, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, page, pageSize, pdfiumRuntime, renderPreviewPdf }), [linkOutlines, coveragePublished, grid, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, page.id, page.sourceIndex, pageSize, pdfiumRevision, pdfiumRuntime, renderPreviewPdf]);
 
   if (!visibleTiles.length && !retainedTiles.length) return null;
   const renderTile = (tile, scale, isRetained, key) => (
@@ -38590,7 +38777,7 @@ function PdfPage(props) {
 // Pendel (heap): the page overview's paint helpers, made per render from the values they read. The canvas effect
 // calls them from its async work; written in the render they kept that whole render alive (with its page-sized
 // lists) for as long as the effect's cleanup lived.
-function createOverviewPainter({ canvasRef, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page, pageRef, pdfiumRevision, pdfiumRuntime, renderedCanvasKeyRef, stagedOverviewRef, tilesCoverViewport }) {
+function createOverviewPainter({ linkOutlines, canvasRef, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page, pageRef, pdfiumRevision, pdfiumRuntime, renderedCanvasKeyRef, stagedOverviewRef, tilesCoverViewport }) {
   const stagePdfiumOverviewCanvas = (canvas, revision, renderScale, renderKey) => {
     const previous = stagedOverviewRef.current?.canvas;
     if (previous) { previous.width = 0; previous.height = 0; }
@@ -38690,7 +38877,7 @@ function createOverviewPainter({ canvasRef, hiddenAnnotationObjectNumbers, hidde
     try {
       raster = await requestPdfiumRaster(pdfiumRuntime, {
         pageId: page.id, pageIndex: page.sourceIndex, scale: renderScale,
-        tile: crop.tile, rotation: 0, displayRotation: page.rotation || 0, annotationMode: 'semantic-overlays',
+        tile: crop.tile, rotation: 0, displayRotation: page.rotation || 0, annotationMode: 'semantic-overlays', linkOutlines,
         hiddenNativeStableIds, hiddenAnnotationObjectNumbers,
         priority: RenderPriority.VISIBLE, signal,
       });
@@ -38815,7 +39002,7 @@ function handOffCreatedPaintEffect({ createdNativeBindings, createdPaintHandoff,
   return () => observer.disconnect();
 }
 
-function prewarmDragCompositionEffect({ compositionCapacityRetry, dragCompositionRequestRef, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, page, pageRef, pageSize, pdfiumRuntime, viewportRef, zoom }) {
+function prewarmDragCompositionEffect({ linkOutlines, compositionCapacityRetry, dragCompositionRequestRef, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, page, pageRef, pageSize, pdfiumRuntime, viewportRef, zoom }) {
   const surface = pageRef.current;
   if (!surface) return undefined;
   surface.pdfReleaseRuntime = pdfiumRuntime || null;
@@ -38994,6 +39181,7 @@ function prewarmDragCompositionEffect({ compositionCapacityRetry, dragCompositio
       // A quarter: what stays is the decoded bitmaps plus up to three crop-sized canvases (retainedBytes).
       maxRawBytes: Math.floor(remaining / (detailed ? 8 : 4)),
       hiddenNativeStableIds: [...hiddenNativeStableIds],
+      linkOutlines,
       hiddenAnnotationObjectNumbers: [...hiddenAnnotationObjectNumbers],
     };
     const freeEntryMemory = () => {
@@ -39361,7 +39549,7 @@ function registerTilesAhead(runtime, pageId, pageRef) {
 
 // How a page puts the picture of an Undo or Redo on screen before React has the step (showPicturesAhead): the raster its
 // own effect would ask for, painted under the key that effect looks for, so it finds its work done.
-function registerPictureAheadEffect({ canvasRef, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page, pageRef, paintOrStagePdfiumOverview, pdfiumRevision, pdfiumRuntime, renderedCanvasKeyRef, renderPreviewPdf, zoom }) {
+function registerPictureAheadEffect({ linkOutlines, canvasRef, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page, pageRef, paintOrStagePdfiumOverview, pdfiumRevision, pdfiumRuntime, renderedCanvasKeyRef, renderPreviewPdf, zoom }) {
   const pictures = pdfiumRuntime?.pagePictures;
   if (!pictures || renderPreviewPdf) return undefined;
   if (highResTilesEnabled) return registerTilesAhead(pdfiumRuntime, page.id, pageRef);
@@ -39372,7 +39560,7 @@ function registerPictureAheadEffect({ canvasRef, hiddenAnnotationObjectNumbers, 
     if (renderedCanvasKeyRef.current !== keyAt(Number(pdfiumRevision))) return false;
     const raster = await requestPdfiumRaster(pdfiumRuntime, {
       pageId: page.id, pageIndex: page.sourceIndex, scale: renderScale, rotation: 0, displayRotation: page.rotation || 0,
-      annotationMode: 'semantic-overlays', hiddenNativeStableIds, hiddenAnnotationObjectNumbers,
+      annotationMode: 'semantic-overlays', linkOutlines, hiddenNativeStableIds, hiddenAnnotationObjectNumbers,
       priority: RenderPriority.VISIBLE,
     });
     const canvas = canvasRef.current;
@@ -39428,7 +39616,7 @@ function retryPageRaster(runtime, error, wake) {
   return stop;
 }
 
-function renderPageCanvasEffect({ canvasRef, docSource, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page, pageIndex, pageRef, paintOrStagePdfiumOverview, pdfiumRuntime, recordOverviewDiagnostic, renderPreviewKey, renderPreviewPdf, renderPreviewPending, renderedCanvasKeyRef, setPageRenderRetry, setRasterPageSize, setTileLayerRetiring, stagedOverviewRef, tryStageDirtyPdfiumOverview, zoom }) {
+function renderPageCanvasEffect({ linkOutlines, canvasRef, docSource, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page, pageIndex, pageRef, paintOrStagePdfiumOverview, pdfiumRuntime, recordOverviewDiagnostic, renderPreviewKey, renderPreviewPdf, renderPreviewPending, renderedCanvasKeyRef, setPageRenderRetry, setRasterPageSize, setTileLayerRetiring, stagedOverviewRef, tryStageDirtyPdfiumOverview, zoom }) {
   if (renderPreviewPending && !renderPreviewPdf) {
     const fallbackSize = pageDimensions(page);
     setRasterPageSize(size => (
@@ -39460,7 +39648,9 @@ function renderPageCanvasEffect({ canvasRef, docSource, hiddenAnnotationObjectNu
     renderedCanvasKeyRef.current.endsWith(`:${(highResTilesEnabled
       ? pageOverviewRenderScale(pageDimensions(page).width, pageDimensions(page).height, zoom)
       : pageCanvasRenderScale(pageDimensions(page).width, pageDimensions(page).height, zoom)).toFixed(3)}:${hiddenVisibilityKey}`);
-  const renderDelay = urgentOverview || onlyRevisionIsNew ? 0 : renderedCanvasKeyRef.current
+  const outlinesChanged = Boolean(renderedCanvasKeyRef.current) &&
+    renderedCanvasKeyRef.current.endsWith('|links') !== linkOutlines;
+  const renderDelay = urgentOverview || onlyRevisionIsNew || outlinesChanged ? 0 : renderedCanvasKeyRef.current
     ? Math.max(PAGE_RENDER_ZOOM_DEBOUNCE_MS, Number.isFinite(testRenderDelay) ? testRenderDelay : 0)
     : 0;
   const renderTimer = window.setTimeout(() => {
@@ -39513,7 +39703,7 @@ function renderPageCanvasEffect({ canvasRef, docSource, hiddenAnnotationObjectNu
           scale: renderScale,
           rotation: 0,
           displayRotation: page.rotation || 0,
-          annotationMode: 'semantic-overlays',
+          annotationMode: 'semantic-overlays', linkOutlines,
           hiddenNativeStableIds,
           hiddenAnnotationObjectNumbers,
           priority: urgentOverview || visible ? RenderPriority.VISIBLE : RenderPriority.OVERSCAN,
@@ -39549,7 +39739,7 @@ function renderPageCanvasEffect({ canvasRef, docSource, hiddenAnnotationObjectNu
       const canvasWidth = Math.max(1, Math.round(base.width * renderScale));
       const canvasHeight = Math.max(1, Math.round(base.height * renderScale));
       const renderSourceKey = renderPreviewPdf ? `preview:${renderPreviewKey}` : page.sourceId;
-      const renderKey = `${renderSourceKey}:${sourcePageIndex}:${page.rotation}:${renderScale.toFixed(3)}`;
+      const renderKey = `${renderSourceKey}:${sourcePageIndex}:${page.rotation}:${renderScale.toFixed(3)}${linkOutlines ? '|links' : ''}`;
       if (renderedCanvasKeyRef.current === renderKey && canvas.width === canvasWidth && canvas.height === canvasHeight) {
         if (!highResTilesEnabled) setTileLayerRetiring(false);
         return;
@@ -39564,6 +39754,7 @@ function renderPageCanvasEffect({ canvasRef, docSource, hiddenAnnotationObjectNu
         if (cancelled) return;
         renderTask = pdfPage.render({ canvasContext: bufferContext, viewport });
         await renderTask.promise;
+        if (linkOutlines && !cancelled) await drawPdfJsLinkBorders(pdfPage, bufferContext, viewport, 'display');
       });
       if (cancelled || (firstPictureOnly && renderedCanvasKeyRef.current)) return;
       const liveCanvas = canvasRef.current;
@@ -40393,7 +40584,8 @@ function PdfPageContent({
   // Progressive cold-open indexing may recreate these arrays without changing
   // visibility. Preview callback identity must track semantic state, otherwise
   // TextItem's stale-preview cleanup cancels a valid in-progress resize.
-  const hiddenVisibilityKey = `${[...hiddenNativeStableIds].sort().join(',')}|${[...hiddenAnnotationObjectNumbers].sort((a, b) => a - b).join(',')}`;
+  const linkOutlines = React.useContext(LinkOutlinesContext);
+  const hiddenVisibilityKey = `${[...hiddenNativeStableIds].sort().join(',')}|${[...hiddenAnnotationObjectNumbers].sort((a, b) => a - b).join(',')}${linkOutlines ? '|links' : ''}`;
   useZoomTargetPrerender({ page, pageSize, pageRef, viewportRef, pdfiumRuntime, renderPreviewPdf,
     hiddenNativeStableIds, hiddenAnnotationObjectNumbers });
   const previousDragVisibilityKeyRef = useRef(hiddenVisibilityKey);
@@ -40403,7 +40595,7 @@ function PdfPageContent({
       previousDragVisibilityKeyRef.current = hiddenVisibilityKey;
     }
   }, [hiddenVisibilityKey, page.id, pdfiumRuntime]);
-  useLayoutEffect(() => prewarmDragCompositionEffect({ compositionCapacityRetry, dragCompositionRequestRef, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, page, pageRef, pageSize, pdfiumRuntime, viewportRef, zoom }), [hiddenVisibilityKey, page.id, page.sourceIndex, pageSize.height, pageSize.width,
+  useLayoutEffect(() => prewarmDragCompositionEffect({ linkOutlines, compositionCapacityRetry, dragCompositionRequestRef, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, page, pageRef, pageSize, pdfiumRuntime, viewportRef, zoom }), [hiddenVisibilityKey, page.id, page.sourceIndex, pageSize.height, pageSize.width,
     compositionCapacityRetry, pdfiumRuntime, viewportRef, zoom]);
   // Selection preparation runs before the next pointer gesture. The pointer
   // loop only translates an already prepared native compositor or its honest
@@ -40616,6 +40808,7 @@ function PdfPageContent({
     try {
       const payload = {
         ...request,
+        linkOutlines,
         pageId: page.id,
         pageIndex: page.sourceIndex,
         stableId: String(textLike.liveStableId || textLike.stableId || ''),
@@ -40683,7 +40876,7 @@ function PdfPageContent({
     } catch (error) {
       return { supported: false, reason: String(error?.message || error) };
     }
-  }, [pdfiumRuntime, page.id, page.sourceIndex]);
+  }, [linkOutlines, pdfiumRuntime, page.id, page.sourceIndex]);
   const loadTextFrameDragPreview = useScopeFreeCallback((item) => {
     const engine = pdfiumRuntime?.engine;
     const stableId = String(item?.liveStableId || item?.stableId || '');
@@ -40702,7 +40895,7 @@ function PdfPageContent({
       // The device resolution, as the page's tiles (PDF-F56; was at most 4). The worker fits it into maxEdge.
       scale: Math.min(PDF_MAX_RENDER_SCALE, Math.max(1, Number(zoom || 1) *
         Math.min(Number(window.devicePixelRatio || 1), PDF_MAX_RENDER_DEVICE_PIXEL_RATIO))),
-      hiddenNativeStableIds: hiddenNative, hiddenAnnotationObjectNumbers: hiddenAnnotations,
+      linkOutlines, hiddenNativeStableIds: hiddenNative, hiddenAnnotationObjectNumbers: hiddenAnnotations,
     };
     const key = textFrameDragPreviewKey(expected);
     if (!key || item?.textFrame !== true ||
@@ -40715,7 +40908,7 @@ function PdfPageContent({
       try {
         const result = await Promise.race([
           engine.renderTextFrameDragPreview({
-            stableId, pageIndex: expected.pageIndex, pageEpoch, rotation: expected.rotation,
+            linkOutlines, stableId, pageIndex: expected.pageIndex, pageEpoch, rotation: expected.rotation,
             scale: expected.scale, maxEdge: 2048,
             hiddenNativeStableIds: hiddenNative, hiddenAnnotationObjectNumbers: hiddenAnnotations,
           }),
@@ -40761,12 +40954,12 @@ function PdfPageContent({
       scale: Math.min(PDF_MAX_RENDER_SCALE, Math.max(1, Number(zoom || 1) *
         Math.min(Number(window.devicePixelRatio || 1), PDF_MAX_RENDER_DEVICE_PIXEL_RATIO))),
       hiddenNativeStableIds: [...hiddenNativeStableIds].sort(),
-      hiddenAnnotationObjectNumbers: [...hiddenAnnotationObjectNumbers].map(Number).sort((a, b) => a - b),
+      linkOutlines, hiddenAnnotationObjectNumbers: [...hiddenAnnotationObjectNumbers].map(Number).sort((a, b) => a - b),
     };
     if (!textFrameDragPreviewKey(expected) || item?.textFrame !== true ||
         typeof engine?.renderTextFrameReflowPreview !== 'function') return null;
     const result = await engine.renderTextFrameReflowPreview({
-      signal,
+      linkOutlines, signal,
       stableId, pageIndex: expected.pageIndex, pageEpoch, rotation: 0, scale: expected.scale, maxEdge: 2048,
       hiddenNativeStableIds: expected.hiddenNativeStableIds,
       hiddenAnnotationObjectNumbers: expected.hiddenAnnotationObjectNumbers,
@@ -41141,7 +41334,7 @@ function PdfPageContent({
     covered: Boolean(signal?.covered), revision: Number(signal?.revision ?? -1), zoom,
   }), [zoom]);
   const { stagePdfiumOverviewCanvas, paintOrStagePdfiumOverview, recordOverviewDiagnostic, tryStageDirtyPdfiumOverview } =
-    createOverviewPainter({ canvasRef, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page, pageRef, pdfiumRevision, pdfiumRuntime, renderedCanvasKeyRef, stagedOverviewRef, tilesCoverViewport });
+    createOverviewPainter({ linkOutlines, canvasRef, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page, pageRef, pdfiumRevision, pdfiumRuntime, renderedCanvasKeyRef, stagedOverviewRef, tilesCoverViewport });
   // PDF-F39: when the page turns (Rotate page, its Undo or Redo), the overview still holds the raster of the old turn
   // until the new one is painted; drawn into the turned sheet it showed the plan squashed. Turn its pixels with the
   // page in the same commit: the old raster, upright, until the new one replaces it.
@@ -41176,7 +41369,7 @@ function PdfPageContent({
   }, [highResTilesEnabled]);
   useLayoutEffect(() => reportTileCoverageEffect({ highResTilesEnabled, page, pdfiumRevision, pdfiumRuntime, renderPreviewPdf, tilesCoverViewport }), [highResTilesEnabled, page.id, page.rotation, pdfiumRevision, pdfiumRuntime, renderPreviewPdf, tilesCoverViewport]);
   useEffect(() => releaseStagedOverviewEffect({ page, pdfiumRuntime, stagedOverviewRef }), [page.id, pdfiumRuntime]);
-  useLayoutEffect(() => registerPictureAheadEffect({ canvasRef, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page, pageRef, paintOrStagePdfiumOverview, pdfiumRevision, pdfiumRuntime, renderedCanvasKeyRef, renderPreviewPdf, zoom }), [hiddenVisibilityKey, highResTilesEnabled, page, pdfiumRevision, pdfiumRuntime, renderPreviewPdf, zoom]);
+  useLayoutEffect(() => registerPictureAheadEffect({ linkOutlines, canvasRef, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page, pageRef, paintOrStagePdfiumOverview, pdfiumRevision, pdfiumRuntime, renderedCanvasKeyRef, renderPreviewPdf, zoom }), [hiddenVisibilityKey, highResTilesEnabled, page, pdfiumRevision, pdfiumRuntime, renderPreviewPdf, zoom]);
 
   // A page that scrolls back into the render range mounts a fresh canvas.
   // When its raster is still cached, paint it before the first frame instead
@@ -41192,7 +41385,7 @@ function PdfPageContent({
       scale: renderScale,
       rotation: 0,
       displayRotation: page.rotation || 0,
-      annotationMode: 'semantic-overlays',
+      annotationMode: 'semantic-overlays', linkOutlines,
       hiddenNativeStableIds,
       hiddenAnnotationObjectNumbers,
     });
@@ -41201,7 +41394,7 @@ function PdfPageContent({
       `pdfium:${pdfiumRuntime.engine.sessionId}:${page.id}:${page.rotation}:${pdfiumRuntime.engine.revision}:${renderScale.toFixed(3)}:${hiddenVisibilityKey}`);
   }, [hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page, pdfiumRevision, pdfiumRuntime, renderPreviewPdf, renderPreviewPending, zoom]);
 
-  useEffect(() => renderPageCanvasEffect({ canvasRef, docSource: pageSource(doc, page), hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page, pageIndex, pageRef, paintOrStagePdfiumOverview, pdfiumRuntime, recordOverviewDiagnostic, renderPreviewKey, renderPreviewPdf, renderPreviewPending, renderedCanvasKeyRef, setPageRenderRetry, setRasterPageSize, setTileLayerRetiring, stagedOverviewRef, tryStageDirtyPdfiumOverview, zoom }), [doc.sources, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page.id, page.sourceId, page.sourceIndex, page.rotation, pageIndex, pageRenderRetry, pdfiumRevision, pdfiumRuntime, renderPreviewKey, renderPreviewPdf, renderPreviewPending, zoom]);
+  useEffect(() => renderPageCanvasEffect({ linkOutlines, canvasRef, docSource: pageSource(doc, page), hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page, pageIndex, pageRef, paintOrStagePdfiumOverview, pdfiumRuntime, recordOverviewDiagnostic, renderPreviewKey, renderPreviewPdf, renderPreviewPending, renderedCanvasKeyRef, setPageRenderRetry, setRasterPageSize, setTileLayerRetiring, stagedOverviewRef, tryStageDirtyPdfiumOverview, zoom }), [doc.sources, hiddenAnnotationObjectNumbers, hiddenNativeStableIds, hiddenVisibilityKey, highResTilesEnabled, page.id, page.sourceId, page.sourceIndex, page.rotation, pageIndex, pageRenderRetry, pdfiumRevision, pdfiumRuntime, renderPreviewKey, renderPreviewPdf, renderPreviewPending, zoom]);
 
   useEffect(() => trackVisiblePageRectEffect({ page, pageRef, pdfiumRuntime, setPageRenderRetry, setVisiblePageRect, shouldTrackNativeViewport, viewportRef, wasPhysicallyVisibleRef, zoom }), [page.id, pdfiumRuntime, shouldTrackNativeViewport, viewportRef, zoom]);
 
@@ -47004,11 +47197,13 @@ function AnnotationObject({ page, ann, zoom, zIndex, paintLayer = 0, selected, e
   // the removed field never blurs. Whatever closes the popover commits the pending text (F23).
   const latestCommentRef = useRef(ann);
   latestCommentRef.current = ann;
-  const commitCommentText = useCallback((value) => {
+  const commitCommentText = useCallback((value, keepOpen = false) => {
     const previousForCommit = commentEditRef.current;
     if (!previousForCommit) return;
-    commentEditRef.current = null;
-    onUpdate(ann.id, { text: value }, { commitGesture: true, gestureReason: 'comment-text-commit', previousForCommit });
+    const result = onUpdate(ann.id, { text: value }, { commitGesture: true, gestureReason: 'comment-text-commit', previousForCommit });
+    if (result === false) return false;
+    commentEditRef.current = keepOpen ? { ...latestCommentRef.current, text: value } : null;
+    return result;
   }, [ann.id, onUpdate]);
   const commentPopoverOpen = Boolean(selected && ann.type === 'comment' && commentPopover);
   const commitCommentTextRef = useRef(commitCommentText);
@@ -47181,15 +47376,17 @@ function AnnotationObject({ page, ann, zoom, zIndex, paintLayer = 0, selected, e
     writingLiftRef.current?.start();
   }, [writing]);
   useEffect(() => () => writingLiftRef.current?.cancel(), []);
-  const endShapeText = (value, look) => {
+  const endShapeText = (value, look, keepOpen = false) => {
     const lift = writingLiftRef.current;
     const next = normalizedShapeText({ ...shapeTextDefaults(ann), ...ann.shapeText, ...look, text: value }, ann) || undefined;
     // Words and look: a Bold alone counts too. Without words there is nothing to keep, and no step.
     if (JSON.stringify(next || null) === JSON.stringify(normalizedShapeText(ann.shapeText, ann) || null)) {
+      if (keepOpen) return;
       lift?.cancel();
       onCancelEdit?.(ann.id, { keepSelection: true });
       return;
     }
+    if (keepOpen) return onCommitEdit?.(ann.id, { shapeText: next }, ann, true);
     lift?.release();
     const pending = onCommitEdit?.(ann.id, { shapeText: next }, ann);
     if (pending === false) { lift?.cancel(); return; }
@@ -47365,16 +47562,18 @@ function AnnotationObject({ page, ann, zoom, zIndex, paintLayer = 0, selected, e
     if (['x', 'y', 'w', 'h'].some(key => Math.abs(Number(ann[key] || 0) - Number(typedAt[key] || 0)) > 0.5)) held.end();
   }, [ann.x, ann.y, ann.w, ann.h, editing]);
 
-  const commitDraft = () => {
+  const commitDraft = (keepOpen = false) => {
     if (textCommitStartedRef.current) return;
     const editor = textEditorRef.current;
     const committedText = editor?.value ?? draftTextRef.current;
     if (ann.pendingNativeInsert && !String(committedText).length) {
-      onCancelEdit?.(ann.id);
+      if (!keepOpen) onCancelEdit?.(ann.id);
       return;
     }
-    textEditorFocusedRef.current = false;
-    textCommitStartedRef.current = true;
+    if (!keepOpen) {
+      textEditorFocusedRef.current = false;
+      textCommitStartedRef.current = true;
+    }
     // Text edits never resize the frame implicitly — except an auto-width box, which fits its text
     // until the user resizes it.
     const fitted = autoWidthStyle ? autoWidthFor(committedText) : null;
@@ -47383,7 +47582,8 @@ function AnnotationObject({ page, ann, zoom, zIndex, paintLayer = 0, selected, e
       w: Number(ann.w || 0),
       h: Number(ann.h || 0),
       ...fitted,
-    }, ann);
+    }, ann, keepOpen);
+    if (keepOpen) return accepted;
     if (accepted === false) textCommitStartedRef.current = false;
     else writtenText.keepUntilPainted(accepted);
     const typed = typedPreviewRef.current;
@@ -47613,7 +47813,7 @@ function AnnotationObject({ page, ann, zoom, zIndex, paintLayer = 0, selected, e
       >
         {editing && isTextLike ? (
           <textarea
-            ref={textEditorRef}
+            ref={node => { textEditorRef.current = node; if (node) node.saveTextDraft = () => commitDraft(true); }}
             autoFocus
             placeholder={placeholder}
             wrap="soft"
@@ -47784,6 +47984,7 @@ function AnnotationObject({ page, ann, zoom, zIndex, paintLayer = 0, selected, e
               <Icon name="minus" />
             </button>
             {/* A phone: Done ends writing the comment as in every other typing bar (phone-typing-state). */}
+            {commentPhoneDone && <CommentSaveButton.Consumer>{button => button}</CommentSaveButton.Consumer>}
             {commentPhoneDone && <Button variant="primary" icon="check" className="oo-pdf-comment-done"
               onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); }}
               onClick={(event) => {
@@ -47795,6 +47996,7 @@ function AnnotationObject({ page, ann, zoom, zIndex, paintLayer = 0, selected, e
               }}>{tr("Done")}</Button>}
           </div>
           <textarea
+            ref={node => { if (node) node.saveTextDraft = () => commitCommentText(node.value, true); }}
             value={ann.text || ''}
             placeholder={tr("Comment")}
             disabled={locked}
@@ -49283,6 +49485,7 @@ function PanelSection({ title, aside, className = '', children }) {
 
 // Explanations do not stand in the panels (few apps show running help text); they go into the (i) next to
 // the panel title. Status lines (`role`) and hints marked `visible` (empty states, warnings) stay where they are.
+const CommentSaveButton = React.createContext(null);
 const PanelInfoTargetContext = React.createContext(null);
 function PanelHint({ children, role, id, className = '', visible = false }) {
   const infoTarget = React.useContext(PanelInfoTargetContext);
@@ -49529,16 +49732,18 @@ function useToolResults(docs, documentId) {
 }
 
 function ToolDrawer(props) {
+  const linkOutlines = React.useContext(LinkOutlinesContext);
   const {
     open,
     exportBlocked = false,
     placementPanel = null,
     panel,
-    doc,
+    doc: sourceDoc,
+    movePreview,
     pdfiumRuntime,
     pdfiumRevision,
     docs,
-    activePage,
+    activePage: sourceActivePage,
     imageToPlace,
     utilityStatus,
     searchQuery,
@@ -49601,12 +49806,18 @@ function ToolDrawer(props) {
     onInsertPages,
     onInsertFilesAt,
     onInsertBlankAt,
-    onExportPageIndices,
+    onExportPages,
     onCommitPageBoxes,
     onSplit,
     exportModeRequest = null,
   } = props;
-  const selectedPages = selectedPagesProp?.length ? selectedPagesProp : [activePage];
+  const preview = useSyncExternalStore(movePreview.subscribe, movePreview.get);
+  const pages = sourceDoc && panel === 'document' ? previewPages(sourceDoc.pages, preview) : sourceDoc?.pages;
+  const doc = pages === sourceDoc?.pages ? sourceDoc : { ...sourceDoc, pages };
+  const activePage = doc === sourceDoc ? sourceActivePage : pages.indexOf(sourceDoc.pages[sourceActivePage]);
+  const selectedPages = doc !== sourceDoc
+    ? effectivePageSelection(pages.map(page => page.id), activePage, selectedPagesProp.map(i => sourceDoc.pages[i].id))
+    : selectedPagesProp?.length ? selectedPagesProp : [activePage];
   // The drawer remounts on tab changes. Remember only these typed settings for the
   // open PDF. Credentials, files and previews stay in the mounted drawer.
   const { drawerDrafts } = props;
@@ -50185,15 +50396,16 @@ function ToolDrawer(props) {
                 const inSelection = selectedPages.includes(index) && selectedPages.length > 1;
                 const count = inSelection ? selectedPages.length : 1;
                 const indices = inSelection ? selectedPages : [index];
-                const pages = count > 1 ? tr("{count} pages", { count }) : 'page';
+                const sourceIndex = sourceDoc.pages.indexOf(doc.pages[index]);
+                const pages = count > 1 ? tr("{count} pages", { count }) : tr("page");
                 return [
                   // These wait for the session in the page queue, like Add pages.
-                  { label: tr("Insert blank page before"), icon: 'file-plus', disabled: appendBusy, run: () => onInsertBlankAt?.(index, index) },
-                  { label: tr("Insert blank page after"), icon: 'file-plus', disabled: appendBusy, run: () => onInsertBlankAt?.(index + 1, index) },
-                  { label: tr("Insert pages from file…"), icon: 'folder-open', disabled: appendBusy, run: () => onInsertPages?.('after', index) },
+                  { label: tr("Insert blank page before"), icon: 'file-plus', disabled: appendBusy, run: () => onInsertBlankAt?.(sourceIndex, sourceIndex) },
+                  { label: tr("Insert blank page after"), icon: 'file-plus', disabled: appendBusy, run: () => onInsertBlankAt?.(sourceIndex + 1, sourceIndex) },
+                  { label: tr("Insert pages from file…"), icon: 'folder-open', disabled: appendBusy, run: () => onInsertPages?.('after', sourceIndex) },
                   'separator',
                   { label: tr("Crop or resize {pages}…", { pages }), icon: 'crop', run: () => { setBoxScope(count > 1 ? 'selected' : 'current'); onPanel?.('pageBoxes'); } },
-                  { label: tr("Export {pages}", { pages }), icon: 'download', disabled: structureBusy, run: () => onExportPageIndices?.(indices) },
+                  { label: tr("Export {pages}", { pages }), icon: 'download', disabled: structureBusy, run: () => onExportPages?.(indices.map(i => doc.pages[i])) },
                   { label: tr("Duplicate {pages}", { pages }), icon: 'copy', disabled: structureBusy, run: onDuplicatePage },
                   { label: tr("Delete {pages}", { pages }), icon: 'trash-2', danger: true, disabled: structureBusy || count >= pageCount, run: onDeletePage },
                 ];
@@ -50218,7 +50430,7 @@ function ToolDrawer(props) {
               onStep={(direction, modifiers) => setSplitSize(stepNumberText(splitSize, direction, { ...modifiers, min: 0.1, fallback: 10 }).slice(0, 7))} />}
             {exportMode === 'bookmarks' && <span className="oo-pdf-panel-row-spacer" />}
             {exportMode === 'range'
-              ? <button type="button" className="oo-pdf-panel-button" aria-label={tr("Export range")} disabled={!doc || structureBusy} onClick={() => onExportRange(rangeText)}><Icon name="download" /><span>{tr("Export")}</span></button>
+              ? <button type="button" className="oo-pdf-panel-button" aria-label={tr("Export range")} disabled={!doc || structureBusy} onClick={() => onExportRange(rangeText, doc.pages)}><Icon name="download" /><span>{tr("Export")}</span></button>
               : <button type="button" className="oo-pdf-panel-button" aria-label={tr("Split")} aria-busy={splitBusy} disabled={!doc || structureBusy || splitBusy || pageCount < 2}
                 title={exportMode === 'count'
                   ? tr.plural("Makes {total} PDFs of {n} page each, saved as one zip.", "Makes {total} PDFs of {n} pages each, saved as one zip.", Math.max(1, Number(splitCount) || 1), { total: Math.max(1, Math.ceil(pageCount / Math.max(1, Number(splitCount) || 1))) })
@@ -50261,7 +50473,7 @@ function ToolDrawer(props) {
       resizeTarget.width >= 18 && resizeTarget.height >= 18 && resizeTarget.width <= 14400 && resizeTarget.height <= 14400;
     const cropEmpty = !cropEachPage && ['top', 'right', 'bottom', 'left'].every(side => !(cropMargins[side] > 0.05));
     const cropTooLarge = !cropEachPage && (cropMargins.left + cropMargins.right > seen.width - 18 || cropMargins.top + cropMargins.bottom > seen.height - 18);
-    const paint = (canvas, cssWidth) => paintDocPagePreview(canvas, { doc, page: currentPage, pdfiumRuntime, cssWidth });
+    const paint = (canvas, cssWidth) => paintDocPagePreview(canvas, { doc, page: currentPage, pdfiumRuntime, linkOutlines, cssWidth });
     const apply = async () => {
       if (!doc) return;
       setBoxBusy(true);
@@ -50327,7 +50539,7 @@ function ToolDrawer(props) {
           <PageBoxPreview pageSize={seen} margins={cropEachPage ? { top: 0, right: 0, bottom: 0, left: 0 } : cropMargins}
             onMargins={cropEachPage ? null : setCropMargins}
             resize={boxMode === 'resize' && resizeValid ? previewTarget : null}
-            paint={paint} paintKey={`${doc.id}:${currentPage.id}:${pdfiumRevision}:${currentPage.width}x${currentPage.height}`} />
+            paint={paint} paintKey={`${doc.id}:${currentPage.id}:${pdfiumRevision}:${linkOutlines}:${currentPage.width}x${currentPage.height}`} />
         )}
         {boxMode === 'crop' ? (
           <>
@@ -50562,8 +50774,8 @@ function ToolDrawer(props) {
           const previewSize = previewPage ? pageDimensions(previewPage) : { width: 595.28, height: 841.89 };
           const pending = watermarkMode === 'text' ? !watermarkText.trim() : !watermarkImage;
           return <StampPreview pageSize={previewSize}
-            paint={previewPage ? (canvas, cssWidth) => paintDocPagePreview(canvas, { doc, page: previewPage, pdfiumRuntime, cssWidth }) : null}
-            paintKey={previewPage ? `${doc.id}:${previewPage.id}:${pdfiumRevision}:${previewSize.width}x${previewSize.height}` : ''}
+            paint={previewPage ? (canvas, cssWidth) => paintDocPagePreview(canvas, { doc, page: previewPage, pdfiumRuntime, linkOutlines, cssWidth }) : null}
+            paintKey={previewPage ? `${doc.id}:${previewPage.id}:${pdfiumRevision}:${linkOutlines}:${previewSize.width}x${previewSize.height}` : ''}
             renderStamp={pending ? null : async (canvas, cssWidth) => {
               const stamp = await watermarkStampFor(await watermarkPanelInput());
               if (!stamp) throw new Error('No preview for this text.');
@@ -51069,8 +51281,8 @@ function ToolDrawer(props) {
             <PageBoxPreview pageSize={ocrSeen} margins={regionMargins}
               onMargins={margins => setOcrRegion({ pageId: ocrPage.id, margins })}
               label={tr("Area to recognise: drag an edge, or drag on the page to draw a new area")}
-              paint={(canvas, cssWidth) => paintDocPagePreview(canvas, { doc, page: ocrPage, pdfiumRuntime, cssWidth })}
-              paintKey={`ocr:${doc.id}:${ocrPage.id}:${pdfiumRevision}:${ocrPage.width}x${ocrPage.height}`} />
+              paint={(canvas, cssWidth) => paintDocPagePreview(canvas, { doc, page: ocrPage, pdfiumRuntime, linkOutlines, cssWidth })}
+              paintKey={`ocr:${doc.id}:${ocrPage.id}:${pdfiumRevision}:${linkOutlines}:${ocrPage.width}x${ocrPage.height}`} />
           )}
           <PanelHint>{tr("Nothing is uploaded. Other languages are downloaded once when first used.")}</PanelHint>
         </PanelSection>
@@ -51416,7 +51628,7 @@ function OperationNotice({ notice, onDismiss }) {
 // One page painted into a canvas `cssWidth` CSS pixels wide (the Crop & resize preview, white-margin
 // detection), from the live PDFium session like the thumbnails, else with PDF.js. Resolves false when nothing was
 // painted.
-async function paintDocPagePreview(canvas, { doc, page, pdfiumRuntime = null, cssWidth = 240, deviceScale = null }) {
+async function paintDocPagePreview(canvas, { doc, page, pdfiumRuntime = null, linkOutlines = false, cssWidth = 240, deviceScale = null }) {
   if (!canvas || !doc || !page) return false;
   const dimensions = pageDimensions(page);
   const dpr = deviceScale ?? (window.devicePixelRatio || 1);
@@ -51428,7 +51640,7 @@ async function paintDocPagePreview(canvas, { doc, page, pdfiumRuntime = null, cs
       pageIndex: page.sourceIndex,
       scale: scale * dpr,
       rotation: page.rotation || 0,
-      annotationMode: 'document',
+      annotationMode: 'document', linkOutlines,
       priority: RenderPriority.VISIBLE,
     });
     return paintPdfiumRaster(canvas, raster);
@@ -51447,7 +51659,9 @@ async function paintDocPagePreview(canvas, { doc, page, pdfiumRuntime = null, cs
   const viewport = pdfPage.getViewport({ scale: (cssWidth / Math.max(1, base.width)) * dpr, rotation: page.rotation });
   canvas.width = Math.max(1, Math.round(viewport.width));
   canvas.height = Math.max(1, Math.round(viewport.height));
-  await pdfPage.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+  const context = canvas.getContext('2d');
+  await pdfPage.render({ canvasContext: context, viewport }).promise;
+  if (linkOutlines) await drawPdfJsLinkBorders(pdfPage, context, viewport, 'display');
   return true;
 }
 
@@ -51728,6 +51942,8 @@ function PageThumbnail({
   };
   const dropMarker = touchDropSide || dragOver;
 
+  const linkOutlines = React.useContext(LinkOutlinesContext);
+  const painted = useRef(null);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     let cancelled = false;
@@ -51744,6 +51960,19 @@ function PageThumbnail({
           await Promise.resolve(pdfiumRuntime.nativeCommitTail).catch(() => {});
           if (cancelled || pdfiumRuntime.engine?.revision !== revision) return;
         }
+        // A preserved page keeps its mounted canvas even when the shared
+        // raster cache has evicted it. A content edit still requests a raster.
+        const last = painted.current;
+        const revision = pdfiumRuntime.engine.revision;
+        const carried = pdfiumRuntime.preparedCommitTiles;
+        if (last?.runtime === pdfiumRuntime && last.id === page.id && last.rotation === page.rotation &&
+            last.linkOutlines === linkOutlines &&
+            (last.revision === revision || (last.revision + 1 === revision &&
+              carried?.revision === revision && carried.preserved.has(page.id)))) {
+          last.revision = revision;
+          canvasRef.current.dataset.renderRevision = String(revision);
+          return;
+        }
         const dimensions = pageDimensions(page);
         const scale = 92 / Math.max(1, dimensions.width);
         const raster = await requestPdfiumRaster(pdfiumRuntime, {
@@ -51752,17 +51981,19 @@ function PageThumbnail({
           scale,
           // /Rotate may already be in the live file. Ask for the same absolute turn as the sheet.
           displayRotation: page.rotation || 0,
-          annotationMode: 'document',
+          annotationMode: 'document', linkOutlines,
           priority: RenderPriority.BACKGROUND,
           signal: controller.signal,
         });
         if (cancelled) return;
         const canvas = canvasRef.current;
         if (!canvas || !paintPdfiumRaster(canvas, raster)) return;
+        painted.current = { runtime: pdfiumRuntime, id: page.id, rotation: page.rotation, linkOutlines, revision: raster.revision };
         canvas.style.width = `${Math.round(dimensions.width * scale)}px`;
         canvas.style.height = `${Math.round(dimensions.height * scale)}px`;
         return;
       }
+      painted.current = null;
       if (page.nativeBlankPage === true) {
         const canvas = canvasRef.current;
         if (!canvas) return;
@@ -51790,8 +52021,10 @@ function PageThumbnail({
       canvas.height = Math.max(1, Math.round(viewport.height));
       canvas.style.width = `${Math.round(base.width * scale)}px`;
       canvas.style.height = `${Math.round(base.height * scale)}px`;
-      renderTask = pdfPage.render({ canvasContext: canvas.getContext('2d'), viewport });
+      const context = canvas.getContext('2d');
+      renderTask = pdfPage.render({ canvasContext: context, viewport });
       await renderTask.promise;
+      if (linkOutlines && !cancelled) await drawPdfJsLinkBorders(pdfPage, context, viewport, 'display');
     })().catch(error => {
       if (cancelled) return;
       stopRetry = retryPageRaster(pdfiumRuntime, error, () => {
@@ -51804,7 +52037,7 @@ function PageThumbnail({
       controller.abort();
       try { renderTask?.cancel?.(); } catch {}
     };
-  }, [doc.id, doc.sources, page.id, page.sourceId, page.sourceIndex, page.rotation, pdfiumRevision, pdfiumRuntime, retry]);
+  }, [doc.id, doc.sources, page.id, page.sourceId, page.sourceIndex, page.rotation, pdfiumRevision, pdfiumRuntime, linkOutlines, retry]);
 
   return (
     <div

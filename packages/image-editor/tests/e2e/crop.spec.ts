@@ -117,3 +117,31 @@ test('an active artboard is cropped without resizing the document', async ({ pag
   });
   expect(state).toEqual({ width: 4, height: 1, rect: { x: 1, y: 0, width: 2, height: 1 }, origin: { x: 0, y: 0 } });
 });
+
+test('phone crop keeps Apply in view as the selection dimensions appear', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
+  try {
+    const page = await context.newPage();
+    await mountForTest(page, { locale: 'de' });
+    await page.getByTestId('createCanvas').tap();
+    await page.getByTestId('tool-crop').tap();
+    const apply = page.getByTestId('applyCrop');
+    await expect(apply).toBeInViewport({ ratio: 1 });
+    await page.getByTestId('context-more').tap();
+    await expect(page.getByTestId('delete-cropped-pixels')).toBeVisible();
+    await page.getByTestId('context-more').tap();
+    await page.evaluate(() => {
+      const session = (window as any).__editorForTests.session;
+      session.cropRect = { x: 30, y: 30, width: 1120, height: 725 };
+      session.notify('document');
+    });
+    await expect(apply).toBeInViewport({ ratio: 1 });
+    // A real drag can suppress Chromium's synthetic click on the following tap.
+    await apply.evaluate(button => {
+      const { x, y, width, height } = button.getBoundingClientRect();
+      const finger = new Touch({ target: button, identifier: 1, clientX: x + width / 2, clientY: y + height / 2 });
+      button.dispatchEvent(new TouchEvent('touchend', { changedTouches: [finger], bubbles: true, cancelable: true }));
+    });
+    await expect.poll(() => page.evaluate(() => (window as any).__editorForTests.session.document.width)).toBe(1120);
+  } finally { await context.close(); }
+});

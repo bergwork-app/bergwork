@@ -31,7 +31,7 @@ async function workerRuntime(t) {
   return module.exports;
 }
 
-async function fixture() {
+async function fixture({ withLink = false } = {}) {
   const document = await PDFDocument.create();
   const page = document.addPage([420, 320]);
   page.setCropBox(18, 14, 382, 286);
@@ -49,6 +49,9 @@ async function fixture() {
     Contents: PDFString.of('semantic overlay exclusion control'), F: 4,
   }));
   page.node.set(PDFName.of('Annots'), document.context.obj([annotation]));
+  if (withLink) page.node.addAnnot(document.context.register(document.context.obj({
+    Type: 'Annot', Subtype: 'Link', Rect: [105, 212, 155, 238], Border: [0, 0, 3], C: [1, 0, 1],
+  })));
   return new Uint8Array(await document.save({ useObjectStreams: false }));
 }
 
@@ -163,6 +166,44 @@ async function serializedPageOperators(bytes) {
     : contents instanceof PDFRawStream ? [contents] : [];
   return streams.map(stream => Buffer.from(decodePDFRawStream(stream).decode()).toString('latin1'));
 }
+
+test('a rotated frame drag follows link visibility after a text edit and leaves the link untouched', async t => {
+  const api = await workerRuntime(t);
+  const pdfium = await api.init({ wasmBinary: await readFile(new URL('../../../../../packages/pdf-editor/pdfium/runtime/pdfium.wasm', import.meta.url)) });
+  pdfium.PDFiumExt_Init();
+  const session = api.openEngineSession(pdfium, { payload: { bytes: await fixture({ withLink: true }) } });
+  try {
+    const source = api.inspectSessionPage(pdfium, session, { pageIndex: 0 }).objects.find(o => o.typeName === 'text' && !o.nested);
+    await request(api, pdfium, session, 'prime', 'render', { jobId: 'prime', pageIndex: 0, scale: 1, linkOutlines: true });
+    const text = richDocument();
+    await api.applySessionTransaction(pdfium, session, {
+      transactionId: 'frame', revision: 0, payload: { commands: [{
+        commandId: 'frame', type: 'text-block.replace', targetId: source.stableId,
+        payload: { pageIndex: 0, sourceText: source.text, text: text.text, richTextDocument: text,
+          block: { width: 190, height: 22, fontSize: 24, lineHeight: 1.2, align: 'left', verticalAlign: 'top', overflow: 'visible' } },
+      }] },
+    });
+    const frame = api.inspectSessionPage(pdfium, session, { pageIndex: 0 }).objects.find(o => o.textFrame && !o.nested);
+    for (const [i, linkOutlines] of [false, true, false].entries()) {
+      const preview = await request(api, pdfium, session, 'drag-' + i, 'renderTextFrameDragPreview', {
+        stableId: frame.stableId, pageIndex: 0, pageEpoch: session.pageEpochs.get(0) || 0,
+        rotation: 0, scale: 1.5, maxEdge: 2048, linkOutlines,
+      });
+      const pixels = preview.result.backgroundPixels;
+      let magenta = 0;
+      for (let at = 0; at < pixels.length; at += 4) {
+        if (pixels[at] > 200 && pixels[at + 1] < 50 && pixels[at + 2] > 200) magenta++;
+      }
+      if (linkOutlines) assert.ok(magenta > 50);
+      else assert.equal(magenta, 0);
+    }
+    const saved = await PDFDocument.load(api.saveDocument(pdfium, session.documentHandle));
+    const link = saved.getPage(0).node.Annots().lookup(1);
+    assert.equal(String(link.get(PDFName.of('Subtype'))), '/Link');
+    assert.equal(link.has(PDFName.of('AP')), false);
+    assert.equal(link.has(PDFName.of('F')), false);
+  } finally { api.closeEngineSession(pdfium, session); pdfium.FPDF_DestroyLibrary?.(); }
+});
 
 test('native text-frame drag preview is atomic, isolated, rotated and cold-persistent', async t => {
   const api = await workerRuntime(t);

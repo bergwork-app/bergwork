@@ -121,8 +121,8 @@ export function registerFormDraftFlusher(flush) {
   formDraftFlushers.add(flush);
   return () => formDraftFlushers.delete(flush);
 }
-export function flushFormDrafts() {
-  for (const flush of [...formDraftFlushers]) flush();
+export function flushFormDrafts({ checkpoint = false } = {}) {
+  for (const flush of [...formDraftFlushers]) flush(checkpoint);
 }
 
 /** The value PDFium holds for a field: the last written one, else what the file had. */

@@ -314,6 +314,7 @@
 .pillPrimary:hover:not(:disabled) { background: var(--bw-accent-hover); }
 .pillOn, .pillOn:hover:not(:disabled) { background: var(--bw-control-active); border-color: var(--bw-frame); color: var(--bw-fg-strong); }
 .compact .pill, .compactLandscape .pill { height: 36px; padding: 0 14px; font-size: 14px; }
+.compact .cropAction, .compactLandscape .cropAction { padding-inline: 6px; }
 /* Fixed choices are dropdowns (§8b): a quiet field with a chevron. */
 .select {
   height: 26px; padding: 0 24px 0 9px; border-radius: var(--bw-radius-row); border: 1px solid transparent; background-color: var(--bw-field);
@@ -382,6 +383,11 @@
   content: ''; position: absolute; inset: 3px; border: 2px dashed var(--cmp-accent-strong); border-radius: var(--cmp-radius); pointer-events: none;
   background: color-mix(in srgb, var(--cmp-accent) 8%, transparent); z-index: 3;
 }
+.projectOpening {
+  position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 12px; color: var(--cmp-text-secondary); font-size: 13px;
+}
+.projectOpening img { max-width: 90%; max-height: 75%; object-fit: contain; }
 .canvasMessage {
   z-index: 2; position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 8px 14px; border-radius: 10px;
   background: var(--cmp-toast-bg); color: var(--cmp-toast-text); font-size: 12px; pointer-events: none; max-width: 90%; text-align: center;
@@ -489,6 +495,8 @@
   border-radius: 10px; border: 1px solid var(--cmp-border); background: var(--cmp-panel); color: var(--cmp-text); box-shadow: var(--cmp-shadow);
   font-size: 12px; font-weight: 500; pointer-events: none; z-index: 5;
 }
+.saveProgress { max-width: 95%; width: max-content; pointer-events: auto; font-variant-numeric: tabular-nums; }
+.saveProgress .iconButton { width: auto; padding: 0 8px; }
 .eye[data-label]:not([data-label="none"]) { color: #fff; border-radius: 5px; }
 .layerLock { flex: none; display: grid; place-items: center; width: 18px; color: var(--cmp-text-secondary); }
 .layerLockPartial { opacity: 0.5; }

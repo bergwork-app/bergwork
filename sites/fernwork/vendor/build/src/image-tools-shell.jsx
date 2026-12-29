@@ -1221,6 +1221,8 @@ function App() {
     if (docs.length < 2 && resizeScope !== 'single') setResizeScope('single');
   }, [docs.length, resizeScope]);
 
+  // The ref owns the live coordinates. A late React effect copying a rendered frame
+  // back here could undo the last moves just after the pointer was released.
   const setViewLive = useCallback((updater, options = {}) => {
     const previous = viewRef.current;
     const wanted = typeof updater === 'function' ? updater(previous) : updater;
@@ -1249,12 +1251,6 @@ function App() {
     }
     return next;
   }, []);
-
-  useEffect(() => {
-    const mode = pointerStateRef.current?.mode;
-    if (mode === 'pan' || mode === 'pinch') return;
-    viewRef.current = sanitizeView(view, viewRef.current);
-  }, [view]);
 
   useEffect(() => {
     setAdjustments(DEFAULT_ADJUSTMENTS);
@@ -2357,7 +2353,7 @@ function App() {
     const touch = pointerType === 'touch';
     const panIntent = activeTool === 'pan' || spaceDownRef.current || event.button === 1;
     if (panIntent) {
-      pointerStateRef.current = { mode: 'pan', last: point, start: point, tap: activeTool === 'pan', pointerType };
+      pointerStateRef.current = { mode: 'pan', origin: viewRef.current, start: point, tap: activeTool === 'pan', pointerType };
       return;
     }
 
@@ -2367,7 +2363,7 @@ function App() {
     const inside = imagePoint.x >= 0 && imagePoint.y >= 0 && imagePoint.x <= image.width && imagePoint.y <= image.height;
     // On touch, one finger outside the image always pans (there is no Space or middle button).
     if (!inside && activeTool !== 'crop' && activeTool !== 'select') {
-      if (touch) pointerStateRef.current = { mode: 'pan', last: point, start: point, tap: true, pointerType };
+      if (touch) pointerStateRef.current = { mode: 'pan', origin: viewRef.current, start: point, tap: true, pointerType };
       return;
     }
     const imageTolerance = (touch ? 20 : 12) / Math.max(currentView.scale, 0.01);
@@ -2398,7 +2394,7 @@ function App() {
       } else {
         setSelectedElementId(null);
         setEditingTextId(null);
-        if (touch) pointerStateRef.current = { mode: 'pan', last: point, start: point, tap: true, pointerType };
+        if (touch) pointerStateRef.current = { mode: 'pan', origin: viewRef.current, start: point, tap: true, pointerType };
       }
       return;
     }
@@ -2406,7 +2402,7 @@ function App() {
     // Tap tools act on release for touch, so the first finger of a pinch (or a pan) never fills, samples or
     // adds text. A mouse or pen still acts on press.
     if (touch && (activeTool === 'text' || activeTool === 'fill' || activeTool === 'eyedrop')) {
-      pointerStateRef.current = { mode: 'tap', tool: activeTool, start: point, last: point, imagePoint, hit: hitElementAtPoint, pointerType };
+      pointerStateRef.current = { mode: 'tap', tool: activeTool, start: point, origin: currentView, imagePoint, hit: hitElementAtPoint, pointerType };
       return;
     }
 
@@ -2466,7 +2462,7 @@ function App() {
         // Outside the box: a finger pans the view; a mouse or pen may draw a new box, but only once it
         // really drags. A plain tap or click never changes the box.
         pointerStateRef.current = touch
-          ? { mode: 'pan', last: point, start: point, tap: true, pointerType }
+          ? { mode: 'pan', origin: viewRef.current, start: point, tap: true, pointerType }
           : { mode: 'crop', hit: 'new', start: imagePoint, startScreen: point, initial: current, armed: false, pointerType };
         return;
       }
@@ -2524,16 +2520,17 @@ function App() {
     if (state?.mode === 'tap') {
       if (Math.hypot(point.x - state.start.x, point.y - state.start.y) <= tapSlop(state.pointerType)) return;
       // The finger moved: this is a pan, not a tap.
-      pointerStateRef.current = { mode: 'pan', last: state.start, start: state.start, tap: false, pointerType: state.pointerType };
+      pointerStateRef.current = { mode: 'pan', origin: state.origin, start: state.start, tap: false, pointerType: state.pointerType };
     }
 
     const current = pointerStateRef.current;
     if (current?.mode === 'pan') {
-      const dx = point.x - current.last.x;
-      const dy = point.y - current.last.y;
-      const moved = current.moved || Math.hypot(point.x - current.start.x, point.y - current.start.y) > tapSlop(current.pointerType);
-      pointerStateRef.current = { ...current, last: point, moved };
-      setViewLive((previous) => ({ ...previous, x: previous.x + dx, y: previous.y + dy }));
+      const dx = point.x - current.start.x;
+      const dy = point.y - current.start.y;
+      const moved = current.moved || Math.hypot(dx, dy) > tapSlop(current.pointerType);
+      pointerStateRef.current = { ...current, moved };
+      const { origin } = current;
+      setViewLive({ ...origin, x: origin.x + dx, y: origin.y + dy }, { immediate: event.type === 'pointerup' });
       event.preventDefault();
       return;
     }
@@ -2585,15 +2582,20 @@ function App() {
   }
 
   function handlePointerUp(event) {
-    const state = pointerStateRef.current;
-    const wasTracked = pointerMapRef.current.has(event.pointerId);
-    const point = wasTracked ? screenPoint(event) : null;
-    pointerMapRef.current.delete(event.pointerId);
+    const last = pointerMapRef.current.get(event.pointerId);
+    if (!last) return;
     const cancelled = event.type === 'pointercancel';
+    const point = screenPoint(event);
+    // Touch input can deliver its final coordinates only on release. Apply that
+    // sample before ending the gesture, including the tap-to-pan threshold.
+    const finishPan = pointerStateRef.current?.mode === 'pan' && pointerStateRef.current.moved;
+    if (!cancelled && (finishPan || point.x !== last.x || point.y !== last.y)) handlePointerMove(event);
+    const state = pointerStateRef.current;
+    pointerMapRef.current.delete(event.pointerId);
     if (state?.mode === 'pinch') {
       if (pointerMapRef.current.size === 1) {
         const last = Array.from(pointerMapRef.current.values())[0];
-        pointerStateRef.current = { mode: 'pan', last, start: last, moved: true, tap: false, pointerType: 'touch' };
+        pointerStateRef.current = { mode: 'pan', origin: viewRef.current, start: last, moved: true, tap: false, pointerType: 'touch' };
       } else if (pointerMapRef.current.size === 0) {
         pointerStateRef.current = null;
       }

@@ -26,7 +26,7 @@ export function exportActions({ pick, settle, handles, host = {}, share, ask, ma
     invoiceNoticeShown: { current: new Set() }, isInvoiceData, rootRef: {}, requireValidPdfPropertyInputs: noop,
     requireNoPendingText: noop, stripExt: s => s.slice(0, -4), shell: { desktop: host, share }, nextFrame: noop, waitForStyleInputs: noop,
     pageStructureTailRef: {}, requireLiveRuntimeReadyForDocument: noop, settleCommitsForFile: settle, settleQueuedFormValues: noop,
-    workspaceSnapshotRef: { current: { docs: [activeDoc] } }, mayReturnOriginalPdf: async () => true,
+    workspaceSnapshotRef: { current: { activeDocId: activeDoc.id, docs: [activeDoc] } }, mayReturnOriginalPdf: async () => true,
     marksAgreed: { current: new Set() }, hasFormValueChanges: () => false, waitingMarksOfDocument: async () => marks, redactedFromDocument: async () => ({ texts: gone, pictures: [] }),
     redactedTextsOfBytes: { get: () => gone }, redactedTexts: () => [], rememberedRedactedTexts: () => [], redactedPartsOf, titleWithoutRedacted,
     getLatestWorkspaceDocument: id => env.workspaceSnapshotRef.current.docs.find(doc => doc.id === id), normalizeBookmarks: items => items, buildPdfOutlineItems: async () => [],
@@ -107,11 +107,12 @@ test('Save PDF and close requires a verified Android write', async () => {
       }, { language: 'de' }, withSentFile);
     const removed = [], handles = new Map();
     const app = exportActions({ pick: () => handle, settle: noop, handles });
-    const env = { ...app.env, exportPdf: app.exportPdf, closingDocId: 'a', setCloseSaving: noop,
+    const env = { ...app.env, exportPdf: app.exportPdf, closingDocId: 'a', closeAfterWrite: { current: null }, setCloseAction: noop,
       discardAndCloseDoc: id => removed.push(id) };
     const close = Function(...Object.keys(env), body('  const saveAndCloseDocument =', '  const confirmDownloadedDocumentClose =')
       + 'return saveAndCloseDocument;')(...Object.values(env));
     await close();
+    assert.equal(env.closeAfterWrite.current, null);
     assert.deepEqual(removed, verified === true ? ['a'] : []);
     assert.equal(app.env.workspaceSnapshotRef.current.docs[0].savedEditVersion, verified === true ? 1 : undefined);
     assert.equal(handles.has('a:pdf'), verified === true);

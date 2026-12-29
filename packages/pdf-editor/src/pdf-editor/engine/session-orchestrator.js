@@ -793,6 +793,7 @@ export class PdfEngineSessionOrchestrator {
    * @param {{ x: number, y: number, width: number, height: number } | null} [input.tile]
    * @param {number} [input.rotation] quarter turns relative to the page's /Rotate
    * @param {number} [input.displayRotation] absolute quarter turns to render in (overrides `rotation`)
+   * @param {boolean} [input.linkOutlines]
    * @param {'document' | 'semantic-overlays'} [input.annotationMode]
    * @param {string} input.jobId
    * @param {number} [input.priority]
@@ -808,6 +809,7 @@ export class PdfEngineSessionOrchestrator {
     rotation = 0,
     displayRotation = null,
     annotationMode = 'document',
+    linkOutlines = false,
     hiddenNativeStableIds = [],
     hiddenAnnotationObjectNumbers = [],
     byteOrder = 'BGRA',
@@ -836,7 +838,7 @@ export class PdfEngineSessionOrchestrator {
         rotation,
         ...(displayRotation == null ? {} : { displayRotation }),
         byteOrder,
-        annotationMode,
+        annotationMode, linkOutlines,
         hiddenNativeStableIds,
         hiddenAnnotationObjectNumbers,
         jobId,
@@ -1077,7 +1079,7 @@ export class PdfEngineSessionOrchestrator {
     pageEpoch,
     rotation = 0,
     scale = 1,
-    maxEdge = 2048,
+    maxEdge = 2048, linkOutlines = false,
     hiddenNativeStableIds = [],
     hiddenAnnotationObjectNumbers = [],
   }) {
@@ -1109,7 +1111,7 @@ export class PdfEngineSessionOrchestrator {
       sessionId: this.#sessionId,
       revision: expectedRevision,
       payload: {
-        stableId, pageIndex, pageEpoch, rotation, scale, maxEdge,
+        stableId, pageIndex, pageEpoch, rotation, scale, maxEdge, linkOutlines,
         hiddenNativeStableIds: canonicalHiddenNativeStableIds,
         hiddenAnnotationObjectNumbers: canonicalHiddenAnnotationObjectNumbers,
       },
@@ -1206,7 +1208,7 @@ export class PdfEngineSessionOrchestrator {
 
   async renderTextFrameReflowPreview({
     stableId, pageIndex, pageEpoch, width, height, placement,
-    rotation = 0, scale = 1, maxEdge = 2048,
+    rotation = 0, scale = 1, maxEdge = 2048, linkOutlines = false,
     hiddenNativeStableIds = [], hiddenAnnotationObjectNumbers = [],
     signal,
   }) {
@@ -1238,7 +1240,7 @@ export class PdfEngineSessionOrchestrator {
     const request = createEngineRequest({
       requestId, type: EngineRequestType.RENDER_TEXT_FRAME_REFLOW_PREVIEW,
       sessionId: expectedSessionId, revision: expectedRevision,
-      payload: { stableId, pageIndex, pageEpoch, width, height, placement:{...placement}, rotation, scale, maxEdge,
+      payload: { stableId, pageIndex, pageEpoch, width, height, placement:{...placement}, rotation, scale, maxEdge, linkOutlines,
         jobId, deadlineAt: Date.now() + 5_000,
         hiddenNativeStableIds: [...new Set(hiddenNativeStableIds)].sort(),
         hiddenAnnotationObjectNumbers: [...new Set(hiddenAnnotationObjectNumbers)].sort((a, b) => a - b) },

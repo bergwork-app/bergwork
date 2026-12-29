@@ -60,7 +60,7 @@ return dragCompositionRetainedBytes;`)();
   );
   const compile = new Function('surface', 'page', 'pageSize', 'zoom', 'pdfiumRuntime',
     'viewportRef', 'dragCompositionRequestRef', 'compositionCapacityRetry',
-    'hiddenVisibilityKey', 'hiddenNativeStableIds', 'hiddenAnnotationObjectNumbers',
+    'hiddenVisibilityKey', 'hiddenNativeStableIds', 'hiddenAnnotationObjectNumbers', 'linkOutlines',
     'heldDragCompositions', 'atomicDragTargetId', 'normalizedDelta', 'uid',
     'rgbaPreviewImageBitmap', 'releaseDragCompositionReservation',
     'notifyCompositionCapacityReleased', 'cancelDragCompositionEntry',
@@ -70,7 +70,7 @@ return dragCompositionRetainedBytes;`)();
   const load = compile(surface, { id: 'page-1', sourceIndex: 0, rotation: 0 },
     { width: 460, height: 330 }, zoom, runtime,
     { current: { getBoundingClientRect: () => ({ left: 0, top: 0, right: 1200, bottom: 800, width: 1200, height: 800 }) } },
-    ref, { recordRefusal() {}, clear() {} }, '', [], [],
+    ref, { recordRefusal() {}, clear() {} }, '||links', [], [], true,
     () => new Map(), () => 'image:source', value => value,
     () => `job-${++sequence}`,
     async (_pixels, width, height) => ({ width, height, close: () => calls.closed++ }),
@@ -110,6 +110,7 @@ test('the quick raster comes first at the old scale, then a sharp stage replaces
   assert.equal(quick.scale, 4);
   assert.equal(h.calls.render.length, 2, 'the sharp stage starts once the quick one is decoded');
   assert.equal(h.calls.render[1].scale, 8, 'sharp: zoom x DPR');
+  assert.deepEqual(h.calls.render.map(request => request.linkOutlines), [true, true]);
   assert.equal(h.calls.render[1].stage, 'sharp');
   assert.equal(h.calls.render[1].jobId, `${h.entry.jobId}-sharp`);
   assert.ok(h.calls.render[1].maxRawBytes > 2 * 1024 * 1024, 'the quick reservation was returned first');

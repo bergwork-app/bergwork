@@ -2,6 +2,8 @@
 // the PDF itself (vector, exact); a web view without one (WKWebView,
 // WebKitGTK, Android WebView) prints page images instead.
 
+import { drawPdfJsLinkBorders } from './pdfjs-link-borders.js';
+
 export const PRINT_RASTER_MAX_PAGES = 300;
 const PRINT_RASTER_DPI = 150;
 // An app that prints itself takes sharper pages; a large plan is still a picture of at most 24 million pixels.
@@ -126,6 +128,7 @@ async function drawPages(pdf, { doc, onProgress, scaleFor, type, signal = null }
     context.fillStyle = '#ffffff';
     context.fillRect(0, 0, canvas.width, canvas.height);
     await page.render({ canvasContext: context, viewport, intent: 'print' }).promise;
+    await drawPdfJsLinkBorders(page, context, viewport, 'print');
     const blob = await new Promise(resolve => canvas.toBlob(resolve, type, 0.92));
     canvas.width = 0;
     canvas.height = 0;

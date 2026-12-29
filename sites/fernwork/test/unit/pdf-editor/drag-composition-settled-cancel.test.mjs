@@ -61,7 +61,7 @@ function harness() {
   );
   const compile = new Function('surface', 'page', 'pageSize', 'zoom', 'pdfiumRuntime',
     'viewportRef', 'dragCompositionRequestRef', 'compositionCapacityRetry',
-    'hiddenVisibilityKey', 'hiddenNativeStableIds', 'hiddenAnnotationObjectNumbers',
+    'hiddenVisibilityKey', 'hiddenNativeStableIds', 'hiddenAnnotationObjectNumbers', 'linkOutlines',
     'heldDragCompositions', 'atomicDragTargetId', 'normalizedDelta', 'uid',
     'rgbaPreviewImageBitmap', 'releaseDragCompositionReservation',
     'notifyCompositionCapacityReleased', 'cancelDragCompositionEntry',
@@ -75,7 +75,7 @@ function harness() {
   const load = compile(surface, { id: 'page-1', sourceIndex: 0, rotation: 0 },
     { width: 460, height: 330 }, 1, runtime,
     { current: { getBoundingClientRect: () => ({ left: 0, top: 0, right: 460, bottom: 330 }) } },
-    ref, { recordRefusal() {}, clear() {} }, '', [], [],
+    ref, { recordRefusal() {}, clear() {} }, '|', [], [], false,
     () => new Map(), () => 'image:source', value => value,
     () => `job-${++sequence}`,
     async () => ({ close: () => calls.closed++ }),

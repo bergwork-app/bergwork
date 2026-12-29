@@ -545,7 +545,7 @@ test('text-frame drag preview binds both rasters to one revision, epoch, rotatio
         }
         assert.equal(request.type, EngineRequestType.RENDER_TEXT_FRAME_DRAG_PREVIEW);
         assert.deepEqual(request.payload, {
-          stableId: 'frame-stable', pageIndex: 0, pageEpoch: 2, rotation: 1, scale: 1.5, maxEdge: 1024,
+          stableId: 'frame-stable', pageIndex: 0, pageEpoch: 2, rotation: 1, scale: 1.5, maxEdge: 1024, linkOutlines: true,
           hiddenNativeStableIds: ['hidden-path'], hiddenAnnotationObjectNumbers: [42],
         });
         return success(request, {
@@ -560,7 +560,7 @@ test('text-frame drag preview binds both rasters to one revision, epoch, rotatio
   });
   await session.open(new Uint8Array([1]));
   const rendered = await session.renderTextFrameDragPreview({
-    stableId: 'frame-stable', pageIndex: 0, pageEpoch: 2, rotation: 1, scale: 1.5, maxEdge: 1024,
+    stableId: 'frame-stable', pageIndex: 0, pageEpoch: 2, rotation: 1, scale: 1.5, maxEdge: 1024, linkOutlines: true,
     hiddenNativeStableIds: ['hidden-path'], hiddenAnnotationObjectNumbers: [42],
   });
   assert.equal(rendered.coordinateSpace, 'page-display-aabb');

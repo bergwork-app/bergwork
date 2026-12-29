@@ -23,3 +23,31 @@ test('an input that hangs ends the wait with false', async () => {
   holdDocumentInput(runtime, new Promise(() => {}));
   assert.equal(await documentInputsSettled(runtime, 20), false);
 });
+
+test('a late input gets one more wait on the same document without resubmitting it', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const runtime = { ready: true }, input = Promise.withResolvers();
+  holdDocumentInput(runtime, input.promise);
+  let checks = 0;
+  const saved = documentInputsSettled(runtime, 100, () => { checks += 1; return true; });
+  holdDocumentInput(runtime, new Promise(() => {}));
+  t.mock.timers.tick(100);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(checks, 1);
+  input.resolve();
+  assert.equal(await saved, true);
+});
+
+test('a second timeout or a switch during the second wait stops the save', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const switched of [true, false]) {
+    const runtime = { ready: true }, input = Promise.withResolvers();
+    holdDocumentInput(runtime, input.promise);
+    const saved = documentInputsSettled(runtime, 100, () => runtime.ready);
+    t.mock.timers.tick(100);
+    await new Promise(resolve => setImmediate(resolve));
+    if (switched) { runtime.ready = false; input.resolve(); }
+    else t.mock.timers.tick(100);
+    assert.equal(await saved, false);
+  }
+});

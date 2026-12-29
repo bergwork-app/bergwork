@@ -4544,6 +4544,8 @@ body.oo-pdf-workbench-route .oo-dialog-footer .btn {
     font: inherit;
   }
 
+  .oo-pdf-shell.is-phone-typing .oo-pdf-form-accessory button:not(.is-primary) > span:not(:first-child) { display: none; }
+
   .oo-pdf-form-accessory button.is-primary {
     margin-left: auto;
     border-color: var(--pdf-accent);
@@ -7771,10 +7773,29 @@ body.oo-pdf-workbench-route:has(.oo-pdf-shell.has-topbar-menu) .toast-container 
     display: none;
   }
 
+  /* Sticky file notices start at the viewport's padding edge. Follow both rows of Find. */
+  .oo-pdf-shell.is-phone-layout.is-searching .oo-pdf-viewport {
+    padding-top: calc(var(--oo-pdf-chrome-bottom-local, 64px) + 20px);
+    scroll-padding-top: calc(var(--oo-pdf-chrome-bottom-local, 64px) + 12px);
+  }
+
+  .oo-pdf-shell.is-phone-layout.is-searching .oo-pdf-topbar {
+    height: auto;
+  }
+
   .oo-pdf-shell.is-phone-layout.is-searching .oo-pdf-topbar .oo-pdf-searchbox {
+    display: grid;
+    grid-template-columns: minmax(44px, 1fr) minmax(44px, 1fr) minmax(max-content, 2fr) minmax(44px, 1fr);
+    gap: 2px;
     flex: 1 1 auto;
     min-width: 0;
+    height: auto;
+    padding: 0;
   }
+
+  .oo-pdf-shell.is-phone-layout .oo-pdf-searchbox > :first-child { display: none; }
+  .oo-pdf-shell.is-phone-layout .oo-pdf-searchbox input { grid-column: 1 / 4; min-width: 0; height: 44px; }
+  .oo-pdf-shell.is-phone-layout .oo-pdf-searchbox button { width: 100%; min-width: 44px; height: 44px; }
 }
 
 /* Fernwork's storage notice sits above the canvas toolbar, below its
@@ -9102,6 +9123,27 @@ body.oo-pdf-workbench-route .oo-consent-notice {
   border-color: transparent;
   background: transparent;
   color: var(--pdf-muted);
+}
+
+/* A short touch screen leaves almost no space between the bars after the rail, tabs and footer.
+   Use the whole editor and scroll the actions with the fields. Keep the virtual page grid bounded. */
+@media (max-height: 520px) and (pointer: coarse) {
+  .oo-pdf-shell.has-floating-toolbar.is-phone-layout .oo-pdf-drawer {
+    top: var(--pdf-chrome-inset);
+    bottom: var(--pdf-chrome-inset);
+  }
+
+  .oo-pdf-drawer-main {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .oo-pdf-drawer .oo-pdf-drawer-main > .oo-pdf-drawer-panel {
+    flex: none;
+    overflow: visible;
+  }
+
+  .oo-pdf-drawer .oo-pdf-thumb-grid { max-height: 50dvh; }
 }
 
 /* Phones: the rail becomes a labelled strip on top of the sheet. */
@@ -11582,7 +11624,7 @@ html body .oo-pdf-mini-toolbar .oo-pdf-mini-width input:not([type='range']) {
  * comment's popover a strip on the keyboard: its field one row beside Done. */
 @media (max-height: 360px) and (pointer: coarse) {
   .oo-pdf-shell.is-phone-typing .oo-pdf-form-accessory { padding: 1px 8px; box-shadow: none; }
-  .oo-pdf-shell.is-phone-typing .oo-pdf-form-accessory button { min-height: 36px; }
+  .oo-pdf-shell.is-phone-typing .oo-pdf-form-accessory button { height: 36px !important; min-height: 36px !important; }
   /* The text card's format controls bring their own 44 px touch heights: 36 px in the strip. */
   .oo-pdf-phone-card.is-typing .oo-ui-card-row :is(button, select, input, .oo-ui-button, .oo-ui-select, .oo-ui-number) {
     height: 36px !important;

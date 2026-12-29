@@ -161,6 +161,9 @@ test('a duplicate has editable measurements, polygons, clouds, stamps and a scal
   await expect(sheets(page)).toHaveCount(1);
   expect(await csv()).toEqual(['1']);
   await uploadPdf(page, saved.path);
+  // A fresh file opens in Pan. Select exposes the editable handles for the saved annotations.
+  await expect(page.locator('.oo-pdf-viewport')).toHaveClass(/\btool-pan\b/);
+  await selectPdfTool(page, 'Select');
   await expect(items(1)).toHaveCount(4);
   expect(await csv()).toEqual(['1', '2']);
 });

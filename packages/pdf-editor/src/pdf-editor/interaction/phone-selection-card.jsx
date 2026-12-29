@@ -23,7 +23,7 @@ function opacityText(host) {
  * (also when the keyboard takes the lower half).
  */
 export function PhoneSelectionCard({ entry, stack, onStackPick, onStackPreview, onHost, onOpenProperties, getSelectionRect,
-  viewport, pathEditable = false, onEditPoints, onDuplicate, onDelete, onDone = null, onClose = null }) {
+  viewport, pathEditable = false, onEditPoints, onDuplicate, onDelete, typingSave = null, onDone = null, onClose = null }) {
   const hostRef = useRef(null);
   const [drill, setDrill] = useState(null);
   const [opacity, setOpacity] = useState('');
@@ -106,6 +106,7 @@ export function PhoneSelectionCard({ entry, stack, onStackPick, onStackPreview, 
     };
   }, [entry?.key, drill, viewport]);
   const row = <>
+    {onDone && typingSave}
     <div ref={node => { hostRef.current = node; onHost?.(node); }} className="oo-pdf-mini-toolbar is-in-card" role="toolbar"
       aria-label={tr("Format")} data-touch="true" />
     {!drill && !onDone && pathEditable && <Button variant="quiet" icon="pen-tool" className="oo-pdf-card-tool" onClick={onEditPoints}>{tr("Edit points")}</Button>}
