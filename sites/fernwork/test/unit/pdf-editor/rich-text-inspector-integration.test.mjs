@@ -12,13 +12,13 @@ test('verified rich frames use canonical character editing and canonical whole-f
   assert.match(shell, /richTextDocument: \{ version: 1, \.\.\.nextDocument \},[\s\S]*text: nextDocument\.text,[\s\S]*previousForCommit:[\s\S]*layer\.item\.richTextDocument[\s\S]*version: 1, \.\.\.baselineDocument/u);
   // farbrest: the plain line's Font section (with its colour field) stays while that field is dragged.
   assert.match(shell, /const richEditorShown = Boolean\(richTextDocument\) && colourDragKey !== layer\.key && !heldAsLine;/u);
-  assert.match(shell, /!richEditorShown && <PropSection sectionKey="font" title="Font"[\s\S]*?<FontSelect/u);
+  assert.match(shell, /!richEditorShown && <PropSection sectionKey="font" title=\{tr\("Font"\)\}[\s\S]*?<FontSelect/u);
   assert.match(shell, /availableFontResources=\{\[[\s\S]*?\.\.\.base14RichResources\(\)[\s\S]*?\.\.\.\(propertyItem\.richTextAvailableFontResources \|\| \[\]\)[\s\S]*?\.\.\.richFontResourcesFromCatalog\(doc\.fontCatalog \|\| \[\]\)[\s\S]*?\]\}/u);
   assert.match(shell, /onUploadFont=\{file => onUploadTextFont/u);
   assert.match(shell, /onRequestFontFamily=\{async entry =>[\s\S]*entry\.faces[\s\S]*fetchLibraryFontFile[\s\S]*richTextUploadOnly: true/u,
     'rich range controls must lazily register every shipped family face');
   assert.match(shell, /const richFontFacts = layer\.type === 'text' && richTextDocument && !base14RichEditor \? <>[\s\S]*Actual rendered font:[\s\S]*Import embedded frame font for reuse/u);
-  assert.match(shell, /<TextBlockReflowToggle label="Wrap text in a box"[\s\S]*checked=\{layer\.item\.textBlock === true\}[\s\S]*disabled=\{layer\.item\.textFrame === true \|\| legacyAutofitInvalid\}/u);
+  assert.match(shell, /<TextBlockReflowToggle label=\{tr\("Wrap text in a box"\)\}[\s\S]*checked=\{layer\.item\.textBlock === true\}[\s\S]*disabled=\{layer\.item\.textFrame === true \|\| legacyAutofitInvalid\}/u);
   assert.match(shell, /onUploadFont=\{file => onUploadTextFont\?\.\(layer\.item\.sourceId, file,[\s\S]*richTextUploadOnly: true/u,
     'the canonical font picker must register an exact uploaded face for the rich editor');
   assert.match(shell, /document\.activeElement\?\.blur\?\.\(\);[\s\S]*requestAnimationFrame[\s\S]*waitForLiveRuntimeCommits\(runtime, \{ rejectOnFailure: true \}\)/u);

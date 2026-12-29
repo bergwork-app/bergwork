@@ -16,7 +16,7 @@ export function requestTextLinesRetry() {
 export function dismissLoadAgainHints() {
   for (const toast of document.querySelectorAll('.toast.toast-persistent')) {
     if (toast.classList.contains('removing')) continue;
-    if ([...toast.querySelectorAll('.toast-action')].some(action => action.textContent === 'Load again')) {
+    if (toast.querySelector('[data-toast-action="load-again"]')) {
       toast.querySelector('.toast-close')?.click();
     }
   }
@@ -28,7 +28,7 @@ export function showLockedObjectHint(reason = '', retryPageId = '') {
   if (retryPageId) {
     // F2 (U1d4): a row locked because its page's text could not be read offers to read it again (every page whose
     // text failed: hints of two pages are one notice, review U1d4 finding 1).
-    showToast(reason, 'info', 10_000, { action: { label: tr("Load again"), onClick: requestTextLinesRetry } });
+    showToast(reason, 'info', 10_000, { action: { id: 'load-again', label: 'Load again', onClick: requestTextLinesRetry } });
     return;
   }
   showToast(reason || tr("This object is locked. Unlock it in Layers to edit it."), 'info');

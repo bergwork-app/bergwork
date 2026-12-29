@@ -21833,7 +21833,7 @@ function App({ shell = null, siteMenu = null }) {
       if (!still?.length || livePdfRuntimeRef.current !== runtime) return;
       const numbers = still.map(pageId => (runtime.pageOrder?.indexOf(pageId) ?? -1) + 1);
       showToast(textLinesStillUnreadableReason(numbers), 'warning', 10_000,
-        { action: { label: 'Load again', onClick: requestTextLinesRetry } });
+        { action: { id: 'load-again', label: 'Load again', onClick: requestTextLinesRetry } });
     };
     window.addEventListener(PDF_RETRY_TEXT_LINES_EVENT, onRetry);
     return () => window.removeEventListener(PDF_RETRY_TEXT_LINES_EVENT, onRetry);
@@ -27028,7 +27028,7 @@ function App({ shell = null, siteMenu = null }) {
                     'Page rotation was saved, but some objects are not ready for editing yet.',
                     'warning',
                     0,
-                    { action: { label: 'Retry', onClick: retryFailedPages } },
+                    { action: { id: 'retry', label: 'Retry', onClick: retryFailedPages } },
                   );
                 });
               }

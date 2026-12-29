@@ -37,7 +37,11 @@ import { replaceRichTextPlainProjection } from './rich-text-document.js';
 // seconds); an "Undo" offer still fades.
 export const PERSISTENT_TOAST_ACTIONS = Object.freeze(['Load again', 'Retry']);
 export function showToast(message, type = 'info', duration = undefined, options = undefined) {
-  const keep = type === 'error' || PERSISTENT_TOAST_ACTIONS.includes(options?.action?.label);
+  // Legacy hosts pass the original English action name. Translated labels never determine persistence.
+  const action = options?.action;
+  const keep = type === 'error' || (action?.id
+    ? action.id === 'load-again' || action.id === 'retry'
+    : PERSISTENT_TOAST_ACTIONS.includes(action?.label));
   const translated = options?.action ? { ...options, action: { ...options.action, label: tr(options.action.label) } } : options;
   return showNotification(tr(message), type, keep ? 0 : duration, {
     ...translated,

@@ -806,7 +806,7 @@ test('native text opacity uses exact channel inverses for one object and exact m
   const commitEnd = shellSource.indexOf('const updateTextEdit =', commitStart + 1);
   const commit = shellSource.slice(commitStart, commitEnd) + sourceEditCommandBuilder;
   assert.match(commit, /else if \(kind === 'text'\)[\s\S]*?nativeTextOpacityPropertyChange\([\s\S]*?CommandType\.OBJECT_SET_PROPERTIES,[\s\S]*?opacityChange\.payload,[\s\S]*?opacityChange\.inversePayload/u);
-  assert.match(shellSource, /propertyItem\.textFrame !== true && propertyItem\.nativeTypeName !== 'form' &&\s*<PercentRange\s+aria-label="Opacity"/u);
+  assert.match(shellSource, /propertyItem\.textFrame !== true && propertyItem\.nativeTypeName !== 'form' &&\s*<PercentRange\s+aria-label=\{tr\("Opacity"\)\}/u);
 
   const mutationStart = workerSource.indexOf('const opacityChange = normalizedNativeOpacityEdit(edit);');
   const mutationEnd = workerSource.indexOf("if (typeof edit.active", mutationStart + 1);

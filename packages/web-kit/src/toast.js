@@ -58,7 +58,7 @@ const ICONS = {
  * @param {'success'|'error'|'info'|'warning'} type - Toast type
  * @param {number} [duration=3000] - Auto-dismiss duration in ms; 0 keeps the
  *   toast until the user dismisses it (failures that must not vanish unread)
- * @param {{scope?: string, dismissLabel?: string, repeatLabel?: (count: number) => string, action?: {label: string, onClick: () => void}}} [options]
+ * @param {{scope?: string, dismissLabel?: string, repeatLabel?: (count: number) => string, action?: {id?: string, label: string, onClick: () => void}}} [options]
  * @returns {(() => void) | undefined} takes the notice away once it no longer holds
  */
 export function showToast(message, type = 'info', duration = 3000, options = {}) {
@@ -108,6 +108,7 @@ export function showToast(message, type = 'info', duration = 3000, options = {})
     const action = document.createElement('button');
     action.type = 'button';
     action.className = 'toast-action';
+    if (options.action.id) action.setAttribute('data-toast-action', options.action.id);
     action.textContent = options.action.label;
     action.addEventListener('click', event => {
       event.stopPropagation();

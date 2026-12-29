@@ -51,7 +51,7 @@ export function PageActions({ pageCount, selectedPages, structureBusy, rotationB
       <div className="oo-pdf-page-actions-row">
         <IconButton label={tr("Duplicate")} icon="copy" disabled={disabled} title={several ? tr("Duplicate the selected pages") : tr("Duplicate page")}
           onClick={onDuplicatePage} />
-        <IconButton label={tr("Delete page")} icon="trash-2" disabled={disabled || keepsNoPage} onClick={onDeletePage}
+        <IconButton data-pdf-action="Delete page" label={tr("Delete page")} icon="trash-2" disabled={disabled || keepsNoPage} onClick={onDeletePage}
           title={keepsNoPage ? tr("A PDF must keep at least one page.") : several ? tr("Delete the selected pages") : tr("Delete page")} />
         <span>{tr("All")}</span>
         <IconButton label={tr("Rotate all left")} icon="rotate-ccw-square" disabled={!pageCount || rotationBusy} onClick={() => onRotateAll(-90)} />

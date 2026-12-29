@@ -7,7 +7,7 @@ function fakeDocument() {
   const node = () => ({
     children: [], isConnected: false, className: '', id: '', style: { setProperty() {} },
     classList: { add() {}, contains() { return false; } },
-    setAttribute() {}, addEventListener() {}, removeEventListener() {},
+    setAttribute(key, value) { this[key] = value; }, addEventListener() {}, removeEventListener() {},
     appendChild(child) { child.isConnected = this.isConnected; this.children.push(child); },
     remove() { this.isConnected = false; },
   });
@@ -63,4 +63,23 @@ test('a refused edit and its export warning stay with their PDF until dismissal 
   setToastScopes('b', new Set(['b']));
   showToast('Late failure after close', 'error', 0, { scope: 'a' });
   assert.equal(stack().children.filter(n => n.isConnected).length, 2);
+  stack().remove();
+});
+
+test('a translated reload action stays attached to its original command', async () => {
+  globalThis.document = fakeDocument();
+  const { setLocale, t } = await import('../../../../../packages/pdf-editor/src/pdf-editor/i18n.js');
+  const { showLockedObjectHint } = await import('../../../../../packages/pdf-editor/src/pdf-editor/interaction/locked-object-hint.js');
+  setLocale('de');
+  try {
+    showLockedObjectHint('PDF', 'p1');
+    const stack = document.getElementById('toast-container');
+    const hint = stack.children.at(-1);
+    const action = hint.children.find(node => node.className === 'toast-action');
+    assert.equal(hint.__fernworkToast.persistent, true);
+    assert.equal(action.textContent, t('Load again'));
+    assert.notEqual(action.textContent, 'Load again');
+    assert.equal(action['data-toast-action'], 'load-again');
+    stack.remove();
+  } finally { setLocale('en'); }
 });

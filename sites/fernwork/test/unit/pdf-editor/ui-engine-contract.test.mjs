@@ -36,7 +36,7 @@ test('a worker without justified text blocks gets no Justify button', () => {
 test('the shell takes its text control values from the shared lists', () => {
   assert.doesNotMatch(shell, /\['justify', 'align-justify'/u);
   assert.match(shell, /textBlockAlignmentChoices\(pdfiumRuntime\?\.engineFeatures\)/u);
-  assert.match(shell, /label="Vertical"[^\n]*\n[^\n]*options=\{TEXT_VERTICAL_OFFERS\}/u);
+  assert.match(shell, /label=\{tr\("Vertical"\)\}[^\n]*\n[^\n]*options=\{TEXT_VERTICAL_OFFERS\}/u);
 });
 
 test('a text-align value set anywhere in the shell is one the layout accepts', () => {

@@ -8361,7 +8361,7 @@ body.oo-pdf-workbench-route .oo-consent-notice {
   font-size: 12px;
 }
 
-.oo-pdf-page-actions-row [aria-label="Delete page"] {
+.oo-pdf-page-actions-row [data-pdf-action="Delete page"] {
   margin-left: var(--pdf-ui-space-2);
   --_fg: var(--pdf-danger-text);
 }

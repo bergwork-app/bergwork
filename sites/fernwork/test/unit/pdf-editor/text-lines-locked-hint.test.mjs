@@ -1,3 +1,4 @@
+import { t as tr } from '../../../../../packages/pdf-editor/src/pdf-editor/i18n.js';
 // Session U1d4, finding B: Bold (or any style action) on a row locked because its page's text could not be read said
 // "Not all objects of this page are loaded yet: choose "Load more editable objects"" (red, staying). The reason is the
 // unread text, so the action says that, with Load again, like pressing the row does.
@@ -14,11 +15,12 @@ function sourceOf(name) {
   assert.ok(start >= 0 && end > start, `${name} is in the shell`);
   return shell.slice(start, end + 2);
 }
-const reasonStart = shell.indexOf('const TEXT_LINES_UNAVAILABLE_REASON =');
-const LOCKED = new Function(`${shell.slice(reasonStart, shell.indexOf(';\n', reasonStart) + 1)} return TEXT_LINES_UNAVAILABLE_REASON;`)();
-const missingReason = new Function('TEXT_LINES_UNAVAILABLE_REASON',
+const reasonStart = shell.indexOf('const textLinesUnavailableReason =');
+const reason = new Function('tr', `${shell.slice(reasonStart, shell.indexOf(';\n', reasonStart) + 1)} return textLinesUnavailableReason;`)(tr);
+const LOCKED = reason();
+const missingReason = new Function('tr', 'textLinesUnavailableReason',
   `${sourceOf('pageTextLinesFailed')}${sourceOf('textLinesRetryPageIdFor')}${sourceOf('textObjectDataMissingReason')}
-  return textObjectDataMissingReason;`)(LOCKED);
+  return textObjectDataMissingReason;`)(tr, reason);
 
 // A dense page loaded stepwise (more objects to load) whose text could not be read: its rows are locked for that.
 const runtime = { pageInspections: new Map([['p1', { inspectionBatch: { complete: false } }]]) };

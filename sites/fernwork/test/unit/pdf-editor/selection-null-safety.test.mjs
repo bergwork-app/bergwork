@@ -1,3 +1,4 @@
+import { t as tr } from '../../../../../packages/pdf-editor/src/pdf-editor/i18n.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -8,9 +9,9 @@ const sourceFunction = name => source.match(new RegExp(`\\nfunction ${name}\\([^
 const names = ['selectionItemKey', 'multiSelectionKeys', 'selectionIncludes', 'selectionDisplayLabel'];
 const definitions = names.map(sourceFunction);
 assert.ok(definitions.every(Boolean), 'selection helpers must stay top-level functions');
-const helpers = new Function('annotationLabel', 'nativeObjectLabel',
+const helpers = new Function('tr', 'annotationLabel', 'nativeObjectLabel',
   `${definitions.join('\n')}; return { ${names.join(', ')} };`)(
-  () => 'Annotation', () => 'Form/XObject #6',
+  tr, () => 'Annotation', () => 'Form/XObject #6',
 );
 
 // The overlap hit-cycle compares the current selection's key while nothing is
