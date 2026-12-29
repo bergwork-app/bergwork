@@ -22589,6 +22589,11 @@ function App({ shell = null, siteMenu = null }) {
     });
   }, [searchMatches.length]);
 
+  // The prompt sits over the selected image's controls on a phone. Retire it when the tool is put down.
+  useEffect(() => {
+    if (tool === 'image' && imageToPlace) return showToast('Click a page to place the image.', 'info');
+  }, [tool, imageToPlace]);
+
   // The host can switch tabs even while its native picker is open. Arm the placement tool only in the tab
   // that asked for it. Choosing a picture alone does not insert it: the next page click decides its location.
   const markImagePicker = event => { event.currentTarget.dataset.documentId = activeDocId || ''; };
@@ -22609,7 +22614,6 @@ function App({ shell = null, siteMenu = null }) {
       if (!owner || workspaceSnapshotRef.current.activeDocId !== owner) return;
       setImageToPlace({ ...image, name: file.name || 'image' });
       setTool('image');
-      showToast('Click a page to place the image.', 'info');
     } catch (error) {
       showToast(userFacingError(error, 'Image could not be loaded.'), 'error');
     }

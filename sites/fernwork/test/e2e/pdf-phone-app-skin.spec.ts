@@ -109,3 +109,27 @@ test('licence search and close fit with large text on a phone', async ({ page },
   await page.getByRole('button', { name: 'Close licences' }).tap();
   await expect(field).toBeHidden();
 });
+
+test('placing an image takes back the placement hint over its controls', async ({ page }, info) => {
+  await app(page);
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#314e63';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#e8b061';
+    ctx.fillRect(155, 40, 88, 70);
+    return canvas.toDataURL().split(',')[1];
+  });
+  await page.locator('.oo-pdf-toolbar').getByRole('button', { name: 'Insert', exact: true }).tap();
+  const chooser = page.waitForEvent('filechooser');
+  await page.locator('.oo-pdf-chrome-popover').getByRole('button', { name: 'Image', exact: true }).tap();
+  await (await chooser).setFiles({ name: 'sample.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  const hint = page.getByText('Click a page to place the image.', { exact: true });
+  await expect(hint).toBeVisible();
+  const sheet = (await page.locator('.oo-pdf-page-surface').first().boundingBox())!;
+  await page.touchscreen.tap(sheet.x + sheet.width / 2, sheet.y + sheet.height * 0.35);
+  await expect(page.locator('.oo-pdf-object.type-image')).toBeVisible();
+  await expect(hint).toHaveCount(0, { timeout: 1_000 });
+  await info.attach('image-placed', { body: await page.screenshot({ scale: 'css' }), contentType: 'image/png' });
+});
