@@ -20,6 +20,7 @@ export function exportActions({ pick, settle, handles, host = {}, share, ask, ma
   const env = {
     activeDoc, useCallback: f => f, liveRuntimeSafetyState: () => ({}), livePdfRuntimeRef: { current: null },
     nativeSaveHandlesRef: { current: handles }, documentSaveCoordinator: new DocumentSaveCoordinator(),
+    blockedSaveNotices: { current: new Map() },
     document: { documentElement: { lang: 'en' } }, window: { showSaveFilePicker: pick, setTimeout, clearTimeout },
     invoiceNoticeShown: { current: new Set() }, isInvoiceData, rootRef: {}, requireValidPdfPropertyInputs: noop,
     requireNoPendingText: noop, stripExt: s => s.slice(0, -4), shell: { desktop: host, share }, nextFrame: noop, waitForStyleInputs: noop,

@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { gotoEditor, openPdf, shippedDefaults } from './support/editor';
 import { installTransactionRejector } from './transaction-rejector';
-import { extractPdfText, openPdfTools, selectAllObjects, selectPdfTool, setSelectableType, uploadPdf } from './util';
+import { clickDocTab, extractPdfText, openPdfTools, selectAllObjects, selectPdfTool, setSelectableType, uploadPdf } from './util';
 
 async function open(page: Page, testInfo: TestInfo) {
   const doc = await PDFDocument.create();
@@ -51,6 +51,30 @@ test('typed text that is refused stops the save, and Try again brings it into th
   await notice(page).getByRole('button', { name: 'Try again' }).click();
   await expect(notice(page)).toHaveCount(0);
   expect(await savedText(page, testInfo)).toContain('KEEP A NEW');
+});
+
+test('a failed save stays with its tab until that PDF is saved', async ({ page }, testInfo) => {
+  await open(page, testInfo);
+  await refuseNext(page);
+  await typeIntoLine(page, 'KEEP A NEW');
+  await expect(notice(page)).toBeVisible();
+  await saveButton(page).click();
+  const failure = page.locator('.toast-error').filter({ hasText: 'Nothing was saved' });
+  await expect(failure).toContainText('refused.pdf');
+
+  await uploadPdf(page, 'bookmarked.pdf');
+  await expect(page.locator('.oo-pdf-doc-tab.is-active')).toContainText('bookmarked.pdf');
+  await expect(failure).toBeHidden();
+  const other = page.waitForEvent('download');
+  await saveButton(page).click();
+  await other;
+  await clickDocTab(page.locator('.oo-pdf-doc-tab').first());
+  await expect(failure).toBeVisible();
+  await notice(page).getByRole('button', { name: 'Try again' }).click();
+  await expect(notice(page)).toHaveCount(0);
+  await expect(failure).toBeVisible();
+  expect(await savedText(page, testInfo)).toContain('KEEP A NEW');
+  await expect(failure).toHaveCount(0);
 });
 
 test('Discard leaves the text as it was, and the file is saved without a complaint', async ({ page }, testInfo) => {
