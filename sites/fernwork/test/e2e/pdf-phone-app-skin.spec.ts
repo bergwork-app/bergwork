@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { PDFDocument } from 'pdf-lib';
+import { fixturePath } from './util';
 
 test.use({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true });
 
@@ -182,4 +183,30 @@ test('phone search keeps all four touch targets below the query', async ({ page 
   await next.tap();
   await search.getByRole('button', { name: 'Close search' }).tap();
   await expect(search).toHaveCount(0);
+});
+
+test('file notices leave both rows of phone search reachable', async ({ page }) => {
+  await app(page);
+  await page.locator('.oo-pdf-toolbar').getByRole('button', { name: 'Insert', exact: true }).tap();
+  await page.locator('.oo-pdf-chrome-popover').getByRole('button', { name: 'Text', exact: true }).tap();
+  await page.locator('.oo-pdf-shell input[type="file"][accept*=".pdf"]').first().setInputFiles(fixturePath('encrypted.pdf'));
+  const dialog = page.getByRole('dialog', { name: 'Password required' });
+  await dialog.getByLabel('Password').fill('test123');
+  await dialog.getByRole('button', { name: 'Open PDF' }).tap();
+  const notice = page.getByRole('status', { name: 'PDF protection removed' });
+  await expect(notice).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.oo-pdf-toolbar').getByRole('button', { name: 'Pan', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'More document actions', exact: true }).tap();
+  await page.getByRole('button', { name: 'Find in PDF', exact: true }).tap();
+  const search = page.locator('.oo-pdf-searchbox');
+  await expect(search).toBeVisible();
+  for (const [width, height] of [[360, 800], [430, 437], [800, 360]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(async () => {
+      const row = (await search.boundingBox())!;
+      return (await notice.boundingBox())!.y - (row.y + row.height);
+    }).toBeGreaterThanOrEqual(0);
+  }
+  await search.getByRole('button', { name: 'Close search' }).tap();
+  await expect(notice).toBeVisible();
 });
