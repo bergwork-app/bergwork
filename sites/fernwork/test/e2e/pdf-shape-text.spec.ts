@@ -308,7 +308,9 @@ for (const [how, input] of Object.entries(COMPOSED)) {
   test(`${how} typed on a selected line of the PDF writes at its end`, async ({ page }) => {
     await start(page);
     await selectPdfTool(page, 'Select');
-    const line = page.locator('.oo-pdf-textbox[data-source-text*="Lageplan 1"]').first();
+    // systemFixture reuses an existing file. The same heading had a different
+    // name in older cached copies of system-plan.pdf.
+    const line = page.locator('.oo-pdf-textbox:is([data-source-text="Plan sheet 1"], [data-source-text*="Lageplan 1"])').first();
     await line.click();
     await expect(line).toHaveClass(/is-selected/);
     await page.waitForTimeout(500);
