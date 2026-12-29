@@ -96,7 +96,9 @@ function siteChecks() {
     const list = resolve('affected.txt');
     writeFileSync(list, files.join('\n') + '\n');
     // The critical pass owns the critical cases even if the diff selects their file.
-    browser(site, ['chromium'], '--workers=3',
+    // The iPhone form test launches WebKit from inside the Chromium project.
+    const phone = files.some(entry => entry.split(' › ')[0] === 'pdf-mobile-form-filling.spec.ts');
+    browser(site, phone ? ['chromium', 'webkit'] : ['chromium'], '--workers=3',
       '--project=chromium', '--grep-invert', '@weekly|@critical', '--pass-with-no-tests',
       '--test-list=' + list);
   } else {

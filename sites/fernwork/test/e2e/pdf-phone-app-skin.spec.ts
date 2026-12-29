@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { PDFDocument } from 'pdf-lib';
+import { fixturePath } from './util';
 
 test.use({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true });
 
@@ -132,4 +133,80 @@ test('placing an image takes back the placement hint over its controls', async (
   await expect(page.locator('.oo-pdf-object.type-image')).toBeVisible();
   await expect(hint).toHaveCount(0, { timeout: 1_000 });
   await info.attach('image-placed', { body: await page.screenshot({ scale: 'css' }), contentType: 'image/png' });
+});
+
+test('opening a new PDF leaves the previous insertion tool behind', async ({ page }) => {
+  await app(page);
+  const bar = page.locator('.oo-pdf-toolbar');
+  const hand = bar.getByRole('button', { name: 'Pan', exact: true });
+  await bar.getByRole('button', { name: 'Insert', exact: true }).tap();
+  await page.locator('.oo-pdf-chrome-popover').getByRole('button', { name: 'Text', exact: true }).tap();
+  await expect(hand).toHaveAttribute('aria-pressed', 'false');
+
+  const pdf = await PDFDocument.create();
+  const sheet = pdf.addPage([595, 842]);
+  pdf.getForm().createTextField('Department').addToPage(sheet, { x: 46, y: 500, width: 480, height: 34 });
+  await page.locator('.oo-pdf-shell input[type="file"][accept*=".pdf"]').first().setInputFiles({
+    name: 'registration.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await pdf.save()),
+  });
+  const field = page.getByRole('textbox', { name: 'Department', exact: true });
+  await expect(field).toBeVisible();
+  await expect(hand).toHaveAttribute('aria-pressed', 'true');
+  await field.tap();
+  await expect(field).toBeFocused();
+});
+
+test('phone search keeps all four touch targets below the query', async ({ page }) => {
+  await app(page);
+  await page.getByRole('button', { name: 'More document actions', exact: true }).tap();
+  await page.getByRole('button', { name: 'Find in PDF', exact: true }).tap();
+  const search = page.locator('.oo-pdf-searchbox');
+  const field = search.getByRole('searchbox');
+  await field.fill('Total');
+  const next = search.getByRole('button', { name: 'Next match' });
+  await expect(next).toBeEnabled();
+  for (const [width, height] of [[360, 800], [430, 930], [800, 360]]) {
+    await page.setViewportSize({ width, height });
+    const input = (await field.boundingBox())!;
+    const boxes = await search.getByRole('button').evaluateAll(nodes =>
+      nodes.map(node => node.getBoundingClientRect().toJSON()));
+    expect(boxes).toHaveLength(4);
+    for (const [index, box] of boxes.entries()) {
+      expect(box.top).toBeGreaterThanOrEqual(input.y + input.height);
+      expect(box.top).toBe(boxes[0].top);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.left).toBeGreaterThanOrEqual(boxes[index - 1]?.right ?? 0);
+      expect(box.right).toBeLessThanOrEqual(width);
+    }
+  }
+  await next.tap();
+  await search.getByRole('button', { name: 'Close search' }).tap();
+  await expect(search).toHaveCount(0);
+});
+
+test('file notices leave both rows of phone search reachable', async ({ page }) => {
+  await app(page);
+  await page.locator('.oo-pdf-toolbar').getByRole('button', { name: 'Insert', exact: true }).tap();
+  await page.locator('.oo-pdf-chrome-popover').getByRole('button', { name: 'Text', exact: true }).tap();
+  await page.locator('.oo-pdf-shell input[type="file"][accept*=".pdf"]').first().setInputFiles(fixturePath('encrypted.pdf'));
+  const dialog = page.getByRole('dialog', { name: 'Password required' });
+  await dialog.getByLabel('Password').fill('test123');
+  await dialog.getByRole('button', { name: 'Open PDF' }).tap();
+  const notice = page.getByRole('status', { name: 'PDF protection removed' });
+  await expect(notice).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.oo-pdf-toolbar').getByRole('button', { name: 'Pan', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'More document actions', exact: true }).tap();
+  await page.getByRole('button', { name: 'Find in PDF', exact: true }).tap();
+  const search = page.locator('.oo-pdf-searchbox');
+  await expect(search).toBeVisible();
+  for (const [width, height] of [[360, 800], [430, 437], [800, 360]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(async () => {
+      const row = (await search.boundingBox())!;
+      return (await notice.boundingBox())!.y - (row.y + row.height);
+    }).toBeGreaterThanOrEqual(0);
+  }
+  await search.getByRole('button', { name: 'Close search' }).tap();
+  await expect(notice).toBeVisible();
 });

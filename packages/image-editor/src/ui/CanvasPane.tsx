@@ -17,6 +17,7 @@ export function CanvasPane({ controller }: { controller: EditorController }) {
   useWorkspaceSelector(controller, (workspace) => workspace.selectedId);
   const session = controller.session;
   useSessionSelector(session, (current) => !!current.document);
+  const opening = useSessionSelector(session, current => !current.document && current.isProjectBusy);
   const [dropping, setDropping] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   useEffect(() => {
@@ -60,11 +61,30 @@ export function CanvasPane({ controller }: { controller: EditorController }) {
           for (const archive of archives) void controller.openArchive(archive, archive.name).catch((error) => controller.reportError('open-failed', error));
         }).catch((error) => controller.reportError('import-failed', error));
       }}>
-      {!session.document ? <NewCanvasSheet controller={controller} welcome /> : null}
+      {opening ? <ProjectOpening key={`opening-${controller.workspace.selectedId}`} controller={controller} />
+        : !session.document ? <NewCanvasSheet controller={controller} welcome /> : null}
       {failure ? <div className={styles.canvasMessage} role="alert">{failure}</div> : null}
       <LockNotice key={controller.workspace.selectedId} controller={controller} />
       <EightBitNotice controller={controller} />
       <SaveNotice controller={controller} />
+      <SaveProgress controller={controller} />
+    </div>
+  );
+}
+
+function ProjectOpening({ controller }: { controller: EditorController }) {
+  const preview = useSessionSelector(controller.session, current => current.projectPreview);
+  const image = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    if (!preview || !image.current) return;
+    const url = URL.createObjectURL(preview);
+    image.current.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [preview]);
+  return (
+    <div className={styles.projectOpening} role="status" data-testid="project-opening">
+      {preview ? <img ref={image} alt="" data-testid="project-preview" onError={event => { event.currentTarget.hidden = true; }} /> : null}
+      <span>{controller.t('Opening…')}</span>
     </div>
   );
 }
@@ -107,6 +127,17 @@ function LockNotice({ controller }: { controller: EditorController }) {
     <div className={styles.lockNotice} role="status" data-testid="lock-notice" data-code={shown.code}>
       {shown.code === 'clone-on-mask' || shown.code === 'layer-not-pixels' || shown.code === 'layer-clear-not-pixels' ? null : <Icon name="lock" size={14} />}
       <span>{inherited ? `${t('Folder')} ${quoted} ${t(LOCK_MESSAGES[shown.code])}` : `${quoted} ${t(LOCK_MESSAGES[shown.code])}`}</span>
+    </div>
+  );
+}
+
+function SaveProgress({ controller }: { controller: EditorController }) {
+  const progress = useSessionSelector(controller.session, current => current.isSaving ? current.saveProgress : null);
+  if (!progress) return null;
+  return (
+    <div className={`${styles.lockNotice} ${styles.saveProgress}`} data-testid="save-progress">
+      <span role="status">{controller.t(progress.phase)}{progress.mb ? ` ${progress.mb} MB` : ''}</span>
+      {progress.cancel ? <button type="button" className={styles.iconButton} onClick={progress.cancel}>{controller.t('Cancel')}</button> : null}
     </div>
   );
 }

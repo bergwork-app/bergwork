@@ -92,6 +92,7 @@ test('drawn shapes group, move together, open up on a second click, copy, save a
   writeFileSync(file, bytes);
   await gotoEditor(page);
   await openPdf(page, file);
+  await selectPdfTool(page, 'Select');
   await page.mouse.click(...edge(await box(page, 'rect', 1)));
   await expect(picked(page)).toHaveCount(2);
   await page.keyboard.press('Control+Shift+g');

@@ -97,6 +97,7 @@ test('double click writes in the shape: wrapped, centred, one Undo step; saved a
   writeFileSync(file, bytes);
   await gotoEditor(page);
   await openPdf(page, file);
+  await selectPdfTool(page, 'Select');
   const again = (await shape(page).boundingBox())!;
   expect((await textInk(page, again)).count).toBeGreaterThan(150);
   await page.mouse.click(again.x + again.width / 2, again.y + again.height / 2);

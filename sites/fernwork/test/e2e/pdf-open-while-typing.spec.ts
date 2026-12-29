@@ -50,9 +50,11 @@ for (const via of ['drop', 'Ctrl+O', 'file manager']) test(`${via} keeps the edi
   await expect(tabs).toHaveCount(2);
   await expect(page.locator('.oo-pdf-doc-tab.is-active')).toContainText('second.pdf');
   await ready(page);
+  await expect(page.locator('.oo-pdf-viewport')).toHaveClass(/\btool-pan\b/);
   await clickDocTab(tabs.first());
   await expect(tabs.first()).toHaveClass(/is-active/u);
   await ready(page);
+  await selectAllObjects(page);
   await expect(line(page, 'New text')).toBeVisible();
   await expect(tabs.first().getByLabel('Unsaved changes')).toBeAttached();
   await page.getByRole('button', { name: 'Undo', exact: true }).click();

@@ -60,7 +60,7 @@ export function NumberField({ label, value, onChange, suffix, width, disabled, t
 }
 
 /** "More" at the end of a crowded phone options bar: the bar's other controls in a popover under it. */
-function MoreOptions({ controller, children }: { controller: EditorController; children: ReactNode }) {
+export function MoreOptions({ controller, children }: { controller: EditorController; children: ReactNode }) {
   const t = controller.t;
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);

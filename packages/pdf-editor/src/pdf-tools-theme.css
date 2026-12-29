@@ -7769,10 +7769,29 @@ body.oo-pdf-workbench-route:has(.oo-pdf-shell.has-topbar-menu) .toast-container 
     display: none;
   }
 
+  /* Sticky file notices start at the viewport's padding edge. Follow both rows of Find. */
+  .oo-pdf-shell.is-phone-layout.is-searching .oo-pdf-viewport {
+    padding-top: calc(var(--oo-pdf-chrome-bottom-local, 64px) + 20px);
+    scroll-padding-top: calc(var(--oo-pdf-chrome-bottom-local, 64px) + 12px);
+  }
+
+  .oo-pdf-shell.is-phone-layout.is-searching .oo-pdf-topbar {
+    height: auto;
+  }
+
   .oo-pdf-shell.is-phone-layout.is-searching .oo-pdf-topbar .oo-pdf-searchbox {
+    display: grid;
+    grid-template-columns: minmax(44px, 1fr) minmax(44px, 1fr) minmax(max-content, 2fr) minmax(44px, 1fr);
+    gap: 2px;
     flex: 1 1 auto;
     min-width: 0;
+    height: auto;
+    padding: 0;
   }
+
+  .oo-pdf-shell.is-phone-layout .oo-pdf-searchbox > :first-child { display: none; }
+  .oo-pdf-shell.is-phone-layout .oo-pdf-searchbox input { grid-column: 1 / 4; min-width: 0; height: 44px; }
+  .oo-pdf-shell.is-phone-layout .oo-pdf-searchbox button { width: 100%; min-width: 44px; height: 44px; }
 }
 
 /* Fernwork's storage notice sits above the canvas toolbar, below its
