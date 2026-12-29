@@ -82,8 +82,20 @@ async function inspect(page, name) {
       }
       const island = node.closest('.oo-pdf-topbar.is-islands > .oo-pdf-island');
       if (island && !node.closest('.oo-pdf-chrome-popover') && r.right > island.getBoundingClientRect().right + 1) clipped.add(content);
+      // The active tool's underline extends below its button on phones and adds to scrollHeight.
+      // Measure the rendered label itself against both the label box and the button.
+      let tooTall = node.scrollHeight > node.clientHeight + 2;
+      const label = node.matches('.is-phone-layout .oo-pdf-drawer-tool') && node.querySelector('.oo-pdf-rail-label');
+      if (label) {
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        const text = range.getBoundingClientRect();
+        const box = label.getBoundingClientRect();
+        tooTall = text.top < r.top - 1 || text.bottom > r.bottom + 1 || label.scrollHeight > label.clientHeight + 2;
+        if (text.left < Math.max(r.left, box.left) - 1 || text.right > Math.min(r.right, box.right) + 1) clipped.add(content);
+      }
       if ((node.scrollWidth > node.clientWidth + 2 && !['auto','scroll'].includes(style.overflowX)) ||
-        (node.scrollHeight > node.clientHeight + 2 && !['auto','scroll'].includes(style.overflowY)) ||
+        (tooTall && !['auto','scroll'].includes(style.overflowY)) ||
         (r.right > innerWidth + 1 || r.left < -1) && !inScroller) {
         clipped.add(content + ' (' + node.tagName + '.' + node.className + ', ' +
           node.scrollWidth + '/' + node.clientWidth + '×' + node.scrollHeight + '/' + node.clientHeight + ')');
@@ -255,6 +267,7 @@ async function run(width, height, colorScheme) {
         await option.click();
         await capture('tool-' + key.toLowerCase());
         if (key === 'Distance') {
+          if (phone) await page.getByText(de['One finger marks · two fingers move the page'], {exact:true}).waitFor({state:'hidden'});
           const scale = page.locator('.oo-pdf-measure-scale, .oo-pdf-measure-options .oo-ui-status-main').filter({visible:true}).first();
           if (await scale.isVisible()) {
             await scale.click();
@@ -282,7 +295,7 @@ async function run(width, height, colorScheme) {
       await field.tap();
       await page.keyboard.type('Test');
       const bar = page.getByRole('toolbar', { name:de['Form field navigation'] });
-      await bar.waitFor();
+      await bar.getByRole('button', { name:de['Save PDF'], exact:true }).waitFor();
       await capture('filling');
       await bar.getByRole('button', { name:de['Done filling in'] }).tap();
     });
