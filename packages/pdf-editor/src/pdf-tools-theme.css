@@ -5327,6 +5327,10 @@ body.oo-pdf-workbench-route .oo-dialog-footer .btn {
   cursor: pointer;
 }
 
+.oo-pdf-context-menu button > span:not(.oo-pdf-icon) {
+  text-wrap: balance;
+}
+
 .oo-pdf-context-menu button:hover:not(:disabled),
 .oo-pdf-context-menu button:focus-visible {
   background: var(--pdf-panel-3);
