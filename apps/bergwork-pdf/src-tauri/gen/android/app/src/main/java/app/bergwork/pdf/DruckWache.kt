@@ -128,7 +128,7 @@ class DruckWache : Service() {
      * Ab „Drucken“, VOR dem Druckdialog: nur solange die App vorne ist, erlaubt Android den Start (danach
      * „Background started FGS: Disallowed“, Emulator 28.12.). Ein verweigerter Start zählt nicht als offener Auftrag.
      */
-    fun an(context: Context): DruckBegleitung {
+    internal fun an(context: Context): DruckBegleitung {
       auftraege.an()
       try {
         ContextCompat.startForegroundService(context, Intent(context, DruckWache::class.java))
