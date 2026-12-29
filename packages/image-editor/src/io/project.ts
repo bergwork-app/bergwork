@@ -723,6 +723,9 @@ async function unzipBlobStreaming(blob: Blob, residency?: RasterResidency,
   const entries: Record<string, Uint8Array> = Object.create(null);
   const png = new Map<string, StreamedPngRaster>();
   const makeHasher = await prepareStreamingSha256();
+  // Blob streams can keep satisfying reads in microtasks for an entire layer.
+  // Leave the main thread time to paint the preview and accept input during decode.
+  let lastYield = performance.now();
   for await (const file of readZipEntries(blob, partial)) {
     if (file.name === PREVIEW) {
       if (showPreview && file.stored && file.size <= PREVIEW_LIMIT) {
@@ -749,6 +752,10 @@ async function unzipBlobStreaming(blob: Blob, residency?: RasterResidency,
         if (decoder) { decoder.push(chunk); await decoder.idle(); }
         else bytes!.set(chunk, length);
         length += chunk.byteLength;
+        if (showPreview && performance.now() - lastYield >= 48) {
+          await new Promise<void>(resolve => setTimeout(resolve, 0));
+          lastYield = performance.now();
+        }
       }
       if (length !== file.size) invalid('ZIP entry size');
       if (decoder) png.set(file.name, await decoder.finish());

@@ -70,6 +70,7 @@ const de: Record<string, string> = {
   'Project opened partially': 'Projekt teilweise geöffnet', 'Recovered': 'Wiederhergestellt',
   'Some parts could not be read. Save the recovered layers as a copy.': 'Teile der Datei waren unlesbar. Speichere die geretteten Ebenen als Kopie.',
   'Choose a different name to preserve the original.': 'Wähle einen anderen Namen, damit das Original erhalten bleibt.',
+  'Opening…': 'Wird geöffnet …',
   'Checking project…': 'Projekt wird geprüft …', 'Checking saved file…': 'Datei wird geprüft …', 'Finishing save…': 'Schließe Speichern ab …',
   'Working…': 'Wird bearbeitet …', 'Saving…': 'Speichert …', 'Importing images…': 'Bilder werden importiert …',
   'File': 'Ablage', 'Edit': 'Bearbeiten', 'Select': 'Auswahl', 'Image': 'Bild', 'Filter': 'Filter', 'Layer': 'Ebene', 'View': 'Ansicht',
