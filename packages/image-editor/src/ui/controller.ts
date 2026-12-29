@@ -1176,11 +1176,13 @@ export class EditorController {
 
   private async archiveResult(session: EditorSession,
     emitChunk?: (chunk: Uint8Array) => void | Promise<void>,
-    progress?: (bytes: number) => Promise<void>): Promise<Awaited<ReturnType<typeof writeArchiveStreaming>> & { markSaved: () => void }> {
+    progress?: (bytes: number) => Promise<void>, signal?: AbortSignal): Promise<Awaited<ReturnType<typeof writeArchiveStreaming>> & { markSaved: () => void }> {
     const document = session.document;
     if (!document) throw new ProjectError('no-document', 'There is no canvas to save.');
+    signal?.throwIfAborted();
     if (this.saveWithoutCompositorBarrier) await this.whenContentResolved();
     else await this.whenFullyResolved();
+    signal?.throwIfAborted();
     session.commitTransform();
     const final = session.document ?? document;
     const name = session.projectName ?? this.workspace.current.title;
@@ -1588,7 +1590,9 @@ export class EditorController {
       let markSaved: () => void;
       if (target && photoshop) {
         try {
+          signal.throwIfAborted();
           await this.whenFullyResolved();
+          signal.throwIfAborted();
           session.commitTransform();
           await this.prepareRender();
           const document = session.document;
@@ -1631,7 +1635,7 @@ export class EditorController {
             signal.throwIfAborted();
             parts?.push(new Blob([chunk as BlobPart]));
             await sink.write(chunk);
-          }, progress);
+          }, progress, signal);
           archived = result;
           markSaved = result.markSaved;
           await verify(archived, async () => sink.readPending ? sink.readPending() : new Blob(parts!));
@@ -1641,7 +1645,7 @@ export class EditorController {
         if (!sink.readPending) await verifyPublished(archived);
         session.projectName = target.name.replace(/(\.fwimg|\.compositor\.zip|\.zip)$/i, '');
       } else {
-        const archived = await this.archiveResult(session, undefined, progress), blob = archived.blob;
+        const archived = await this.archiveResult(session, undefined, progress, signal), blob = archived.blob;
         markSaved = archived.markSaved;
         await verify(archived, async () => blob);
         stage('Finishing save…');

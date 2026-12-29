@@ -102,3 +102,22 @@ it('shows only the saved composite while the original is still loading', async (
   editor.destroy();
   other.destroy();
 });
+
+it('omits the thumbnail when a shape or vector mask could conceal pixels', async () => {
+  const { writeArchiveStreaming } = await import('../../src/io/project');
+  const { rectanglePath } = await import('../../src/core/vector');
+  const { newLayer } = await import('../../src/core/document');
+  const { makeTransform } = await import('../../src/core/geometry');
+  const { Raster } = await import('../../src/core/raster');
+  const transform = makeTransform({ x: 0, y: 0 }, { width: 2048, height: 2048 });
+  const image = newLayer({ id: 'image', name: 'Image', transform,
+    raster: Raster.fromPixels(1, 1, 4, Uint8Array.of(255, 0, 0, 255)) });
+  const mask = newLayer({ ...image, vectorMask: { schemaVersion: 1, enabled: true, inverted: false,
+    density: 1, feather: 0, paths: [rectanglePath(1024, 2048)] } });
+  const cover = newLayer({ id: 'shape', kind: 'vector', name: 'Cover', transform, paths: [rectanglePath(2048, 2048)] });
+  for (const layers of [[mask], [image, cover]]) {
+    const doc = { ...document('Drawing'), width: 2048, height: 2048, layers };
+    const archive = await writeArchiveStreaming(doc, 'Drawing', image.id);
+    expect(archive.sourceHeaders.has('preview.png')).toBe(false);
+  }
+});

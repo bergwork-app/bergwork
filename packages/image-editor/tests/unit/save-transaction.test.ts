@@ -172,3 +172,25 @@ it.each(['write', 'verify'])('cancels the %s and queued shortcuts before replaci
   expect(controller.session.projectName).toBe('original');
   expect(controller.session.saveProgress).toBeNull();
 });
+
+it('leaves a later transform untouched when a cancelled save finishes opening its stream', async () => {
+  const { controller, host, sink } = editor();
+  const session = controller.session;
+  session.insertRaster(Raster.fromPixels(1, 1, 4, Uint8Array.of(255, 0, 0, 255)), 'Red');
+  let resume!: () => void;
+  host.openFileSink.mockImplementationOnce(() => new Promise(resolve => { resume = () => resolve(sink); }));
+  const saving = controller.save();
+  await vi.waitFor(() => expect(host.openFileSink).toHaveBeenCalledOnce());
+  session.saveProgress!.cancel!();
+  const steps = session.history.undoCount;
+  session.beginTransform();
+  session.previewTransform({ ...session.activeLayer!.transform, origin: { x: 2, y: 2 } });
+  resume();
+  await saving;
+  expect(sink.abort).toHaveBeenCalledOnce();
+  expect(sink.write).not.toHaveBeenCalled();
+  expect(sink.close).not.toHaveBeenCalled();
+  expect(session.transformEdit).toBeTruthy();
+  expect(session.history.undoCount).toBe(steps);
+  controller.destroy();
+});

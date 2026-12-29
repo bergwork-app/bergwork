@@ -505,7 +505,9 @@ const PREVIEW_LIMIT = 300_000;
  * full-resolution mipmaps just to sample a thumbnail. Skip unsupported live effects. */
 function projectPreview(document: CanvasDocument): Uint8Array | null {
   if (document.width * document.height < 4_000_000 ||
-    document.layers.some(layer => layer.effects?.length || layer.filters?.length)) return null;
+    // The archive writer has no prepared vector cache. A missing mask or shape can reveal hidden pixels.
+    document.layers.some(layer => layer.effects?.length || layer.filters?.length ||
+      layer.vectorMask?.enabled || layer.kind === 'vector')) return null;
   try {
     const scale = PREVIEW_SIDE / Math.max(document.width, document.height);
     const width = Math.max(1, Math.round(document.width * scale));
