@@ -314,6 +314,7 @@
 .pillPrimary:hover:not(:disabled) { background: var(--bw-accent-hover); }
 .pillOn, .pillOn:hover:not(:disabled) { background: var(--bw-control-active); border-color: var(--bw-frame); color: var(--bw-fg-strong); }
 .compact .pill, .compactLandscape .pill { height: 36px; padding: 0 14px; font-size: 14px; }
+.compact .cropAction, .compactLandscape .cropAction { padding-inline: 6px; }
 /* Fixed choices are dropdowns (§8b): a quiet field with a chevron. */
 .select {
   height: 26px; padding: 0 24px 0 9px; border-radius: var(--bw-radius-row); border: 1px solid transparent; background-color: var(--bw-field);
