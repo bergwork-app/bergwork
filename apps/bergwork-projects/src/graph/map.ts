@@ -1698,7 +1698,8 @@ function chatMessages(s: State, channelId: ID, list: GChatMessage[], pinned: Set
       system,
       // Kanäle: Anheften gibt es in Graph nicht → lokal; Chats: Graph ist maßgeblich
       pinned: pinned === null ? existing?.pinned : pinned.has(g.id) ? existing?.pinned ?? { by: s.me, at: g.createdDateTime } : undefined,
-      graph: { id: g.id, etag: g.etag, webUrl: g.webUrl },
+      graph: { id: g.id, etag: g.etag, webUrl: g.webUrl,
+        ...(g.deletedDateTime && existing?.graph?.extra?.eigeneLoeschung === g.deletedDateTime ? { extra: existing.graph.extra } : {}) },
     };
     for (const k of Object.keys(msg) as (keyof ChatMessage)[]) if (msg[k] === undefined) delete msg[k];
     if (!existing) {
@@ -2480,6 +2481,7 @@ const NOCH_GELISTET_MS = 10 * 60_000;
 function applyFiles(s: State, pull: NonNullable<GraphSnapshot["files"]>[number], count: (k: string, n?: number) => void, at: string, onlineRoots?: Set<ID>) {
   const root = s.fileRoots.find((r) => r.id === pull.rootId);
   if (!root) return;
+  const deferred = new Set(pull.deferred ?? []);
   const unreadable = new Set(pull.unreadable ?? []);
   // seit wann nicht lesbar (Merkmal am Ordner bzw. an der Ablage); wieder lesbar = Merkmal weg
   const since = (old: string | undefined) => (old && Date.parse(old) <= Date.parse(at) ? old : at);
@@ -2519,7 +2521,7 @@ function applyFiles(s: State, pull: NonNullable<GraphSnapshot["files"]>[number],
       createdAt: g.createdDateTime ?? existing?.createdAt ?? "",
       modifiedAt: g.lastModifiedDateTime ?? existing?.modifiedAt ?? "",
       modifiedBy: personOf(s, g.lastModifiedBy?.user?.id, g.lastModifiedBy?.user?.email) ?? existing?.modifiedBy ?? s.me,
-      graph: { id: g.id, etag: g.eTag, webUrl: g.webUrl, extra: { driveId: pull.driveId, ...(!g.folder && g.cTag ? { cTag: g.cTag } : {}), ...(unreadable.has(g.id) ? { unlesbarSeit: since(existing?.graph?.extra?.unlesbarSeit) } : {}) } },
+      graph: { id: g.id, etag: g.eTag, webUrl: g.webUrl, extra: { driveId: pull.driveId, ...(!g.folder && g.cTag ? { cTag: g.cTag } : {}), ...(deferred.has(g.id) ? { nichtGelesen: "1" } : {}), ...(unreadable.has(g.id) ? { unlesbarSeit: since(existing?.graph?.extra?.unlesbarSeit) } : {}) } },
     };
     // hier gelöscht, online zurückgeholt: wieder da. Kurz nach dem Löschen listet SharePoint es manchmal noch
     if (existing?.onlineGeloescht && (!existing.trashedAt || Date.parse(at) - Date.parse(existing.onlineGeloescht) >= NOCH_GELISTET_MS)) {

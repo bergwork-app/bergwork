@@ -82,7 +82,7 @@ export interface VerlaufCtx {
   doneUi: boolean;
   /** „Ältere Mails laden“ am Ende der Liste (MailView entscheidet, ../aeltere.tsx `zeigtAeltere`) */
   aeltere: boolean;
-  /** Handy: Neu über der Liste (MailView, derselbe Knopf wie klassisch) */
+  /** Handy: „Neu“ über der Liste (MailView, derselbe Knopf wie klassisch) */
   neuKnopf: ReactNode;
   handy: HandyListe | null;
   /** Suche in älteren Mails in Microsoft 365 unter den Treffern (MailView, dieselbe wie klassisch) */
@@ -212,11 +212,11 @@ export default function VerlaufMail(ctx: VerlaufCtx) {
       }}
       role="listbox" aria-label={ordnung === "people" ? t("verlauf.people") : t("verlauf.conversations")}>
       {ordnung === "people" ? (
-        people.length ? <PersonenListe people={people} selected={personKey} mobile={mobile} onOpen={(p) => setPersonKey(p.key)} /> : <Empty laden={!ctx.query} icon={<Inbox size={22} />}>{ctx.query ? t("common.noResults") : t("mail.noMessages")}</Empty>
+        people.length ? <PersonenListe people={people} selected={personKey} mobile={mobile} onOpen={(p) => setPersonKey(p.key)} /> : <Empty laden={ctx.scope === "company" ? "sharedMailbox" : "mail"} icon={<Inbox size={22} />}>{ctx.query ? t("common.noResults") : t("mail.noMessages")}</Empty>
       ) : rows.length ? (
         <ThreadListe s={s} rows={rows} boxes={boxes} selected={ctx.selectedConv} projectId={ctx.projectId} mobile={mobile} doneUi={ctx.doneUi} noReply={ctx.noReply} handy={ctx.handy} onOpen={openRow} onMenu={(e, row) => ctx.openMenu(e, () => [copyRow(row), "divider", ...ctx.rowMenu(row.id)], t("mail.conversation2"))} />
       ) : (
-        (ctx.leer ?? <Empty laden={!ctx.query} icon={<Inbox size={22} />}>{ctx.query ? t("common.noResults") : t("mail.noMessages")}</Empty>)
+        (ctx.leer ?? <Empty laden={ctx.scope === "company" ? "sharedMailbox" : "mail"} icon={<Inbox size={22} />}>{ctx.query ? t("common.noResults") : t("mail.noMessages")}</Empty>)
       )}
       {ordnung === "threads" && ctx.aeltereSuche}
       {ordnung === "threads" && ctx.aeltere && <AeltereLaden key={`${ctx.projectId}|${ctx.folder}`} folder={ctx.folder} projectId={ctx.projectId} />}

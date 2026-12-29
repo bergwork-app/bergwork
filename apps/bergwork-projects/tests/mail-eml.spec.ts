@@ -1,5 +1,5 @@
-// Rückmeldung 22.11.2026: Mailanhänge ablegen legt auf Wunsch die Mail selbst als .eml mit ab. In der echten Oberfläche:
-// ⚡ Automationen → „Alle Automationen …“ → Mailanhänge ablegen → Schalter „Mail selbst als .eml mitablegen“, dann
+// Rückmeldung 22.11.2026: „Mailanhänge ablegen“ legt auf Wunsch die Mail selbst als .eml mit ab. In der echten Oberfläche:
+// ⚡ Automationen → „Alle Automationen …“ → „Mailanhänge ablegen“ → Schalter „Mail selbst als .eml mitablegen“, dann
 // eine Mail per Rechtsklick einem Projekt zuordnen → Anhänge und die .eml liegen im selben Ordner. Zustand über
 // localStorage (wie kerna.spec.ts).
 import { expect, test, type Page } from "@playwright/test";

@@ -563,3 +563,18 @@ describe("Hinweis zur Freigabe: Altbüro gegen noch nie freigegeben (#377)", () 
     expect(text).not.toMatch(/alles Bisherige/);
   });
 });
+
+it("Neu anmelden überträgt die Änderung sofort und entfernt den Anmeldehinweis", async () => {
+  const h = await start({ capabilities: ALL_WORK });
+  h.ctl.tokenError = "interaction_required";
+  addEvent(h.store, "ev-neu", "Nach Anmeldung");
+  await h.sync.flush();
+  expect(h.sync.status().paused).toBe("auth");
+  h.ctl.tokenError = undefined;
+  await h.sync.login();
+  await h.sync.syncNow();
+  expect(h.sync.status().paused).toBeUndefined();
+  expect(h.store.getState().graph?.paused).toBeUndefined();
+  expect(h.sync.queue.size).toBe(0);
+  expect(eventsNamed(h.mock, ALEX, "Nach Anmeldung")).toHaveLength(1);
+});

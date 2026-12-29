@@ -15,8 +15,7 @@ import { activityOverlaps, deleteActivity, doubleCounted, moveActivity } from ".
 import { warnOverlap } from "../calendar/commands";
 import { addDays, dayKey, fmtDate, fmtDuration, fmtTime, fromDayKey, hhmm, shiftClock } from "../../domain/dates";
 import { projectTitle } from "../../domain/selectors";
-import { Avatar, Btn, Checkbox, Dialog, FormRow, IconBtn, PopupHead, InlineText, ProjectIcon, Tag as TagChip } from "../../ui/primitives";
-import { LeerText } from "../../ui/Loading";
+import { Lesestand, Avatar, Btn, Checkbox, Dialog, FormRow, IconBtn, PopupHead, InlineText, ProjectIcon, Tag as TagChip } from "../../ui/primitives";
 import { MenuButton, useMenu, type MenuEntry } from "../../ui/menu";
 import { exportSegments, type ExportFormat } from "./export";
 import { DateField, TimeField } from "../tasks/datefields";
@@ -198,7 +197,7 @@ export function SegmentList(props: { s: State; title: string; ids: ID[]; meeting
         {props.hidden > 0 && <div className="ins-seg-hidden app-muted">+ {props.hidden} {tr("insights.otherPeopleSSegmentsTotals")}</div>}
         {!list.length && !props.hidden && (
           <div className="ins-seg-hidden app-muted">
-            <LeerText>{tr("insights.noSegments")}</LeerText>
+            <Lesestand bereich="time">{tr("insights.noSegments")}</Lesestand>
           </div>
         )}
       </div>

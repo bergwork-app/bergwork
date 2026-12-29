@@ -19,6 +19,7 @@ import { installLaunchQueue, openSharedFiles } from './launch-files';
 import { UpdateDialog } from './updateDialog';
 import { androidDownload, androidPrint, androidShare, installAndroidFiles, startIncoming } from './android-files';
 import { androidBack } from './android-back';
+import { followSystemBars } from './android-system-bars';
 import { androidApp, inDesktopApp } from './platform';
 import { checkForUpdates, openUpdateDialog, startUpdates, updateStrings, updatesAvailable, useUpdates } from './updates';
 // @ts-expect-error plain ES module without types
@@ -59,6 +60,7 @@ function Shell() {
     mounted.current = true;
     installNativeFiles({ openDialogDescription, reportDownloadError, fileActionsBlocked: desktop?.fileActionsBlocked });
     installAndroidFiles();
+    if (androidApp) followSystemBars(window.current!);
     void appVersion().then(setVersion);
     void startUpdates();
     const sample = inApp ? undefined : { label: SAMPLE_LABEL, open: () => void openSample() };

@@ -16,7 +16,16 @@ const conversationMember = { contentType: "application/json", ref: "microsoft.gr
 
 const purge = { summary: "message: permanentDelete – https://learn.microsoft.com/graph/api/message-permanentdelete#http-request", body: null };
 
+const readMessage = { summary: "Get chatMessage – https://learn.microsoft.com/graph/api/chatmessage-get", body: null };
+const restoreMessage = { summary: "chatMessage: undoSoftDelete – https://learn.microsoft.com/graph/api/chatmessage-undosoftdelete", body: null };
+
 export const DOCUMENTED_PATHS: OpenApiSubset["paths"] = {
+  "/chats/{chat-id}/messages/{chatMessage-id}": { get: readMessage },
+  "/teams/{team-id}/channels/{channel-id}/messages/{chatMessage-id}": { get: readMessage },
+  "/teams/{team-id}/channels/{channel-id}/messages/{chatMessage-id}/replies/{chatMessage-id1}": { get: readMessage },
+  "/users/{user-id}/chats/{chat-id}/messages/{chatMessage-id}/undoSoftDelete": { post: restoreMessage },
+  "/teams/{team-id}/channels/{channel-id}/messages/{chatMessage-id}/undoSoftDelete": { post: restoreMessage },
+  "/teams/{team-id}/channels/{channel-id}/messages/{chatMessage-id}/replies/{chatMessage-id1}/undoSoftDelete": { post: restoreMessage },
   "/me/mailFolders/{mailFolder-id}/messages/{message-id}/permanentDelete": { post: purge },
   "/users/{user-id}/mailFolders/{mailFolder-id}/messages/{message-id}/permanentDelete": { post: purge },
   // Kontakt vor dem Ändern frisch lesen (#417, graph/exec.ts `contact.patch`; Teilmenge kennt dort nur patch/delete)

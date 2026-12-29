@@ -144,3 +144,28 @@ describe("eigene Fassung beim Speichern (#419)", () => {
     expect(lokal().graph?.conflict).toBeTruthy();
   });
 });
+
+describe("gleichzeitiges Umbenennen (#434)", () => {
+  it.each(["offline", "vor PATCH"])("behält den Namen des Kollegen bei Änderung %s", async (fall) => {
+    const { h, id, file, lokal, weiter } = await start();
+    const path = new RegExp(`/items/${file.id}$`);
+    const vorher = itemETag(file);
+    const fremd = () => {
+      file.name = "Kollege.txt";
+      file.version++;
+      return false;
+    };
+    if (fall === "offline") h.mock.inject({ method: "PATCH", path, status: 0 });
+    else h.mock.inject({ method: "PATCH", path, status: 500, when: fremd });
+    await h.change((d) => { renameNode(d, id, "Mein Name.txt"); });
+    if (fall === "offline") {
+      h.mock.clearInjections();
+      fremd();
+      await weiter();
+    }
+    expect(file.name).toBe("Kollege.txt");
+    expect(lokal().graph?.conflict).toBeTruthy();
+    expect(h.sync.queue.size).toBe(0);
+    if (fall === "vor PATCH") expect(h.mock.allRequests().find((r) => r.method === "PATCH" && path.test(r.path))?.headers["if-match"]).toBe(vorher);
+  });
+});

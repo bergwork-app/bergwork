@@ -163,7 +163,7 @@ export function approveValuesMine(id: ID) {
 
 
 /**
- * Neue mitgelieferte Fassung für unverändert installierte frühere (z. B. Mailanhänge ablegen 1.0.0 → 1.1.0 mit „Mail
+ * Neue mitgelieferte Fassung für unverändert installierte frühere (z. B. „Mailanhänge ablegen“ 1.0.0 → 1.1.0 mit „Mail
  * selbst als .eml mitablegen“): Code und Kopf ersetzt, Werte, Auslöser, an/aus und Abweichungen der Vorlagen und
  * Projekte bleiben, neue Einstellungen gelten mit ihrer Vorgabe. Wie `refreshBuiltinApprovals` nur auf dem Gerät der
  * Person, die freigegeben hat (persönliche: der eigenen), und nur, wenn der Code wörtlich eine frühere mitgelieferte
@@ -1821,7 +1821,7 @@ export function startAutomations(options: { background: boolean }) {
 }
 
 /**
- * Anhang-Regel → mitgelieferte Automation Mailanhänge ablegen (einmal, durch jemanden mit dem Vorlagen-Recht; bis
+ * Anhang-Regel → mitgelieferte Automation „Mailanhänge ablegen“ (einmal, durch jemanden mit dem Vorlagen-Recht; bis
  * dahin legt der bisherige Weg ab). Bisherige Werte samt Vorlagen/Projekten werden übernommen.
  */
 let adopting = false;

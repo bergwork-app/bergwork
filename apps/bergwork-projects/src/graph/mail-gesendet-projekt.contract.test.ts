@@ -57,7 +57,7 @@ describe("Gesendete Mail einem Projekt zuordnen (echter Modus)", () => {
       expect(mail.direction).toBe("out");
       const project = h.store.getState().projects.find((p) => !p.archived && p.graph?.extra?.folderId)!;
 
-      // ins Projekt gezogen (Zuordnen), dann die Automation Mailanhänge ablegen mit .eml
+      // ins Projekt gezogen (Zuordnen), dann die Automation „Mailanhänge ablegen“ mit .eml
       await h.change((d) => assignConversation(d, mail.conversationId, project.id));
       await flushAll(h);
       const ctx = ctxOf(h);

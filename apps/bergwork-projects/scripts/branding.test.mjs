@@ -52,3 +52,13 @@ test('the Android app has the icon of the Tauri icon set',async()=>{
  assert.ok(files.filter((f)=>f.endsWith('.png')).length>=15);
  for(const file of files)assert.deepEqual(await readFile(new URL(file,android)),await readFile(new URL(file,icons)),file);
 });
+// Das Benachrichtigungssymbol ist einfarbig gezeichnet: dieselben Striche wie im App-Symbol, um 48 nach links oben (29.12.2026, dort
+// standen noch die alten Balken).
+test('the Android notification icon draws the strokes of the app icon',async()=>{
+ const [svg,xml]=await Promise.all([readFile(new URL('src-tauri/icons/icon.svg',app),'utf8'),readFile(new URL('src-tauri/gen/android/app/src/main/res/drawable/ic_stat_bergwork.xml',app),'utf8')]);
+ const strokes=(d)=>[...d.matchAll(/M(\d+)[ ,](\d+)H(\d+)/g)].map((m)=>m.slice(1).map(Number));
+ const icon=strokes(/ d="([^"]+)"/.exec(svg)[1]);
+ assert.equal(icon.length,3);
+ assert.deepEqual(strokes(/android:pathData="([^"]+)"/.exec(xml)[1]),icon.map((s)=>s.map((v)=>v-48)));
+ assert.equal(/ stroke-width="(\d+)" stroke-linecap/.exec(svg)[1],/android:strokeWidth="(\d+)"/.exec(xml)[1]);
+});

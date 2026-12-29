@@ -4,6 +4,40 @@ Versionshinweise für das Update-Fenster der App. Je Version ein Abschnitt `## <
 und `### English` (Zeilen mit `- ` werden Aufzählungspunkte). `scripts/release.mjs` übernimmt den Abschnitt der
 gebauten Version in `latest.json` und bricht ab, wenn er fehlt. Ablauf: docs/RELEASE.md.
 
+## 0.1.107 – 2026-12-29
+
+### Deutsch
+
+- Auf Android landen Dateien, Anhänge und Protokolle unter „Downloads“. Du kannst sie gleich öffnen oder teilen.
+- Projekte, Dateien und andere Listen zeigen beim Laden den Fortschritt, sobald er bekannt ist. Bei Lesefehlern kannst du es direkt dort erneut versuchen.
+- Am Handy bleibt beim Zurückgehen die Scrollstelle erhalten. Der nächste Tipp öffnet den Ordner.
+- Termine: An Gäste geht nur, was du genau so bestätigt hast. Ändert sich etwas oder startet die App neu, fragt sie noch einmal.
+- Termine: Schließt du die Frage beim Absagen, Zusagen oder Ausladen, bleibt der Termin, wie er war.
+- Rückgängig: Eine zurückgenommene Zusage, Absage oder Löschung geht nicht mehr hinaus, auch nicht nach Arbeit ohne Netz.
+- Dateien: Gelöschtes verschwindet online erst nach zehn Sekunden. Holst du es vorher zurück, bleibt es dort unberührt.
+- Dateien: Änderungen von Kollegen bleiben erhalten, wenn du gleichzeitig eine Datei bearbeitest, umbenennst oder ihren Ordner löschst.
+- Projekte: Benennen zwei gleichzeitig um, geht kein Name mehr still verloren. Die Zuordnung eines Termins bleibt, wenn du das Löschen zurücknimmst.
+- Konto wechseln: Wartende Änderungen, Einstellungen und Chat-Entwürfe bleiben bei dem Konto, zu dem sie gehören.
+- Abmelden: Auch nach mehrmaligem Abmelden kommt beim Wiederherstellen alles zurück, was noch nicht übertragen war.
+- Dateien: Große Dateien brauchen unter Windows viel weniger Arbeitsspeicher, die App bleibt dabei flüssig.
+- Kalender von Kollegen, die du nur lesen darfst, lassen sich nicht mehr versehentlich ändern.
+
+### English
+
+- On Android, files, attachments and logs go to Downloads. You can open or share them right away.
+- Projects, files and other lists show progress when available. If loading fails, you can retry in the list.
+- On your phone, going back keeps your scroll position. Tap the next folder to open it.
+- Events: guests only get exactly what you confirmed. If something changes or the app restarts, it asks again.
+- Events: if you close the question when cancelling, accepting or removing a guest, the event stays as it was.
+- Undo: an answer, cancellation or deletion you took back no longer goes out, not even after working offline.
+- Files: deleted files disappear online only after ten seconds. If you restore them before that, they stay untouched there.
+- Files: changes by colleagues are kept when you edit or rename a file or delete its folder at the same time.
+- Projects: when two people rename at once, no name is lost silently. An event keeps its project if you undo the deletion.
+- Switching accounts: waiting changes, settings and chat drafts stay with the account they belong to.
+- Signing out: even after signing out several times, restoring brings back everything that was not yet transferred.
+- Files: large files need far less memory on Windows, and the app stays responsive.
+- Calendars of colleagues that you can only read can no longer be changed by accident.
+
 ## 0.1.106 – 2026-12-27
 
 ### Deutsch
@@ -30,7 +64,7 @@ gebauten Version in `latest.json` und bricht ab, wenn er fehlt. Ablauf: docs/REL
 
 - „Nur für mich“ gilt bei neuen Projektmails jetzt auch nach dem Senden. War das Teilen von Projektmails eingeschaltet,
   konnten sie bisher trotzdem beim Projektteam landen. Bitte die App auf allen eigenen Geräten aktualisieren.
-- Mailanhänge ablegen lässt Mails aus, die nur für dich sind. Teilst du sie später, werden die Anhänge nachgeholt.
+- „Mailanhänge ablegen“ lässt Mails aus, die nur für dich sind. Teilst du sie später, werden die Anhänge nachgeholt.
 - Geht eine Mail nicht hinaus, steht sie in den Benachrichtigungen, bis sie gesendet, gelöscht oder abgehakt ist.
 - Arbeiten mehrere gleichzeitig an einer Aufgabe, einem Termin, einem Kontakt oder den Kategorien einer Mail, bleibt
   erhalten, was die anderen geändert haben. Niemand wird mehr versehentlich ausgetragen oder ausgeladen.
@@ -1529,7 +1563,7 @@ gebauten Version in `latest.json` und bricht ab, wenn er fehlt. Ablauf: docs/REL
   du es wieder hervorholst.
 - Gibt es in Microsoft 365 eine neuere Fassung einer Datei, fragt berg:work beim Öffnen: „Online öffnen“ oder „Lokal
   öffnen“.
-- Mailanhänge ablegen: Anhänge fehlen nicht mehr, wenn das Nachholen schneller war als der Abgleich (bisher kam nur
+- „Mailanhänge ablegen“: Anhänge fehlen nicht mehr, wenn das Nachholen schneller war als der Abgleich (bisher kam nur
   die .eml an).
 - Gesendete Mails, auch aus Outlook, landen mit Anhängen und .eml im Ausgang des Projekts.
 - Automationen ohne Projekt: Der Projektbezug kommt aus der Zuordnung. Fehlt er, steht „braucht ein Projekt“ statt
@@ -1582,7 +1616,7 @@ gebauten Version in `latest.json` und bricht ab, wenn er fehlt. Ablauf: docs/REL
   der Vorschau zu zeigen.
 - Die Anlage einer Aufgabe, die ein Kollege angehängt hat, öffnet sich wieder. Bisher kam „Datei nicht mehr
   vorhanden“, weil berg:work die Datei über die Kennung vom Gerät des Kollegen suchte statt über ihre Adresse.
-- Das Protokoll nennt bei Mailanhänge ablegen je Lauf, wie viele Anhänge abgelegt wurden.
+- Das Protokoll nennt bei „Mailanhänge ablegen“ je Lauf, wie viele Anhänge abgelegt wurden.
 
 ### English
 
@@ -1691,7 +1725,7 @@ gebauten Version in `latest.json` und bricht ab, wenn er fehlt. Ablauf: docs/REL
   dorthin zurück; sie bleibt im Projekt.
 - Lässt sich der Projektordner in Outlook nicht anlegen, verschiebt berg:work die Mail nicht. Sie bleibt im
   Posteingang, an der Mail stehen Grund, „Erneut versuchen“ und „Im Posteingang lassen“.
-- Mails aus dem gemeinsamen Postfach legt Mailanhänge ablegen samt .eml im Projektordner ab.
+- Mails aus dem gemeinsamen Postfach legt „Mailanhänge ablegen“ samt .eml im Projektordner ab.
 - Eine im Projekt geschriebene Mail steht nach dem Senden weiter im Projekt unter „Gesendet“, auch aus dem
   gemeinsamen Postfach.
 - Jede Automation steht im Protokoll. Bricht sie ab, zeigt berg:work das mit „Erneut ausführen“.
@@ -1732,7 +1766,7 @@ gebauten Version in `latest.json` und bricht ab, wenn er fehlt. Ablauf: docs/REL
 - „Meine“ sortiert sofort um, wenn die einzige eigene Aufgabe erledigt ist. Jede Zeile sagt auf Wunsch, warum sie dort
   steht („Warum hier: …“). Der Erledigt-Haken beendet die Uhr auch in Projekten ohne Erledigt-Status.
 - „Aufgabe erstellen“ an einer Mail fragt Projekt, Zuständige und Bucket in einem Fenster ab, ebenso „Als Aufgabe“ im
-  Chat und Neu ohne Projekt. Mehrere Zuständige oder niemand, Enter legt an.
+  Chat und „Neu“ ohne Projekt. Mehrere Zuständige oder niemand, Enter legt an.
 - Sortierung, Ansicht, Filter und die zuletzt angesehene Stelle gelten je Fenster: Ein zweites Fenster verstellt das
   erste nicht mehr.
 - Downloads sind nach Tagen gruppiert.
@@ -2178,7 +2212,7 @@ gebauten Version in `latest.json` und bricht ab, wenn er fehlt. Ablauf: docs/REL
   die sie freigegeben hat, und nur auf deren Geräten. Ändert jemand anderes den Code oder die Rechte, gilt die
   Freigabe nicht mehr. Freigaben aus 0.1.16 müssen deshalb einmal neu erteilt werden („wartet auf Freigabe“);
   mitgelieferte Automationen mit unverändertem Code laufen weiter.
-- Mailanhänge ablegen legt auf Wunsch auch die Mail selbst als .eml in denselben Ordner (Schalter „Mail selbst als
+- „Mailanhänge ablegen“ legt auf Wunsch auch die Mail selbst als .eml in denselben Ordner (Schalter „Mail selbst als
   .eml mitablegen“ in der Automation). Outlook öffnet die Datei per Doppelklick.
 - Vorschau für viel mehr Dateiarten: Word, Excel, PowerPoint, PDF, Bilder auch als TIFF, RAW und Photoshop, DWG und DXF,
   Mails (.eml, .msg), Schriften, Punktwolken und viele Formate für Messdaten. Was Projects selbst nicht zeigen kann,
@@ -2251,7 +2285,7 @@ gebauten Version in `latest.json` und bricht ab, wenn er fehlt. Ablauf: docs/REL
 - Automationen auf vier Ebenen: persönlich, Unternehmen, Vorlage und Projekt. Eine Automation in einer Vorlage wirkt
   sofort in jedem Projekt dieser Vorlage, auch in bestehenden, und lässt sich je Projekt abschalten oder anpassen.
   Den Auslöser kannst du nachträglich umstellen. Die bisherige Anhang-Regel ist jetzt die mitgelieferte Automation
-  Mailanhänge ablegen – deine Einstellungen samt Ausnahmen wurden übernommen.
+  „Mailanhänge ablegen“ – deine Einstellungen samt Ausnahmen wurden übernommen.
 - ⚡ in der Titelleiste zeigt, was gerade läuft, wartet und zuletzt lief. Automationen „von Hand“ startest du per
   Rechtsklick auf Mail, Datei, Ordner oder Projekt. Dateien, die im Explorer, per Scanner oder über OneDrive
   dazukommen, lösen „Wenn eine Datei dazukommt“ aus – auf mehreren Rechnern trotzdem nur einmal.

@@ -1,7 +1,7 @@
 // #407: Ein Strg Z nach dem Zuordnen nimmt Zuordnen und Ablegen der Anhänge zusammen zurück – auch für das Team
 // (Projektdaten) und in Microsoft 365, auch wenn der Abgleich dazwischen schon lief. Nie gelöscht wird, was jemand
 // inzwischen bearbeitet hat (hier oder online) oder was schon vorher da war; liegt eine andere Änderung dazwischen, bleibt
-// sie und das Ablegen ist ein eigener Schritt. Echt verdrahtet: Store, Automation Mailanhänge ablegen, Dateiabgleich
+// sie und das Ablegen ist ein eigener Schritt. Echt verdrahtet: Store, Automation „Mailanhänge ablegen“, Dateiabgleich
 // (Platte ohne Projektordner: die Projektablage wird online geführt) und Abgleich mit dem Graph-Mock. Namen erfunden.
 import "fake-indexeddb/auto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";

@@ -11,16 +11,18 @@ import { LADEN_MS } from "./laden";
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 test.describe.configure({ timeout: 240_000 });
 
-let mock: ChildProcess | undefined;
+// Jeder Test startet seinen eigenen Mock: alle merken, sonst bliebe bis auf den letzten jeder stehen (27.12.2026)
+const mocks: ChildProcess[] = [];
 async function startMock() {
   const port = await freePort();
-  mock = spawn("npx", ["vite-node", "mock-graph/serve.ts", "--", "--port", String(port), "--fresh"], { stdio: "ignore", detached: true });
+  const mock = spawn("npx", ["vite-node", "mock-graph/serve.ts", "--", "--port", String(port), "--fresh"], { stdio: "ignore", detached: true });
+  mocks.push(mock);
   const url = `http://127.0.0.1:${port}`;
   await expect.poll(() => fetch(`${url}/v1.0/$bergwork-mock`).then((r) => r.ok, () => false), { timeout: 60_000 }).toBe(true);
   return url;
 }
 test.afterAll(() => {
-  if (mock?.pid) process.kill(-mock.pid, "SIGTERM");
+  for (const m of mocks.splice(0)) if (m.pid) process.kill(-m.pid, "SIGTERM");
 });
 
 async function anmelden(page: Page, url: string) {

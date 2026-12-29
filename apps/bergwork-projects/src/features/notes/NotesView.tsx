@@ -90,7 +90,7 @@ export default function NotesView({ scope, projectId, item }: ViewProps) {
   const navScroll = useRememberedScroll(`notes:nav:${projectId ?? scope}`);
   const toTop = useListJump();
   // OneNote erst jetzt lesen, nie im Abgleich (#307)
-  const { loading: reading, paused, reload: reloadNotes } = useNotesRead(projectId ?? null);
+  const { loading: reading, problem, paused, reload: reloadNotes } = useNotesRead(projectId ?? null);
   const notebooks = useMemo(() => notebooksFor(s, scope, projectId), [s, scope, projectId]);
   const nbIds = useMemo(() => notebooks.map((n) => n.id), [notebooks]);
 
@@ -202,8 +202,12 @@ export default function NotesView({ scope, projectId, item }: ViewProps) {
   // noch nichts bekannt und OneNote wird gerade gelesen (#307): „wird geprüft“ statt „kein Notizbuch“
   const checking = useProjectCheck(projectId && !nbKnown ? projectId : null) || (!nbKnown && (reading || (!!projectId && firstReadPending(s))));
   // Projekt ohne OneNote: knapp anbieten statt Leerfläche (Notizbuch oder Abschnitt im Team-Notizbuch)
-  const noNotebook = checking ? (
-    <Empty icon={<span className="app-btn-spin" aria-hidden />}>{t("common.checking")}</Empty>
+  const noNotebook = !nbKnown && (problem || paused) ? (
+    <Empty action={<Btn variant="ghost" disabled={paused} onClick={reloadNotes}>{t("activity.retry")}</Btn>}>
+      {paused ? t("notes.waitingForOnenote") : problem}
+    </Empty>
+  ) : checking ? (
+    <Empty laden icon={<span className="app-btn-spin" aria-hidden />}>{t("common.checking")}</Empty>
   ) : (
     <Empty
       laden
@@ -401,7 +405,7 @@ export default function NotesView({ scope, projectId, item }: ViewProps) {
               );
             })
           ) : (
-            <Empty>{t("common.noResults")}</Empty>
+            <Empty laden>{t("common.noResults")}</Empty>
           )
         ) : notebooks.length ? (
           <Windowed count={treeRows.length} estimate={32} render={(i) => treeRow(treeRows[i]!)} />
@@ -439,7 +443,7 @@ export default function NotesView({ scope, projectId, item }: ViewProps) {
           <DetailBack icon={<ChevronLeft size={18} />} onBack={() => setMobilePane("nav")} />
         </div>
       )}
-      <Empty icon={<NotebookPen size={28} />}>{t("notes.noPageSelected")}</Empty>
+      <Empty laden icon={<NotebookPen size={28} />}>{t("notes.noPageSelected")}</Empty>
     </div>
   );
 

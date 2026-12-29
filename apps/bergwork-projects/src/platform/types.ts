@@ -595,6 +595,11 @@ export interface Platform {
   /** Sprache der App an die native Seite melden (Fehlertexte, Anmeldeseiten) */
   setLocale?(lang: "de" | "en"): void;
   files?: FilesApi;
+  /** Android: öffentliche Downloads auch ohne Dateiabgleich. Kennung nur für diese App-Sitzung. */
+  downloads?: {
+    save(name: string, blob: Blob, canceled?: () => boolean): Promise<string>;
+    open(path: string, share?: boolean): Promise<void>;
+  };
   /** „Dieser PC“: Laufwerke (Desktop; Web-Vorschau simuliert) */
   drives?: DrivesApi;
   /** „Dieser PC“: tragbare Geräte ohne Laufwerksbuchstaben (Desktop Windows; Web-Vorschau simuliert) */

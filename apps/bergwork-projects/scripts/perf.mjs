@@ -481,7 +481,8 @@ await section("mail", async () => {
   const assigns = [];
   const undos = [];
   for (let r = 0; r < repeat; r += 1) {
-    // jede Wiederholung eine andere Mail: seit 0.1.16 nimmt Strg Z zuerst den Automationsschritt (Mailanhänge ablegen) zurück, die Mail bliebe zugeordnet und die nächste Runde mäße „umzuordnen“
+    // jede Wiederholung eine andere Mail: seit 0.1.16 nimmt Strg Z zuerst den Automationsschritt („Mailanhänge
+    // ablegen“) zurück, die Mail bliebe zugeordnet und die nächste Runde mäße „umzuordnen“
     if (r > 0) {
       const rows = await page.$$(".ml-row");
       const row = rows[Math.min(12 + r, rows.length - 1)];

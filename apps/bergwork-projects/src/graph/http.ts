@@ -7,8 +7,8 @@
 import type { GraphRequest, GraphResponse, GraphTransport } from "./types";
 import { t } from "../i18n";
 import { appLog } from "../platform/applog";
-import { hasBreaker, noteServiceRequest, noteSkipped, noteThrottle, serviceOf, setThrottleSelf, throttledFor, USER_MAX_WAIT_MS } from "./throttle";
-export { USER_MAX_WAIT_MS } from "./throttle";
+import { hasBreaker, noteBatchResponse, noteBatchThrottle, noteServiceRequest, noteSkipped, noteThrottle, retryAfter, serviceOf, sperrenFuer, throttledFor, throttleNow, USER_MAX_WAIT_MS } from "./throttle";
+export { retryAfter, USER_MAX_WAIT_MS } from "./throttle";
 import { outlookSlots, type MailboxGate } from "./mailbox-gate";
 import { noteAlive, onOnlineAgain, onWake } from "../platform/wake";
 import { meldeGroesse } from "../platform/groessen";
@@ -34,6 +34,7 @@ export interface GraphHttpOptions {
   gate?: MailboxGate;
   /** eigene Postfach-Adresse (`/me` und `/users/<ich>` sind dasselbe Postfach) */
   self?: () => string | undefined;
+  konto?: string;
 }
 
 /**
@@ -176,9 +177,9 @@ export function createGraphHttp(options: GraphHttpOptions): GraphTransport {
   const origin = new URL(base).origin;
   const stallMs = options.stallMs ?? 60_000;
   // Drosselung je Postfach (#338): `/me` und `/users/<ich>` sperren gemeinsam
-  if (options.self) setThrottleSelf(options.self);
+  const konto = sperrenFuer(options.konto, options.self);
   const report = (req: GraphRequest, res: GraphResponse) => {
-    noteServiceRequest(req.path, res.status);
+    if (!BATCH_PATH.test(req.path)) noteServiceRequest(req.path, res.status, throttleNow(), konto);
     logGraphFailure(req, res);
     options.onRequest?.(req, res);
   };
@@ -303,17 +304,24 @@ export function createGraphHttp(options: GraphHttpOptions): GraphTransport {
     // `$batch`: die Hülle nie selbst wiederholen, die gedrosselten Teile wiederholt der Aufrufer gesammelt (util.ts
     // `batchGet`, #332: vorher bis zu 4 × 20 Teile)
     const batch = BATCH_PATH.test(req.path);
+    const paths = batch ? (req.body as { requests?: { url: string }[] } | undefined)?.requests?.map((r) => r.url) ?? [] : [req.path];
+    const blockedFor = (now: number) => paths.reduce((ms, path) => Math.max(ms, throttledFor(path, now, konto)), 0);
+    const skip = (blocked: number): GraphResponse<T> => {
+      for (const path of paths) {
+        noteSkipped(path, konto);
+        noteAnfrage(batch ? "GET" : req.method, path, 429, Date.now(), { skip: true, ...(req.quelle ? { quelle: req.quelle } : {}) });
+      }
+      return { status: 429, headers: { "retry-after": String(Math.ceil(blocked / 1000)) }, body: { error: { code: "throttled", message: "throttled" } } as T, notSent: true }; // i18n-ignore (Protokoll)
+    };
     for (let attempt = 0; ; attempt += 1) {
       let token: string;
-      // Dienst länger gedrosselt, als diese Anfrage warten mag: gar nicht erst senden (jede weitere Anfrage verlängert bei
-      // Microsoft die Drosselung, #332 auch für Senden, Öffnen, Speichern); mit Schutzschalter (OneNote, #307) wartet
-      // jede Anfrage, auch Schreiben und „vorher nachsehen“, die Pause ab
       const breaker = hasBreaker(req.path);
-      const blocked = throttledFor(req.path);
-      if (blocked > 0 && (breaker || blocked > maxWait)) {
-        noteSkipped(req.path);
-        noteAnfrage(req.method, req.path, 429, Date.now(), { skip: true, ...(req.quelle ? { quelle: req.quelle } : {}) });
-        return { status: 429, headers: { "retry-after": String(Math.ceil(blocked / 1000)) }, body: { error: { code: "throttled", message: "throttled" } } as T, notSent: true }; // i18n-ignore (Protokoll)
+      const start = throttleNow();
+      const blocked = blockedFor(start);
+      if (blocked > 0) {
+        if (blocked + throttleWaited > maxWait || paths.some((p) => hasBreaker(p) && throttledFor(p, start, konto) > 0)) return skip(blocked);
+        throttleWaited += blocked;
+        await waitRetry(sleep, blocked, 429);
       }
       try {
         token = await withTimeout(options.getToken(forceToken), options.tokenTimeoutMs ?? 60_000);
@@ -345,6 +353,10 @@ export function createGraphHttp(options: GraphHttpOptions): GraphTransport {
       // Outlook: Platz an der Ampel je Postfach (bis die Antwort gelesen ist; vor dem Warten auf einen Neuversuch frei)
       const release = options.gate ? await options.gate.enter(outlookSlots(req, options.self?.()), { vorrang: req.vorrang }) : () => undefined;
       try {
+      // Während Token-Abruf und Warten auf einen Platz kann eine andere Antwort den Dienst gesperrt haben.
+      const beforeSend = throttleNow();
+      const remaining = blockedFor(beforeSend);
+      if (remaining > 0 && beforeSend + remaining > start + blocked) return skip(remaining);
       try {
         t0 = Date.now();
         timed = await timedFetch(url, { method: req.method, headers, body }, req.timeoutMs ?? options.timeoutMs ?? (body === undefined ? 60_000 : 120_000), () => (req.method !== "GET" ? "unclear" : attempt < maxRetries ? "resent" : "aborted"));
@@ -377,7 +389,7 @@ export function createGraphHttp(options: GraphHttpOptions): GraphTransport {
       // Schutzschalter (OneNote, #307): 429 nicht in der Anfrage wiederholen – alle Anfragen pausieren gemeinsam, die
       // Antwort nennt die Pause (`retry-after`), die Warteschlange wartet sie ab statt im 9-s-Takt
       if (res.status === 429 && breaker) {
-        const pause = noteThrottle(req.method, req.path, 429, retryAfter(res.headers.get("retry-after")), 0);
+        const pause = noteThrottle(req.method, req.path, 429, retryAfter(res.headers.get("retry-after")), 0, throttleNow(), konto);
         // kodierung-ok: JSON-Fehlermeldung einer Drosselung, nur fürs Protokoll
         const text = await res.text().catch(() => "");
         noteThrottleReason(req, 429, text);
@@ -394,29 +406,26 @@ export function createGraphHttp(options: GraphHttpOptions): GraphTransport {
         return out;
       }
       const throttled = res.status === 429 || res.status === 503;
-      const again = batch && throttled ? false : req.method === "GET" ? RETRY.has(res.status) || res.status === 500 : req.once ? res.status === 429 && res.headers.has("retry-after") : SAFE_RETRY.has(res.status);
-      if (again && attempt < maxRetries) {
-        const after = retryAfter(res.headers.get("retry-after"));
-        const wait = after ?? backoff(attempt);
-        // länger gedrosselt, als diese Anfrage warten mag (Abgleich: `maxWaitMs`, sonst `USER_MAX_WAIT_MS` insgesamt) →
-        // gleich zurück; Retry-After gilt trotzdem ganz für den Dienst (graph/throttle.ts)
-        if (throttled && (req.maxWaitMs !== undefined ? wait > req.maxWaitMs : throttleWaited + wait > maxWait)) {
-          noteThrottle(req.method, req.path, res.status, after, 0);
-        } else {
-          if (throttled) noteThrottle(req.method, req.path, res.status, after, wait);
-          if (throttled) throttleWaited += wait;
-          // gesendet und beantwortet: zählt für Dauerdrosselung und Block (graph/throttle.ts)
-          noteServiceRequest(req.path, res.status);
-          // Grund der Drosselung ins Protokoll (MailboxConcurrency = zu viele gleichzeitige Anfragen je Postfach)
-          // kodierung-ok: JSON-Fehlermeldung einer Drosselung, nur fürs Protokoll
-          const text = await res.text().catch(() => "");
-          if (throttled) noteThrottleReason(req, res.status, text);
-          rec(req, res.status, t0, res.headers);
-          timed.done();
-          release();
-          await waitRetry(sleep, wait, res.status);
-          continue;
-        }
+      const after = retryAfter(res.headers.get("retry-after"));
+      const wait = after ?? backoff(attempt);
+      const again = !batch && attempt < maxRetries && (req.method === "GET" ? RETRY.has(res.status) || res.status === 500 : req.once ? res.status === 429 && after !== undefined : SAFE_RETRY.has(res.status));
+      const retry = again && (!throttled || throttleWaited + wait <= maxWait);
+      // Die Sperre gilt unabhängig davon, ob diese Anfrage selbst noch wiederholt werden darf.
+      if (throttled) {
+        if (batch) noteBatchThrottle(paths, res.status, after, konto);
+        else noteThrottle(req.method, req.path, res.status, after, retry ? wait : 0, throttleNow(), konto);
+      }
+      if (retry) {
+        if (throttled) throttleWaited += wait;
+        noteServiceRequest(req.path, res.status, throttleNow(), konto);
+        // kodierung-ok: JSON-Fehlermeldung einer Drosselung, nur fürs Protokoll
+        const text = await res.text().catch(() => "");
+        if (throttled) noteThrottleReason(req, res.status, text);
+        rec(req, res.status, t0, res.headers);
+        timed.done();
+        release();
+        await waitRetry(sleep, wait, res.status);
+        continue;
       }
       let resBody: unknown;
       try {
@@ -432,7 +441,11 @@ export function createGraphHttp(options: GraphHttpOptions): GraphTransport {
       } finally {
         timed.done();
       }
-      const out = { status: res.status, headers: pick(res.headers), body: resBody as T };
+      const out: GraphResponse<T> = { status: res.status, headers: pick(res.headers), body: resBody as T };
+      if (batch) {
+        if (!throttled) noteBatchResponse(req, out, konto);
+        out.batchRecorded = true;
+      }
       rec(req, res.status, t0, out.headers, resBody);
       if (res.status === 429 || res.status === 503) noteThrottleReason(req, res.status, resBody);
       report(req, out);
@@ -671,17 +684,6 @@ async function readWithProgress(res: Response, onProgress: NonNullable<GraphRequ
     at += c.byteLength;
   }
   return out;
-}
-
-/**
- * Retry-After: Sekunden oder HTTP-Datum, ungekappt (#332: bis 0.1.77 höchstens 2 Minuten – Microsoft verlängert die
- * Drosselung, wer früher wieder fragt). Wie lange eine einzelne Anfrage darauf wartet, begrenzt `send`.
- */
-export function retryAfter(value: string | null): number | undefined {
-  if (!value) return undefined;
-  const secs = Number(value);
-  const ms = Number.isFinite(secs) ? secs * 1000 : Date.parse(value) - Date.now();
-  return Number.isFinite(ms) ? Math.max(ms, 0) : undefined;
 }
 
 const backoff = (attempt: number) => Math.min(30_000, 500 * 2 ** attempt);

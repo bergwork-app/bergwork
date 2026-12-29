@@ -2,7 +2,10 @@ package app.bergwork.pdf
 
 import android.content.Intent
 import android.content.res.Configuration
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -14,6 +17,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import java.lang.ref.WeakReference
@@ -72,6 +76,15 @@ class MainActivity : TauriActivity() {
       android.util.Log.i("bergwork", "backReady: Zurück-Taste geht an die Seite")
     }
 
+    @JavascriptInterface
+    fun setSystemBars(top: Int, work: Int) = runOnUiThread {
+      if (aktuelle() !== this@MainActivity) return@runOnUiThread
+      val oben = ColorUtils.setAlphaComponent(top, 255)
+      val grund = ColorUtils.setAlphaComponent(work, 255)
+      leistenAnwenden(oben, grund)
+      getPreferences(MODE_PRIVATE).edit().putInt("status", oben).putInt("navigation", grund).apply()
+    }
+
     /** „Don't save“ im Dialog des Editors */
     @JavascriptInterface
     fun leave() = runOnUiThread { if (!isDestroyed) moveTaskToBack(true) }
@@ -86,7 +99,6 @@ class MainActivity : TauriActivity() {
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {
-    enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
     aktuell = WeakReference(this)
     // Vor STARTED registrieren (Pflicht von registerForActivityResult); dieselbe Reihenfolge in jeder Activity, damit
     // ein offenes Ergebnis nach dem Neuerzeugen hier ankommt
@@ -101,13 +113,36 @@ class MainActivity : TauriActivity() {
     // diese Werte je nach Version verschieden. Oben Statusleiste und Aussparung, unten Navigations-/Gestenleiste bzw.
     // Tastatur (die Seite wird kleiner).
     val root = findViewById<View>(android.R.id.content)
-    root.setBackgroundColor(Color.rgb(14, 14, 13))
+    // Bis zur ersten Meldung der Seite die letzten Farben verwenden, beim ersten Start den Fenstergrund.
+    val grund = android.util.TypedValue()
+    theme.resolveAttribute(android.R.attr.colorBackground, grund, true)
+    val fenster = ColorUtils.setAlphaComponent(grund.data, 255)
+    val prefs = getPreferences(MODE_PRIVATE)
+    leistenAnwenden(prefs.getInt("status", fenster), prefs.getInt("navigation", fenster))
     ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
       val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
       val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
       v.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
       WindowInsetsCompat.CONSUMED
     }
+  }
+
+  private fun leistenAnwenden(oben: Int, grund: Int) {
+    val root = findViewById<View>(android.R.id.content)
+    // Nur der obere Rand setzt die Titelleiste fort. Auch seitliche Aussparungen und die Navigation
+    // im Querformat bekommen die Arbeitsfläche. Die Höhe folgt den aktuellen Insets.
+    root.background = object : ColorDrawable(grund) {
+      private val pinsel = Paint().apply { color = oben }
+      override fun draw(canvas: Canvas) {
+        super.draw(canvas)
+        canvas.drawRect(0f, 0f, bounds.right.toFloat(), root.paddingTop.toFloat(), pinsel)
+      }
+    }
+    // Android 7 kennt noch keine dunklen Navigationstasten. Nur dort braucht es auf hellem Grund eine Tönung.
+    fun stil(farbe: Int) = if (ColorUtils.calculateContrast(Color.BLACK, farbe) > ColorUtils.calculateContrast(Color.WHITE, farbe))
+      SystemBarStyle.light(Color.TRANSPARENT, ColorUtils.setAlphaComponent(Color.BLACK, 128))
+    else SystemBarStyle.dark(Color.TRANSPARENT)
+    enableEdgeToEdge(stil(oben), stil(grund))
   }
 
   /** „Speichern unter“: Android-Dialog; `callback` bekommt das Ergebnis, auch in einer neu erzeugten Activity */

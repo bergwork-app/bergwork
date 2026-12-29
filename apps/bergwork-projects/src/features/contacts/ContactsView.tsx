@@ -24,7 +24,7 @@ import {
 import { addEvent } from "../../domain/calendar";
 import { createChat } from "../../domain/chat";
 import { at, fmtDate, fmtRelative, workday } from "../../domain/dates";
-import { Avatar, Btn, Dialog, Empty, IconBtn, PopupHead, InlineText, ProjectIcon, ProjectTag, Segments, Tag, useMobile } from "../../ui/primitives";
+import { Lesestand, Avatar, Btn, Dialog, Empty, IconBtn, PopupHead, InlineText, ProjectIcon, ProjectTag, Segments, Tag, useMobile } from "../../ui/primitives";
 import { Divider, Pane, Panes, usePaneSize } from "../../ui/panes";
 import { MenuButton, type MenuEntry } from "../../ui/menu";
 import { useTouchMenu } from "../mail/touchMenu";
@@ -588,7 +588,7 @@ export default function ContactsView({ scope, projectId, item }: ViewProps) {
         );
       }} />
       {!filtered.length && (
-        <Empty laden={!query} icon={<User size={22} />} action={filter !== "all" || query ? <Btn variant="ghost" onClick={() => (setFilter("all"), setQuery(""))}>{tr("common.resetFilters")}</Btn> : undefined}>
+        <Empty laden={scope === "company" ? "sharedContacts" : "contacts"} icon={<User size={22} />} action={filter !== "all" || query ? <Btn variant="ghost" onClick={() => (setFilter("all"), setQuery(""))}>{tr("common.resetFilters")}</Btn> : undefined}>
           {filter === "suggested" ? tr("contacts.noOpenSuggestions") : tr("common.noContacts")}
         </Empty>
       )}
@@ -1020,7 +1020,7 @@ function ContactPage({ s, c, project, single, onClose }: { s: State; c: Contact;
               </button>
             );
           })}
-          {!mails.length && <div className="ct-hint">{tr("contacts.noEmailsYet")}</div>}
+          {!mails.length && <div className="ct-hint"><Lesestand bereich="mail">{tr("contacts.noEmailsYet")}</Lesestand></div>}
         </section>
       </div>
       {menu.element}
@@ -1080,7 +1080,7 @@ function PersonPage({ s, p, single, onClose }: { s: State; p: Person; single: bo
               <span className="app-muted ct-mail-date">{x.ownerId === p.id ? tr("common.projectLead") : tr("common.member")}</span>
             </button>
           ))}
-          {!projects.length && <div className="ct-hint">{tr("common.noProjects")}</div>}
+          {!projects.length && <div className="ct-hint"><Lesestand bereich="projectsDrive">{tr("common.noProjects")}</Lesestand></div>}
         </section>
         <section className="ct-section">
           <div className="ct-section-head">
@@ -1093,7 +1093,7 @@ function PersonPage({ s, p, single, onClose }: { s: State; p: Person; single: bo
               <span className="app-muted app-num ct-mail-date">{fmtRelative(m.date)}</span>
             </button>
           ))}
-          {!mails.length && <div className="ct-hint">{tr("contacts.noEmailsYet")}</div>}
+          {!mails.length && <div className="ct-hint"><Lesestand bereich="mail">{tr("contacts.noEmailsYet")}</Lesestand></div>}
         </section>
       </div>
       {menu.element}
@@ -1159,7 +1159,7 @@ function AddContactDialog(props: { s: State; project: Project; roleKey?: string;
             {c.status === "suggested" && <span className="ct-suggest-badge">{tr("contacts.suggestion")}</span>}
           </button>
         ))}
-        {!list.length && <Empty>{tr("contacts.noMatchingContacts")}</Empty>}
+        {!list.length && <Empty laden="contacts">{tr("contacts.noMatchingContacts")}</Empty>}
       </div>
     </Dialog>
   );

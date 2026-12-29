@@ -8,7 +8,7 @@
  * Usage: node packages/office-editor/scripts/collect-licenses.mjs   (after fetch-upstream.mjs; uses each shell's Cargo.lock)
  */
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -40,6 +40,10 @@ for (const [app, upstream] of Object.entries(APPS)) {
   const src = path.join(pkg, '.upstream', upstream);
   for (const f of ['NOTICE', 'LICENSE-MIT', 'LICENSE-APACHE', 'ATTRIBUTION.md']) {
     if (existsSync(path.join(src, f))) copyFileSync(path.join(src, f), path.join(out, `${upstream}-${f}`));
+  }
+  const attribution = path.join(out, `${upstream}-ATTRIBUTION.md`);
+  if (existsSync(attribution)) {   // its links name the files as they are called upstream, here they carry the prefix
+    writeFileSync(attribution, readFileSync(attribution, 'utf8').replace(/\]\((LICENSE-MIT|LICENSE-APACHE|NOTICE)\)/g, `](${upstream}-$1)`));
   }
   const fonts = path.join(src, 'assets', 'fonts');
   if (existsSync(fonts)) for (const f of readdirSync(fonts)) if (/^OFL|LICENSE/i.test(f)) copyFileSync(path.join(fonts, f), path.join(out, `${upstream}-${f}`));

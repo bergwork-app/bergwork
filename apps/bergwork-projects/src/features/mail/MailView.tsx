@@ -52,7 +52,7 @@ import { DAY, fmtRelative, startOfDay, startOfWeek } from "../../domain/dates";
 import { CONVERSATION_MIME, conversationsOf, useDropTargets } from "./drag";
 import { beginNative, endNative, useDragSource } from "../../ui/dnd";
 import { assignConversations, bulk, moveConversations } from "./bulk";
-import { Avatar, Checkbox, Empty, IconBtn, ProjectIcon, ProjectTag, Segments, tagClass, useMobile, Btn } from "../../ui/primitives";
+import { Lesestand, Avatar, Checkbox, Empty, IconBtn, ProjectIcon, ProjectTag, Segments, tagClass, useMobile, Btn } from "../../ui/primitives";
 import { Divider, Pane, Panes, usePaneSize } from "../../ui/panes";
 import { MenuButton, type MenuEntry } from "../../ui/menu";
 import { useTouchMenu } from "./touchMenu";
@@ -96,7 +96,6 @@ import { DELETE_ASK } from "../../domain/delete-guard";
 import "../../i18n/auswahl";
 import "../../i18n/verlauf";
 import { Loading } from "../../ui/Loading";
-import { useLaden } from "../../store/laden";
 
 // Projekt zuordnen am Handy: Zielwähler als Blatt (nachgeladen)
 const ProjectSheet = nachladen("mail-projektwahl", () => import("./ProjectSheet"));
@@ -378,8 +377,6 @@ function MailBox({ scope, projectId, item }: ViewProps) {
   // Echter Betrieb: Postfach ohne Graph-Bezug ist noch nie gelesen worden (Mail #11) – dann kein „Posteingang leer ✓“
   const real = getMode() === "real";
   const unreadBox = real && inboxView && !s.mailboxes.find((b) => b.id === folder.slice(0, -":inbox".length))?.graph;
-  // Stand wird gelesen (erster Abgleich, Neuladen; store/laden.ts): „Posteingang leer“ erst danach
-  const laden = useLaden();
 
   const ref = (id: ID): ConvRef => ({ id, boxes });
 
@@ -1142,15 +1139,14 @@ function MailBox({ scope, projectId, item }: ViewProps) {
   // Leere Liste: noch nicht aus Outlook gelesen, wird geladen, Posteingang leer bzw. keine Treffer – dieselben Zustände in
   // der klassischen Liste und im Verlauf (#412)
   const leer = (
-    !shown.length && inboxView && filter === "all" && !searching && unreadBox ? (
+    !shown.length && <Lesestand mitte bereich={scope === "company" ? "sharedMailbox" : "mail"}>
+      {inboxView && filter === "all" && !searching && unreadBox ? (
         // Echter Betrieb, Postfach noch nie aus Outlook gelesen (erster Abgleich läuft, Berechtigung fehlt): nicht „leer ✓“
         <Empty icon={<Inbox size={22} />}>
           <strong>{tr("mail.notReadYet")}</strong>
           <div className="app-muted">{s.graph?.error ? tr("mail.notReadReason", { reason: s.graph.error }) : tr("mail.notReadPending")}</div>
         </Empty>
-      ) : !shown.length && inboxView && filter === "all" && !searching && laden ? (
-        <Loading kind="lines" lines={5} className="app-empty-loading" />
-      ) : !shown.length && inboxView && filter === "all" && !searching ? (
+      ) : inboxView && filter === "all" && !searching ? (
         <div className="ml-zero" role="status">
           <span className="ml-zero-icon">
             <CheckCircle2 size={26} />
@@ -1161,9 +1157,8 @@ function MailBox({ scope, projectId, item }: ViewProps) {
             {tr("mail.allEmails")}
           </Btn>
         </div>
-      ) : !shown.length && (
+      ) : (
         <Empty
-          laden={!searching}
           icon={<Inbox size={22} />}
           action={
             filter !== "all" || searching ? (
@@ -1175,7 +1170,8 @@ function MailBox({ scope, projectId, item }: ViewProps) {
         >
           {searching || filter !== "all" ? tr("common.noResults") : tr("mail.noMessages")}
         </Empty>
-      )
+      )}
+    </Lesestand>
   ) || null;
   // Suche im ganzen Postfach in Microsoft 365 unter den Treffern – dieselbe in der klassischen Liste und im Verlauf (#412)
   const aeltereSuche = searching && real ? <OlderSearch s={s} mailboxId={homeBox} text={serverQuery} /> : null;
@@ -1216,7 +1212,7 @@ function MailBox({ scope, projectId, item }: ViewProps) {
           />
   ) : null;
   const zuordnenBlatt = assignFor ? <ProjectSheet ids={assignFor.ids} onClose={() => setAssignFor(null)} onAssigned={assignFor.then} /> : null;
-  // Handy: Neu unten rechts über der Liste – derselbe Knopf in der klassischen Liste und im Verlauf (#412)
+  // Handy: „Neu“ unten rechts über der Liste – derselbe Knopf in der klassischen Liste und im Verlauf (#412)
   const neuKnopf =
     mobile && !selecting ? (
       <button type="button" className="ml-fab" onClick={newMail} aria-label={tr("mail.newMessage")}>
@@ -1301,7 +1297,7 @@ function MailBox({ scope, projectId, item }: ViewProps) {
 
   // Mobil (Etappe 2, Gmail/Outlook): Ordner (mit Sortierung im Blatt) als erster Chip, dahinter Filter als Chips mit
   // Zahl und rechts die Lupe – eine Zeile statt zwei (Größenabgleich mit Gmail 21.11.2026: Kopf war doppelt so hoch);
-  // Neu als Schwebeknopf unten rechts im Daumenbereich
+  // „Neu“ als Schwebeknopf unten rechts im Daumenbereich
   const chipCount = (f: Filter) => (f === "open" ? all.filter((c) => c.open).length : f === "unread" ? all.filter((c) => c.unread).length : 0);
   const mobileToolbar = searchOpen ? (
     <div className="app-toolbar ml-toolbar is-search">

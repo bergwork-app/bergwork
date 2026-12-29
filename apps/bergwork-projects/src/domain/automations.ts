@@ -1236,7 +1236,7 @@ export function detectEvents(prev: State, next: State, wanted: ReadonlySet<Autom
   // Mail einem Projekt zugeordnet: von Hand (Konversation zugeordnet) oder neu eingegangen in einer zugeordneten
   // Konversation; aus dem Abgleich kommt sie über den Nachhol-Cursor (engine.ts), dieser Weg ist für eigene Änderungen
   if (wanted.has("mail.assigned") && (prev.mails !== next.mails || prev.conversations !== next.conversations) && (!next.graph || prev.graph?.lastSync)) {
-    // Läuft bei jeder Mail-Änderung (gelesen, erledigt …), solange Mailanhänge ablegen an ist: nur prüfen, was sich
+    // Läuft bei jeder Mail-Änderung (gelesen, erledigt …), solange „Mailanhänge ablegen“ an ist: nur prüfen, was sich
     // geändert hat – gleiche Mail an gleicher Stelle in einer Konversation mit gleicher Zuordnung ist keine Zuordnung
     const convChanged = changedConversations(prev, next);
     const boxes = new Set(myMailboxIds(next));
@@ -1311,7 +1311,7 @@ export function failedRecently(s: State, now = new Date(), hours = 24): Automati
   return (s.automationRuns ?? []).filter((r) => r.status === "error" && Date.parse(r.at) >= from);
 }
 
-/** Legt sie Anhänge bzw. die Mail selbst im Projektordner ab? (Mailanhänge ablegen und eigene Fassungen davon) */
+/** Legt sie Anhänge bzw. die Mail selbst im Projektordner ab? („Mailanhänge ablegen“ und eigene Fassungen davon) */
 export const legtMailsAb = (def: Pick<AutomationDef, "code">): boolean => /\bmail_(attachments_file|file_eml)\b/.test(def.code);
 
 /** Von „nur für mich“ auf „mit dem Team teilen“ gestellt: diese Mails legt die Automation jetzt ab wie eben zugeordnet */

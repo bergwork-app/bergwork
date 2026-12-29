@@ -48,6 +48,7 @@ export const anmeldungDe = {
   "anm.signout.wipeHint": "Löscht Sicherungen, Zwischenstände und abgelegte Anhänge dieses Kontos auf diesem PC – sinnvoll, wenn der PC weitergegeben wird.",
   "anm.signout.wipePending": { one: "Dabei geht 1 nicht übertragene Änderung verloren.", other: "Dabei gehen {count} nicht übertragene Änderungen verloren." },
   // ---------------------------------------------------------------- Gesicherten Stand wieder anbieten
+  "anm.restore.failed": "Sicherung konnte nicht wiederhergestellt werden.",
   "anm.restore.title": "Gesicherter Stand gefunden",
   "anm.restore.lead": "Für {email} liegt auf diesem PC ein gesicherter Stand vom {date}.",
   "anm.restore.pending": { one: "Darin wartet 1 Änderung, die noch nicht zu Microsoft 365 übertragen ist.", other: "Darin warten {count} Änderungen, die noch nicht zu Microsoft 365 übertragen sind." },
@@ -100,6 +101,7 @@ export const anmeldungEn: Catalog<typeof anmeldungDe> = {
   "anm.signout.wipe": "Sign out and delete data",
   "anm.signout.wipeHint": "Deletes this account’s backups, intermediate states and saved attachments on this PC – useful when the PC is passed on.",
   "anm.signout.wipePending": { one: "1 change that hasn’t been transferred will be lost.", other: "{count} changes that haven’t been transferred will be lost." },
+  "anm.restore.failed": "Could not restore the backup.",
   "anm.restore.title": "Backed-up data found",
   "anm.restore.lead": "There’s a backup for {email} on this PC from {date}.",
   "anm.restore.pending": { one: "It contains 1 change that hasn’t been transferred to Microsoft 365 yet.", other: "It contains {count} changes that haven’t been transferred to Microsoft 365 yet." },

@@ -1,4 +1,4 @@
-// Mailanhänge ablegen läuft von selbst: Anhänge einer „nur für mich“ gestellten Mail landeten im Projektordner des Teams.
+// „Mailanhänge ablegen“ läuft von selbst: Anhänge einer „nur für mich“ gestellten Mail landeten im Projektordner des Teams.
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
 import type { ID, MailMessage, State } from "../../domain/types";

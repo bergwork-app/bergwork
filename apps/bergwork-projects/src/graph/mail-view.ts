@@ -14,6 +14,8 @@ import type { Address } from "../domain/types";
 import type { GEmail } from "./pull";
 import { addressOf } from "./convert";
 import type { GraphTransport } from "./types";
+import { sameJson } from "./doc-merge";
+import type { GEvent } from "./pull";
 import { batchGet, get } from "./util";
 import { cidKey, cidRefs } from "../domain/mail-html";
 
@@ -147,12 +149,31 @@ async function inlineImages(t: GraphTransport, base: string, refs: string[], kno
   return out;
 }
 
-/** Auf eine Einladung antworten (Termin im Postfach); `sendResponse` = Antwort-Mail an den Organisator (Rückfrage) */
-export async function respondToMeeting(t: GraphTransport, address: string | "me", eventId: string, action: "accept" | "tentativelyAccept" | "decline", sendResponse: boolean): Promise<void> {
-  // außenwirkung: Organisator bekommt die Antwort-Mail, nur mit sendResponse true – Nutzer klickt Zusagen/Absagen und bestätigt „Antwort senden?“
-  const res = await t.request({ method: "POST", path: `${mailboxBase(address)}/events/${eventId}/${action}`, body: { sendResponse } });
+/** Auch außerhalb des Kalenderfensters gilt die Frage für genau diese Einladung und diesen Organisator. */
+export async function respondToMeeting(t: GraphTransport, address: string | "me", eventId: string,
+  action: "accept" | "tentativelyAccept" | "decline", fragen: false | ((termin: GEvent) => Promise<"send" | "skip" | "later">)): Promise<boolean> {
+  const path = `${mailboxBase(address)}/events/${eventId}`;
+  const lesen = () => get<GEvent>(t, path + "?$select=id,changeKey,subject,organizer,start,end,location,isCancelled", { prefer: 'outlook.timezone="UTC"' });
+  let sendResponse = false;
+  if (fragen) {
+    let termin = await lesen();
+    for (;;) {
+      if (termin.isCancelled || !termin.organizer?.emailAddress?.address) return false;
+      const antwort = await fragen(termin);
+      if (antwort === "later") return false;
+      const aktuell = await lesen();
+      if (sameJson(termin, aktuell)) {
+        sendResponse = antwort === "send";
+        break;
+      }
+      termin = aktuell;
+    }
+  }
+  // außenwirkung: Antwort an den aktuellen Organisator – Nutzer bestätigt Empfänger und Antwort
+  const res = await t.request({ method: "POST", path: `${path}/${action}`, body: { sendResponse }, once: true });
   if (res.status < 200 || res.status >= 300) {
     const err = (res.body as { error?: { message?: string } } | null)?.error;
     throw new Error(err?.message ?? `HTTP ${res.status}`);
   }
+  return true;
 }

@@ -159,7 +159,7 @@ pub fn preview_cache_discard(key: String, name: String) {
 pub fn preview_temp_file(request: Request<'_>) -> Result<String, String> {
     let encoded = request.headers().get("x-bergwork-name").and_then(|v| v.to_str().ok()).unwrap_or("datei");
     let name = crate::percent_decode(encoded).unwrap_or_else(|_| "datei".into());
-    let Some(bytes) = crate::body_bytes(request.body()) else { return Err(tr("Inhalt als Rohdaten erwartet.", "Expected content as raw data.").into()) };
+    let inhalt = crate::uebergabe::inhalt(&request, tr("Inhalt als Rohdaten erwartet.", "Expected content as raw data."))?;
     let dir = temp_dir();
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     clean_old(&dir);
@@ -168,7 +168,7 @@ pub fn preview_temp_file(request: Request<'_>) -> Result<String, String> {
     let sub = dir.join(format!("{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0)));
     std::fs::create_dir_all(&sub).map_err(|e| e.to_string())?;
     let path = sub.join(safe);
-    std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
+    std::fs::File::create(&path).and_then(|mut file| inhalt.schreiben(&mut file)).map_err(|e| e.to_string())?;
     Ok(path.to_string_lossy().into_owned())
 }
 

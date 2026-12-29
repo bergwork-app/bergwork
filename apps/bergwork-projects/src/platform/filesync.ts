@@ -2737,14 +2737,15 @@ export function trackCloudOpen(node: FileNode): void {
   watchCloud(path, handle, node.size, true);
 }
 
-/** Heruntergeladenes speichern: Desktop in den Download-Ordner (Pfad für „Öffnen“/„Im Ordner zeigen“), sonst null */
-export async function saveToDownloads(blob: Blob, name: string): Promise<string | null> {
+/** Download-Ordner: Android liefert eine Kennung, Desktop den Pfad, Browser null. */
+export async function saveToDownloads(blob: Blob, name: string, canceled?: () => boolean): Promise<string | null> {
+  if (platform.downloads) return platform.downloads.save(name, blob, canceled);
   const api = files ?? platform.files;
   if (!api?.saveDownload) return null;
   return api.saveDownload(name, new Uint8Array(await blob.arrayBuffer()));
 }
 
-/** Browser-Weg: Download über einen Link (Web-Vorschau, Handy) */
+/** Browser-Weg: Download über einen Link (Web-Vorschau) */
 function browserSave(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -2765,7 +2766,7 @@ export async function saveDownload(blob: Blob, given: string, handle?: TransferH
   const name = withExtension(given, blob.type);
   const report = handle ?? startTransfer({ name, kind: "download", total: blob.size });
   try {
-    const path = await saveToDownloads(blob, name);
+    const path = await saveToDownloads(blob, name, () => report.canceled);
     if (!path) browserSave(blob, name);
     report.progress(blob.size, blob.size);
     report.done(path ? { path, name: path.split(/[\\/]/).pop() } : undefined);
@@ -2780,6 +2781,7 @@ export async function saveDownload(blob: Blob, given: string, handle?: TransferH
 
 /** Datei aus der Übertragungsliste öffnen bzw. im Explorer zeigen */
 export function openDownloaded(path: string, reveal = false): Promise<void> {
+  if (platform.downloads) return platform.downloads.open(path, reveal);
   const api = files ?? platform.files;
   return api?.openDownload ? api.openDownload(path, reveal) : Promise.resolve();
 }

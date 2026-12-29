@@ -14,7 +14,7 @@ import type { GraphRequest } from "./types";
 import { chatTextToHtml } from "../domain/chat-code";
 import { escapeHtml, localId, shareId, textToBase64 } from "./util";
 import { currentLang, t as tr } from "../i18n";
-import { base64ToBytes } from "./http";
+import { base64ToBytes, retryAfter } from "./http";
 import "../i18n/einrichtung";
 import "../i18n/vorlage-ordner";
 import "../i18n/aufgaben-anhaenge";
@@ -58,7 +58,7 @@ async function findGroupChat(x: Exec, op: GraphOp, ch: ChatChannel, aad: string[
     // i18n-ignore (Protokoll, nicht für Nutzer)
     const why = `Chat ${kurz(ch.id)}: Suche nach unklarem Ausgang gescheitert (${res.status}), nicht neu angelegt – später erneut (client-request-id ${cid})`;
     appLog("warn", "abgleich", why);
-    throw new Stop(res.status === 0 ? { status: "offline", error: why, unknown: true } : { status: "retry", error: why, unknown: true, afterMs: Number(res.headers["retry-after"] ?? 0) * 1000 || undefined });
+    throw new Stop(res.status === 0 ? { status: "offline", error: why, unknown: true } : { status: "retry", error: why, unknown: true, afterMs: retryAfter(res.headers["retry-after"]) || undefined });
   };
   const ids = (ms: { userId?: string }[] | undefined) => (ms ?? []).map((m) => m.userId ?? "").sort().join(",");
   const want = [...aad].sort().join(",");
@@ -97,6 +97,13 @@ function messagePath(x: Exec, m: Pick<ChatMessage, "channelId" | "parentId">, gi
     return `${base}/${parent!.graph!.id}/replies${gid ? `/${gid}` : ""}`;
   }
   return `${base}${gid ? `/${gid}` : ""}`;
+}
+
+/** Im Chat laufen softDelete und undoSoftDelete über /users/{id}/chats/… */
+function deletePath(x: Exec, m: ChatMessage, id: string): string {
+  const ch = x.s.channels.find((c) => c.id === m.channelId);
+  const path = messagePath(x, m, id);
+  return ch?.kind === "chat" ? `/users/${x.person(x.s.me)?.graph?.id}${path}` : path;
 }
 
 /** HTML einer Nachricht: Zitat, Text, eingebettete Bilder (`src`), Datei-Anhänge als `<attachment id>` */
@@ -549,19 +556,48 @@ export const HANDLERS: Partial<Record<GraphOp["kind"], Handler>> = {
   },
   async "message.edit"(op, x) {
     const m = find(x.s.chat, op.ref, tr("common.message"));
+    // Ein gelöschter Platzhalter ist keine Bearbeitung. Den Text liefert erst Rückgängig wieder.
+    if (m.deleted) return done((s) => patchItem(s.chat, m.id, (y) => {
+      if (y.graph) y.graph.extra = { ...y.graph.extra, bearbeitungOffen: "1" };
+    }));
     // außenwirkung: Chat-/Kanalmitglieder sehen „bearbeitet“ – Nutzer bearbeitet die eigene Nachricht
     await x.call({ method: "PATCH", path: messagePath(x, m, m.graph!.id), body: editBody(x, m) });
     return done((s) => patchItem(s.chat, m.id, clearConflict));
   },
   async "message.delete"(op, x) {
     const m = find(x.s.chat, op.ref, tr("common.message"));
-    const ch = x.s.channels.find((c) => c.id === m.channelId);
-    const me = x.person(x.s.me)?.graph?.id;
-    // softDelete läuft im Chat über /users/{id}/chats/…
-    const path = ch?.kind === "chat" ? `/users/${me}/chats/${ch.graph!.id}/messages/${m.graph!.id}` : messagePath(x, m, m.graph!.id);
+    if (!m.deleted || !m.graph || m.authorId !== x.s.me || op.data?.zurueckgenommen) return gone();
+    const path = deletePath(x, m, m.graph.id);
+    const lesen = () => x.call<{ deletedDateTime?: string | null }>({ method: "GET", path: messagePath(x, m, m.graph!.id) }, [404]);
+    const vor = await lesen();
+    if (vor.status === 404 || vor.body.deletedDateTime || !(x.ctx.jetzt?.() ?? x.s).chat.find((y) => y.id === m.id)?.deleted) return gone();
     // außenwirkung: Chat-/Kanalmitglieder sehen „gelöscht“ – Nutzer löscht die eigene Nachricht
-    await x.call({ method: "POST", path: `${path}/softDelete` }, [404]);
-    return done();
+    const antwort = await x.call({ method: "POST", path: `${path}/softDelete`, once: true }, [404]);
+    if (antwort.status === 404) return gone();
+    // Nur ein bestätigtes eigenes Löschen mit genau diesem Teams-Zeitstempel lässt sich zurücknehmen.
+    const nach = await lesen();
+    const geloescht = nach.status === 200 && nach.body.deletedDateTime;
+    return done((s) => patchItem(s.chat, m.id, (y) => {
+      if (geloescht && y.graph) y.graph.extra = { ...y.graph.extra, eigeneLoeschung: geloescht };
+    }));
+  },
+  async "message.restore"(op, x) {
+    const m = find(x.s.chat, op.ref, tr("common.message"));
+    if (m.deleted || !m.graph || m.authorId !== x.s.me) return gone();
+    const eigene = m.graph.extra?.eigeneLoeschung;
+    if (!eigene) return gone();
+    const current = await x.call<{ deletedDateTime?: string | null }>({ method: "GET", path: messagePath(x, m, m.graph.id) });
+    if (current.body.deletedDateTime !== eigene) return gone();
+    const path = deletePath(x, m, m.graph.id);
+    // außenwirkung: Teams zeigt die eigene Nachricht wieder – der Verfasser nimmt das Löschen zurück
+    await x.call({ method: "POST", path: `${path}/undoSoftDelete`, once: true });
+    const nachtrag: GraphOp[] = m.graph.extra?.bearbeitungOffen
+      ? [{ kind: "message.edit", key: `message.edit:${m.id}`, ref: m.id, fields: { text: m.text } }] : [];
+    return done((s) => patchItem(s.chat, m.id, (y) => {
+      if (!y.graph?.extra) return;
+      delete y.graph.extra.eigeneLoeschung;
+      delete y.graph.extra.bearbeitungOffen;
+    }), undefined, nachtrag);
   },
   async "message.react"(op, x) {
     const m = find(x.s.chat, op.ref, tr("common.message"));

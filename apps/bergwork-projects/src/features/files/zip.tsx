@@ -54,9 +54,9 @@ export function readZip(node: FileNode): Promise<{ bytes: Uint8Array; entries: Z
 }
 
 /** undefined = lädt, null = kein lesbares Archiv */
-export function useZip(node: FileNode | undefined): { bytes: Uint8Array; entries: ZipEntry[] } | null | undefined {
+export function useZip(node: FileNode | undefined, versuch = 0): { bytes: Uint8Array; entries: ZipEntry[] } | null | undefined {
   const [state, setState] = useState<{ key: string; value: { bytes: Uint8Array; entries: ZipEntry[] } | null } | null>(null);
-  const key = node ? `${node.id}:${node.content?.type === "blob" ? node.content.key : node.modifiedAt}` : "";
+  const key = node ? `${versuch}:${node.id}:${node.content?.type === "blob" ? node.content.key : node.modifiedAt}` : "";
   useEffect(() => {
     if (!node) return;
     let alive = true;

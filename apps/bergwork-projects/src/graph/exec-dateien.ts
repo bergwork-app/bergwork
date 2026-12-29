@@ -30,6 +30,7 @@ import { GraphError, getAll, textToBase64 } from "./util";
 import { t as tr } from "../i18n";
 import { base64ToBytes } from "./http";
 import { newerDoc } from "../domain/doc-format";
+import "../i18n/hinweise";
 import "../i18n/einrichtung";
 import "../i18n/vorlage-ordner";
 import "../i18n/aufgaben-anhaenge";
@@ -120,11 +121,19 @@ async function frueherAngelegt(x: Exec, op: GraphOp, f: FileNode, driveId: strin
 /** Dateien, die SharePoint nach dem Hochladen selbst nachbearbeitet (Dokumenteigenschaften) */
 const OFFICE = /\.(docx?|docm|dotx|xlsx?|xlsm|xltx|pptx?|pptm|potx|vsdx)$/i;
 
-async function cTagVorUmbenennen(x: Exec, f: FileNode, path: string): Promise<string | undefined> {
-  if (f.kind !== "file" || f.graph?.extra?.cTag || !f.graph?.etag) return undefined;
-  const da = await x.call<{ eTag?: string; cTag?: string }>({ method: "GET", path: `${path}?$select=id,eTag,cTag` }, [404]);
-  return da.status === 200 && da.body.eTag === f.graph.etag ? da.body.cTag : undefined;
+// Nur eine Namensänderung kollidiert mit Umbenennen. Den geprüften Stand bis zum PATCH schützen.
+async function vorUmbenennen(x: Exec, f: FileNode, path: string, op: GraphOp, rename: boolean): Promise<{ cTag?: string; headers?: GraphRequest["headers"] } | null> {
+  const ohneCTag = f.kind === "file" && !f.graph?.extra?.cTag && !!f.graph?.etag;
+  if (!rename && !ohneCTag) return {};
+  const da = await x.call<{ name: string; eTag?: string; cTag?: string }>({ method: "GET", path: `${path}?$select=id,eTag,cTag,name` }, [404]);
+  if (da.status === 404) return rename ? null : {};
+  const { name, eTag, cTag } = da.body;
+  const passt = typeof op.base?.name === "string" ? name === op.base.name : eTag === f.graph?.etag;
+  if (rename && (!eTag || (!passt && name !== f.name))) return null;
+  return { cTag: ohneCTag && eTag === f.graph?.etag ? cTag : undefined, headers: rename && eTag ? { "if-match": eTag } : undefined };
 }
+const namenskonflikt = (f: FileNode): ExecResult => ({ status: "conflict", text: tr("sync.wasChangedInOnedriveSharepoint", { name: f.name }) });
+
 const umbenannt = (eTag: string | undefined, cTag: string | undefined) => (y: FileNode) => {
   if (!y.graph) return;
   y.graph.etag = eTag;
@@ -156,15 +165,17 @@ async function patchOnline(x: Exec, op: GraphOp, f: FileNode, moved: boolean, re
     }
   }
   if (op.data?.ersatz && parentReference) return ersetzen(x, op, f, driveId!, parentReference.id, rename);
-  const cTag = await cTagVorUmbenennen(x, f, `/drives/${driveId}/items/${graph.id}`);
+  const stand = await vorUmbenennen(x, f, `/drives/${driveId}/items/${graph.id}`, op, rename);
+  if (!stand) return namenskonflikt(f);
   // außenwirkung: niemand – Nutzer benennt bzw. verschiebt einen eben angelegten Eintrag in der eigenen bzw. Projektablage
-  const res = await x.call<{ eTag?: string }>({ method: "PATCH", path: `/drives/${driveId}/items/${graph.id}`, body: { ...(rename ? { name: f.name } : {}), ...(parentReference ? { parentReference } : {}) } }, [404, 409]);
+  const res = await x.call<{ eTag?: string }>({ method: "PATCH", path: `/drives/${driveId}/items/${graph.id}`, headers: stand.headers, body: { ...(rename ? { name: f.name } : {}), ...(parentReference ? { parentReference } : {}) } }, [404, 409, 412]);
+  if (res.status === 412) return namenskonflikt(f);
   // online inzwischen gelöscht: der Abgleich zeigt es
   if (res.status === 404) return gone();
   if (res.status === 409) return { status: "conflict", text: tr("sync.alreadyExistsInTheDestination", { name: f.name }) };
   // i18n-ignore (Protokoll, ohne Namen und Pfade)
   appLog("info", "ablage", `${f.kind === "folder" ? "Ordner" : "Datei"} ${kurz(f.id)} online ${moved ? "verschoben" : "umbenannt"} (noch nicht über OneDrive gebracht)`);
-  return done((s) => patchItem(s.files, f.id, umbenannt(res.body?.eTag, cTag)));
+  return done((s) => patchItem(s.files, f.id, umbenannt(res.body?.eTag, stand.cTag)));
 }
 
 /**
@@ -882,6 +893,17 @@ async function healM365(x: Exec, p: Project, path: string, heal: M365Heal, found
 // ---------------------------------------------------------------- Dateien: Ersetzen und leere Ordner
 
 /**
+ * Office-Dateien ändert SharePoint nach dem Hochladen oft selbst (Eigenschaften im Dokument). Nur Office-Dateien, nur ich
+ * als Bearbeiter und höchstens 2 Minuten nach meinem Upload (Uhr des Servers). Word mit demselben Konto später ist eigene
+ * Arbeit und hält an (#419).
+ */
+function nurNachgezogen(x: Exec, f: FileNode, online: { lastModifiedDateTime?: string; lastModifiedBy?: { user?: { id?: string } } }): boolean {
+  const ich = x.s.people.find((p) => p.id === x.s.me)?.graph?.id;
+  const spaeter = Date.parse(online.lastModifiedDateTime ?? "") - Date.parse(f.graph?.extra?.hochgeladen ?? "");
+  return OFFICE.test(f.name) && !!ich && klein(online.lastModifiedBy?.user?.id ?? "") === klein(ich) && spaeter >= 0 && spaeter <= 2 * 60_000;
+}
+
+/**
  * Vor dem Löschen eines abgelegten Anhangs (#407, `ablage` am Auftrag): online frisch lesen. Fassung noch die bekannte
  * (`etag`) – oder nur von Microsoft 365 nach dem Hochladen nachgezogen (gleicher Ändernder, kaum später als angelegt)?
  * Dann gilt der gelesene ETag als die Fassung, die gelöscht wird (if-match). Sonst bleibt die Datei; der nächste Abgleich
@@ -902,6 +924,25 @@ async function unbearbeitetOnline(x: Exec, op: GraphOp, path: string): Promise<b
   appLog(frisch ? "info" : "warn", "ablage", `abgelegte Datei #${kurz(op.ref)}: online neue Fassung ${frisch ? "nur nachgezogen, wird gelöscht" : "bearbeitet, bleibt"}`);
   if (frisch && it.eTag) op.data!.etag = it.eTag;
   return frisch;
+}
+
+/** Die Kinderliste kann mehrere Seiten haben. Unbekannte Unterordner,
+ * Dateien oder Fassungen verhindern das Löschen des ganzen Baums. */
+async function inhaltWieBestaetigt(x: Exec, op: GraphOp) {
+  const bekannt = new Map<string, ReturnType<typeof dateiFassung> | null>(op.data!.inhalt ?? []);
+  const offen = [op.data!.graphId as string];
+  for (const id of offen) {
+    const kinder = await getAll<DriveItemRes & { cTag?: string }>(x.t,
+      `/drives/${op.data!.driveId}/items/${id}/children?$select=id,folder,eTag,cTag`, undefined, Infinity);
+    for (const k of kinder) {
+      const alt = bekannt.get(k.id);
+      if (alt === undefined) return false;
+      bekannt.delete(k.id);
+      if (k.folder && alt === null) offen.push(k.id);
+      else if (k.folder || !alt || (!(k.eTag && k.eTag === alt.etag) && !(k.cTag && k.cTag === alt.cTag))) return false;
+    }
+  }
+  return true;
 }
 
 /** Ordner bleibt (nicht leer bzw. geändert): im Zustand wieder zeigen, ohne erneuten Abgleich */
@@ -942,6 +983,8 @@ async function ersetzen(x: Exec, op: GraphOp, f: FileNode, driveId: string, pare
   const geloescht = !!op.data!.zielGeloescht;
   if (!geloescht && (!alt.etag || !ziel?.trashedAt || ziel.graph?.id !== alt.graphId || f.parentId !== alt.parentId || f.name.toLowerCase() !== alt.name.toLowerCase())) return konflikt();
   const quelle = `/drives/${driveId}/items/${f.graph!.id}`;
+  const stand = rename ? await vorUmbenennen(x, f, quelle, op, rename) : { headers: undefined };
+  if (!stand && !geloescht) return konflikt();
   type Item = { id: string; eTag?: string; name?: string; parentReference?: { id: string } };
   const fertig = (item: Item) => done((s) => {
     patchItem(s.files, f.id, (y) => { if (y.graph && item.eTag) y.graph.etag = item.eTag; });
@@ -959,8 +1002,8 @@ async function ersetzen(x: Exec, op: GraphOp, f: FileNode, driveId: string, pare
     if (da.status === 200 && da.body.parentReference?.id === parent && da.body.name === f.name) return fertig(da.body);
   }
   // außenwirkung: alle mit Zugriff sehen die verschobene Datei – Nutzer hat „Ersetzen“ gewählt
-  const res = await x.call<Item>({ method: "PATCH", path: quelle, body: { ...(rename ? { name: f.name } : {}), parentReference: { id: parent } } }, [400, 403, 404, 409, 412]);
-  if (res.status !== 200) {
+  const res = stand && await x.call<Item>({ method: "PATCH", path: quelle, headers: stand.headers, body: { ...(rename ? { name: f.name } : {}), parentReference: { id: parent } } }, [400, 403, 404, 409, 412]);
+  if (res?.status !== 200) {
     const hinweis = { was: tr("sync.notMoved"), warum: tr("sync.isInRecycleBin", { name: alt.name }) };
     return { status: "conflict", text: `${hinweis.was} · ${hinweis.warum}`, hinweis, apply: (s) => (zielWeg(s), amAltenOrt(s)) };
   }
@@ -1183,6 +1226,12 @@ export const HANDLERS: Partial<Record<GraphOp["kind"], Handler>> = {
       if (r) return r;
     }
     const doc = projectToDoc(x.s, p) as unknown as Record<string, unknown>;
+    // Der Ordner gibt die Bezeichnung vor. Auch nach abgelehntem project.rename darf der separate
+    // Schreibauftrag für projekt.json den abgelehnten Namen nicht hinterher eintragen (#437).
+    if (op.fields?.name || (!op.fields && p.graph?.conflict)) {
+      const { body } = await x.call<{ name: string }>({ method: "GET", path: `/drives/${driveId}/items/${folderId}?$select=id,name` });
+      doc.name = body.name;
+    }
     // Echter Widerspruch (z. B. Projektleitung gleichzeitig gesetzt): die frühere Fassung bleibt, die eigene wird in
     // `.bergwork/projekt-team.json` sichtbar; ausdrücklich gesetzte Projektleitung wird dort gestempelt
     let clashed: Record<string, unknown> = {};
@@ -1194,8 +1243,11 @@ export const HANDLERS: Partial<Record<GraphOp["kind"], Handler>> = {
       // „Letzte Aktivität“ ist eine Ableitung: der spätere Zeitpunkt gilt, nie ein Widerspruch (Wahrheitsquellen-Karte)
       latest: ["lastActivity"],
     });
+    // Wie bei zwei Änderungen in der Datei bleibt die eigene Eingabe als Widerspruch erhalten.
+    if (op.fields?.name === p.name && doc.name !== p.name) clashed.name = p.name;
     const stampNow = STAMPED.filter((k) => k in (op.fields ?? {}) && !(k in clashed));
     let team: TeamDoc | undefined;
+    // außenwirkung: Stempel und abweichende Eingaben stehen im gemeinsamen Projekt.
     if (stampNow.length || Object.keys(clashed).length) team = await recordTeamFields(x, driveId, folderId, op, Object.fromEntries(stampNow.map((k) => [k, doc[k]])), clashed);
     // projekt.json liegt jetzt im Ordner: ab hier ein normales Bergwork-Projekt (auch für andere Geräte)
     return done((s) => {
@@ -1441,13 +1493,7 @@ export const HANDLERS: Partial<Record<GraphOp["kind"], Handler>> = {
     // cTag deckt nur den Inhalt ab. PUT selbst mit dem zugehörigen eTag schützen, auch gegen Änderungen nach dem Lesen.
     const da = await x.call<{ cTag?: string; eTag?: string; lastModifiedDateTime?: string; lastModifiedBy?: { user?: { id?: string } } }>({ method: "GET", path: `${path}?$select=id,cTag,eTag,lastModifiedDateTime,lastModifiedBy` });
     const tag = da.body.eTag;
-    // Office-Dateien ändert SharePoint nach dem Hochladen oft selbst (Eigenschaften im Dokument). Nur Office-Dateien, nur
-    // ich als Bearbeiter und höchstens 2 Minuten nach meinem Upload (Uhr des Servers). Word mit demselben Konto später
-    // ist eigene Arbeit und hält an (#419).
-    const ich = x.s.people.find((p) => p.id === x.s.me)?.graph?.id;
-    const hoch = Date.parse(f.graph.extra?.hochgeladen ?? "");
-    const spaeter = Date.parse(da.body.lastModifiedDateTime ?? "") - hoch;
-    const nachMir = OFFICE.test(f.name) && !!ich && klein(da.body.lastModifiedBy?.user?.id ?? "") === klein(ich) && spaeter >= 0 && spaeter <= 2 * 60_000;
+    const nachMir = nurNachgezogen(x, f, da.body);
     if (!tag || (!nachMir && (base.cTag && da.body.cTag ? base.cTag !== da.body.cTag : base.etag !== tag))) return konflikt();
     const res = await x.call<Item>({ method: "PUT", path: `${path}/content`, ...req, headers: { "if-match": tag } }, [412]);
     return res.status === 412 ? konflikt() : fertig(res.body);
@@ -1472,10 +1518,13 @@ export const HANDLERS: Partial<Record<GraphOp["kind"], Handler>> = {
     if (moved && quelle && quelle !== driveId) return { status: "failed", text: tr("sync.onlyCopyBetweenStorages"), apply: (s) => zurueckAnDenOrt(s, op, f) };
     const body = { ...(rename ? { name: f.name } : {}), ...(moved ? { parentReference: { id: parent } } : {}) };
     if (op.data?.ersatz) return ersetzen(x, op, f, driveId, parent, rename);
-    const cTag = await cTagVorUmbenennen(x, f, `/drives/${driveId}/items/${f.graph!.id}`);
-    const res = await x.call<{ eTag?: string }>({ method: "PATCH", path: `/drives/${driveId}/items/${f.graph!.id}`, body }, [409]);
+    const stand = await vorUmbenennen(x, f, `/drives/${driveId}/items/${f.graph!.id}`, op, rename);
+    if (!stand) return namenskonflikt(f);
+    // außenwirkung: alle mit Zugriff sehen den neuen Namen bzw. Ort des Eintrags
+    const res = await x.call<{ eTag?: string }>({ method: "PATCH", path: `/drives/${driveId}/items/${f.graph!.id}`, headers: stand.headers, body }, [409, 412]);
+    if (res.status === 412) return namenskonflikt(f);
     if (res.status === 409) return { status: "conflict", text: tr("sync.alreadyExistsInTheDestination", { name: f.name }) };
-    return done((s) => patchItem(s.files, f.id, umbenannt(res.body?.eTag, cTag)));
+    return done((s) => patchItem(s.files, f.id, umbenannt(res.body?.eTag, stand.cTag)));
   },
   /**
    * Einmal nach dem Start (graph/ops.ts `geisterOps`): Eintrag zuerst in Microsoft 365 angelegt, noch nicht über OneDrive
@@ -1544,10 +1593,37 @@ export const HANDLERS: Partial<Record<GraphOp["kind"], Handler>> = {
       appLog("info", "ablage", `leerer Ordner #${kurz(op.ref)} online gelöscht (frisch gelesen leer, if-match ${cur.body.cTag ? "cTag" : "eTag"})`); // i18n-ignore
       return geloescht();
     }
+    if (op.data?.inhalt || da?.kind === "folder" && da.trashedAt) {
+      const cur = await x.call<DriveItemRes & { cTag?: string }>({ method: "GET", path: `${path}?$select=id,eTag,cTag,folder` }, [404]);
+      if (cur.status === 404) return geloescht();
+      const tag = cur.body.cTag ?? cur.body.eTag;
+      if (tag && cur.body.folder && await inhaltWieBestaetigt(x, op)) {
+        const jetzt = jetztDa(x, op.ref);
+        if (jetzt && !jetzt.trashedAt) return gone();
+        // außenwirkung: Der Nutzer hat den Ordner mit genau diesem Inhalt für alle in den Papierkorb verschoben.
+        const res = await x.call({ method: "DELETE", path, headers: { "if-match": tag } }, [404, 412]);
+        if (res.status !== 412) return geloescht();
+      }
+      return { status: "conflict", text: tr("hw.warum.clash"), apply: (s) => patchItem(s.files, op.ref, (y) => void delete y.trashedAt) };
+    }
     // abgelegter Mailanhang, Ablegen zurückgenommen (#407): nur löschen, was online seitdem niemand bearbeitet hat
     if ((op.data?.ablage || op.data?.etag) && !(await unbearbeitetOnline(x, op, path))) return done();
-    // außenwirkung: alle mit Zugriff auf die geteilte Ablage sehen die Datei verschwinden (SharePoint-Papierkorb) – Nutzer löscht sie
-    const del = await x.call({ method: "DELETE", path, ...(op.data?.etag ? { headers: { "if-match": op.data.etag } } : {}) }, [404, 412]);
+    // Nur die Fassung löschen, die beim Löschen hier bekannt war (#439). Solange der Auftrag wartet, ändert nur ein eigenes
+    // Hochladen den Stand am Eintrag; ältere Aufträge ohne `fassung` nehmen ihn ebenfalls. Ordner haben keine Inhaltsfassung.
+    const gesehen = op.data?.ablage || op.data?.etag ? undefined : da ? (da.kind === "file" ? dateiFassung(da) : undefined) : op.data?.fassung as ReturnType<typeof dateiFassung> | undefined;
+    // Alter Auftrag nach dem Leeren des Papierkorbs: Weder die Art noch der bestätigte Inhalt ist bekannt.
+    if (!da && x.ctx.wieder && !gesehen?.etag && !op.data?.etag && !op.data?.ablage) return { status: "conflict", text: tr("hw.warum.clash") };
+    const loeschen = (etag?: string | null) =>
+      // außenwirkung: alle mit Zugriff auf die geteilte Ablage sehen die Datei verschwinden (SharePoint-Papierkorb) – Nutzer löscht sie
+      x.call({ method: "DELETE", path, ...(etag ? { headers: { "if-match": etag } } : {}) }, [404, 412]);
+    let del = await loeschen(op.data?.etag ?? gesehen?.etag);
+    if (del.status === 412 && gesehen) {
+      // online umbenannt oder verschoben, derselbe Inhalt: weiter löschen
+      const cur = await x.call<{ eTag?: string; cTag?: string; lastModifiedDateTime?: string; lastModifiedBy?: { user?: { id?: string } } }>({ method: "GET", path: `${path}?$select=id,eTag,cTag,lastModifiedDateTime,lastModifiedBy` }, [404]);
+      if (cur.status === 404) return geloescht();
+      if (cur.body.eTag && ((gesehen.cTag && cur.body.cTag === gesehen.cTag) || (da && nurNachgezogen(x, da, cur.body)))) del = await loeschen(cur.body.eTag);
+      if (del.status === 412) return { status: "conflict", text: tr("hw.warum.clash"), apply: (s) => patchItem(s.files, op.ref, (y) => void delete y.trashedAt) };
+    }
     // i18n-ignore (Protokoll, ohne Namen und Pfade)
     if (del.status === 412) return (appLog("warn", "ablage", `abgelegte Datei #${kurz(op.ref)}: online eben geändert, bleibt`), done());
     return geloescht();

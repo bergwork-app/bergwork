@@ -19,7 +19,7 @@ import { linkLabels } from "../../domain/chat-links";
 import { fmtRelative } from "../../domain/dates";
 import { teamsChannelSettings, teamsConversation } from "../../domain/m365";
 import { createProjectChannel } from "../../domain/workspace";
-import { Btn, Empty, IconBtn, useMobile } from "../../ui/primitives";
+import { Lesestand, Btn, Empty, IconBtn, useMobile } from "../../ui/primitives";
 import { Divider, Pane, Panes, usePaneSize } from "../../ui/panes";
 import { Windowed } from "../../ui/windowed";
 import { mergeRefs, useRemembered, useRememberedScroll } from "../../ui/remember";
@@ -96,11 +96,16 @@ export default function ChatView({ scope, projectId, item }: ViewProps) {
   // Teams bei Bedarf (#216): der offene Chat bzw. Kanal wird beim Öffnen gelesen (und beim Sichtbarwerden des Fensters,
   // nach dem eigenen Senden – graph/sync.ts `readConversation`); Microsoft erlaubt kein Abfragen im Takt
   const openGraphId = channel?.graph?.id;
+  const [gelesen, setGelesen] = useState<ID | null>(null);
   useEffect(() => {
+    setGelesen(null);
     if (!selectedId || !openGraphId) return;
     let alive = true;
     const sync = import("../../graph/boot").then((m) => m.graphSync());
-    void sync.then((g) => (alive ? g?.openConversation?.(selectedId) : undefined)).catch(() => undefined);
+    // still: Fehler der Teams-Anfrage meldet der Abgleich. Nur der aktuelle Chat beendet seine Anzeige.
+    void sync.then((g) => (alive ? g?.openConversation?.(selectedId) : undefined)).catch(() => undefined).finally(() => {
+      if (alive) setGelesen(selectedId);
+    });
     return () => {
       alive = false;
       void sync.then((g) => g?.openConversation?.(null)).catch(() => undefined);
@@ -150,7 +155,7 @@ export default function ChatView({ scope, projectId, item }: ViewProps) {
   // Ordner-Projekt: ein passender Kanal wird nie still zugeordnet (Rückmeldung 20.11.2026), nur vorgeschlagen
   const project = projectId ? s.projects.find((x) => x.id === projectId) : undefined;
   const suggested = project && !fixed && project.graph?.extra?.channelId !== "none" ? channelByName(s, projectTitle(project, s)) : undefined;
-  const conv = channel && <Conversation key={channel.id} s={s} channel={channel} inProject={!!projectId} highlight={itemMsg?.id} threadOpen={thread} onThread={setThread} onBack={projectId ? undefined : () => selectItem(null)} showBack={mobile || narrowList} />;
+  const conv = channel && <Conversation key={`${accountPrefs().owner}:${channel.id}`} s={s} channel={channel} liest={!!openGraphId && gelesen !== selectedId} inProject={!!projectId} highlight={itemMsg?.id} threadOpen={thread} onThread={setThread} onBack={projectId ? undefined : () => selectItem(null)} showBack={mobile || narrowList} />;
   const conversation = channel ? (
     derived && projectId ? (
       <div className="cht-with-hint">
@@ -172,7 +177,7 @@ export default function ChatView({ scope, projectId, item }: ViewProps) {
     )
   ) : projectId && checking ? (
     // noch nicht nachgesehen: kein „Kanal anlegen“, bevor feststeht, dass es keinen gibt
-    <Empty icon={<span className="app-btn-spin" aria-hidden />}>{t("common.checking")}</Empty>
+    <Empty laden="channels" icon={<span className="app-btn-spin" aria-hidden />}>{t("common.checking")}</Empty>
   ) : projectId && suggested?.graph ? (
     // passender Kanal (gleicher Name bzw. „Projekt …“): zuordnen statt einen zweiten anzulegen
     <Empty
@@ -190,11 +195,11 @@ export default function ChatView({ scope, projectId, item }: ViewProps) {
     </Empty>
   ) : projectId && notInTeam.length ? (
     // nicht im Firmenteam: Kanäle des Teams sind gesperrt – Aufnahme anfragen statt „Kanal anlegen“ (scheiterte mit 403)
-    <Empty icon={<MessageSquare size={22} />} action={<PrereqList list={notInTeam} />}>{t("chat.noTeamsChannel")}</Empty>
+    <Empty laden="channels" icon={<MessageSquare size={22} />} action={<PrereqList list={notInTeam} />}>{t("chat.noTeamsChannel")}</Empty>
   ) : projectId ? (
     // Projekt ohne Teams-Kanal: knapp anbieten statt Leerfläche
     <Empty
-      laden
+      laden="channels"
       icon={<MessageSquare size={22} />}
       action={
         <Btn icon={<Plus size={14} />} onClick={() => mutate(t("chat.teamsChannelCreated"), (d) => void createProjectChannel(d, projectId))}>
@@ -209,7 +214,7 @@ export default function ChatView({ scope, projectId, item }: ViewProps) {
   );
 
   const stacked = mobile || narrowThread;
-  const threadPane = channel && thread && s.chat.some((m) => m.id === thread) && <ThreadPane key={thread} s={s} channel={channel} rootId={thread} onClose={() => setThread(null)} onBack={stacked ? () => setThread(null) : undefined} />;
+  const threadPane = channel && thread && s.chat.some((m) => m.id === thread) && <ThreadPane key={`${accountPrefs().owner}:${thread}`} s={s} channel={channel} rootId={thread} onClose={() => setThread(null)} onBack={stacked ? () => setThread(null) : undefined} />;
 
   const dialog = newChat && (
     <NewChatDialog
@@ -428,8 +433,8 @@ function ChannelList(props: { s: State; chats: ChatChannel[]; groups: TeamGroup[
             })}
           </div>
         )}
-        {q && !hits.length && !all.some(match) && <div className="cht-list-empty">{t("common.noResults")}</div>}
-        {!q && filtered && !all.length && <div className="cht-list-empty">{filters.unread ? t("chat.nothingUnread") : t("common.noResults")}</div>}
+        {q && !hits.length && !all.some(match) && <div className="cht-list-empty"><Lesestand>{t("common.noResults")}</Lesestand></div>}
+        {!q && filtered && !all.length && <div className="cht-list-empty"><Lesestand>{filters.unread ? t("chat.nothingUnread") : t("common.noResults")}</Lesestand></div>}
         {toTop.button}
       </div>
       {rename && (
@@ -491,7 +496,7 @@ function ChannelRow(props: { s: State; c: ChatChannel; on: boolean; unread?: Unr
               ) : last ? (
                 author ? `${author}: ${preview}` : preview
               ) : (
-                t("chat.noMessagesYet")
+                <Lesestand ohneAktion bereich={c.kind === "chat" ? "chats" : "channels"}>{t("chat.noMessagesYet")}</Lesestand>
               )}
             </span>
             {count > 0 && <span className={`app-count${strong && (c.kind === "chat" || mention) ? " is-strong" : ""}`} data-tip={mention ? t("badge.mentioned", { count }) : t("badge.unread", { count })}>{mention ? `@${count > 1 ? ` ${count}` : ""}` : count}</span>}

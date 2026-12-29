@@ -129,7 +129,11 @@ test("Desktop: Datei verschwindet während der Programmabfrage, keine Ersatzdate
 });
 
 test.describe("Handy", () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  // Android hat keinen einklappenden Seitentitel. Der Index kommt für diesen Test von der simulierten Platte.
+  test.use({
+    viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true,
+    userAgent: "Mozilla/5.0 (Linux; Android 15; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36",
+  });
   for (const pointerType of ["touch", "pen", "mouse"]) {
     test(`${pointerType} vor dem nächsten Bild öffnet die gedrückte Datei`, async ({ page }) => {
       const texte = await ordner(page, true);

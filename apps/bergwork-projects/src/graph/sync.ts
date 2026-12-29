@@ -20,7 +20,7 @@ const SCOPE_CHECK_MS = 15 * 60_000;
 /** Meldet die Webview „offline“, trotzdem so oft einen Versuch senden (falls die Meldung nicht stimmt) */
 const OFFLINE_TRY_MS = 5 * 60_000;
 import { modulesFromCaps } from "../domain/modules";
-import { createGraphHttp, retryAfter as retryAfterMs } from "./http";
+import { createGraphHttp } from "./http";
 import { setAnfragenPhase, setDataDrive, setProjectsDrive } from "./anfragen";
 import { applyChannelsById, applyNotesRead, applyOnlineFiles, applyPlannerTasks, applyProjectCheck, applySnapshot, emptyState } from "./map";
 import { projectToDoc, setupToDoc } from "./docs";
@@ -34,20 +34,26 @@ import { canManageCompany, hasRight, updatePersonalSetup } from "../domain/onboa
 import { migratedIntakeRefs } from "../domain/intake";
 import { companyOffer, missingInAblagen } from "../domain/ablagen";
 import { clearMarks, sweepChat } from "./rebuild";
-import { hinweiseNachStart, hinweiseNeuBewerten, mehrfachNachpruefen, projektordnerAbgleichen, projektordnerAnbinden } from "./auftrag-hinweis";
+import { meldeAuftrag, hinweiseTrennen, hinweiseGebunden, hinweiseNachStart, hinweiseNeuBewerten, mehrfachNachpruefen, projektordnerAbgleichen, projektordnerAnbinden } from "./auftrag-hinweis";
 import { projektordnerPruefen } from "./projektordner-pruefen";
+import { ablageFertig, ablagenOffen, ablagenStand, leseAblage, leseFehler, lesestandLeeren } from "../store/lesestand";
 import { ladenBeginnt, ladenEndet } from "../store/laden";
 import { dateiOk, docLabel, meldeUngueltig, restoreLastValid, type DocWhere } from "./doc-file";
 import { behoben } from "../platform/hinweise";
 import { meldeFehler } from "../platform/hinweis-melden";
 import "../i18n/hinweise";
-import { accountKey, limitedAreas, parkedFor, parkEntries, removeParked, sameAccount, type ParkedEntry } from "./account";
+import { tokenFuer } from "./auth";
+import { accountKey, limitedAreas, parkedFor, removeParked, sameAccount } from "./account";
+import { finishRestore, offerRestore, parkQueue } from "./sicherungen";
 import type { AccountNotice } from "../domain/types";
 import "../i18n/anmeldung";
-import { NACHGEREIHT, diffToOps, geisterOps, heldFileDeletes, isCancel, markEmptyFolderDeletes, verbindeErsetzen, privateMarkOp, stripCopies, timeDocOp, type CancelOp, type DiffContext, type GraphOp } from "./ops";
+import "../i18n/aussen";
+import { ohneGastfreigabe, NACHGEREIHT, diffToOps, geisterOps, heldFileDeletes, isCancel, markEmptyFolderDeletes, verbindeErsetzen, privateMarkOp, stripCopies, timeDocOp, type CancelOp, type DiffContext, type GraphOp } from "./ops";
+import { outsideRecipients, withoutAppLinksText } from "../domain/app-links-aussen";
+import { ausnahmeZurueck, gastStandWiederherstellen, handlungUndEingabe, handlungZurueck, schonInOutlook, terminAntwort, terminVorgemerkt, type OffenePatches } from "./terminfragen";
 import { hoursBackfill, hoursOffOps, hoursOps } from "./hours-share";
 import { NOTICE_DIR_NAME, noticeClearOps, noticeDirs, noticeTidyOps } from "./notice-share";
-import { deckt, nimmAussenFreigaben, type AussenEmpfaenger, type AussenWirkung } from "../domain/aussen";
+import { deckt, EVENT_NOTIFY_FIELDS, eventRecipients, gastStand, hatOffeneFreigabe, vergissAussenFreigaben, nimmAussenFreigaben, type AussenFrage, type AussenEmpfaenger, type AussenWirkung } from "../domain/aussen";
 import { attachmentRepairOps } from "./task-attachments";
 import { m365HealOp, m365Heals } from "./m365-heal";
 import { planLinkRepairs } from "../domain/event-links";
@@ -55,7 +61,7 @@ import { MIGRATED_AT, type PrefFile, type PrefStore } from "../domain/account-pr
 import { PREF_FILES, applyChatViewpoints, applyPrefPull, changedChatReads } from "./prefs-sync";
 import { timeSyncOf } from "./timecal";
 import { FAST_TASKS_MAX, MSG_SELECT, clearAreaPause, clearAreaPauses, createPullMemo, joinMarkPath, pullAll, pullAllNotes, pullNewOnlineRoots, pullPlannerTasks, pullProjectNotes, type FilesPull, rememberIndexes, type NotebookPull, type PullContext } from "./pull";
-import { gateOf, noteServiceRequest, noteThrottle, throttledFor } from "./throttle";
+import { sperrenFuer, throttledFor } from "./throttle";
 import { showThrottle } from "./throttle-show";
 import { OpQueue, type QueuedOp, type RunSummary } from "./queue";
 import type { GraphAccountInfo, GraphAuthProvider, GraphResponse, GraphTransport, KeyValueStore } from "./types";
@@ -131,18 +137,12 @@ export interface StoreApi {
    * Stand vor einem Neubeginn sichern (Desktop: backups/vorher-…), bevor ein anderes Konto übernimmt bzw. beim
    * Abmelden; `account` = Konto, dem der Stand gehört (`accountKey`), damit er ihm später wieder angeboten werden kann
    */
-  keepBeforeReset?(reason: string, account?: string): Promise<void>;
-  /** Gesicherter Stand dieses Kontos (neuester), sonst null */
-  keptFor?(account: string): Promise<{ at: string } | null>;
-  /**
-   * Gesicherten Stand dieses Kontos wiederherstellen: „restored“ = Zustand ist ersetzt, „reload“ = wird beim Neuladen
-   * gelesen (Desktop lädt gleich neu), false = keiner da
-   */
-  restoreKept?(account: string): Promise<"restored" | "reload" | false>;
+  keepBeforeReset?(reason: string, account?: string): Promise<string | void>;
+  sessions?(account: string): Promise<string[]>;
+  readSession?(account: string, name: string): Promise<State>;
+  releaseSession?(account: string, name: string): Promise<void>;
   /** Abmelden mit „Daten löschen“: Sicherungen und abgelegte Anhänge dieses Kontos auf dem Gerät entfernen */
   forgetAccount?(account: string): Promise<void>;
-  /** Neu laden (nach `restoreKept` = „reload“: der gesicherte Stand wird beim Laden gelesen) */
-  reload?(): void;
   /**
    * Zustand jetzt auf die Platte bringen, mit Ergebnis: `true` erst, wenn er dort steht (Desktop/Android: Rust-Journal
    * mit `sync_data`, store/store.ts `persistDurably`). Nur mitgeben, wo der Speicher das zusagt – fehlt es, gilt ein
@@ -167,7 +167,7 @@ export interface GraphSyncOptions {
   kv: KeyValueStore;
   /** eigener fetch (Tests: Mock ohne Netz; Tauri: ggf. plugin-http) */
   fetch?: typeof fetch;
-  /** Senden so lange zurückhalten (abbrechbar), Standard 10 s */
+  /** Senden und Online-Löschen so lange zurückhalten (abbrechbar), Standard 10 s */
   sendDelayMs?: number;
   /** Abrufintervall, Standard 60 s */
   intervalMs?: number;
@@ -184,6 +184,7 @@ export interface GraphSyncOptions {
   storeBlob?: (base64: string, mime: string) => Promise<string>;
   /** Ablage-Wurzeln, deren Dateien direkt über Graph laufen (mobil; Desktop nutzt den Sync-Ordner) */
   onlineRoots?: (s: State) => Set<ID>;
+  openProject?: () => ID | null;
   /**
    * Ablagen, die der OneDrive-Client dieses Geräts synchronisiert (platform/filesync.ts `syncedHere`): Ordner neuer
    * Projekte legt dort die Platte an, Microsoft 365 übernimmt sie nach dem Hochladen. `null` = noch nicht zugeordnet
@@ -210,15 +211,17 @@ export interface GraphSyncOptions {
   decideSwitch?: (info: { from: string; to: string; pending: number }) => Promise<"stay" | "switch">;
   /**
    * Dasselbe Konto meldet sich wieder an und hat beiseitegelegte, nicht übertragene Änderungen samt gesichertem Stand
-   * (nach Abmelden bzw. Kontowechsel): wiederherstellen oder neu beginnen. Ohne Rückfrage: neu beginnen (Geparktes bleibt).
+   * (nach Abmelden bzw. Kontowechsel): wiederherstellen oder neu beginnen. Ohne Rückfrage oder geschlossen (`later`): neu
+   * beginnen, Geparktes bleibt und wird wieder angeboten.
    */
-  decideRestore?: (info: { email: string; at: string; pending: number }) => Promise<"restore" | "fresh">;
+  decideRestore?: (info: { email: string; at: string; pending: number }) => Promise<"restore" | "fresh" | "later">;
+  restoreWarning?: (message: string) => void;
   /**
    * Außenwirkung (domain/aussen.ts): Aufträge, die Teilnehmern Einladung, Aktualisierung oder Absage schicken würden,
    * ohne dass der Nutzer gerade ausdrücklich gesendet hat – wie Outlook fragen. „send“ = so senden; „skip“ = nichts
-   * verschicken (Neuanlage bleibt Entwurf, Änderung wird zurückgenommen). Ohne Rückfrage (Tests): „skip“.
+   * verschicken (Neuanlage bleibt Entwurf, Änderung wird zurückgenommen). Schließen oder keine Antwort behält die Eingabe lokal.
    */
-  decideAussen?: (info: { an: AussenEmpfaenger[]; neu: boolean }) => Promise<"send" | "skip">;
+  decideAussen?: (info: AussenFrage) => Promise<"send" | "skip" | "later">;
   /** Adressen der auf diesem Gerät synchronisierten Bibliotheken (Einrichtung der Firma finden) */
   syncedLibraries?: () => string[];
   /** Einstellungen, die dem Konto folgen (domain/account-prefs.ts → ansichten.json, chat.json) */
@@ -358,6 +361,7 @@ export interface GraphSync {
    * Notizen geöffnet (#307): OneNote nur jetzt lesen, nie im Abgleich – im Projekt nur dessen Notizbuch bzw. Abschnitt
    * (`projectId`), sonst alle Notizbücher. Jüngerer Stand als `notesFreshMs` gilt weiter (außer `force`, „Neu laden“).
    */
+  notesProblem?(projectId: ID | null): string | undefined;
   readNotes?(projectId: ID | null, force?: boolean): Promise<NotesRead>;
   /** „Neu aus Microsoft 365 laden“: offene Notizenansichten lesen neu (#307) */
   onNotesReset?(fn: () => void): () => void;
@@ -398,15 +402,24 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
   // Datenbibliothek „berg:work-Daten“ (#344, graph/datenbibliothek.ts): Umleitung der `.bergwork`-Zugriffe, sobald gefunden
   const daten = createDatenbibliothek();
   /** Geräteberichte (#340) in der Datenbibliothek; eine Instanz (kennt die ETags der gelesenen Berichte) */
-  const berichtSpeicher = geraeteBerichte(daten);
+  let berichtSpeicher = geraeteBerichte(daten);
   const mitDaten = options.datenbibliothek !== false;
   /** aktive Geräte ohne Datenbibliothek laut personen.json (null = noch nicht geprüft: nachziehen) */
   let datenAlte: number | null = null;
-  const http = (baseUrl: string) => {
-    const t = createGraphHttp({ baseUrl, getToken: (f) => options.auth.token(f), fetch: netzFetch(options.fetch, baseUrl), gate, self: () => status.account?.email });
+  let sitzung = 0;
+  const http = (baseUrl: string, account?: GraphAccountInfo) => {
+    const start = sitzung;
+    const getToken = async (force: boolean) => {
+      if (start !== sitzung) throw new Error("no_account");
+      const token = await tokenFuer(options.auth, account, force);
+      if (start !== sitzung) throw new Error("no_account");
+      return token;
+    };
+    const t = createGraphHttp({ baseUrl, getToken, fetch: netzFetch(options.fetch, baseUrl), gate, konto: account && accountKey(account), self: () => account?.email });
     return mitDaten ? daten.wrap(t) : t;
   };
   let transport: GraphTransport = http(config.graphBaseUrl);
+  const texte = ["title", "description", "location", "room", "start", "end"] as const;
   // jede Änderung der Warteschlange auch an die Ansichten: Objekte zeigen selbst „wird übertragen“/„wartet“ (store/outbox.ts)
   const queue: OpQueue = new OpQueue(
     options.kv,
@@ -415,7 +428,22 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
       publishOutbox(queue.ops);
     },
     options.sendDelayMs ?? SEND_DELAY_MS,
+    (o) => {
+      if (o.data?.stand && texte.some((k) => k in (o.fields ?? {}))) eingabeSichern(o.data.stand);
+    },
   );
+
+  // Eine spätere, noch offene Eingabe hat keinen Platz im schon bestätigten
+  // Auftrag. Wie beim Outlook-Konflikt bleibt ihr Text am Kontohinweis lesbar.
+  function eingabeSichern(stand: Partial<CalendarEvent>) {
+    const titel = stand.title || t("common.event");
+    const detail = [titel, stand.start, stand.end, stand.location, stand.room, stand.description].filter(Boolean).join("\n");
+    const alt = store.getState().graph?.notices?.find((n) => n.kind === "eventHeld");
+    if (alt?.detail?.endsWith(detail)) return;
+    notice({ id: `eventHeld-${now()}`, at: new Date(now()).toISOString(), kind: "eventHeld",
+      items: [...new Set([...(alt?.items ?? []), titel])], detail: [alt?.detail, detail].filter(Boolean).join("\n\n") });
+  }
+
   // Was während eines Abrufs in die Warteschlange kommt oder schon drin ist, kann während des Lesens übertragen werden;
   // der Abruf kennt es dann nicht. Er darf es weder überschreiben noch als „dort gelöscht“ behandeln (Rückmeldung
   // 23.11.2026: neue Aufgabe + Play während des Abgleichs → Aufgabe kurz weg, Projekt unter „Erledigt“)
@@ -569,6 +597,13 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
         queue.enqueue(ops, now());
         scheduleRun();
       }
+      // Ein Termin ohne Graph-ID wird im Auftrag für die Neuanlage weiterbearbeitet, dafür gibt es keinen eigenen
+      const wieder = from.events !== target.events && queue.wiederFragen((o) => {
+        if (o.kind !== "event.create" && o.kind !== "event.detach") return undefined;
+        const [alt, e] = [from, target].map((s) => s.events.find((x) => x.id === o.ref));
+        return alt && e && !e.graph && JSON.stringify(gastStand(alt)) !== JSON.stringify(gastStand(e)) ? gastStand(e) : undefined;
+      });
+      if (wieder) scheduleRun();
     }
     dirty = false;
     base = target;
@@ -593,12 +628,115 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
    * des Nutzers raus (Knopf „Einladung senden“ bzw. Rückfrage); alle anderen werden zurückgehalten und erfragt.
    */
   let aussenFrage: Promise<unknown> = Promise.resolve();
+  let eingabeFrage = aussenFrage;
+  const offenePatches: OffenePatches = new Map();
+  function fragen(held: GraphOp[], from: State, uebernehmen?: () => boolean, bisher?: GraphOp) {
+    for (const o of held) if (o.kind === "event.patch") offenePatches.set(o, {});
+    if (!uebernehmen) queue.vorlegen(held, now());
+    const alle = held;
+    const konto = status.account;
+    const beginn = sitzung;
+    const gueltig = () => beginn === sitzung && !stopped && active && !!konto && !!status.account && sameAccount(konto, status.account);
+    aussenFrage = aussenFrage.then(async () => {
+      const an = new Map<string, AussenEmpfaenger>();
+      for (const o of held) for (const x of (o.data!.aussen as AussenWirkung).an) an.set(`${x.art}:${x.email.toLowerCase()}`, x);
+      const neu = held.every((o) => o.kind === "event.create");
+      if (!gueltig()) return;
+      const op = held[0]!;
+      const info: AussenFrage = { an: [...an.values()], neu };
+      if (op.kind.startsWith("event.")) {
+        info.weitere = (op.data!.aussen as AussenWirkung).frei;
+        const termin: Partial<CalendarEvent> = { ...op.data?.stand };
+        if (op.kind === "event.respond") termin.response = op.fields?.response as CalendarEvent["response"];
+        const to = [...info.an, ...(info.weitere ?? [])];
+        if (termin.description && outsideRecipients(from, { to, cc: [] }).length) termin.description = withoutAppLinksText(termin.description);
+        info.termin = termin;
+      }
+      const choice = await options.decideAussen?.(info);
+      if (!gueltig()) return;
+      if (!uebernehmen) held = held.filter((o) => queue.vorgelegt(o));
+      if (!held.length) return;
+      if (!choice || choice === "later") {
+        if (geschlossen(held, from, uebernehmen)) return;
+        if (!uebernehmen && neu) store.applyExternal((d) => {
+          const e = d.events.find((x) => x.id === op.ref);
+          if (e && !e.graph) e.draft = true;
+        });
+        else if (!uebernehmen) queue.vormerken(held, now());
+        else queue.zurueckstellen(held);
+        return;
+      }
+      // Auch die letzte Eingabe vor der Antwort gehört bereits zur nächsten Frage.
+      if (dirty) flushDiff(store.getState());
+      if (uebernehmen && !uebernehmen()) return;
+      if (choice === "skip" && bisher) {
+        store.applyExternal((d) => gastStandWiederherstellen(d, bisher, held[0]!.data!.stand));
+        queue.enqueue([bisher], now());
+        scheduleRun();
+        return;
+      }
+      if (choice === "send" && uebernehmen) store.applyExternal((d) => {
+        for (const o of held) {
+          const beiFrage = from.events.find((e) => e.id === o.ref);
+          if (beiFrage) gastStandWiederherstellen(d, o, gastStand(beiFrage));
+        }
+      });
+      const aktuell = store.getState();
+      const offen = held.filter((o) => {
+        if (o.kind === "event.delete") return !aktuell.events.some((e) => e.id === o.ref);
+        if (o.kind === "event.cancelOccurrence") return aktuell.events.find((e) => e.id === o.ref)?.recurrence?.exceptions?.includes(o.data?.day);
+        return true;
+      });
+      if (offen.length) antworte(offen, from, !!uebernehmen, choice, an.size);
+      if (uebernehmen && (!offen.length || choice === "skip")) queue.enqueue([]);
+    }).finally(() => {
+      for (const o of alle) offenePatches.delete(o);
+      if (gueltig()) queue.beantwortet(alle);
+    })
+      // i18n-ignore (Protokoll)
+      .catch((error) => appLog("warn", "aussen", `Rückfrage fehlgeschlagen: ${String(error)}`));
+    if (!uebernehmen) eingabeFrage = aussenFrage;
+  }
+
+  /** Rückfrage geschlossen: Handlungen zurücknehmen, Getipptes bleibt offen. `false` = es war nur Getipptes. */
+  function geschlossen(held: GraphOp[], from: State, uebernehmen?: () => boolean): boolean {
+    const teile = held.map((o) => handlungUndEingabe(store.getState(), o));
+    if (!teile.some((x) => x.handlung)) return false;
+    if (dirty) flushDiff(store.getState());
+    if (uebernehmen && !uebernehmen()) return true;
+    for (const [i, { handlung }] of teile.entries()) if (handlung?.kind === "event.patch") {
+      // der Teil tritt an die Stelle der offenen Frage, samt inzwischen gelesenen Werten
+      offenePatches.set(handlung, offenePatches.get(held[i]!) ?? {});
+      if (handlung !== held[i]) offenePatches.delete(held[i]!);
+    }
+    const eigene = (o: GraphOp) => o.kind === "event.respond" || o.kind === "event.detach";
+    const uebrige = teile.flatMap(({ handlung }) => (handlung && !eigene(handlung) ? [handlung] : []));
+    if (uebrige.length) antworte(uebrige, from, !!uebernehmen, "skip", 0);
+    store.applyExternal((d) => {
+      for (const { handlung, eingabe } of teile) if (handlung && eigene(handlung)) handlungZurueck(d, handlung, !!eingabe);
+    });
+    for (const { handlung } of teile) if (handlung) offenePatches.delete(handlung);
+    toast(t("aussen.reverted"));
+    const offen = teile.flatMap(({ eingabe }) => {
+      const e = eingabe && store.getState().events.find((x) => x.id === eingabe.ref);
+      return e ? [ohneGastfreigabe({ ...eingabe, data: { ...eingabe.data, stand: gastStand(e) } })] : [];
+    });
+    // z. B. nur die Erinnerung: betrifft keinen Gast, geht wie immer
+    const still = (o: GraphOp) => o.kind === "event.patch" && !Object.keys(o.fields ?? {}).some((k) => EVENT_NOTIFY_FIELDS.has(k));
+    queue.enqueue(offen.filter(still), now());
+    const warten = offen.filter((o) => !still(o));
+    if (warten.length) queue.vormerken(warten, now());
+    scheduleRun();
+    return true;
+  }
+
   function holdAussen(ops: (GraphOp | CancelOp)[], from: State): (GraphOp | CancelOp)[] {
     const out: (GraphOp | CancelOp)[] = [];
     const held: GraphOp[] = [];
     // einmalig (#356): dieser Abgleich nimmt alle offenen Freigaben; jede deckt nur ihren Eintrag, ihre Art und Personen
     const frei = nimmAussenFreigaben();
     for (const o of ops) {
+      if (!isCancel(o) && o.kind === "event.respond" && queue.antwortZurueck(o)) continue;
       const w = !isCancel(o) ? (o.data?.aussen as AussenWirkung | undefined) : undefined;
       if (isCancel(o) || !w) {
         out.push(o);
@@ -612,7 +750,10 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
     }
     if (held.length) {
       appLog("info", "aussen", `${held.length} Aufträge mit Außenwirkung warten auf Rückfrage (${held.map((o) => `${o.kind} #${kurz(o.ref)}`).join(", ")})`); // i18n-ignore
-      aussenFrage = aussenFrage.then(() => askAussen(held, from)).catch((error) => appLog("warn", "aussen", `Rückfrage fehlgeschlagen: ${String(error)}`)); // i18n-ignore
+      // Jeder Termin zeigt genau seinen Inhalt mit genau seinen Empfängern.
+      for (const o of held) if (o.kind.startsWith("event.")) fragen([o], from);
+      const rest = held.filter((o) => !o.kind.startsWith("event."));
+      if (rest.length) fragen(rest, from);
     }
     return out;
   }
@@ -627,9 +768,7 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
     const w = o.data!.aussen as AussenWirkung;
     const leute = o.data!.leute as Pick<CalendarEvent, "attendeeIds" | "external"> | undefined;
     if (!leute || w.an.some((a) => a.art === "update")) {
-      d.events = d.events.filter((x) => x.id !== o.ref);
-      const r = d.events.find((x) => x.id === o.data!.masterId)?.recurrence;
-      if (r?.exceptions) r.exceptions = r.exceptions.filter((day) => day !== o.data!.day);
+      ausnahmeZurueck(d, o);
       return;
     }
     const art = new Map(w.an.map((a) => [a.email.trim().toLowerCase(), a.art]));
@@ -637,19 +776,21 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
     const mail = (id: ID) => d.people.find((p) => p.id === id)?.email;
     e.attendeeIds = [...e.attendeeIds.filter((id) => von(mail(id)) !== "invite"), ...leute.attendeeIds.filter((id) => von(mail(id)) === "cancel" && !e.attendeeIds.includes(id))];
     e.external = [...(e.external ?? []).filter((a) => von(a.email) !== "invite"), ...structuredClone(leute.external ?? []).filter((a) => von(a.email) === "cancel" && !e.external?.some((y) => y.email.toLowerCase() === a.email.toLowerCase()))];
-    rest.push({ ...o, data: { ...o.data, aussen: { an: w.frei ?? [], ok: true } satisfies AussenWirkung } });
+    const alt = o.data!.aussenVorher as AussenWirkung | undefined;
+    rest.push({ ...o, data: { ...o.data, stand: gastStand(e), aussen: alt ?? { an: w.frei ?? [], ok: true } } });
   }
 
   /** `ausWarteschlange`: Auftrag kam erst beim Ausführen zur Rückfrage (lokaler Stand ist schon der neue) */
-  async function askAussen(held: GraphOp[], from: State, ausWarteschlange = false) {
-    const an = new Map<string, AussenEmpfaenger>();
-    for (const o of held) for (const x of (o.data!.aussen as AussenWirkung).an) an.set(`${x.art}:${x.email.toLowerCase()}`, x);
-    const neu = held.every((o) => o.kind === "event.create");
-    const choice = options.decideAussen ? await options.decideAussen({ an: [...an.values()], neu }) : "skip";
+  function antworte(held: GraphOp[], from: State, ausWarteschlange: boolean, choice: "send" | "skip", anzahl: number) {
+    const patches = held.filter((o) => o.kind === "event.patch");
+    if (patches.length) store.applyExternal((d) => {
+      for (const o of patches) terminAntwort(d, o, choice === "send", offenePatches, ausWarteschlange ? from.events.find((e) => e.id === o.ref) : undefined);
+    });
     // Empfänger, die der Nutzer im selben Auftrag schon ausdrücklich gewählt hat (#356b): nicht erfragt, gehen in jedem Fall
     const freiVon = (o: GraphOp) => (o.data!.aussen as AussenWirkung).frei ?? [];
     if (choice === "send") {
-      appLog("info", "aussen", `gesendet nach Rückfrage: ${held.length} Aufträge an ${an.size} Empfänger`); // i18n-ignore
+      // i18n-ignore (Protokoll)
+      appLog("info", "aussen", `gesendet nach Rückfrage: ${held.length} Aufträge an ${anzahl} Empfänger`);
       queue.enqueue(held.map((o) => ({ ...o, data: { ...o.data, aussen: { an: [...freiVon(o), ...(o.data!.aussen as AussenWirkung).an], ok: true } } })), now());
       scheduleRun();
       return;
@@ -666,13 +807,6 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
     for (const o of held) if (o.kind === "event.respond") rest.push(strip(o, { sendResponse: false }));
     // Planner: Aufgabe/Änderung geht, nur ohne die neu Zuständigen (sonst mailt Planner ihnen)
     const tasksHeld = held.filter((o) => o.kind === "task.create" || o.kind === "task.patch");
-    // nichts nach Outlook: Neuanlagen bleiben lokale Entwürfe, Änderungen/Löschungen zurück auf den Stand vorher
-    const refs = new Set<ID>();
-    for (const o of held) {
-      if (!o.kind.startsWith("event.") || o.kind === "event.respond") continue;
-      refs.add(o.ref);
-      if (o.data?.masterId) refs.add(o.data.masterId as ID);
-    }
     store.applyExternal((d) => {
       for (const o of tasksHeld) {
         const t = d.tasks.find((x) => x.id === o.ref);
@@ -688,25 +822,14 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
         const e = d.events.find((x) => x.id === o.ref);
         if (e && !e.graph) e.draft = true;
       }
-      if (ausWarteschlange) {
-        // Änderung zurück auf den Stand vor dem Auftrag; Gelöschtes/Abgesagtes bringt der nächste Abgleich aus Outlook zurück
-        for (const o of held) if (o.kind === "event.patch" && o.base) {
-          const e = d.events.find((x) => x.id === o.ref);
-          if (e) Object.assign(e, structuredClone(o.base));
+      for (const o of held) {
+        if (o.kind === "event.detach" && ausWarteschlange) vorkommenNichtGesendet(d, o, rest);
+        else if (o.kind === "event.detach" || o.kind === "event.cancelOccurrence") ausnahmeZurueck(d, o);
+        else if (o.kind === "event.delete" && !d.events.some((x) => x.id === o.ref)) {
+          const old = from.events.find((x) => x.id === o.ref);
+          if (old) d.events.push(structuredClone(old));
         }
-        for (const o of held) if (o.kind === "event.detach") vorkommenNichtGesendet(d, o, rest);
-        return;
       }
-      for (const id of refs) {
-        if (held.some((o) => o.kind === "event.create" && o.ref === id)) continue;
-        const old = from.events.find((x) => x.id === id);
-        const i = d.events.findIndex((x) => x.id === id);
-        if (old && i >= 0) d.events[i] = structuredClone(old);
-        else if (old) d.events.push(structuredClone(old));
-        else if (i >= 0) d.events.splice(i, 1);
-      }
-      // gelöstes Vorkommen einer Serie: neu angelegter Einzeltermin fällt mit der Serie zurück
-      for (const o of held) if (o.kind === "event.detach" && !from.events.some((x) => x.id === o.ref)) d.events = d.events.filter((x) => x.id !== o.ref);
     });
     if (rest.length) {
       queue.enqueue(rest, now());
@@ -729,7 +852,13 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
       return;
     }
     dirty = true;
+    if (source === "undo" && (prev.events !== next.events || prev.chat !== next.chat)) return flushDiff(next);
+    // „Einladung senden“ bestätigt nur den Stand dieses Schritts. Spätere Änderungen dürfen
+    // auch innerhalb der 250 ms nicht unter dieselbe Freigabe fallen.
+    if (prev.events !== next.events && hatOffeneFreigabe()) return flushDiff(next);
     clearTimeout(diffTimer);
+    // Papierkorb sofort sichern. Sonst kann Schließen während der Tipp-Pause den Auftrag oder sein Rückgängig verlieren.
+    if (prev.files !== next.files && next.files.some((f, i) => f.trashedAt !== prev.files[i]?.trashedAt)) return flushDiff(next);
     diffTimer = setTimeout(() => flushDiff(store.getState()), 250);
   });
 
@@ -908,7 +1037,16 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
   function scheduleRun(delay = 400) {
     if (options.manual || stopped) return;
     clearTimeout(runTimer);
-    runTimer = setTimeout(() => void flush(), delay);
+    // Lange Fristen bleiben in nextAt erhalten. Zu große Timer würden sofort wieder auslösen.
+    runTimer = setTimeout(() => void flush(), Math.min(delay, 2_147_483_647));
+  }
+
+  function hinweiseAnbinden() {
+    const s = store.getState();
+    if (!status.account || !s.graph?.account || accountKey(status.account) !== accountKey(s.graph.account)) return;
+    hinweiseNachStart(s, queue);
+    projektordnerAnbinden({ queue, apply: (fn) => store.applyExternal(fn), state: () => store.getState() });
+    projektordnerAbgleichen(s);
   }
 
   async function flush(): Promise<RunSummary | null> {
@@ -916,7 +1054,10 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
     if (!active || !caps || store.getMode?.() === "demo") return null;
     if (dirty) flushDiff(store.getState());
     // Tests (ohne Timer): erst die Rückfrage zur Außenwirkung abwarten; die App sendet den Rest derweil weiter
-    if (options.manual) await aussenFrage;
+    if (options.manual) {
+      await eingabeFrage;
+      if (!active || stopped) return null;
+    }
     // Senden erst, wenn online (Befund 1): sonst wartet alles, ohne Versuche zu verbrauchen. Meldet die Webview
     // fälschlich „offline“ (WebKitGTK ohne Netzwerkdienst), geht trotzdem alle 5 min ein Versuch raus
     if (offlineNow()) {
@@ -928,10 +1069,13 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
       }
       offlineSince = now();
     } else offlineSince = 0;
+    // Auch bei mehreren aktiven Abgleichen gehören die Hinweise zum Konto der ausführenden Warteschlange.
+    if (queue.size && !hinweiseGebunden(queue)) hinweiseAnbinden();
     const recentBefore = new Set(queue.recent);
     const sum = await queue.run({
       context: () => ({
         t: lebendig(transport, () => touchActivity("sync")),
+        daten: daten.driveId() && daten.roh() ? { driveId: daten.driveId()!, roh: daten.roh()! } : undefined,
         state: store.getState(),
         jetzt: () => store.getState(),
         caps: caps!,
@@ -941,8 +1085,10 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
         now,
         ...(options.localSync ? { localSync: () => options.localSync!(store.getState()) } : {}),
         // Außenwirkung ohne Freigabe beim Ausführen (z. B. alter Auftrag aus der Warteschlange): Rückfrage wie Outlook
-        frageAussen: (op: GraphOp, w: AussenWirkung) => {
-          aussenFrage = aussenFrage.then(() => askAussen([{ ...op, data: { ...op.data, aussen: { an: w.an, ...(w.frei?.length ? { frei: w.frei } : {}) } } }], store.getState(), true)).catch((error) => appLog("warn", "aussen", `Rückfrage fehlgeschlagen: ${String(error)}`)); // i18n-ignore
+        terminVorgemerkt: (id, feld, wert) => terminVorgemerkt(offenePatches, id, feld, wert),
+        frageAussen: (op, w, bisher, uebernehmen) => {
+          const vorher = op.kind === "event.detach" && op.data?.aussen?.ok ? op.data.aussen : undefined;
+          fragen([{ ...op, data: { ...op.data, aussen: w, aussenVorher: vorher } }], store.getState(), uebernehmen, bisher);
         },
       }),
       apply: (fn) => store.applyExternal(fn),
@@ -982,7 +1128,7 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
   let teamsFullAt = 0;
   let teamsForce = false;
   // Notizen (#307): zuletzt gelesen je Projekt („“ = alle Notizbücher); offene Notizenansichten (Neu laden)
-  const notesReadAt = new Map<string, number>();
+  const notesReadAt = new Map<string, { at: number; problem?: string }>();
   const notesReset = new Set<() => void>();
   /**
    * Nächster Durchgang liest vollständig („Neu aus Microsoft 365 laden“, #291): ohne Delta, ohne Reihum, alle Details, das
@@ -1004,7 +1150,7 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
   let mainDrive: { driveId: string; folderId: string } | undefined;
   const teamsFullMs = options.teamsFullMs ?? 5 * 60_000;
   /** Gedächtnis der Abrufe (Details reihum, Delta der Projektordner; graph/pull.ts) – je Sitzung */
-  const pullState = createPullMemo();
+  let pullState = createPullMemo();
   // Anfrage-Rekorder (graph/anfragen.ts): Dateianfragen der Hauptablage eigens zählen, Leseweg „Abgleich“ bzw. „Puls“
   setProjectsDrive(() => mainDrive?.driveId ?? store.getState().setup?.projectsStorage?.driveId);
   setDataDrive(() => daten.driveId());
@@ -1112,6 +1258,7 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
   let datenOrdner = -1;
   let datenOffen = true;
   async function datenSuchen(): Promise<boolean> {
+    const start = sitzung;
     const raw = daten.roh();
     if (!raw || !mitDaten || caps?.account !== "work") return false;
     const pflege = await import("./datenbibliothek-pflege");
@@ -1119,13 +1266,14 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
     datenSucheAt = now();
     const before = daten.stand();
     let found = await pflege.findeDatenbibliothek(raw, drives, now());
-    if (found.art === "unbekannt") return false;
+    if (start !== sitzung || found.art === "unbekannt") return false;
     // fehlt: mit Sites.Manage.All legt ein Verwalter-Gerät sie an (versteckt; Wettlauf 409 → vorhandene); gewöhnliche
     // Nutzer bzw. ohne Rechte auf der Site: nichts anlegen, warten (Rückgriff: von Hand, Ablagen › berg:work-Daten)
     const s0 = store.getState();
     if (found.art === "fehlt" && found.siteId && caps?.dataLibraryCreate && status.account && canManageCompany(s0.people.find((p) => p.id === s0.me), s0)) {
       datenAnlegenAt = now();
       const made = await pflege.legeDatenbibliothekAn(raw, found.siteId, status.account.scopes, now());
+      if (start !== sitzung) return false;
       if (made) found = made;
     }
     const { siteId: _site, ...stand } = found;
@@ -1178,6 +1326,38 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
    * Hauptablage ohne Team begann so wenige Sekunden später ein zweiter voller Abgleich samt Projektordnern, für nichts).
    */
   let plannerOhneTeam = false;
+  // Nur Lesefehler dieses Kontos am Ort anzeigen, keine Fehler der Schreibwarteschlange.
+  function leseproblem(name: string, limited: string[]) {
+    const pause = pullState.pauses?.get(name);
+    const grund = offlineNow() ? t("errors.offline")
+      : pause?.fail.status === 404 ? t("errors.notFound")
+      : limited.includes(name) ? t("errors.denied")
+      : t("loading.failed");
+    return { grund, erneut: () => { clearAreaPause(pullState, name); retrySync(); } };
+  }
+
+  function bereicheGelesen(limited: string[]) {
+    const fehler = new Map<string, ReturnType<typeof leseproblem>>();
+    if (caps) {
+      // Bei fehlender Freigabe wurde der Abruf gar nicht erst versucht. Rechte erneut abfragen.
+      const erneut = () => void refreshAccess().then(retrySync).catch((error) => appLog("warn", "konto", errorText(error)));
+      const denied = { grund: t("errors.denied"), erneut };
+      if (!caps.onedrive) {
+        fehler.set("projectsDrive", denied);
+        fehler.set("files", denied);
+      }
+      for (const key of ["mail", "calendar", "contacts"] as const) if (!caps[key]) fehler.set(key, denied);
+      if (!caps.tasks) fehler.set("planner", denied);
+    }
+    for (const name of ["projectsDrive", "mail", "sharedMailbox", "calendar", "planner", "todo", "contacts", "sharedContacts", "channels", "chats", "time"]) {
+      if (limited.includes(name) || limited.includes(t("sync.temporary", { name }))) fehler.set(name === "todo" ? "planner" : name, leseproblem(name, limited));
+    }
+    for (const name of limited) {
+      if (name.startsWith("projectFolder:")) fehler.set("projectsDrive", leseproblem(name, limited));
+    }
+    leseFehler(fehler);
+  }
+
   /** Online-Ablagen, die der eben beendete Durchgang angelegt, aber nicht gelesen hat (#318) */
   let nachleseOffen: PullContext["onlineRoots"] = [];
   /** laufende Nachlese (Tests und Abläufe danach: `nachleseFertig`) */
@@ -1238,6 +1418,8 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
     // läuft noch eine: die Ablagen warten, bis sie steht (`finally` unten), statt still bis zum nächsten Takt
     if (!nachleseOffen.length || nachlese) return;
     const roots = nachleseOffen;
+    ablagenOffen(roots);
+    const limited: string[] = [];
     nachleseOffen = [];
     merkeNachlese(roots.map((r) => r.rootId), []);
     const stop = (nachleseStop = { ab: false, durchgang: false, roots: roots.length, uebernommen: 0 });
@@ -1246,9 +1428,11 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
     // ein Lebenszeichen; hängt eine Anfrage wirklich, meldet die Wache diese Aktivität.
     const job = startActivity({ key: "nachlese", kind: "sync", scope: t("common.files"), total: roots.length, logArea: "abgleich" });
     // jede fertig gelesene Ablage gleich übernehmen (nicht erst am Ende): beim Abbruch geht nichts Fertiges verloren
+    job.progress(0, roots.length);
     const uebernehmen = (pull: FilesPull) => {
       if (stop.durchgang) return;
       store.applyExternal((d) => applyOnlineFiles(d, [pull], undefined, options.onlineRoots ? onlineRoots(d) : undefined));
+      ablageFertig(pull.rootId);
       stop.uebernommen += 1;
       merkeNachlese([], [pull.rootId]);
       job.progress(stop.uebernommen, roots.length);
@@ -1263,7 +1447,9 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
         const p = root?.kind === "project" && root.projectId ? s0.projects.find((x) => x.id === root.projectId) : undefined;
         return !p ? 3 : concernsMe(s0, p) ? 0 : p.archived ? 2 : 1;
       };
-      return pullNewOnlineRoots(lebendig(transport, () => job.progress()), roots, { memo: pullState, now, zuerst: rang, melde: (name) => job.step(name) }, options.nachleseFristMs, () => stop.ab, uebernehmen);
+      const nachProjekt = new Map(s0.fileRoots.filter((r) => r.projectId && !r.linked).map((r) => [r.projectId, r.id]));
+      const vorrang = () => nachProjekt.get(options.openProject?.() ?? "");
+      return pullNewOnlineRoots(lebendig(transport, () => job.progress()), roots, { memo: pullState, now, limited, vorrang, zuerst: rang, melde: (name) => job.step(name) }, options.nachleseFristMs, () => stop.ab, uebernehmen);
     };
     // i18n-ignore (Protokoll)
     logInfo("abgleich", `${roots.length} Online-Ablagen neu: nur ihre Dateien nachlesen (${uebernommenAt ? `${now() - uebernommenAt} ms nach der Übernahme, ` : ""}${grund})`);
@@ -1272,6 +1458,9 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
       // i18n-ignore (Protokoll)
       .catch((e: unknown) => appLog("warn", "abgleich", `Nachlese: ${errorText(e)}`))
       .finally(() => {
+        if (!stop.ab && !stopped && active) {
+          ablagenStand(roots.filter((r) => leseAblage(r.rootId) === "pending"), (id) => leseproblem(`files:${id}`, limited));
+        }
         job.done();
         nachlese = null;
         nachleseStop = null;
@@ -1366,6 +1555,7 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
     const applied: (() => void)[] = [];
     /** liest die wieder aufgenommene Nachlese: dieser Durchgang listet sie nicht noch einmal */
     const ausgelassen = new Set<ID>();
+    let uebernommen = false;
     try {
       // beim letzten Beenden offene Nachlese gleich wieder aufnehmen, neben den liegengebliebenen Schreibaufträgen
       if (firstOfSession) {
@@ -1385,6 +1575,7 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
       }
       // Konto still nachsehen: Rechte zurückgenommen, Rolle/Adresse geändert (Rust erneuert mit .default, Befund 2)
       await checkAccount();
+      if (!active) return;
       // Fehlt etwas aus der Liste, alle 15 min still nachsehen, ob die IT inzwischen freigegeben hat (Befund 12)
       if (status.account && !isPersonal(status.account) && missingAdmin(status.account) && now() - lastScopeCheck > SCOPE_CHECK_MS) {
         lastScopeCheck = now();
@@ -1394,6 +1585,7 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
       // Erst eigene Änderungen übertragen (sonst überschreibt Microsoft 365 sie beim Lesen)
       await flush();
       const s = store.getState();
+      if (!active) return;
       const first = !s.graph?.lastSync;
       const started = now();
       const prefs = options.prefs;
@@ -1409,6 +1601,7 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
       const ctx: PullContext = full ? { ...base, firstMailWindowDays: 0, known: { ...base.known, task: () => undefined, plan: () => false, pageModified: () => undefined } } : base;
       // OneNote nie im Abgleich (#307): Notizen liest erst der Klick auf „Notizen“ (readNotes)
       const snap = await pullAll(transport, { ...ctx, teamsMessages: teamsNow, notes: false, memo: pullState, now, onApplied: applied, retry: retrySync, checkSign: !signChecked && canManageCompany(s.people.find((p) => p.id === s.me), s), checkRival: !rivalChecked, readProposals: canManageCompany(s.people.find((p) => p.id === s.me), s), searchSites: !s.graph?.docs?.setup && (!lastSiteSearch || now() - lastSiteSearch >= SITE_SEARCH_MS), prefEtags: prefs ? Object.fromEntries(PREF_FILES.map((f) => [f, prefs.etag(f)])) : undefined, ...(pullDaten() ? { daten: pullDaten() } : {}) }, options.kv);
+      if (!active) return;
       for (const b of snap.mailboxes) kopfOhne.set(b.address.toLowerCase(), b.ohneEigenschaften ?? []);
       if (dirty) flushDiff(store.getState());
       setSyncProgress("apply");
@@ -1442,6 +1635,20 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
         // Hauptablage weg: nur wer sie neu wählen darf, bekommt den Hinweis
         if (snap.setupLost === "folder" && d.setup?.origin && canManageCompany(d.people.find((p) => p.id === d.me), d)) roleNotices.push({ id: `setupGone-${now()}`, kind: "setupGone", items: [], at: new Date(now()).toISOString() });
       });
+      schonInOutlook(before, store.getState(), offenePatches);
+      // Bis .106 fehlte für die erste offene Frage jeder Auftrag. Gleiche Outlook-Fassung,
+      // anderer lokaler Text: nur zum Kopieren aufheben. Keine Freigabe daraus ableiten.
+      if (sessionFirst && before.events !== store.getState().events) {
+        const gelesen = new Map(store.getState().events.map((e) => [e.id, e]));
+        for (const e of before.events) {
+          const neu = gelesen.get(e.id);
+          if (!neu || e === neu || e.ownerId !== before.me || !e.graph?.etag || neu.graph?.id !== e.graph.id || neu.graph.etag !== e.graph.etag) continue;
+          const abweichend = texte.some((k) => k === "start" || k === "end"
+            ? Date.parse(e[k]) !== Date.parse(neu[k])
+            : e[k]?.trim() && e[k]?.trim() !== neu[k]?.trim());
+          if (abweichend && eventRecipients(before, e).length) eingabeSichern(e);
+        }
+      }
       // voller Stand übernommen: der Schnellweg vergleicht ab jetzt wieder gegen ihn (`fastSeen`)
       pullApplies += 1;
       if (full) {
@@ -1564,12 +1771,15 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
       }
       if (snap.signProbed) signChecked = true;
       if (snap.rivalSetup !== undefined) rivalChecked = true;
-      await markJoined(snap);
-      // Wer nutzt berg:work mit welcher Fassung, Anfragen „ins Firmenteam aufnehmen“ (domain/personen.ts)
-      if (caps!.account === "work") await personen(snap.setupAnchor);
-      if (caps!.account === "work" && mitDaten) await datenbibliothek(snap.setupAnchor);
-      // Gerätebericht fürs Team (#340, nach der Datenbibliothek): schreiben nur bei Änderung, lesen höchstens alle 15 min
-      if (caps!.account === "work") await geraetBericht();
+      // Bei gesperrtem Laufwerk die Pflege auf den nächsten Takt verschieben.
+      if (!throttledFor("/drives/")) {
+        await markJoined(snap);
+        if (caps.account === "work") {
+          await personen(snap.setupAnchor);
+          if (mitDaten) await datenbibliothek(snap.setupAnchor);
+          await geraetBericht();
+        }
+      }
       if (snap.sitesSearched) lastSiteSearch = now();
       // Terminzuordnungen nachtragen/auffrischen (Altbestand beim ersten Abruf, umbenannt/verschoben, in Outlook gelöscht)
       const repairs = linkRepairOps(store.getState(), snap, queue.pendingRefs(), now());
@@ -1628,6 +1838,10 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
       // höchstens stündlich: Größen der Merklisten und des Zustands (#331, Heap wuchs im Büro je Abgleich um ~5 MB)
       groessenProtokoll(Date.now(), { "zustand.mails": after.mails.length, "zustand.termine": after.events.length, "zustand.aufgaben": after.tasks.length, "zustand.dateien": after.files.length, "zustand.chat": after.chat.length, "zustand.zeiten": after.work.length + after.activities.length, "zustand.gespraeche": Object.keys(after.conversations).length, "zustand.sync": after.sync.length });
       setSyncProgress("save");
+      uebernommen = true;
+      bereicheGelesen(snap.limited);
+      const gelesen = new Set(snap.files?.map((f) => f.rootId));
+      ablagenStand(ctx.onlineRoots, (id) => gelesen.has(id) ? "gelesen" : leseproblem(`files:${id}`, snap.limited));
       for (const f of applied.splice(0)) f();
       // Segmente in Outlook geändert: zeiten.json nachziehen (andere Geräte lesen sie zuerst)
       const timeOp = timeChanges ? timeDocOp(before, store.getState()) : null;
@@ -1711,10 +1925,10 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
       localChange(t("sync.sharedProjectMails"), (d) => syncSharedMails(d, new Set(sharedDone), new Date(), ready, live));
       setStatus({ lastSync: snap.at, error: undefined, limited: snap.limited });
       // gespeicherte Hinweise gegen den neuen Stand prüfen (Ursache behoben, Eintrag weg; graph/auftrag-hinweis.ts)
-      hinweiseNeuBewerten(store.getState(), queue, { gelesen: true, neuGeladen: full });
+      if (hinweiseGebunden(queue)) hinweiseNeuBewerten(store.getState(), queue, { gelesen: true, neuGeladen: full });
       // Projektordner in Microsoft 365 gelöscht bzw. wieder da (#357): verschwundene Ordner prüfen, Hinweis, wartende Aufträge
       await projektordnerPruefen(transport, store.getState(), (fn) => store.applyExternal(fn)).catch((e) => appLog("warn", "ablage", `Projektordner prüfen: ${String(e).slice(0, 120)}`)); // i18n-ignore
-      projektordnerAbgleichen(store.getState());
+      if (hinweiseGebunden(queue)) projektordnerAbgleichen(store.getState());
       // Anhänge (auch .eml geteilter Projektmails) im Hintergrund nachfüllen: hält weder den Abgleich noch die
       // Einrichtung auf (Büro-Tag 24.11.: Einrichtung schloss nicht mehr in der Zeit); `fillAttachmentsNow` wartet darauf
       void fillSoon().catch((e) => appLog("warn", "anhang", `Anhänge nachfüllen: ${String(e).slice(0, 120)}`)); // i18n-ignore
@@ -1725,7 +1939,7 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
       // 146 s auf 14 Schreibaufträge – Verweise, Einrichtung an neuen Ort, Einstellungen – ohne sie zu brauchen)
       uebernommenAt = now();
       // was dieser Durchgang gelesen hat, ist nicht mehr offen
-      merkeNachlese([], ctx.onlineRoots.map((r) => r.rootId));
+      merkeNachlese([], gelesen);
       nachleseOffen = neueOnlineAblagen(ctx, ausgelassen);
       const frueh = new Set(nachleseOffen.map((r) => r.rootId));
       // i18n-ignore (Protokoll)
@@ -1736,13 +1950,14 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
       if (snap.plannerRead === "ok" && queue.wakeMember(now())) logInfo("abgleich", "Planner lesbar: Wartendes wird nachgeholt");
       await flush();
       // „in Outlook mehrfach vorhanden“: in Outlook aufgeräumt? Still nachsehen (höchstens alle paar Minuten je Hinweis)
-      await mehrfachNachpruefen(queue, now());
+      if (hinweiseGebunden(queue)) await mehrfachNachpruefen(queue, now());
       nachleseOffen = neueOnlineAblagen(ctx, ausgelassen).filter((r) => !frueh.has(r.rootId));
     } catch (error) {
       const text = String((error as Error)?.message ?? error);
       appLog("error", "abgleich", `abgebrochen: ${errorText(error)}`);
       // ohne Verbindung ist das kein Fehler, nur eine Pause (Ausstehendes wartet)
-      if (offlineNow() || /network|Failed to fetch|NetworkError|nicht erreichbar|not reachable/i.test(text)) {
+      const offline = offlineNow() || /network|Failed to fetch|NetworkError|nicht erreichbar|not reachable/i.test(text);
+      if (offline) {
         setStatus({ paused: queue.size ? "offline" : undefined });
         job.cancelled();
       }
@@ -1757,6 +1972,8 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
         pullFailures += 1;
         if (pullFailures >= 2) meldeFehler(error, { key: "abgleich", bereich: "abgleich", was: t("hw.sync.failed"), erneut: () => void syncNow(), aktionen: [{ id: "neuLaden" }] });
       }
+      const grund = offline ? t("errors.offline") : status.paused === "auth" ? signinText(text) : t("loading.failed");
+      if (!uebernommen && active && !stopped) leseFehler(new Map([["*", { grund, erneut: status.paused === "auth" ? erneutAnmelden : retrySync }]]));
     } finally {
       // abgebrochen nach dem Lesen: die Lese-Aktivitäten nicht offen stehen lassen
       for (const f of applied.splice(0)) f();
@@ -1810,24 +2027,101 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
   }
 
   // ------------------------------------------------------------ Anmeldung
+  // Ein alter Auftrag darf auch nach einer Wartezeit kein Token des neuen Kontos bekommen.
+  async function sitzungAnhalten() {
+    if (dirty && active) flushDiff(store.getState());
+    active = false;
+    sitzung++;
+    eingabeFrage = aussenFrage = Promise.resolve();
+    offenePatches.clear();
+    queue.fragenBeenden();
+    vergissAussenFreigaben();
+    clearTimeout(personenSoon);
+    if (nachleseStop) nachleseStop.ab = true;
+    await Promise.all([syncIdle(), queue.idle()]);
+  }
+
+  function abrufeZuruecksetzen() {
+    lesestandLeeren();
+    // setze leert auch die Datei- und Ordnerkennungen und die Basis für den Spiegel.
+    // i18n-ignore (Fachwert)
+    daten.setze({ art: "unbekannt" });
+    daten.setzeNurNeu(false);
+    berichtSpeicher = geraeteBerichte(daten);
+    datenAnker = undefined;
+    mainDrive = undefined;
+    datenSucheAt = datenAnlegenAt = datenPflegeAt = 0;
+    datenOrdner = -1;
+    datenOffen = true;
+    datenAlte = null;
+    pullState = createPullMemo();
+    clearCloudVersions();
+    for (const map of [fastSeen, notesReadAt, opened, channelChecks, channelProbeSkip, pulsePaths, pulseFolders, convLast, kopfOhne,
+      hoursBackfilled, noticesCleared, noticesTidied, movesTried, orphansTried, rosterTried, healsTried, announced]) map.clear();
+    for (const src of SOURCES) {
+      pulseReset(src);
+      delete pulseNoExpand[src];
+    }
+    pulseAddress = pulseDrive = pulseDaten = undefined;
+    plannerList = undefined;
+    openConv = null;
+    bell = null;
+    teamsFullAt = lastSiteSearch = 0;
+    rivalChecked = signChecked = joinMarked = plannerOhneTeam = false;
+    sessionFirst = true;
+    setStatus({ lastSync: undefined, limited: [], paused: undefined });
+    for (const l of datenHoerer) l();
+  }
+
+  async function login() {
+    // dasselbe Konto erneut (abgelaufen, MFA): Adresse vorgeben (Befund 14)
+    const hint = status.account?.email ?? store.getState().graph?.account?.email;
+    const account = await options.auth.login(hint);
+    const active = await activate(account);
+    await noticeConsent(active);
+    return active;
+  }
+
+  function erneutAnmelden() {
+    void login().catch((error) => appLog("warn", "konto", errorText(error)));
+  }
+
   async function activate(account: GraphAccountInfo): Promise<GraphAccountInfo> {
+    ladenBeginnt("start");
+    try {
+      return await bindAccount(account);
+    } finally {
+      // Bei erfolgreicher Anmeldung übernimmt doSync die Anzeige. Auch Abbruch und Fehler schließen sie.
+      if (!syncing || !sessionFirst) ladenEndet("start");
+    }
+  }
+
+  async function bindAccount(account: GraphAccountInfo): Promise<GraphAccountInfo> {
     // Anderes Konto angemeldet (z. B. der Admin für die Freigabe): nichts lesen oder senden, bis entschieden ist –
     // das Token gehört schon dem neuen Konto, Ausstehendes des bisherigen ginge sonst unter dessen Namen raus
-    if (status.account && !sameAccount(status.account, account)) active = false;
+    if (status.account && !sameAccount(status.account, account)) await sitzungAnhalten();
     const cfg = await options.auth.getConfig();
     config = { graphBaseUrl: cfg.graphBaseUrl };
-    transport = http(cfg.graphBaseUrl);
+    transport = http(cfg.graphBaseUrl, account);
     caps = options.capabilities ?? (await probeCapabilities(transport, capabilitiesOf(account)));
+    const vorher = store.getState().graph?.account;
+    const alt = vorher && accountKey(vorher);
+    if (!active) queue.binden(alt ?? "ungebunden");
     await queue.load();
-    // abgelehnte Änderungen der letzten Sitzung und Geparktes wieder als Hinweis (graph/auftrag-hinweis.ts)
-    hinweiseNachStart(store.getState(), queue);
-    projektordnerAnbinden({ queue, apply: (fn) => store.applyExternal(fn), state: () => store.getState() });
-    projektordnerAbgleichen(store.getState());
     // Der Zustand gehört genau einem Konto (Mandant + Adresse). Anderes Konto (z. B. zwischendurch der Admin für die
     // Freigabe), Demo, lokaler Modus oder ein Stand ohne Konto: sichern und sauber neu beginnen – die Warteschlange des
     // alten Zustands wird nie mit dem neuen Konto abgearbeitet, die Verbindungsseite bleibt bis zum ersten Abgleich
     const s = store.getState();
     const reason = bindingProblem(s, store.getMode?.(), account);
+    await options.prefs?.ready;
+    const bindPrefs = () => {
+      const previous = s.graph?.account;
+      // Nach Abmeldung in einer älteren Fassung fehlt der Inhaber. Diesen Altbestand keinem neuen Konto zuschreiben.
+      const old = previous ? accountKey(previous) : reason === "aus-demo" ? "ungebunden" : undefined;
+      options.prefs?.switchAccount(accountKey(account), old);
+      chatReads = { ...options.prefs?.group("chat.read.") };
+    };
+    const conflicts: QueuedOp[] = [];
     if (reason) {
       const bound = s.graph?.account;
       const from = bound?.email;
@@ -1857,28 +2151,56 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
           setStatus({ account: null, capabilities: null, error: t("einr.switch.stayed", { email: from }) });
           throw new AccountSwitchDeclined(from);
         }
+        try {
+          await parkQueue(store, options.kv, queue, bound!, reason, now());
+        } catch (error) {
+          const back = await options.auth.decideSwitch?.(false);
+          if (back && sameAccount(bound!, back)) await activate(back);
+          else setStatus({ account: null, capabilities: null, error: t("hw.save.failed") });
+          throw error;
+        }
         // still: Rückmeldung an die Anmeldung; die Entscheidung gilt trotzdem
         await options.auth.decideSwitch?.(true).catch(() => null);
-        await parkQueue(bound!);
+      } else {
+        // i18n-ignore (Protokoll, nicht für Nutzer)
+        await store.keepBeforeReset?.(reason, bound ? accountKey(bound) : undefined).catch((error) => appLog("warn", "konto", `Sichern vor Neubeginn: ${errorText(error)}`));
       }
       logInfo("konto", `Neubeginn: ${reason}`);
-      // i18n-ignore (Protokoll, nicht für Nutzer)
-      await store.keepBeforeReset?.(reason, bound ? accountKey(bound) : undefined).catch((error) => appLog("warn", "konto", `Sichern vor Neubeginn: ${errorText(error)}`));
-      await queue.clear();
+      hinweiseTrennen(alt);
+      if (alt) await queue.clear();
+      queue.binden(accountKey(account));
+      await queue.load();
+      abrufeZuruecksetzen();
+      bindPrefs();
       // alle Delta-Stände (eigenes Postfach, Firmenpostfach, Zeitkalender) – der neue Stand liest alles von vorn
       await resetDeltas(options.kv, [`delta:${account.email.toLowerCase()}`, `mailWindow:${account.email.toLowerCase()}`]);
       // Dasselbe Konto war schon einmal hier und hat Ausstehendes hinterlassen: wieder anbieten (Befund 5)
-      const restored = await offerRestore(account);
-      if (restored === "reload") return account;
+      const restored = await offerRestore(store, options, queue, account, now(), conflicts);
       if (!restored) store.startReal?.(emptyState());
     // i18n-ignore (Protokoll, nicht für Nutzer)
     } else logInfo("konto", `angemeldet, Zustand passt (${s.graph?.lastSync ? "schon abgeglichen" : "erster Abgleich noch offen"}), ${queue.size} ausstehende Änderungen`);
+    if (!reason) {
+      bindPrefs();
+      if (alt !== accountKey(account)) queue.binden(accountKey(account));
+      await finishRestore(store, options.kv, queue, account, now());
+    }
     const purge = purgeSimulated();
     base = store.getState();
     active = true;
-    setStatus({ account, capabilities: caps, error: undefined });
+    queue.wake("auth", now());
+    setStatus({ account, capabilities: caps, error: undefined, paused: status.paused === "auth" ? undefined : status.paused });
     // Stand gleich an dieses Konto binden (nicht erst nach dem ersten Lauf) – ein schneller zweiter Wechsel sieht es sonst nicht
     writeInfo();
+    hinweiseAnbinden();
+    for (const op of conflicts) meldeAuftrag(base, op, "conflict", t("hw.warum.clash"), queue);
+    // Bei einer zweiten Frage stand nur der Vorgänger in der alten Warteschlange.
+    for (const o of queue.ops) {
+      const { fields, base: vorher } = o;
+      if (o.kind !== "event.patch" || o.data?.stand || !fields || !vorher) continue;
+      const e = base.events.find((x) => x.id === o.ref);
+      if (!e || e.ownerId !== base.me || !eventRecipients(base, e).length) continue;
+      if (texte.some((k) => k in fields && e[k] && e[k] !== fields[k] && e[k] !== vorher[k])) eingabeSichern(e);
+    }
     // schon als .eml im Projektordner abgelegte Kopien erfundener Antworten: über den Abgleich dort entfernen
     if (purge?.sharedUploaded.length) localChange(t("sync.sharedProjectMails"), (d) => dropSimulatedShared(d, purge));
     // Nach Neustart: noch nicht übertragene Neuanlagen wieder einreihen (Schlüssel verhindern Doppelte)
@@ -1890,7 +2212,7 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
       // Der Zustand kann älter sein als das schon Ausgeführte (hartes Ende vor dem Speichern, Sicherung wiederhergestellt,
       // #401): was andere erreicht, sieht vorher bei Microsoft 365 nach
       .map((o) => ("kind" in o ? { ...o, data: { ...o.data, [NACHGEREIHT]: true } } : o));
-    // was schon in der Warteschlange steht, trägt seine Freigabe selbst – nicht noch einmal fragen (#401)
+    // Vorhandene Aufträge behalten ihren Inhalt und werden erst nach dem Abgleich mit Outlook erfragt.
     const wartet = new Set(queue.ops.map((o) => o.key));
     const checkedCreates = holdAussen(pendingCreates.filter((o) => !("kind" in o) || !wartet.has(o.key)), store.getState());
     if (checkedCreates.length) queue.enqueue(checkedCreates, now());
@@ -1901,40 +2223,6 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
     if (options.prefs?.dirty().length) queuePrefs(options.prefs.dirty(), 0);
     void syncNow();
     return account;
-  }
-
-  /**
-   * Gesicherten Stand samt beiseitegelegter Änderungen desselben Kontos anbieten. Nur mit Sicherung des Stands – ohne
-   * ihn zeigten die Änderungen auf Einträge, die es nicht mehr gibt. „Neu beginnen“ entscheidet die Person bewusst.
-   */
-  async function offerRestore(account: GraphAccountInfo): Promise<"restored" | "reload" | false> {
-    const key = accountKey(account);
-    const parked = await parkedFor(options.kv, account);
-    const pending = parked.reduce((n, p) => n + p.count, 0);
-    if (!pending || !store.keptFor || !store.restoreKept) return false;
-    // still: keine Sicherung lesbar = nichts anzubieten (neu beginnen)
-    const kept = await store.keptFor(key).catch(() => null);
-    if (!kept) return false;
-    const choice = options.decideRestore ? await options.decideRestore({ email: account.email, at: kept.at, pending }) : "fresh";
-    // i18n-ignore (Protokoll, nicht für Nutzer)
-    logInfo("konto", `gesicherter Stand mit ${pending} ausstehenden Änderungen – Entscheidung: ${choice === "restore" ? "wiederherstellen" : "neu beginnen"}`);
-    if (choice !== "restore") {
-      if (options.decideRestore) await removeParked(options.kv, parked);
-      return false;
-    }
-    const ops: QueuedOp[] = [];
-    for (const p of parked) ops.push(...((await options.kv.get<QueuedOp[]>(p.key)) ?? []));
-    const r = await store.restoreKept(key);
-    if (!r) return false;
-    await queue.restore(ops, now());
-    await removeParked(options.kv, parked);
-    if (r === "reload") {
-      // i18n-ignore (Protokoll, nicht für Nutzer)
-      logInfo("konto", `Stand wiederhergestellt, ${ops.length} Änderungen wieder eingereiht – lade neu`);
-      active = false;
-      store.reload?.();
-    }
-    return r;
   }
 
   /** Konto still nachsehen (ohne Netz): Rechte zurückgenommen, Adresse oder Verzeichnisrollen geändert */
@@ -2082,16 +2370,6 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
     return plan;
   }
 
-  /** Ausstehendes eines Kontos beiseitelegen statt verwerfen (Kontowechsel, Abmelden) – je Konto (Mandant + Objekt-ID) */
-  async function parkQueue(owner: { email: string; tenantId: string; userId?: string }) {
-    if (!queue.size) return;
-    const entry: ParkedEntry = { key: `queue:parked:${accountKey(owner)}:${now()}`, account: accountKey(owner), email: owner.email, count: queue.size, at: new Date(now()).toISOString() };
-    await options.kv.set(entry.key, queue.ops);
-    await parkEntries(options.kv, [entry]);
-    // i18n-ignore (Protokoll, nicht für Nutzer)
-    logInfo("konto", `${queue.size} ausstehende Änderungen beiseitegelegt`);
-  }
-
   // Ablage im Puls (Rückmeldung 25.11.: die Projektdatei öfter als jede Minute lesen): das Delta der
   // Hauptablage – eine kleine SharePoint-Anfrage, eigenes Delta-Zeichen (das des Abgleichs bleibt unberührt). Hat ein Kollege in berg:work etwas geändert (projekt.json), gleich abgleichen statt bis zur Minute zu
   // warten; der Abgleich liest dann genau dieses Projekt und dessen Plan (graph/pull.ts `hotPlans`).
@@ -2126,7 +2404,6 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
   const pulseLinks: Partial<Record<PulseSource, string>> = {};
   /** Quelle hat ihr erstes Delta-Zeichen (bis dahin wird nur geblättert, nichts übernommen) */
   const pulseReady: Partial<Record<PulseSource, boolean>> = {};
-  const pulsePauseUntil: Partial<Record<PulseSource, number>> = {};
   /** Postfach lehnt $expand im Delta ab (400): ohne Bergwork-Eigenschaften lesen (wie pull.ts) */
   const pulseNoExpand: Partial<Record<PulseSource, boolean>> = {};
   /** Kalender-Delta: Zeitfenster, für das das Zeichen gilt */
@@ -2144,29 +2421,11 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
     delete pulseLinks[src];
     delete pulseReady[src];
   };
-  const pulsePause = (src: PulseSource, retryAfter?: string, status = 429) => {
+  const pulsePause = (src: PulseSource, status: number, path: string) => {
     const key = `${SOURCE_LABEL[src]} ${status}`;
     tickLog.throttled[key] = (tickLog.throttled[key] ?? 0) + 1;
-    const secs = Number(retryAfter);
-    const ms = Math.max(Number.isFinite(secs) && secs > 0 ? secs * 1000 : 30_000, 3_000);
-    pulsePauseUntil[src] = now() + ms;
+    const ms = throttledFor(path);
     tickLog.pauses.push(`${SOURCE_LABEL[src]} ${Math.round(ms / 1000)} s`);
-  };
-  /**
-   * Drosselung im Puls an die gemeinsame Sperre melden (#338, Windows-Abnahme 0.1.78): bis 0.1.78 pausierte ein 429 mit
-   * Retry-After 300 auf das Delta des Posteingangs nur diese Quelle des Pulses; der volle Abgleich, die Anhänge und
-   * Nutzeraktionen fragten dasselbe Postfach weiter an (Microsoft verlängert dann die Drosselung). Jetzt sperrt es das
-   * Postfach (Mail, graph/throttle.ts `gateOf`) bzw. den Dienst für alle Wege; je Sperre die längste Angabe.
-   */
-  const pulseThrottle = (parts: { url: string; status: number; retryAfter?: string }[]) => {
-    const longest = new Map<string, { url: string; status: number; ms?: number }>();
-    for (const p of parts) {
-      const ms = retryAfterMs(p.retryAfter ?? null);
-      const key = gateOf(p.url);
-      const cur = longest.get(key);
-      if (!cur || (cur.ms ?? 0) < (ms ?? 0)) longest.set(key, { url: p.url, status: p.status, ms });
-    }
-    for (const th of longest.values()) noteThrottle("GET", th.url, th.status, th.ms, 0);
   };
   const noteTickChanges = (src: PulseSource | "planner" | "teams", n: number) => {
     if (n) tickLog.changes[SOURCE_LABEL[src]] = (tickLog.changes[SOURCE_LABEL[src]] ?? 0) + n;
@@ -2254,7 +2513,6 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
     if (pulseLinks.calendar && now() - pulseCalFrom > 7 * 86_400_000) pulseReset("calendar");
     const requests: { id: PulseSource; method: "GET"; url: string; headers?: Record<string, string>; dependsOn?: string[] }[] = [];
     for (const src of SOURCES) {
-      if ((pulsePauseUntil[src] ?? 0) > now()) continue;
       const url = pulseLinks[src] ? rel(pulseLinks[src]!) : pulseStart(src, s);
       if (!url || throttledFor(url) > 0) continue;
       const headers = src === "calendar" ? { prefer: 'outlook.timezone="UTC", odata.maxpagesize=100' } : src === "drive" || src === "daten" ? undefined : { prefer: "odata.maxpagesize=50" };
@@ -2266,25 +2524,18 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
     const res = await transport.request<{ responses?: { id: string; status: number; body?: { value?: unknown[]; "@odata.deltaLink"?: string; "@odata.nextLink"?: string }; headers?: Record<string, string> }[] }>({ method: "POST", path: "/$batch", body: { requests }, maxWaitMs: 0 }).catch(() => null);
     if (!res) return;
     if (res.status === 429 || res.status === 503) {
-      for (const r of requests) pulsePause(r.id, res.headers?.["retry-after"], res.status);
-      if (!res.notSent) pulseThrottle(requests.map((r) => ({ url: r.url, status: res.status, retryAfter: res.headers?.["retry-after"] })));
+      // Die Hülle hat der HTTP-Transport bereits je Dienst und Postfach gesperrt (#425).
+      if (!res.notSent) for (const r of requests) pulsePause(r.id, res.status, r.url);
       return;
     }
     if (res.status !== 200 || !res.body?.responses) return;
     const applies = pullApplies;
     const touched = (touchedDuringFast = new Set());
-    const urlOf = (id: string) => requests.find((x) => x.id === id)?.url;
     try {
       for (const r of res.body.responses) {
         const src = r.id as PulseSource;
-        const retryAfter = Object.entries(r.headers ?? {}).find(([k]) => k.toLowerCase() === "retry-after")?.[1];
-        const url = urlOf(r.id);
-        // Teile einzeln für Dauerdrosselung und Block (wie `batchGet`); 424 = nicht ausgeführt
-        if (url && r.status !== 424) noteServiceRequest(url, r.status);
         if (r.status === 429 || r.status === 503) {
-          pulsePause(src, retryAfter, r.status);
-          // gleich sperren: die Folge-Lesungen der übrigen Quellen dieses Takts fragen das Postfach sonst noch an
-          if (url) pulseThrottle([{ url, status: r.status, ...(retryAfter ? { retryAfter } : {}) }]);
+          pulsePause(src, r.status, requests.find((q) => q.id === src)?.url ?? "");
           continue;
         }
         // Vorgänger in der Kette gescheitert: nächster Takt (eine gedrosselte Quelle fehlt dann in der Kette)
@@ -2374,12 +2625,12 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
   async function readSeq<T>(src: PulseSource, paths: string[], headers?: Record<string, string>): Promise<(T | null)[]> {
     const out: (T | null)[] = [];
     for (const path of paths) {
-      if ((pulsePauseUntil[src] ?? 0) > now() || stopped) {
+      if (throttledFor(path) > 0 || stopped) {
         out.push(null);
         continue;
       }
       const r = await transport.request<T>({ method: "GET", path, ...(headers ? { headers } : {}), maxWaitMs: 0 }).catch(() => null);
-      if (r && (r.status === 429 || r.status === 503)) pulsePause(src, r.headers?.["retry-after"], r.status);
+      if (r && (r.status === 429 || r.status === 503)) pulsePause(src, r.status, path);
       out.push(r && r.status === 200 ? r.body : null);
     }
     return out;
@@ -2390,7 +2641,11 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
     state: () => store.getState(),
     stale: (applies) => stopped || pullApplies !== applies,
     flush: () => void (dirty && flushDiff(store.getState())),
-    apply: (fn) => store.applyExternal(fn),
+    apply: (fn) => {
+      const vor = store.getState();
+      store.applyExternal(fn);
+      schonInOutlook(vor, store.getState(), offenePatches);
+    },
     pending: (touched) => new Set([...queue.pendingRefs(), ...touched, ...(touchedDuringPull ?? [])]),
     fast: (ids) => void (fastDuringPull && ids.forEach((id) => fastDuringPull!.add(id))),
     changes: (src, n) => noteTickChanges(src, n),
@@ -2407,21 +2662,18 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
   // Abbildung wie das volle Lesen). Der Schnellweg legt nur an und aktualisiert: nie löschen, nichts Ungelesenes als weg;
   // eigene wartende Änderungen gewinnen (wie im vollen Abgleich), Schreiben bleibt mit If-Match. In Planner gelöscht,
   // neuer Bucket, zweiter Plan, sehr viele Änderungen → voller Abgleich (der Plan zuerst). Gedrosselt: Pause wie verlangt.
-  let plannerPauseUntil = 0;
   /** zuletzt gelistete mir zugewiesene Aufgaben (ID → ETag); fehlt eine später, wurde sie mir abgenommen oder gelöscht */
   let plannerList: Map<string, string> | undefined;
   let plannerBusy = false;
-  const plannerPause = (retryAfter?: string) => {
-    const secs = Number(retryAfter);
-    const ms = Math.max(Number.isFinite(secs) && secs > 0 ? secs * 1000 : 0, throttledFor("/planner/tasks"), 60_000);
-    plannerPauseUntil = now() + ms;
+  const plannerPause = () => {
+    const ms = throttledFor("/planner/tasks");
     // i18n-ignore (Protokoll, nicht für Nutzer)
     logInfo("abgleich", `Puls: Planner drosselt – Pause ${Math.round(ms / 1000)} s`);
   };
   const plannerPulse = async (): Promise<void> => {
     if (plannerBusy || stopped || !active || caps?.tasks !== "planner" || !status.account || store.getMode?.() === "demo") return;
     if (options.foregroundOnly && typeof document !== "undefined" && document.visibilityState === "hidden") return;
-    if (now() < plannerPauseUntil || throttledFor("/planner/tasks") > 0) return;
+    if (throttledFor("/planner/tasks") > 0) return;
     if (options.visible && !(await options.visible())) return;
     plannerBusy = true;
     try {
@@ -2447,7 +2699,7 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
       if (page >= 5) return plannerVoll("mehr als 5 Seiten mir zugewiesener Aufgaben");
       const res: GraphResponse<{ value?: { id: string; planId?: string; "@odata.etag"?: string }[]; "@odata.nextLink"?: string }> | null = await transport.request<{ value?: { id: string; planId?: string; "@odata.etag"?: string }[]; "@odata.nextLink"?: string }>({ method: "GET", path, maxWaitMs: 0 }).catch(() => null);
       if (!res) return;
-      if (res.status === 429 || res.status === 503) return plannerPause(res.headers?.["retry-after"]);
+      if (res.status === 429 || res.status === 503) return plannerPause();
       if (res.status !== 200 || !res.body?.value) return;
       for (const x of res.body.value) {
         list.set(x.id, x["@odata.etag"] ?? "");
@@ -2520,11 +2772,8 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
   let openConv: ID | null = null;
   const convBusy = new Set<ID>();
   const convLast = new Map<ID, number>();
-  let teamsPauseUntil = 0;
-  const pauseTeams = (st: number, retryAfter?: string) => {
-    const secs = Number(retryAfter);
-    const ms = Number.isFinite(secs) && secs > 0 ? secs * 1000 : 30_000;
-    teamsPauseUntil = now() + ms;
+  const pauseTeams = (st: number) => {
+    const ms = throttledFor("/me/joinedTeams");
     tickLog.throttled[`Teams ${st}`] = (tickLog.throttled[`Teams ${st}`] ?? 0) + 1;
     tickLog.pauses.push(`Teams ${Math.round(ms / 1000)} s`);
   };
@@ -2535,7 +2784,7 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
     flush: () => void (dirty && flushDiff(store.getState())),
     apply: (fn) => store.applyExternal(fn),
     pending: (touched) => new Set([...queue.pendingRefs(), ...touched, ...(touchedDuringPull ?? [])]),
-    teamsPaused: () => now() < teamsPauseUntil,
+    teamsPaused: () => throttledFor("/me/joinedTeams") > 0,
     pauseTeams,
     noteRead: (n) => {
       tickLog.teamsReads += 1;
@@ -2544,7 +2793,7 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
   };
   /** `reason` nur zur Lesbarkeit der Aufrufer (Öffnen, Sichtbarwerden, eigenes Senden, Klingel) */
   async function readConversation(id: ID | null, _reason: "open" | "shown" | "send" | "bell"): Promise<void> {
-    if (!id || stopped || !active || !caps || !status.account || store.getMode?.() === "demo" || now() < teamsPauseUntil) return;
+    if (!id || stopped || !active || !caps || !status.account || store.getMode?.() === "demo" || throttledFor("/me/joinedTeams") > 0) return;
     if (convBusy.has(id) || now() - (convLast.get(id) ?? -Infinity) < 1_000) return;
     if (options.foregroundOnly && typeof document !== "undefined" && document.visibilityState === "hidden") return;
     if (options.visible && !(await options.visible())) return;
@@ -2575,7 +2824,7 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
         anchor: () => bellAnchorOf(store.getState()),
         ready: () => caps?.account === "work" && store.getMode?.() !== "demo",
         chats: () => !!caps?.chats,
-        teamsPaused: () => now() < teamsPauseUntil,
+        teamsPaused: () => throttledFor("/me/joinedTeams") > 0,
         pauseTeams,
         read: (id) => readConversation(id, "bell"),
         open: () => openConv,
@@ -2607,7 +2856,13 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
   void options.auth
     .account()
     .then(async (a) => {
-      if (!a || stopped || store.getMode?.() === "demo") return;
+      if (!a || stopped || store.getMode?.() === "demo") {
+        if (!stopped && !active && !a && store.getMode?.() === "real" && store.getState().graph?.account) {
+          leseFehler(new Map([["*", { grund: t("loading.signIn"), erneut: erneutAnmelden }]]));
+          ladenEndet("start");
+        }
+        return;
+      }
       await activate(a);
       // Hat die IT nach der Anmeldung freigegeben (Zustimmungslink), kommt das sonst nie an: einmal je Start still nachsehen
       if (!stopped && !isPersonal(a) && missingAdmin(a)) {
@@ -2616,7 +2871,14 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
       }
       if (!stopped && status.account) await noticeConsent(status.account);
     })
-    .catch((error) => appLog("warn", "konto", `Start: ${errorText(error)}`));
+    .catch((error) => {
+      if (!active && !stopped) {
+        leseFehler(new Map([["*", { grund: offlineNow() ? t("errors.offline") : t("loading.signIn"), erneut: erneutAnmelden }]]));
+        ladenEndet("start");
+      }
+      // i18n-ignore (Protokoll)
+      appLog("warn", "konto", `Start: ${errorText(error)}`);
+    });
 
   /**
    * Rechte neu lesen. Von Hand („Neu prüfen“): ausgelassene Bereiche (pull.ts `areaPauses`) gleich wieder lesen. Still
@@ -2626,6 +2888,7 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
   async function refreshAccess(opts: { still?: boolean } = {}): Promise<GraphAccountInfo | null> {
     if (!opts.still) clearAreaPauses(pullState);
     if (!options.auth.refreshScopes) return status.account;
+    const beginn = sitzung;
     const before = status.account?.scopes ?? [];
     let account: GraphAccountInfo | null;
     try {
@@ -2635,8 +2898,9 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
       appLog("warn", "konto", `Berechtigungen still neu lesen gescheitert: ${errorText(error)}`);
       throw error;
     }
-    if (!account) return null;
+    if (!account || beginn !== sitzung || stopped) return null;
     if (!active) {
+      if (opts.still) return null;
       await activate(account);
       return account;
     }
@@ -2645,7 +2909,9 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
     const removed = revokedScopes(before, account.scopes);
     // i18n-ignore (Protokoll, nicht für Nutzer)
     logInfo("konto", `Berechtigungen neu gelesen: ${before.length} → ${account.scopes.length}${added.length ? `, neu: ${added.join(", ")}` : ""}${removed.length ? `, zurückgenommen: ${removed.join(", ")}` : ""}`);
-    caps = options.capabilities ?? (await probeCapabilities(transport, capabilitiesOf(account)));
+    const nextCaps = options.capabilities ?? (await probeCapabilities(transport, capabilitiesOf(account)));
+    if (beginn !== sitzung || stopped) return null;
+    caps = nextCaps;
     if (removed.length) notice({ id: `revoked-${now()}`, kind: "revoked", items: removed, at: new Date(now()).toISOString() });
     setStatus({ account, capabilities: caps, error: undefined });
     // Freigabe vielleicht da: auf Zugriff Geparktes gleich wieder versuchen (sonst spätestens nach 30 min)
@@ -2666,14 +2932,7 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
   ];
 
   return {
-    async login() {
-      // dasselbe Konto erneut (abgelaufen, MFA): Adresse vorgeben (Befund 14)
-      const hint = status.account?.email ?? store.getState().graph?.account?.email;
-      const account = await options.auth.login(hint);
-      const active = await activate(account);
-      await noticeConsent(active);
-      return active;
-    },
+    login,
     async cancelLogin() {
       await options.auth.cancel?.();
     },
@@ -2699,18 +2958,23 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
       return () => void datenHoerer.delete(l);
     },
     async logout(opts = {}) {
-      active = false;
-      clearCloudVersions();
-      fastSeen.clear();
-      plannerList = undefined;
+      await sitzungAnhalten();
       const s = store.getState();
       const owner = status.account ?? s.graph?.account;
       // Rückfrage in der Oberfläche (shell/sign-out.ts): behalten = beiseitelegen + Stand sichern; löschen = alles weg
-      if (owner && !opts.wipe) {
-        await parkQueue(owner);
-        // i18n-ignore (Protokoll, nicht für Nutzer)
-        if (store.getMode?.() === "real") await store.keepBeforeReset?.("abmelden", accountKey(owner)).catch((error) => appLog("warn", "konto", `Sichern beim Abmelden: ${errorText(error)}`));
+      if (owner && !opts.wipe && store.getMode?.() !== "demo") {
+        try {
+          await parkQueue(store, options.kv, queue, owner, "abmelden", now());
+        } catch (error) {
+          if (status.account) {
+            transport = http(config.graphBaseUrl, status.account);
+            active = true;
+          }
+          setStatus({ error: t("hw.save.failed") });
+          throw error;
+        }
       }
+      abrufeZuruecksetzen();
       if (owner && opts.wipe) {
         await removeParked(options.kv, await parkedFor(options.kv, owner));
         await resetDeltas(options.kv, [`delta:${owner.email.toLowerCase()}`, `mailWindow:${owner.email.toLowerCase()}`]);
@@ -2720,7 +2984,13 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
         logInfo("konto", "abgemeldet, Daten dieses Kontos auf dem Gerät gelöscht");
       }
       await options.auth.logout();
+      await options.prefs?.ready;
+      options.prefs?.switchAccount(null, owner && accountKey(owner), opts.wipe);
+      chatReads = {};
+      hinweiseTrennen(owner && accountKey(owner), opts.wipe);
       await queue.clear();
+      queue.binden();
+      sperrenFuer("");
       setStatus({ account: null, capabilities: null, error: undefined, paused: undefined });
     },
     syncNow,
@@ -2792,6 +3062,7 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
     kopfNachlesen: () => kopfLeser.schritt(),
     async recheckDocs() {
       for (const o of queue.ops) o.nextAt = 0;
+      queue.wiederFragen();
       await syncNow();
     },
     async pulseNow() {
@@ -2801,12 +3072,13 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
       notesReset.add(fn);
       return () => void notesReset.delete(fn);
     },
+    notesProblem: (projectId) => notesReadAt.get(projectId ?? "")?.problem,
     async readNotes(projectId, force = false) {
       const key = projectId ?? "";
       // Fähigkeiten noch unbekannt (gleich nach der Anmeldung, erster Abgleich läuft): gleich noch einmal fragen
       if (!caps) return "pending";
       if (!caps.onenote) return "none";
-      if (!force && now() - (notesReadAt.get(key) ?? 0) < (options.notesFreshMs ?? 3 * 60_000)) return "cached";
+      if (!force && now() - (notesReadAt.get(key)?.at ?? 0) < (options.notesFreshMs ?? 3 * 60_000)) return "cached";
       if (throttledFor("/me/onenote/notebooks")) return "paused";
       const s = store.getState();
       const teamId = noTeamChosen(s) ? undefined : (s.setup?.teamId ?? s.graph?.docs?.team?.id);
@@ -2840,14 +3112,15 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
           list = pulled ? [pulled] : [];
           partial = true;
         } else list = await pullAllNotes(transport, teamId, pullContext(s, caps, options));
-        notesReadAt.set(key, now());
+        notesReadAt.set(key, { at: now() });
         if (list.length) store.applyExternal((d) => applyNotesRead(d, list, partial));
         // i18n-ignore (Protokoll, nicht für Nutzer)
         logInfo("notizen", `gelesen (${projectId ? `Projekt ${kurz(projectId)}` : "alle"}): ${list.length} Notizbücher, ${list.reduce((n, x) => n + x.sections.length, 0)} Abschnitte, ${list.reduce((n, x) => n + x.sections.reduce((m, y) => m + y.pages.length, 0), 0)} Seiten`);
         return "ok";
       } catch (error) {
         // gescheitert (z. B. bleibend 400): nicht bei jedem Öffnen neu fragen, nach `notesFreshMs` wieder („Erneut laden“ sofort)
-        notesReadAt.set(key, now());
+        const problem = offlineNow() ? t("errors.offline") : error instanceof GraphError && error.status === 403 ? t("errors.denied") : t("loading.failed");
+        notesReadAt.set(key, { at: now(), problem });
         return throttledFor("/me/onenote/notebooks") ? "paused" : (appLog("warn", "notizen", `nicht gelesen: ${errorText(error).split("\n")[0]}`), "failed"); // i18n-ignore (Protokoll, nicht für Nutzer)
       }
     },
@@ -2863,6 +3136,7 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
     stop() {
       stopped = true;
       active = false;
+      lesestandLeeren();
       offTeamLog();
       offThrottle();
       // keine ewigen „läuft“-Einträge nach Abmelden/Kontowechsel

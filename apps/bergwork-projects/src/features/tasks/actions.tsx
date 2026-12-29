@@ -11,7 +11,7 @@ import { bucketsOf, isCompleted } from "../../domain/selectors";
 import { openActivity, pauseActivity, startActivity, trackedTime } from "../../domain/time";
 import { addDays, dayKey, fmtDuration, fmtDate } from "../../domain/dates";
 import { completeTask, deleteTask, duplicateTask, moveTask, reopenTask, restoreTask, setColor, setDue, toggleAssignee, type TaskResult } from "../../domain/tasks";
-import { getState, mutate, undoThis } from "../../store/store";
+import { applyExternal, getState, mutate, undoThis } from "../../store/store";
 import { selectItem } from "../../store/nav";
 import { toast } from "../../store/ui";
 import type { MenuEntry } from "../../ui/menu";
@@ -38,6 +38,18 @@ export function run<R extends TaskResult = TaskResult>(label: string, fn: (d: St
   }
   mutate(label, (d) => void fn(d), options);
   return r;
+}
+
+/** Der aktuelle Planner-Titel ist schon eingelesen. Ein neuer Auftrag würde genau diesen Stand überschreiben. */
+export function titleConflict(id: ID, draft: string) {
+  const title = draft.trim();
+  if (!title || getState().tasks.find((task) => task.id === id)?.title === title) return;
+  const text = tr("sync.changedInPlannerAtThe", { value: title });
+  applyExternal((d) => {
+    const task = d.tasks.find((t) => t.id === id);
+    if (task?.graph) task.graph.conflict = { at: new Date().toISOString(), text };
+  });
+  toast(tr("sync.conflict", { text }));
 }
 
 /** Status wechseln; landet die Aufgabe in „wartet extern“, wird gefragt, bei wem */

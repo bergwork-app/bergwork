@@ -275,7 +275,7 @@ export function Agenda(props: { s: State; days: Date[]; blocks: Block[]; now: Da
   const groups = days
     .map((d) => ({ d, items: blocks.filter((b) => overlapMs(b, d) > 0).sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start - b.start || (a.kind === "work" ? -1 : 1)) }))
     .filter((g) => g.items.length);
-  if (!groups.length) return <Empty laden>{tr("calendar.nothingInThisPeriod")}</Empty>;
+  if (!groups.length) return <Empty laden="calendar">{tr("calendar.nothingInThisPeriod")}</Empty>;
   return (
     <div className="cal-agenda">
       {groups.map(({ d, items }) => (

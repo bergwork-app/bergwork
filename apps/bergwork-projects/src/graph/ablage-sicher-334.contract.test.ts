@@ -31,7 +31,7 @@ describe("lokal nicht sicher: Ablage online im richtigen Ordner (#334)", () => {
     await h.pull();
     const folderId = h.store.getState().projects.find((p) => p.id === P)!.graph!.extra!.folderId!;
     let ids: { mail: ID; leer: ID; datei: ID; oben: ID } | undefined;
-    // wie Mailanhänge ablegen, nachdem der Dateiabgleich die Ablage als lokal nicht sicher erkannt hat
+    // wie „Mailanhänge ablegen“, nachdem der Dateiabgleich die Ablage als lokal nicht sicher erkannt hat
     await h.change((d) => {
       const oben = createFolder(d, ROOT, null, "Korrespondenz");
       const mail = createFolder(d, ROOT, oben.id, "2026-12-17 Angebot");

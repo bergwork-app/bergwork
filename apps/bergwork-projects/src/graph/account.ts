@@ -7,29 +7,17 @@ import type { MsRole } from "../domain/types";
 import type { KeyValueStore } from "./types";
 import { t } from "../i18n";
 import "../i18n/anmeldung";
+import { accountKey, type AccountId } from "./konto";
 
-export interface AccountId {
-  email: string;
-  tenantId: string;
-  userId?: string;
-}
-
-/** Schlüssel eines Kontos: Mandant + Objekt-ID; Stände ohne Objekt-ID (bis 0.1.11) über die Adresse */
-export function accountKey(a: AccountId): string {
-  return (a.userId ? `${a.tenantId}:${a.userId}` : `mail:${a.email}`).toLowerCase();
-}
-
-/** Dasselbe Konto (Objekt-ID + Mandant; ohne Objekt-ID die Adresse) */
-export function sameAccount(a: AccountId, b: AccountId): boolean {
-  if (a.userId && b.userId) return a.userId.toLowerCase() === b.userId.toLowerCase() && a.tenantId.toLowerCase() === b.tenantId.toLowerCase();
-  return a.email.toLowerCase() === b.email.toLowerCase();
-}
+export { accountKey, sameAccount, type AccountId } from "./konto";
 
 // ---------------------------------------------------------------- Beiseitegelegtes
 
 export interface ParkedEntry {
   /** KeyValueStore-Schlüssel der Operationen */
   key: string;
+  /** Ordnername der Sitzung, null für Speicher ohne Dateisystem. Bis 0.1.106 ohne Kennung. */
+  snapshot?: string | null;
   account: string;
   email: string;
   count: number;
@@ -56,8 +44,11 @@ export async function parkedFor(kv: KeyValueStore, a: AccountId): Promise<Parked
 export async function removeParked(kv: KeyValueStore, entries: ParkedEntry[]) {
   if (!entries.length) return;
   const gone = new Set(entries.map((e) => e.key));
-  for (const k of gone) await kv.set(k, null);
   await kv.set(INDEX, (await parkedIndex(kv)).filter((p) => !gone.has(p.key)));
+  for (const entry of entries) {
+    await kv.set(entry.key, null);
+    if (entry.snapshot === null) await kv.set(entry.key + ":state", null);
+  }
 }
 
 // ---------------------------------------------------------------- Verzeichnisrollen (wids)

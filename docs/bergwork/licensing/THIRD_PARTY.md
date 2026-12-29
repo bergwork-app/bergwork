@@ -25,4 +25,3 @@ entries below are the ones that need a note (copyleft, or shipped as a separate 
 
 | Name | Version | License | Location | Upstream | Use |
 | --- | --- | --- | --- | --- | --- |
-| Stalinist One (modified as "Bergschrift") | Google Fonts release, © 2009–2011 Alexey Maslov, Jovanny Lemonad | SIL Open Font License 1.1 | `website/src/assets/fonts/` (licence text in `OFL.txt`) | https://fonts.google.com/specimen/Stalinist+One | Wordmark font with light faux-Cyrillic letters. Renamed because of the Reserved Font Name "Stalinist"; rebuilt by `scripts/build-wordmark-font.py`. |

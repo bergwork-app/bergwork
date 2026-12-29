@@ -516,6 +516,8 @@ export interface FilesPull {
    * gelten. Fehlt = alles gelesen.
    */
   unreadable?: string[];
+  /** Auf der Lesegrenze stehen gebliebene Ordner sind nicht leer (#445). */
+  deferred?: string[];
 }
 
 export interface GraphSnapshot {
@@ -1047,6 +1049,9 @@ export async function pullAll(t: GraphTransport, ctx: PullContext, kv: KeyValueS
   const areaPauses = ctx.memo?.pauses ?? new Map<string, AreaPause>();
   // Planner, Projektordner, Kanäle: gedrosselte Teile auslassen statt den Abgleich bis zu 2 min aufzuhalten
   const reading = readingTransport(t);
+  // Die Einrichtung darf länger warten. Bei schon überschrittenem Lesebudget den großen
+  // Projektabruf trotzdem erst im nächsten Durchgang beginnen.
+  const drivePause = throttledFor("/drives/");
   // `ctx` bekommt das Firmenpostfach erst aus der Einrichtung (unten): die Wache liest es jeweils frisch
   const guard = areaGuard(ctx, limited, areaPauses, undefined, () => ctx.sharedMailbox);
 
@@ -1252,7 +1257,10 @@ export async function pullAll(t: GraphTransport, ctx: PullContext, kv: KeyValueS
   if (caps.account === "personal" && storage?.kind !== "onedrive") storage = { kind: "onedrive", site: me.displayName, library: documentsLibrary(), path: projectsFolder(), url: "" };
   // Netzlaufwerk/lokaler Ordner: liest das Gerät selbst (features/projects/localCandidates.ts), nicht Microsoft 365
   if (caps.onedrive && storage && storage.kind !== "network" && (storage.kind === "onedrive" || caps.sharepoint)) {
-    snapshot.projectsDrive = await guard("projectsDrive", () => readingProjects("projects:main", storage!, ctx, (p) => pullProjectsDrive(reading, storage!, ctx, undefined, p)));
+    snapshot.projectsDrive = await guard("projectsDrive", () => readingProjects("projects:main", storage!, ctx, async (p) => {
+      if (drivePause > SYNC_MAX_WAIT_MS) throw new ThrottledRead(429, throttledFor("/drives/"), "throttled", true);
+      return pullProjectsDrive(reading, storage!, ctx, undefined, p);
+    }));
     if (snapshot.projectsDrive) snapshot.projectsDriveOf = storage;
   }
   // persönliche Projekt-Überordner: dieselbe Logik je Ordner, dazu wer ihn außer mir noch sieht (Freigaben)
@@ -3019,7 +3027,7 @@ async function pullFiles(t: GraphTransport, rootId: string, at: { driveId: strin
     appLog("warn", "abgleich", `Dateien: ${unreadable.length} Unterordner nicht lesbar (403/404), Stand behalten`);
   }
   // mit nicht lesbaren Ordnern nicht vollständig: innere Ablagen lesen dann selbst, statt einen leeren Teilbaum zu erben
-  return { rootId, driveId, rootItemId: itemId, items, complete: !level.length && !unreadable.length, ...(unreadable.length ? { unreadable } : {}) };
+  return { rootId, driveId, rootItemId: itemId, items, ...(level.length ? { deferred: level } : {}), complete: !level.length && !unreadable.length, ...(unreadable.length ? { unreadable } : {}) };
 }
 
 /**
@@ -3029,14 +3037,24 @@ async function pullFiles(t: GraphTransport, rootId: string, at: { driveId: strin
  * Ordner ein zweites Mal über Graph zu lesen. Äußere zuerst (kürzerer Pfad); unvollständig gelesene Orte (Grenze
  * 3000 Einträge) teilen nicht, dort liest die innere Ablage selbst.
  */
-async function pullOnlineRoots(t: GraphTransport, roots: PullContext["onlineRoots"], guard: <T>(name: string, fn: () => Promise<T>) => Promise<T | undefined>, zuerst?: (r: PullContext["onlineRoots"][number]) => number): Promise<FilesPull[]> {
+async function pullOnlineRoots(t: GraphTransport, roots: PullContext["onlineRoots"], guard: <T>(name: string, fn: () => Promise<T>) => Promise<T | undefined>, zuerst?: (r: PullContext["onlineRoots"][number]) => number, vorrang?: () => string | undefined): Promise<FilesPull[]> {
   const depth = (r: (typeof roots)[number]) => r.storage.path.split("/").filter(Boolean).length;
   const places: (FilesPull & { complete: boolean; ids: Set<string> })[] = [];
   const out: FilesPull[] = [];
   // `zuerst` (Nachlese): Rang vor der Tiefe; eine äußere Ablage danach übernimmt die schon gelesenen inneren
   const rang = zuerst ? new Map(roots.map((r) => [r.rootId, zuerst(r)] as const)) : null;
   const order = [...roots].sort((a, b) => (rang ? rang.get(a.rootId)! - rang.get(b.rootId)! : 0) || depth(a) - depth(b));
-  for (const r of order) {
+  // Die Navigation kann während der Nachlese wechseln. Nur die nächste, noch nicht begonnene
+  // Ablage vorziehen. Bereits gelesene Teilbäume bleiben im selben Register.
+  let vorgezogen: string | undefined;
+  for (let i = 0; i < order.length; i++) {
+    const id = vorrang?.();
+    if (id && id !== vorgezogen) {
+      vorgezogen = id;
+      const at = order.findIndex((x, j) => j >= i && x.rootId === id);
+      if (at > i) order.splice(i, 0, order.splice(at, 1)[0]!);
+    }
+    const r = order[i]!;
     const f = await guard(`files:${r.rootId}`, async (): Promise<FilesPull> => {
       const at = await resolveStorage(t, r.storage);
       const outer = places.find((p) => p.driveId === at.driveId && p.complete && (p.rootItemId === at.itemId || p.ids.has(at.itemId)));
@@ -3048,7 +3066,7 @@ async function pullOnlineRoots(t: GraphTransport, roots: PullContext["onlineRoot
       // Einträge der inneren Ablagen gehören weiter ihr (wie in der Reihenfolge nach Tiefe: die innere übernimmt zuletzt)
       return geliehen.size ? { ...pulled, items: pulled.items.filter((i) => !geliehen.has(i.id)) } : pulled;
     });
-    if (f) out.push({ rootId: f.rootId, driveId: f.driveId, rootItemId: f.rootItemId, items: f.items, ...(f.unreadable ? { unreadable: f.unreadable } : {}) });
+    if (f) out.push({ rootId: f.rootId, driveId: f.driveId, rootItemId: f.rootItemId, items: f.items, ...(f.deferred ? { deferred: f.deferred } : {}), ...(f.unreadable ? { unreadable: f.unreadable } : {}) });
   }
   return out;
 }
@@ -3068,9 +3086,9 @@ export const NACHLESE_FRIST_MS = 2 * 60_000;
  * - Reihenfolge nach `ctx.zuerst` (graph/sync.ts: Projekte, in denen ich arbeite, zuerst); eine äußere Ablage danach
  *   listet die schon gelesenen inneren nicht noch einmal
  */
-export async function pullNewOnlineRoots(t: GraphTransport, roots: PullContext["onlineRoots"], ctx: { memo?: PullMemo; now?: () => number; /** Rang je Ablage, kleiner zuerst (Projekte, in denen ich arbeite) */ zuerst?: (r: PullContext["onlineRoots"][number]) => number; /** eigener Fortschritt der Nachlese (Ablage beginnt), nicht der des Abgleichs */ melde?: (name: string) => void }, fristMs = NACHLESE_FRIST_MS, abgebrochen: () => boolean = () => false, fertig?: (pull: FilesPull) => void): Promise<{ pulls: FilesPull[]; offen: number; grund?: "gedrosselt" | "frist" | "abbruch" }> {
+export async function pullNewOnlineRoots(t: GraphTransport, roots: PullContext["onlineRoots"], ctx: { memo?: PullMemo; now?: () => number; vorrang?: () => string | undefined; limited?: string[]; /** Rang je Ablage, kleiner zuerst (Projekte, in denen ich arbeite) */ zuerst?: (r: PullContext["onlineRoots"][number]) => number; /** eigener Fortschritt der Nachlese (Ablage beginnt), nicht der des Abgleichs */ melde?: (name: string) => void }, fristMs = NACHLESE_FRIST_MS, abgebrochen: () => boolean = () => false, fertig?: (pull: FilesPull) => void): Promise<{ pulls: FilesPull[]; offen: number; grund?: "gedrosselt" | "frist" | "abbruch" }> {
   // eigener Fortschritt (graph/sync.ts: Aktivität „nachlese“): ihr Ende friert die Wache des Abgleichs nicht ein
-  const guard = areaGuard(ctx, [], ctx.memo?.pauses ?? new Map<string, AreaPause>(), ctx.melde ?? (() => undefined));
+  const guard = areaGuard(ctx, ctx.limited ?? [], ctx.memo?.pauses ?? new Map<string, AreaPause>(), ctx.melde ?? (() => undefined));
   const reading = readingTransport(t);
   const probe = (r: PullContext["onlineRoots"][number]) => `/drives/${r.storage.driveId ?? "x"}/items/${r.storage.itemId ?? "x"}/children`;
   let gedrosselt = roots.some((r) => throttledFor(probe(r)) > 0);
@@ -3116,7 +3134,7 @@ export async function pullNewOnlineRoots(t: GraphTransport, roots: PullContext["
       grund ??= Date.now() >= ende ? "frist" : undefined;
     } else fertig?.(out as unknown as FilesPull);
     return out;
-  }, ctx.zuerst);
+  }, ctx.zuerst, ctx.vorrang);
   // Abbruch schreibt graph/sync.ts (erst dort steht fest, was übernommen ist)
   // i18n-ignore (Protokoll, nicht für Nutzer)
   if (offen && grund !== "abbruch") logInfo("abgleich", `Nachlese: ${offen} Ablagen im nächsten Takt${grund ? ` (${grund === "gedrosselt" ? "gedrosselt" : "Frist"})` : ""}`);

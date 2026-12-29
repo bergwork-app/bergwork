@@ -8,6 +8,7 @@
 //   liegt nur am PC, nie im Repo; ohne ihn bricht das Skript ab (außer --unsigned).
 // - Je Ziel eine eigene APK (--split-per-abi), dazu SHA256SUMS im Ausgabeordner (Vorgabe ~/Workspace/projects-android/<version>).
 // - Jede Bibliothek in der APK muss für Speicherseiten von 16 KB ausgerichtet sein (src-tauri/build.rs), sonst Abbruch.
+// - Die App-Symbole in der APK müssen die aus src-tauri/icons/android sein (0.1.105 trug noch das alte Zeichen), sonst Abbruch.
 // - Braucht JAVA_HOME, ANDROID_HOME, NDK_HOME (siehe docs/ANDROID.md).
 
 import { spawnSync } from "node:child_process";
@@ -16,6 +17,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSyn
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { apkIconProblems } from "../../../packages/desktop-release/apk-icons.mjs";
 import { pageSizeProblems } from "../../../packages/desktop-release/page-size.mjs";
 
 const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -48,6 +50,8 @@ if (!apks.length) fail(`keine APK unter ${apkRoot}`);
 // Android 15+ mit 16-KB-Seiten (#438), dieselbe Prüfung wie bei berg:work PDF
 const seiten = apks.flatMap((apk) => pageSizeProblems(readFileSync(apk)));
 if (seiten.length) fail(seiten.join("\n  "));
+const symbole = apks.flatMap((apk) => apkIconProblems(apk, join(app, "src-tauri/icons/android")));
+if (symbole.length) fail(symbole.join("\n  "));
 mkdirSync(out, { recursive: true });
 const sums = [];
 for (const apk of apks) {

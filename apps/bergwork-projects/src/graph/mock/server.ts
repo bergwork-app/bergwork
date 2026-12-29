@@ -1736,8 +1736,9 @@ export function createMockGraph(options: MockGraphOptions = {}) {
         return noContent;
       }
     }
-    if (r5 === "softDelete" && c.method === "POST") {
-      m.deletedDateTime = new Date().toISOString();
+    if ((r5 === "softDelete" || r5 === "undoSoftDelete") && c.method === "POST") {
+      if (m.from?.user?.id !== c.user) return err(403, "Forbidden", "Nur eigene Nachrichten");
+      m.deletedDateTime = r5 === "softDelete" ? new Date().toISOString() : null;
       return noContent;
     }
     if ((r5 === "setReaction" || r5 === "unsetReaction") && c.method === "POST") {

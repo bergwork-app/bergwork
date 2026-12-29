@@ -7,7 +7,7 @@ import { addDays, allDayRange, dayKey, fromDayKey } from "../domain/dates";
 import { RESPONSE_ACTION, SHOW_AS_TO, eventTimesFromGraph, fromGraphTime, originalDay, recurrenceToGraph } from "./convert";
 import { eventTimesToGraph } from "./event-times";
 import { linkStorage, snapshotOf } from "../domain/event-links";
-import { EVENT_FIELDS, LEUTE_FELDER, istLeuteFeld, type GraphOp } from "./ops";
+import { eventPatch, EVENT_FIELDS, LEUTE_FELDER, istLeuteFeld, type GraphOp } from "./ops";
 import { EVENT_SELECT, type GEvent } from "./pull";
 import { eventFrom, hauptOrt } from "./map";
 import { CLASH, merge3, sameJson } from "./doc-merge";
@@ -17,7 +17,7 @@ import { KENNUNG_MS, VERSUCHE, anwenden, frischLesen, ifMatch, kennungsSchutz, k
 import { currentLang, t as tr } from "../i18n";
 import { descriptionWithExtras } from "../domain/attendees";
 import { hasAppLink, keepLocalLinks, outsideRecipients, withoutAppLinksText } from "../domain/app-links-aussen";
-import { eventTextGoesAlong, eventAussen, eventRecipients, responseAussen, type AussenWirkung } from "../domain/aussen";
+import { eventTextGoesAlong, eventAussen, eventRecipients, gastStand, responseAussen, type AussenWirkung } from "../domain/aussen";
 import "../i18n/einrichtung";
 import "../i18n/vorlage-ordner";
 import "../i18n/aufgaben-anhaenge";
@@ -25,14 +25,14 @@ import "../i18n/aussen";
 import "../i18n/einrichtung";
 import "../i18n/voraussetzungen";
 import "../i18n/hinweise";
-import { Exec, type ExecResult, type Handler, Stop, aussenOffen, clearConflict, done, erstNachsehen, extProps, find, findByLocalId, gone, handlerFor, linkTarget, merkeAufruf, nichtGefunden, patchItem, pushNotice, relinked, updateLinkFile, weg, zweiterLauf } from "./exec";
+import { Exec, type ExecContext, type ExecResult, type Handler, Stop, clearConflict, done, erstNachsehen, extProps, find, findByLocalId, gone, handlerFor, linkTarget, merkeAufruf, nichtGefunden, patchItem, pushNotice, relinked, updateLinkFile, weg, zweiterLauf } from "./exec";
 
 /** Einreihen des Auftrags (graph/queue.ts `QueuedOp`); direkt ausgeführt: nie */
 const seitWann = (op: GraphOp): number => (op as { createdAt?: number }).createdAt ?? Number.POSITIVE_INFINITY;
 
 /** Empfänger und Fassung derselben Kopie, bei einer Absage auch für das konkrete Vorkommen. */
 async function outlookRecipients(x: Exec, base: string, graphId: string, ownerId: ID) {
-  const res = await x.call<Pick<GEvent, "isOrganizer" | "attendees" | "changeKey">>({ method: "GET", path: `${base}/events/${graphId}?$select=isOrganizer,attendees,changeKey` }, [404]);
+  const res = await x.call<GEvent>({ method: "GET", path: `${base}/events/${graphId}?$select=isOrganizer,attendees,changeKey,subject,start,end,location,locations,isAllDay,body,isOnlineMeeting,type,recurrence`, headers: UTC }, [404]);
   if (res.status === 404) return null;
   const owner = klein(x.person(ownerId)?.email ?? "");
   const an: AussenWirkung["an"] = [];
@@ -40,7 +40,7 @@ async function outlookRecipients(x: Exec, base: string, graphId: string, ownerId
     const email = a.emailAddress?.address;
     if (email && a.type !== "resource" && klein(email) !== owner) an.push({ email, name: a.emailAddress.name || email, art: "cancel" });
   }
-  return { an, fassung: res.body.changeKey };
+  return { an, fassung: res.body.changeKey, termin: eventFrom(x.s, res.body, undefined, ownerId, owner) };
 }
 
 async function terminAbsagen(x: Exec, op: GraphOp, base: string, graphId: string, ownerId: ID): Promise<ExecResult> {
@@ -50,10 +50,12 @@ async function terminAbsagen(x: Exec, op: GraphOp, base: string, graphId: string
   for (let i = 0; i < VERSUCHE; i++) {
     const jetzt = await outlookRecipients(x, base, graphId, ownerId);
     if (!jetzt) return fehlt();
+    if (op.data?.zurueckgenommen) return gone();
     if (!jetzt.fassung) break;
-    const held = terminOffen(x, op, jetzt.an);
-    if (held) return held;
     await schutz.gelesen(jetzt.fassung);
+    if (op.data?.zurueckgenommen) return gone();
+    const held = terminOffen(x, op, jetzt.an, jetzt.termin);
+    if (held) return held;
     // Ohne Gäste nach drei Ablehnungen derselben Fassung ohne If-Match löschen, mit Gästen erst nach `KENNUNG_MS` (#419)
     const headers = ifMatch(jetzt.fassung, abgelehnt, i, op.kind, !jetzt.an.length || schutz.ohneErlaubt(jetzt.fassung));
     // außenwirkung: Absage an die tatsächlichen Gäste – Nutzer bestätigt für genau diese Empfänger
@@ -111,18 +113,47 @@ function teilnehmerUebernehmen(s: State, y: CalendarEvent, gesendet: Teilnehmer[
   if (y.external) y.external = y.external.filter((a) => !weg.has(klein(a.email)));
 }
 
-/** Die Freigabe gilt nur für die bestätigte Art der Post an genau diese Adresse. */
-function terminOffen(x: Exec, op: GraphOp, an: AussenWirkung["an"]): ExecResult | null {
-  const frei = op.data?.aussen as AussenWirkung | undefined;
-  const passt = (a: { art: string; email: string }, y: { art: string; email: string }) => y.art === a.art && klein(y.email) === klein(a.email);
-  const gedeckt = frei?.ok ? an.filter((a) => frei.an.some((y) => passt(a, y))) : [];
-  // „Nicht senden“ bringt die frühere Fassung zurück: deren Freigaben (etwa die Aktualisierung statt der Absage) bleiben,
-  // sonst fragte die App danach ein zweites Mal (#419). Gefragt wird weiter nur nach dem, was nicht genau so freigegeben ist.
-  const frage = x.ctx.frageAussen;
-  const y: Exec = frage && frei?.ok
-    ? Object.assign(Object.create(x) as Exec, { ctx: { ...x.ctx, frageAussen: (o: GraphOp, w: AussenWirkung) => frage(o, { ...w, frei: [...(w.frei ?? []), ...frei.an.filter((f) => !(w.frei ?? []).some((z) => passt(z, f)) && !w.an.some((z) => passt(z, f)))] }) } })
-    : x;
-  return aussenOffen(y, { ...op, data: { ...op.data, aussen: { an: gedeckt, ok: true } } }, { an }, true);
+/** Wer an diesem Termin steht: Empfänger, Rollen und Räume, unabhängig von Reihenfolge und Schreibweise. */
+function verteiler(s: State, e: CalendarEvent): string[][] {
+  const an = eventRecipients(s, e).map((a) => klein(a.email));
+  const optional = (e.optional ?? []).map(klein).filter((a) => an.includes(a));
+  return [an, optional, (e.resources ?? []).map((a) => klein(a.email))].map((l) => [...new Set(l)].sort());
+}
+
+/**
+ * Die letzte Prüfung gilt dem tatsächlichen Inhalt und der vollständigen Empfängerliste: `e` ist der Termin, wie er
+ * hinausginge. Bei einem Serientag ist er mit Outlook zusammengeführt, `lokal` ist dann der eigene Stand (#439).
+ */
+function terminOffen(x: Exec, op: GraphOp, an: AussenWirkung["an"], e: CalendarEvent, lokal = e): ExecResult | null {
+  if (!an.length) return null;
+  const stand = gastStand(e);
+  const alt = op.data?.stand as CalendarEvent | undefined;
+  const w = op.data?.aussen as AussenWirkung | undefined;
+  const ganz = op.kind === "event.create" || op.kind === "event.detach";
+  const leuteWie = (b: CalendarEvent) => !!alt && (op.kind === "event.create"
+    ? [...LEUTE_FELDER, "resources" as const].every((k) => sameJson(alt[k] ?? [], b[k] ?? []))
+    : sameJson(verteiler(x.s, { ...alt, ownerId: b.ownerId, isOrganizer: b.isOrganizer }), verteiler(x.s, b)));
+  const gleich = (a: AussenWirkung["an"][number], b: AussenWirkung["an"][number]) =>
+    a.art === b.art && klein(a.email) === klein(b.email);
+  const inhaltWie = (b: CalendarEvent) => !!alt && EVENT_FIELDS.every((k) => {
+    if (istLeuteFeld(k) || !(k in alt || k in gastStand(b))) return true;
+    if (op.kind === "event.create") return sameJson(alt[k], b[k]);
+    if (k === "recurrence" && op.data?.day) return true;
+    return sameJson(feld(alt, k), feld(b, k));
+  });
+  const inhalt = inhaltWie(e);
+  const bekannt = w?.ok && (!ganz || inhalt) ? w.an.filter((a) => an.some((b) => gleich(a, b))) : [];
+  const neu = an.filter((a) => !bekannt.some((b) => gleich(a, b)));
+  if (!neu.length && inhalt && bekannt.length === w?.an.length && (!ganz || leuteWie(e))) return null;
+  const offen = neu.length ? neu : an;
+  const frei = neu.length ? bekannt : [];
+  if (!x.ctx.frageAussen) return { status: "conflict", text: tr("aussen.zurueckgehalten", { count: offen.length }) };
+  // Nach Neustart kann der Entwurf schon einen weiteren Text enthalten. Nur zur
+  // gespeicherten Fassung fragen, niemals deren inzwischen entfernte Gäste übernehmen.
+  const text = ganz && leuteWie(lokal) && !inhaltWie(lokal);
+  const frage = { ...op, data: { ...op.data, stand: text && !w?.ok ? alt : stand, aussen: inhalt ? w : undefined } };
+  x.ctx.frageAussen(frage, { an: offen, frei }, text && w?.ok ? op : undefined);
+  return gone();
 }
 
 type TerminFeld = (typeof EVENT_FIELDS)[number];
@@ -206,22 +237,31 @@ function feld(e: CalendarEvent, k: TerminFeld): unknown {
   }
 }
 
-function terminKonflikt(k?: TerminFeld): never {
+function terminKonflikt(k?: TerminFeld, meins?: CalendarEvent, frisch?: CalendarEvent): never {
   const name: Partial<Record<TerminFeld, string>> = {
     start: tr("common.start"), end: tr("common.end"), allDay: tr("common.allDay"), title: tr("common.title"),
     location: tr("common.location"), room: tr("common.location"), description: tr("common.description"),
     extraAttendees: tr("calendar.attendees"), reminderMin: tr("common.reminder"), projectId: tr("common.project"),
   };
-  throw new Stop({ status: "conflict", text: tr("sync.changedInOutlookAtThe", { join: (k && name[k]) ?? tr("common.event") }) });
+  const text = tr("sync.changedInOutlookAtThe", { join: (k && name[k]) ?? tr("common.event") });
+  // Der erste aktuelle Abruf kann erst beim Senden eintreffen. Den fremden Wert wie beim Puls
+  // sofort zeigen, ohne inzwischen weiterbearbeitete Felder zu überschreiben.
+  const apply = k && meins && frisch ? (s: State) => patchItem(s.events, meins.id, (y) => {
+    if (!eventRecipients(s, frisch).length || !sameJson(y[k], meins[k])) return;
+    if (frisch[k] === undefined) delete y[k];
+    else Object.assign(y, { [k]: frisch[k] });
+  }) : undefined;
+  throw new Stop({ status: "conflict", text, apply });
 }
 
 /**
  * Nur meine Änderungen auf die gelesene Fassung legen. Was schon so dasteht, geht auch nach verlorener Antwort nicht
  * erneut hinaus (#401). Bei einem Widerspruch bleibt der ganze Auftrag ungeschrieben, einschließlich der Einladungen.
  * `vertraut`: Outlook steht noch auf der Fassung, die wir zuletzt geschrieben bzw. gelesen haben, also hat niemand sonst
- * etwas geändert. Dann gibt es keinen Feldvergleich (#419).
+ * etwas geändert. Nur ohne Gäste genügt das (#419). Während einer Frage kann ein Abruf die lokale Kennung
+ * bereits nachgezogen haben, obwohl sich das erfragte Feld in Outlook geändert hat.
  */
-function terminFelder(alt: CalendarEvent, e: CalendarEvent, frisch: CalendarEvent, keys: TerminFeld[], vertraut = false) {
+function terminFelder(alt: CalendarEvent, e: CalendarEvent, frisch: CalendarEvent, keys: TerminFeld[], vertraut: boolean, vorgemerkt?: ExecContext["terminVorgemerkt"]) {
   const neu = { ...frisch, id: e.id };
   const fields: Record<string, unknown> = {};
   for (const k of keys) {
@@ -240,7 +280,10 @@ function terminFelder(alt: CalendarEvent, e: CalendarEvent, frisch: CalendarEven
       if (sameJson(tage, frisch.doneDays ?? {})) continue;
       fields[k] = tage;
     } else {
-      if (!sameJson(dort, vorher)) terminKonflikt(k);
+      if (!sameJson(dort, vorher)) {
+        if (vorgemerkt?.(e.id, k, frisch[k])) terminKonflikt(k);
+        terminKonflikt(k, e, frisch);
+      }
       fields[k] = e[k];
     }
   }
@@ -276,18 +319,22 @@ function onlineKonflikt(e: CalendarEvent, ganz = false): ExecResult {
 }
 
 /** Ein Schreibweg für Einzeltermine, Serien und deren Ausnahmen (#417). */
-async function terminSchreiben(op: GraphOp, x: Exec, e: CalendarEvent, master?: CalendarEvent): Promise<ExecResult> {
-  const base = calendarBase(x, master?.ownerId ?? e.ownerId);
+async function terminSchreiben(op: GraphOp, x: Exec, lokal: CalendarEvent, master?: CalendarEvent): Promise<ExecResult> {
+  const base = calendarBase(x, master?.ownerId ?? lokal.ownerId);
   const day = op.data?.day as string;
   // Ohne den früheren Stand ist eine eigene Änderung nicht von einer zwischenzeitlich geänderten Serie zu unterscheiden.
   if (master && !op.data?.vorher) terminKonflikt();
   const keys = EVENT_FIELDS.filter((k) => master ? k !== "recurrence" : k in (op.fields ?? {}) || k in (op.base ?? {}));
   const leuteGeaendert = keys.some(istLeuteFeld);
   if (!master && !op.base && keys.some((k) => !istLeuteFeld(k))) terminKonflikt();
-  // Bei älteren gespeicherten Aufträgen fehlt ein zuvor leeres Feld nach der JSON-Rundreise.
+  // Nur die Felder am Auftrag wurden bestätigt. Auch bei älteren JSON-Aufträgen heißt ein
+  // fehlender Wert auf einer der beiden Seiten „leer“. Der Store kann schon die nächste Eingabe zeigen.
+  const stand = (werte: GraphOp["fields"]): CalendarEvent =>
+    ({ ...lokal, ...op.data?.leute, ...Object.fromEntries(keys.map((k) => [k, werte?.[k]])) });
+  const e = master ? lokal : stand(op.fields);
   const alt: CalendarEvent = master
     ? { id: e.id, ownerId: e.ownerId, ...op.data!.vorher, ...(op.data!.leute ?? { attendeeIds: [] }) }
-    : { ...e, ...Object.fromEntries(keys.map((k) => [k, op.base?.[k]])) };
+    : stand(op.base);
   const nachher = teilnehmerVon(x, e);
   const bleibt = new Set(nachher.map(adresse));
   const vorher = master
@@ -305,7 +352,7 @@ async function terminSchreiben(op: GraphOp, x: Exec, e: CalendarEvent, master?: 
   const eigen = klein(x.person(e.ownerId)?.email ?? "");
   const menge = (list: Teilnehmer[]) => [...new Set(list.filter((a) => a.type !== "resource").map(adresse))].filter((a) => a && a !== eigen).sort().join();
   // Reine Teilnehmeränderung: auch den Text lesen, weil ein erster externer Gast App-Links ausschließt.
-  const select = keys.every(istLeuteFeld) ? "attendees,changeKey,id,start,end,isAllDay,isOrganizer,isOnlineMeeting,onlineMeeting,body" : EVENT_SELECT;
+  const select = keys.every(istLeuteFeld) ? `attendees,${EVENT_SELECT.replace("attendees,", "")}` : EVENT_SELECT;
   const lesen = async (id: string, abgelehnt?: string) => frischLesen(async () => {
     const res = await x.call<GEvent>({ method: "GET", path: `${base}/events/${id}?$select=${select}&$expand=${EXPAND_EVENT_PROPS}`, headers: UTC }, [404]);
     if (res.status === 404) return null;
@@ -336,9 +383,13 @@ async function terminSchreiben(op: GraphOp, x: Exec, e: CalendarEvent, master?: 
       // Eingabe kopierbar im Hinweis), Zeit, Titel, Ort und Teilnehmer gehen hinaus (#419). Bei Wiederholung kann sie schon dastehen.
       const textZurueck = online && TEXT.some((k) => keys.includes(k) && !sameJson(feld(e, k), feld(alt, k)) && !sameJson(feld(e, k), feld(frisch, k)));
       const schreibKeys = textZurueck ? keys.filter((k) => !(TEXT as readonly string[]).includes(k)) : keys;
-      const vertraut = !master && !!g.changeKey && g.changeKey === e.graph?.etag;
-      const { neu, fields } = terminFelder(alt, e, frisch, schreibKeys, vertraut);
-      const liste = leuteGeaendert ? teilnehmerListe(g.attendees ?? [], vorher, nachher) : null;
+      const vertraut = !master && !op.data?.aussen && !eventRecipients(x.s, frisch).length && !!g.changeKey && g.changeKey === e.graph?.etag;
+      const { neu, fields } = terminFelder(alt, e, frisch, schreibKeys, vertraut, x.ctx.terminVorgemerkt);
+      // Eine inzwischen widerrufene Einladung darf auch aus einem älteren Auftrag nicht hinausgehen.
+      const aktuell = (x.ctx.jetzt?.() ?? x.s).events.find((y) => y.id === e.id);
+      if (!aktuell) return gone();
+      const zulassen = new Set([...(vorher ?? []), ...teilnehmerVon(x, aktuell)].map(adresse));
+      const liste = leuteGeaendert ? teilnehmerListe(g.attendees ?? [], vorher, nachher.filter((a) => zulassen.has(adresse(a)))) : null;
       if (liste) {
         const an = eventFrom(x.s, { ...g, attendees: liste }, undefined, e.ownerId, eigen);
         for (const k of LEUTE_FELDER) Object.assign(neu, { [k]: an[k] });
@@ -357,7 +408,8 @@ async function terminSchreiben(op: GraphOp, x: Exec, e: CalendarEvent, master?: 
       let ref = g;
       if (schreiben) {
         const wirkung = eventAussen(x.s, frisch, neu, Object.keys(fields));
-        const held = terminOffen(x, op, wirkung?.an ?? []);
+        const hinaus = master && textZurueck ? { ...neu, description: e.description, extraAttendees: e.extraAttendees } : neu;
+        const held = terminOffen(x, op, wirkung?.an ?? [], hinaus, master ? e : neu);
         if (held) return held;
         // Dauerhaft abgelehnte Kennung (#419): ohne Gäste nach drei Ablehnungen derselben Fassung in dieser Runde ohne
         // If-Match schreiben wie früher. Mit Gästen erst, wenn dieselbe Fassung seit `KENNUNG_MS` abgelehnt wird.
@@ -390,6 +442,7 @@ async function terminSchreiben(op: GraphOp, x: Exec, e: CalendarEvent, master?: 
         const mitnehmen = (gruppe: readonly TerminFeld[]) => {
           for (const k of gruppe) {
             if (!sameJson(y[k], e[k]) || sameJson(y[k], neu[k])) continue;
+            if (x.ctx.terminVorgemerkt?.(e.id, k, neu[k])) continue;
             if (neu[k] === undefined) delete y[k];
             else Object.assign(y, { [k]: neu[k] });
           }
@@ -498,10 +551,20 @@ async function restoreLinks(x: Exec, projectId: ID): Promise<ExecResult> {
  * Zuordnung in der eigenen Kopie und der Termin zeigt den Grund (`linkError`).
  */
 async function setEventLink(op: GraphOp, x: Exec): Promise<ExecResult> {
-  const e = x.s.events.find((y) => y.id === op.ref);
+  let e = x.s.events.find((y) => y.id === op.ref);
   const data = op.data ?? {};
   if (data.restore) return restoreLinks(x, data.restore as ID);
-  if (!e && !data.gone) return gone();
+  // Offline umgeordnet, dann lokal gelöscht. Nach abgelehnter Absage zählt die
+  // eigene Kopie in Outlook, einschließlich des Schutzes privater Termine.
+  if (!e && !data.gone && data.graphId && op.fields?.projectId) {
+    const dort = await x.call<GEvent>({ method: "GET", path: `/me/events/${data.graphId}?$select=${EVENT_SELECT}`, headers: UTC }, [404]);
+    if (dort.status !== 404) {
+      if (!data.key || dort.body.iCalUId !== data.key) return { status: "conflict", text: tr("hw.warum.clash") };
+      e = eventFrom(x.s, dort.body, undefined, x.s.me, klein(x.person(x.s.me)?.email ?? ""));
+    }
+  }
+  // umgeordnet und danach gelöscht: nur noch aus dem vorigen Projekt nehmen
+  if (!e && !data.gone && (data.refresh || !op.base?.projectId)) return gone();
   if (e && !e.linked && !e.graph) x.defer(tr("sync.eventStillInOutlook"));
   const master = e?.seriesId ? x.s.events.find((m) => m.id === e.seriesId) : undefined;
   const key: string | undefined = (e?.linked ? e.linkKey : undefined) ?? e?.linkKey ?? (data.key as string | undefined);
@@ -510,7 +573,7 @@ async function setEventLink(op: GraphOp, x: Exec): Promise<ExecResult> {
     // ohne Schlüssel (z. B. Outlook liefert keinen): nur die eigene Markierung, wie bis 0.1.19
     return done();
   }
-  const to = (op.fields?.projectId ?? null) as ID | null;
+  const to = (e || data.gone ? op.fields?.projectId ?? null : null) as ID | null;
   const from = (op.base?.projectId ?? null) as ID | null;
   if (data.verify) {
     const found = await stillInCalendar(x, key);
@@ -712,7 +775,7 @@ export const HANDLERS: Partial<Record<GraphOp["kind"], Handler>> = {
 
   // ------------------------------------------------------------ Kalender
   async "event.create"(op, x) {
-    const e = find(x.s.events, op.ref, tr("common.event"));
+    let e = find(x.s.events, op.ref, tr("common.event"));
     if (e.graph) return gone();
     // Entwurf: erst mit „Speichern“/„Einladung senden“ (domain/aussen.ts)
     if (e.draft) return gone();
@@ -724,13 +787,26 @@ export const HANDLERS: Partial<Record<GraphOp["kind"], Handler>> = {
     if (!created) {
       const offen = await nichtGefunden(x, op, () => ({ status: "failed", text: tr("sync.sendUnsure") }), eventRecipients(x.s, e).length > 0);
       if (offen) return offen;
-      const held = aussenOffen(x, op, eventAussen(x.s, undefined, e), true);
+      const aktuell = (x.ctx.jetzt?.() ?? x.s).events.find((y) => y.id === e.id);
+      if (!aktuell || aktuell.draft || aktuell.graph) return gone();
+      e = aktuell;
+      const held = terminOffen(x, op, eventAussen(x.s, undefined, e)?.an ?? [], e);
       if (held) return held;
-      await merkeAufruf(x, op, { transactionId: x.terminId(op) });
+      // `gesendet`: geht die Antwort verloren, zeigt der Vergleich damit, was hier seitdem geändert wurde (#439)
+      await merkeAufruf(x, op, { transactionId: x.terminId(op), gesendet: Object.fromEntries(EVENT_FIELDS.map((k) => [k, e[k]])) });
+      const vorPost = (x.ctx.jetzt?.() ?? x.s).events.find((y) => y.id === e.id);
+      if (!vorPost || vorPost.draft || vorPost.graph) return gone();
+      if (!sameJson(gastStand(e), gastStand(vorPost))) return { status: "retry", error: tr("sync.eventIsChangingRightNow"), afterMs: 1 };
     }
+    const neu = !created;
     // außenwirkung: Teilnehmer (attendees) bekommen von Exchange eine Einladung – Nutzer drückt „Einladung senden“ (Empfänger sichtbar) bzw. bestätigt die Rückfrage
     created ??= (await x.call<{ id: string; changeKey?: string; webLink?: string; iCalUId?: string }>({ method: "POST", path: `${base}/events`, body: eventBody(x, e, undefined, undefined, [...teilnehmerVon(x, e), ...(e.resources ?? []).map((a) => ({ emailAddress: { name: a.name, address: a.email }, type: "resource" }))]), headers: { prefer: 'outlook.timezone="UTC"' } })).body;
     // Schlüssel der Besprechung (gleich in allen Kopien) für die Projektzuordnung; eine eingefügte Kopie bekommt ihren eigenen
+    const jetzt = x.ctx.jetzt?.() ?? x.s;
+    const weiter = jetzt.events.find((y) => y.id === e.id);
+    const gesendet = op.data?.gesendet as Partial<CalendarEvent> | undefined;
+    const angelegt: CalendarEvent | undefined = neu ? e : gesendet && { ...e, ...Object.fromEntries(EVENT_FIELDS.map((k) => [k, gesendet[k]])) };
+    const nachtrag = weiter && angelegt && eventPatch(jetzt, angelegt, weiter);
     const ical = (created as { iCalUId?: string }).iCalUId;
     return done(
       (s) =>
@@ -741,6 +817,7 @@ export const HANDLERS: Partial<Record<GraphOp["kind"], Handler>> = {
           delete y.linked;
         }),
       tr("sync.eventCreatedInOutlook", { title: e.title }),
+      nachtrag ? [nachtrag] : undefined,
     );
   },
   async "event.patch"(op, x) {
@@ -750,17 +827,19 @@ export const HANDLERS: Partial<Record<GraphOp["kind"], Handler>> = {
   },
   async "event.respond"(op, x) {
     const e = find(x.s.events, op.ref, tr("common.event"));
-    const action = RESPONSE_ACTION[e.response as keyof typeof RESPONSE_ACTION];
-    if (!action) return gone();
+    const antwort = op.fields?.response ?? e.response;
+    const action = RESPONSE_ACTION[antwort as keyof typeof RESPONSE_ACTION];
+    if (!action || op.data?.zurueckgenommen) return gone();
+    // Bis 0.1.106 blieb nach Strg+Z eine frühere Antwort in der Warteschlange.
+    // Bei Widerspruch erst am Hinweis erneut versuchen, auch eine stille Zusage ändert den Kalender.
+    if (x.ctx.wieder && !op.data?.stand && antwort !== e.response && !op.data?.nachgefragt)
+      return { status: "failed", text: tr("hw.warum.clash"), nachfragen: true };
     // „Nicht senden“ (Rückfrage): zu-/absagen ohne Mail an den Organisator
     const quiet = op.data?.sendResponse === false;
-    if (!quiet) {
-      const held = aussenOffen(x, op, responseAussen(e));
-      if (held) return held;
-    }
-    // voriger Versuch unklar (#261: 503/502 nach der Ausführung möglich): steht die Antwort schon, keine zweite Antwort-Mail
-    if (erstNachsehen(x)) {
-      const now = await x.call<{ responseStatus?: { response?: string; time?: string } }>({ method: "GET", path: `${calendarBase(x, e.ownerId)}/events/${e.graph!.id}?$select=responseStatus` }, [404]);
+    // Vor einer Antwort den tatsächlichen Organisator prüfen, nach unklarem Ausgang auch die Antwort.
+    if (!quiet || erstNachsehen(x)) {
+      const now = await x.call<GEvent & { responseStatus?: { time?: string } }>({ method: "GET", path: `${calendarBase(x, e.ownerId)}/events/${e.graph!.id}?$select=responseStatus,${EVENT_SELECT.replace("responseStatus,", "")}`, headers: UTC }, [404]);
+      if (now.status === 404) return gone();
       const want = { accept: "accepted", decline: "declined", tentativelyAccept: "tentativelyAccepted" }[action as "accept"];
       // i18n-ignore (Protokoll, nicht für Nutzer)
       if (now.status === 200 && want && now.body.responseStatus?.response === want && x.ctx.wieder) zweiterLauf(op, "Antwort steht schon in Outlook"); // i18n-ignore (Protokoll)
@@ -773,7 +852,15 @@ export const HANDLERS: Partial<Record<GraphOp["kind"], Handler>> = {
         zweiterLauf(op, "inzwischen anders geantwortet, nachgefragt"); // i18n-ignore (Protokoll)
         return { status: "conflict", text: tr("hw.warum.clash") };
       }
+      if (!quiet) {
+        const termin = eventFrom(x.s, now.body, undefined, e.ownerId, klein(x.person(e.ownerId)?.email ?? ""));
+        const an = responseAussen(termin)?.an;
+        if (!an?.[0]?.email) return { status: "conflict", text: tr("hw.warum.clash") };
+        const held = terminOffen(x, { ...op, fields: { response: antwort } }, an, termin);
+        if (held) return held;
+      }
     }
+    if (op.data?.zurueckgenommen) return gone();
     // außenwirkung: Organisator bekommt die Antwort-Mail (nur mit sendResponse true) – Nutzer klickt Zusagen/Absagen und bestätigt „Antwort senden?“
     await x.call({ method: "POST", path: `${calendarBase(x, e.ownerId)}/events/${e.graph!.id}/${action}`, body: { sendResponse: !quiet } });
     return done();
@@ -797,7 +884,10 @@ export const HANDLERS: Partial<Record<GraphOp["kind"], Handler>> = {
   },
   async "event.delete"(op, x) {
     const base = calendarBase(x, op.data!.ownerId, op.data!.ownerEmail);
-    return terminAbsagen(x, op, base, op.data!.graphId, op.data!.ownerId);
+    const res = await terminAbsagen(x, op, base, op.data!.graphId, op.data!.ownerId);
+    const z = op.data!.zuordnung as { projectId: ID; key: string } | undefined;
+    if (res.status !== "done" || !z || op.data!.zurueckgenommen) return res;
+    return { ...res, follow: [{ key: `eventLink.set:${op.ref}`, kind: "eventLink.set", ref: op.ref, fields: { projectId: null }, base: { projectId: z.projectId }, data: { key: z.key, gone: true } }] };
   },
 
   // ------------------------------------------------------------ Zeitsegmente

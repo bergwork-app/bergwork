@@ -1012,9 +1012,11 @@ export const HANDLERS: Partial<Record<GraphOp["kind"], Handler>> = {
     };
   },
   async "task.patch"(op, x) {
-    const t = find(x.s.tasks, op.ref, tr("common.task"));
-    if (!t.graph || t.deleted) return gone();
+    const aktuell = find(x.s.tasks, op.ref, tr("common.task"));
+    if (!aktuell.graph || aktuell.deleted) return gone();
     const f = op.fields ?? {};
+    // Nach einer Rückkehr kann der Abruf bereits den alten Planner-Stand zeigen.
+    const t = { ...aktuell, ...f, graph: aktuell.graph };
     if (t.graph.extra?.todoListId) {
       const listId = t.graph.extra.todoListId;
       const body = todoBody(x, t, f);

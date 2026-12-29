@@ -20,13 +20,21 @@ export interface AussenEmpfaenger extends Address {
   /** Person in Bergwork (Planner-Zuweisung: wer wieder herausgenommen wird, wenn nicht gesendet wird) */
   ref?: ID;
 }
+/** Die Rückfrage zeigt bei einem veränderten Verteiler auch alle bisherigen Empfänger, die noch Post erhalten. */
+export interface AussenFrage {
+  an: AussenEmpfaenger[];
+  neu: boolean;
+  termin?: Partial<CalendarEvent>;
+  weitere?: AussenEmpfaenger[];
+}
+
 /** Was ein Auftrag an andere verschickt; `ok` = vom Nutzer ausdrücklich freigegeben */
 export interface AussenWirkung {
   an: AussenEmpfaenger[];
   ok?: boolean;
   /**
    * Zurückgehaltener Auftrag (#356b): Empfänger desselben Auftrags, die der Nutzer schon ausdrücklich gewählt hat. Die
-   * Rückfrage nennt nur `an`; „Nicht senden“ nimmt nur `an` zurück, diese gehen wie gewählt raus; „Senden“ schickt beides.
+   * Rückfrage nennt bei Terminen alle Empfänger. „Senden“ gilt für die gesamte angezeigte Fassung.
    */
   frei?: AussenEmpfaenger[];
 }
@@ -39,6 +47,12 @@ const low = (x: string) => x.trim().toLowerCase();
  * Markierungen (Projekt, abgehakt, Herkunft – erweiterte Eigenschaften).
  */
 export const EVENT_NOTIFY_FIELDS = new Set(["title", "start", "end", "allDay", "location", "room", "online", "attendeeIds", "external", "optional", "extraAttendees", "description", "recurrence"]);
+
+/** Vor der Graph-ID gibt es noch keinen PATCH. Bei Anlage und Lösen muss die Freigabe
+ * daher den vollständigen Inhalt für die Gäste binden, auch wenn sie erst später erfragt wird. */
+export function gastStand(e: CalendarEvent): Partial<CalendarEvent> {
+  return Object.fromEntries(Object.entries(e).filter(([k]) => EVENT_NOTIFY_FIELDS.has(k) || k === "resources"));
+}
 
 /** Wer von Exchange Post bekommt, wenn dieser Termin gesendet/geändert/gelöscht wird (Organisator-Sicht) */
 export function eventRecipients(s: Pick<State, "people">, ev: Pick<CalendarEvent, "attendeeIds" | "external" | "ownerId" | "isOrganizer" | "readOnly" | "linked">): Address[] {
@@ -126,7 +140,7 @@ export function responseAussen(ev: Pick<CalendarEvent, "organizer" | "isOrganize
 // ------------------------------------------------------------ Freigaben (ausdrückliche Nutzeraktion)
 
 // Eigenes Modul ohne Abhängigkeiten (statisch aus der Oberfläche, #356): einmalig, an Eintrag, Art und Personen gebunden
-export { aussenFreigeben, deckenFreigaben, deckt, nimmAussenFreigaben, vergissAussenFreigaben, type FreigabeBindung, type Freigaben } from "./aussen-freigabe";
+export { aussenFreigeben, deckenFreigaben, deckt, hatOffeneFreigabe, nimmAussenFreigaben, vergissAussenFreigaben, type FreigabeBindung, type Freigaben } from "./aussen-freigabe";
 
 /** Kurztext für Rückfragen: „Anna Berg, max@kunde.at und 2 weitere“ */
 export function empfaengerText(an: Address[], max = 3): string {

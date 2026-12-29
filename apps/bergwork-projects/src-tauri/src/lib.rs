@@ -73,6 +73,7 @@ mod seite;
 mod openwith;
 mod preview;
 mod transfers;
+mod uebergabe;
 mod statefile;
 mod update;
 mod watch;
@@ -198,7 +199,7 @@ fn seite_pruefen() {}
 #[allow(clippy::needless_pass_by_value)]
 fn state_save(request: Request<'_>, store: State<'_, StateFile>, absender: seite::Absender) -> Result<(), String> {
     let seq = request.headers().get("x-bergwork-seq").and_then(|v| v.to_str().ok()).and_then(|v| v.parse::<u64>().ok());
-    let Some(bytes) = body_bytes(request.body()) else { return Err(tr("Zustand als Rohdaten erwartet.", "Expected state as raw data.").into()) };
+    let bytes = uebergabe::inhalt(&request, tr("Zustand als Rohdaten erwartet.", "Expected state as raw data."))?.bytes().map_err(|e| e.to_string())?;
     // zweite Prüfung kurz vor dem Schreiben (#400): inzwischen neu geladene Seite → nicht überschreiben
     absender.noch_aktuell()?;
     store.save(&bytes, seq).map_err(|e| e.to_string())
@@ -218,6 +219,31 @@ fn state_keep(store: State<'_, StateFile>, reason: String, account: Option<Strin
     let kept = store.keep(&reason, account.as_deref()).map_err(|e| e.to_string())?;
     applog::write("info", &format!("[zustand] gesichert vor Neubeginn ({reason}): {}", kept.as_ref().map_or_else(|| "nichts gespeichert".into(), |p| p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default())));
     Ok(kept.map(|p| p.to_string_lossy().into_owned()))
+}
+
+fn owns_session(auth: &auth::Auth, account: &str) -> bool {
+    auth.account().is_some_and(|a| account.eq_ignore_ascii_case(&format!("{}:{}", a.tenant_id, a.user_id)))
+}
+
+#[tauri::command(async)]
+fn state_sessions(store: State<'_, StateFile>, auth: State<'_, Arc<auth::Auth>>, account: String) -> Vec<String> {
+    if !owns_session(&auth, &account) {
+        return Vec::new();
+    }
+    store.session_names(&account)
+}
+
+#[tauri::command(async)]
+fn state_read_session(store: State<'_, StateFile>, auth: State<'_, Arc<auth::Auth>>, account: String, name: String) -> Result<(String, String), String> {
+    if !owns_session(&auth, &account) {
+        return Err(tr("Anmeldung geändert", "Sign-in changed").into());
+    }
+    store.read_session(&account, &name).map_err(|e| e.to_string())
+}
+
+#[tauri::command(async)]
+fn state_release_session(store: State<'_, StateFile>, account: String, name: String) -> Result<(), String> {
+    store.release_session(&account, &name).map_err(|e| e.to_string())
 }
 
 /// Neueste Sicherung dieses Kontos: Sekunden seit 1970, sonst null
@@ -249,7 +275,7 @@ fn state_forget(store: State<'_, StateFile>, account: String) -> usize {
 #[tauri::command(async)]
 #[allow(clippy::needless_pass_by_value)]
 fn state_append(request: Request<'_>, store: State<'_, StateFile>, absender: seite::Absender) -> Result<(), String> {
-    let Some(bytes) = body_bytes(request.body()) else { return Err(tr("Zustand als Rohdaten erwartet.", "Expected state as raw data.").into()) };
+    let bytes = uebergabe::inhalt(&request, tr("Zustand als Rohdaten erwartet.", "Expected state as raw data."))?.bytes().map_err(|e| e.to_string())?;
     // zweite Prüfung kurz vor dem Schreiben (#400)
     absender.noch_aktuell()?;
     store.append(&bytes).map_err(|e| e.to_string())
@@ -733,23 +759,36 @@ fn files_write(request: Request<'_>, roots: State<'_, Roots>, index: State<'_, A
     if request.headers().get("x-bergwork-new").is_some() && std::fs::symlink_metadata(&path).is_ok() {
         return Err("exists".into());
     }
-    let Some(bytes) = body_bytes(request.body()) else { return Err(tr("Inhalt als Rohdaten erwartet.", "Expected content as raw data.").into()) };
+    let inhalt = uebergabe::inhalt(&request, tr("Inhalt als Rohdaten erwartet.", "Expected content as raw data."))?;
     // Änderungszeit der Quelle (Hineingezogenes, #296); unlesbar = Zeit des Schreibens wie bisher
     let modified = request.headers().get("x-bergwork-mtime").and_then(|v| v.to_str().ok()).and_then(|v| v.parse::<u64>().ok()).map(|ms| std::time::UNIX_EPOCH + std::time::Duration::from_millis(ms));
-    fsops::replace_file_at(&path, &bytes, modified).map_err(|e| e.to_string())?;
+    fsops::replace_file_with(&path, modified, |file| inhalt.schreiben(file)).map_err(|e| e.to_string())?;
     index.touch_paths(std::slice::from_ref(&path));
     fsops::stamp_of(&path).map_err(|e| e.to_string())
 }
 
 #[tauri::command(async)]
 #[allow(clippy::needless_pass_by_value)]
-fn files_read(path: PathBuf, download: Option<bool>, roots: State<'_, Roots>) -> Result<Response, String> {
-    roots.check(&path)?;
-    // Platzhalter (nur online) nur auf ausdrücklichen Wunsch lesen – Lesen lädt die Datei herunter
-    if download != Some(true) && fsops::is_remote(&path) {
+fn files_read(path: PathBuf, download: Option<bool>, max: Option<u64>, roots: State<'_, Roots>) -> Result<Response, String> {
+    lesbar(&path, download, &roots)?;
+    uebergabe::lesen(&path, max).map_err(|e| e.to_string())
+}
+
+/// Stück einer Datei, für die `files_read` nur Größe und Änderungszeit geliefert hat (#444)
+#[tauri::command(async)]
+#[allow(clippy::needless_pass_by_value)]
+fn files_read_part(path: PathBuf, download: Option<bool>, offset: u64, length: u64, stamp: Stamp, roots: State<'_, Roots>) -> Result<Response, String> {
+    lesbar(&path, download, &roots)?;
+    uebergabe::teil(&path, offset, length, stamp).map(Response::new).map_err(|e| e.to_string())
+}
+
+/// Platzhalter (nur online) nur auf ausdrücklichen Wunsch lesen – Lesen lädt die Datei herunter
+fn lesbar(path: &std::path::Path, download: Option<bool>, roots: &Roots) -> Result<(), String> {
+    roots.check(path)?;
+    if download != Some(true) && fsops::is_remote(path) {
         return Err(tr("online: Datei liegt nur in der Cloud.", "online: The file is only in the cloud.").into());
     }
-    std::fs::read(&path).map(Response::new).map_err(|e| e.to_string())
+    Ok(())
 }
 
 #[tauri::command]
@@ -889,6 +928,7 @@ fn files_presence(path: PathBuf, roots: State<'_, Roots>) -> Result<transfers::P
     transfers::presence(&path).map_err(|e| e.to_string())
 }
 
+#[cfg(not(target_os = "android"))]
 fn downloads_dir(app: &AppHandle) -> Result<PathBuf, String> {
     app.path().download_dir().map_err(|e| e.to_string())
 }
@@ -899,14 +939,27 @@ fn downloads_dir(app: &AppHandle) -> Result<PathBuf, String> {
 fn downloads_save(app: AppHandle, request: Request<'_>) -> Result<String, String> {
     let encoded = request.headers().get("x-bergwork-name").and_then(|v| v.to_str().ok()).ok_or(tr("Dateiname fehlt.", "File name missing."))?;
     let name = percent_decode(encoded)?;
-    let Some(bytes) = body_bytes(request.body()) else { return Err(tr("Inhalt als Rohdaten erwartet.", "Expected content as raw data.").into()) };
-    let path = transfers::save_download(&downloads_dir(&app)?, &name, &bytes).map_err(|e| e.to_string())?;
-    Ok(path.to_string_lossy().into_owned())
+    let inhalt = uebergabe::inhalt(&request, tr("Inhalt als Rohdaten erwartet.", "Expected content as raw data."))?;
+    #[cfg(target_os = "android")]
+    return mobile::save_download(&app, &name, inhalt);
+    #[cfg(not(target_os = "android"))]
+    {
+        let path = transfers::save_download(&downloads_dir(&app)?, &name, |file| inhalt.schreiben(file)).map_err(|e| e.to_string())?;
+        Ok(path.to_string_lossy().into_owned())
+    }
 }
 
 /// Datei aus dem Download-Ordner öffnen bzw. im Explorer zeigen (nur dort)
 #[tauri::command]
 async fn downloads_open(app: AppHandle, path: PathBuf, reveal: Option<bool>) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    return mobile::open_download(app, path, reveal == Some(true)).await;
+    #[cfg(not(target_os = "android"))]
+    return desktop_download_open(app, path, reveal).await;
+}
+
+#[cfg(not(target_os = "android"))]
+async fn desktop_download_open(app: AppHandle, path: PathBuf, reveal: Option<bool>) -> Result<(), String> {
     if !transfers::in_downloads(&downloads_dir(&app)?, &path) {
         return Err(tr("Nur Dateien im Download-Ordner.", "Only files in the downloads folder.").into());
     }
@@ -1137,6 +1190,7 @@ pub fn run() {
             let _ = std::fs::create_dir_all(&cache);
             // Punktwolken nur online, für die Draufsicht geladen (#366): eigener Ordner im Cache, begrenzt
             preview::fetch::set_dir(cache.join("punktwolken"));
+            uebergabe::set_dir(cache.join("uebergabe"));
             let index = Arc::new(FileIndex::new(Some(cache.join("file-index.bin"))));
             let fulltext = Arc::new(Fulltext::new(cache.join("fulltext")));
             // pdfium liegt bei den Ressourcen der App (Installer) bzw. neben dem Programm (Entwicklung)
@@ -1243,6 +1297,9 @@ pub fn run() {
             state_append,
             state_keep,
             state_kept,
+            state_sessions,
+            state_read_session,
+            state_release_session,
             state_restore_kept,
             state_forget,
             applog::app_log,
@@ -1286,6 +1343,9 @@ pub fn run() {
             files_apply,
             files_write,
             files_read,
+            files_read_part,
+            uebergabe::transfer_part,
+            uebergabe::transfer_drop,
             files_trash_index,
             files_sync_roots,
             files_sync_dir_states,

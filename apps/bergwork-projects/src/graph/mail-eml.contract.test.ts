@@ -1,4 +1,4 @@
-// Rückmeldung 22.11.2026: die Automation Mailanhänge ablegen legt auf Wunsch die Mail selbst mit ab. Echter Modus: die
+// Rückmeldung 22.11.2026: die Automation „Mailanhänge ablegen“ legt auf Wunsch die Mail selbst mit ab. Echter Modus: die
 // Operation mail_file_eml legt den Knoten ohne Inhalt an, der Abgleich holt das Original aus Outlook
 // (`GET /me/messages/{id}/$value`, Pfad laut Graph-API-Beschreibung) und legt die Bytes unverändert als Blob ab –
 // auch 8bit-Teile in windows-1252 (domain/stored-content.ts, Windows-Nachweis 21.11.). Bis dahin wird nichts geschrieben.

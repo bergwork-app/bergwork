@@ -6,9 +6,10 @@
 // Rotproben (vor #332 rot): Retry-After 300 → keine Anfrage vor Ablauf; 10 gedrosselte Teile → höchstens eine
 // Wiederholungsrunde; Dauerdrosselung → wachsende Pause; Nutzeraktion bei Drosselung → schneller Fehler.
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { sendMail } from "../domain/mail-actions";
 import { createGraphHttp, USER_MAX_WAIT_MS } from "./http";
-import { BLOCK_MS, resetThrottle, setThrottleClock, STORM_LIMIT, throttledFor } from "./throttle";
+import { BLOCK_MS, noteThrottle, resetThrottle, setThrottleClock, STORM_LIMIT, throttledFor } from "./throttle";
 import { showThrottle } from "./throttle-show";
 import { batchGet } from "./util";
 import { classify } from "./exec";
@@ -234,5 +235,202 @@ describe("Nutzeraktion bei Drosselung (#332)", () => {
     expect(s.slept()).toBe(0);
     expect(classify(res, req)).toMatchObject({ status: "retry", unknown: false });
     expect(SYNC_MAX_WAIT_MS).toBeLessThan(USER_MAX_WAIT_MS);
+  });
+});
+
+describe("Drosselung auch ohne weiteren Versuch (#425)", () => {
+  const mail = "/me/messages";
+  const shared = "/users/post@rundblick.example/messages";
+  it.each([429, 503])("Hülle %i sperrt nur enthaltene Dienste und Postfächer bis zum Ablauf", async (status) => {
+    const s = setup(() => json(status, {}, { "Retry-After": "300" }));
+    const failed: { index: number; status: number }[] = [];
+    await batchGet(readingTransport(s.t), [mail, mail + "/1", DRIVE], undefined, failed);
+    expect(failed.map((r) => r.index)).toEqual([0, 1, 2]);
+    expect(throttledFor(mail)).toBe(300_000);
+    expect(throttledFor(DRIVE)).toBe(300_000);
+    expect(throttledFor(shared)).toBe(0);
+    expect(throttledFor("/me/events")).toBe(0);
+    expect(throttledFor("/me")).toBe(0);
+    s.advance(130_000);
+    await batchGet(readingTransport(s.t), [mail, DRIVE]);
+    const req: GraphRequest = { method: "PATCH", path: mail + "/1", body: { isRead: true } };
+    expect(classify(await s.t.request(req), req)).toMatchObject({ status: "retry", unknown: false, afterMs: 170_000 });
+    expect(s.sent).toHaveLength(1);
+    expect(s.slept()).toBe(0);
+  });
+
+  it("eine abgelehnte Hülle mit mehreren Teilen zählt je Dienst nur einmal, keine allgemeine Graph-Sperre", async () => {
+    const s = setup(() => json(503, {}, { "retry-after": "1" }));
+    for (let i = 0; i < STORM_LIMIT; i++) {
+      await batchGet(readingTransport(s.t, 0), [mail, mail + "/1"]);
+      s.advance(1000);
+    }
+    expect(throttledFor(mail)).toBe(0);
+    await batchGet(readingTransport(s.t, 0), [mail, mail + "/1"]);
+    expect(throttledFor(mail)).toBe(60_000);
+    expect(throttledFor("/me")).toBe(0);
+  });
+
+  it("eine nicht gesendete Hülle sperrt keine weiteren Dienste", async () => {
+    const t = { ...setup(() => json(200, {})).t, request: async () => ({ status: 429, notSent: true, headers: { "retry-after": "300" }, body: null as never }) };
+    await batchGet(readingTransport(t), [mail, DRIVE]);
+    expect(throttledFor(mail)).toBe(0);
+    expect(throttledFor(DRIVE)).toBe(0);
+  });
+
+  it("auch vor dem Fehler an den Aufrufer und in der letzten Batch-Runde sperren", async () => {
+    const s = setup(() => json(503, {}, { "retry-after": "300" }));
+    await expect(batchGet(s.t, [mail])).rejects.toMatchObject({ status: 503 });
+    expect(throttledFor(mail)).toBe(300_000);
+    let first = true;
+    const r = setup(() => {
+      if (!first) return json(429, {}, { "retry-after": "420" });
+      first = false;
+      return json(200, { responses: [{ id: "0", status: 500 }, { id: "1", status: 200, body: {} }] });
+    });
+    await batchGet(readingTransport(r.t), [DRIVE, shared]);
+    expect(r.sent).toHaveLength(2);
+    expect(throttledFor(DRIVE)).toBe(420_000);
+    expect(throttledFor(shared)).toBe(0);
+  });
+
+  it.each(["Hülle", "Teil"])("HTTP-Datum in %s, gemischte Schreibweise", async (art) => {
+    const until = Math.ceil(Date.now() / 1000) * 1000 + 300_000;
+    const headers = { "rEtRy-AfTeR": new Date(until).toUTCString() };
+    const s = setup(() => art === "Hülle" ? json(503, {}, headers) : json(200, { responses: [
+      { id: "0", status: 503, headers }, { id: "1", status: 429, headers: { "Retry-After": "90" } },
+    ] }));
+    await batchGet(readingTransport(s.t), [mail, mail + "/1"]);
+    expect(s.sent).toHaveLength(1);
+    expect(throttledFor(mail)).toBe(until - s.now());
+  });
+
+  it("Einzelanfrage im letzten Versuch sperrt den Dienst", async () => {
+    let n = 0;
+    const s = setup(() => ++n < 5 ? json(503, {}, { "retry-after": "0" }) : json(429, {}, { "retry-after": "600" }));
+    expect((await s.t.request({ method: "GET", path: DRIVE })).status).toBe(429);
+    expect(s.sent).toHaveLength(5);
+    expect(throttledFor(DRIVE)).toBe(600_000);
+  });
+
+  it("once mit 503 bleibt unklar, HTTP-Datum auch für die Warteschlange", async () => {
+    const until = Math.ceil(Date.now() / 1000) * 1000 + 300_000;
+    const s = setup(() => json(503, {}, { "retry-after": new Date(until).toUTCString() }));
+    const req: GraphRequest = { method: "POST", path: mail + "/1/send", once: true };
+    const res = await s.t.request(req);
+    expect(s.sent).toHaveLength(1);
+    expect(s.slept()).toBe(0);
+    expect(throttledFor(mail)).toBe(until - s.now());
+    expect(classify(res, req)).toMatchObject({ status: "retry", unknown: true, afterMs: until - s.now() });
+  });
+
+  it("kurze Restzeit einer vorhandenen Sperre vor dem nächsten Senden abwarten", async () => {
+    let n = 0;
+    const s = setup(() => ++n === 1 ? json(429, {}, { "retry-after": "300" }) : json(200, {}));
+    await s.t.request({ method: "GET", path: DRIVE });
+    s.advance(297_000);
+    expect((await s.t.request({ method: "PATCH", path: DRIVE })).status).toBe(200);
+    expect(s.slept()).toBe(3000);
+    expect(s.sent).toHaveLength(2);
+  });
+
+  it("neue Sperre beim Warten auf das Token gilt auch nach kurzer Restzeit", async () => {
+    let now = Date.now();
+    setThrottleClock(() => now);
+    noteThrottle("GET", mail, 429, 3000, 0);
+    let sent = 0;
+    const t = createGraphHttp({
+      baseUrl: "https://graph.example/v1.0",
+      sleep: async (ms) => { now += ms; },
+      getToken: async () => {
+        noteThrottle("GET", mail, 429, 2000, 0);
+        return "t";
+      },
+      fetch: (async () => { sent++; return json(200, {}); }) as typeof fetch,
+    });
+    expect(await t.request({ method: "PATCH", path: mail + "/1" })).toMatchObject({ status: 429, notSent: true });
+    expect(sent).toBe(0);
+  });
+
+  it("once mit ungültigem Retry-After bleibt unklar und wird nicht blind wiederholt", async () => {
+    const s = setup(() => json(429, {}, { "retry-after": "Infinity" }));
+    const req: GraphRequest = { method: "POST", path: mail + "/1/send", once: true };
+    expect(classify(await s.t.request(req), req)).toMatchObject({ status: "retry", unknown: true, afterMs: undefined });
+    expect(s.sent).toHaveLength(1);
+  });
+
+  it("unsinnige Sekundenwerte sperren weder Dienst noch Warteschlange dauerhaft", async () => {
+    const req: GraphRequest = { method: "PATCH", path: DRIVE, maxWaitMs: 0 };
+    for (const raw of ["Infinity", "1e300", "9".repeat(400), "-123"]) {
+      const s = setup(() => json(503, {}, { "retry-after": raw }));
+      const res = await s.t.request(req);
+      expect(throttledFor(DRIVE)).toBe(0);
+      expect(classify(res, req)).toMatchObject({ status: "retry", afterMs: undefined });
+    }
+  });
+
+  it("Änderung nach gedrosselter Hülle bleibt in der Warteschlange und kommt genau einmal an", async () => {
+    let clock = Date.now();
+    setThrottleClock(() => clock);
+    const h = await harness({ now: () => clock });
+    const s = h.store.getState();
+    const box = s.mailboxes.find((b) => b.kind === "personal" && b.ownerId === s.me)!;
+    const m = s.mails.find((x) => x.mailboxId === box.id && x.graph && !x.isDraft)!;
+    const path = mail + "/" + m.graph!.id;
+    h.mock.inject({ method: "POST", path: /^\/\$batch$/, status: 429, retryAfter: 300 });
+    await batchGet(readingTransport(h.sync.transport), [path]);
+    const n = h.mock.requests.length;
+    const writes = () => h.mock.requests.slice(n).filter((r) => r.method === "PATCH" && r.path.includes(m.graph!.id));
+    await h.change((d) => { d.mails.find((x) => x.id === m.id)!.flagged = !m.flagged; });
+    expect(writes()).toHaveLength(0);
+    expect(h.sync.queue.ops.find((o) => o.kind === "mail.patch")?.nextAt).toBe(clock + 300_000);
+    clock += 300_000;
+    await h.sync.flush();
+    expect(writes()).toHaveLength(1);
+    expect(h.sync.queue.size).toBe(0);
+  });
+
+  it("automatischer Takt: Speichern und Senden warten nur bis zum Ablauf, Kalender und anderes Postfach laufen", async () => {
+    const h = await harness({ manual: false, now: () => Date.now(), visible: async () => false });
+    // Nur die Uhr und die Timer der Warteschlange vorspulen. Kein flush, kein Vorziehen der Aufträge.
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"], shouldClearNativeTimers: true });
+    try {
+      const s = h.store.getState();
+      const box = s.mailboxes.find((b) => b.kind === "personal" && b.ownerId === s.me)!;
+      const other = s.mailboxes.find((b) => b.id === s.company.sharedMailboxId)!;
+      const m = s.mails.find((x) => x.mailboxId === box.id && x.graph && !x.isDraft)!;
+      const recipient = "jana.hoffmann@kerbler-vermessung.example";
+      const subject = "Freigabe Wochenrunde 425";
+      const received = () => [...h.mock.mailbox(recipient).messages.values()].filter((x) => x.subject === subject);
+      h.mock.inject({ method: "POST", path: /^\/\$batch$/, status: 503, retryAfter: 300 });
+      await batchGet(readingTransport(h.sync.transport), [mail]);
+      const n = h.mock.requests.length;
+      const calls = () => h.mock.requests.slice(n);
+      const writes = () => calls().filter((r) => r.method === "PATCH" && r.path.includes(m.graph!.id));
+      const sends = () => calls().filter((r) => r.method === "POST" && r.path.endsWith("/send"));
+      h.store.mutate("Test", (d) => {
+        d.mails.find((x) => x.id === m.id)!.read = !m.read;
+        sendMail(d, { mailboxId: box.id, to: [{ name: "Jana", email: recipient }], cc: [], bcc: [], subject, body: "Freigegeben", attachments: [] });
+      });
+      await vi.advanceTimersByTimeAsync(2000);
+      await vi.dynamicImportSettled(); // der erste Auftrag lädt exec-mail
+      expect(h.sync.queue.ops.map((o) => o.kind)).toEqual(expect.arrayContaining(["mail.patch", "mail.send"]));
+      expect((await h.sync.transport.request({ method: "GET", path: "/me/events" })).status).toBe(200);
+      expect((await h.sync.transport.request({ method: "GET", path: `/users/${other.address}/messages` })).status).toBe(200);
+      await vi.advanceTimersByTimeAsync(297_999);
+      expect(calls().filter((r) => r.path.startsWith(mail))).toEqual([]);
+      expect(received()).toHaveLength(0);
+      await vi.advanceTimersByTimeAsync(2001);
+      await vi.dynamicImportSettled();
+      expect(writes()).toHaveLength(1);
+      expect(sends()).toHaveLength(1);
+      expect(h.mock.mailbox(h.sync.status().account!.email).messages.get(m.graph!.id)!.isRead).toBe(!m.read);
+      expect(received()).toHaveLength(1);
+      expect(h.sync.queue.size).toBe(0);
+      expect(h.mock.violations).toEqual([]);
+    } finally {
+      h.sync.stop();
+      vi.useRealTimers();
+    }
   });
 });

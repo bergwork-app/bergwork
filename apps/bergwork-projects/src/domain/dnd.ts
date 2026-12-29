@@ -71,7 +71,7 @@ export function taskFromConversation(s: State, conversationId: ID, target: TaskT
   const m = (mailId && findIn(s.mails, (x) => x.id === mailId && x.conversationId === conversationId)) || newestMail(s, conversationId);
   if (!m || !s.projects.some((p) => p.id === target.projectId)) return null;
   // Planner-Plan ungelesen (nicht im Firmenteam …) oder Aufgaben aus: nichts anlegen – der Aufrufer nennt den Grund
-  // (`taskBlocker`); ohne Plan legt die erste Aufgabe die Buckets an (wie Neu im Board)
+  // (`taskBlocker`); ohne Plan legt die erste Aufgabe die Buckets an (wie „Neu“ im Board)
   if (taskBlocker(s, target.projectId)) return null;
   const bucketId = targetBucket(s, target);
   if (!s.conversations[conversationId]) assignConversation(s, conversationId, target.projectId);

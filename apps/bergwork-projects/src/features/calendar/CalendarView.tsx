@@ -313,7 +313,7 @@ export default function CalendarView({ scope, projectId, item }: ViewProps) {
     // Tastenkürzel nur in der Seite mit Fokus (Hauptansicht bzw. Tab rechts, store/nav.ts)
     if (!paneHasFocus()) return;
     const t = e.target as HTMLElement;
-    // Esc schließt Termin bzw. Neu auch aus dem Titelfeld (wie Dialoge und der Schließen-Knopf); nicht bei offenem
+    // Esc schließt Termin bzw. „Neu“ auch aus dem Titelfeld (wie Dialoge und der Schließen-Knopf); nicht bei offenem
     // Menü/Popover/Dialog und nicht, wenn das Feld Esc selbst nutzt (Abnahme 0.1.15)
     if (e.key === "Escape" && (item || draft) && !e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.altKey && !overlayOpen()) {
       close();

@@ -7,7 +7,7 @@ import { teamOf } from "../../domain/einrichtung";
 import { canManageCompany } from "../../domain/onboarding";
 import { me } from "../../domain/selectors";
 import { openDialog } from "../../store/ui";
-import { Btn } from "../../ui/primitives";
+import { Lesestand, Btn } from "../../ui/primitives";
 import "../../i18n/einrichtung";
 import { MessageSquarePlus, RefreshCw, ShieldCheck, Users } from "../../ui/icons";
 import { AppMark } from "../m365/OpenIn";
@@ -108,9 +108,11 @@ export function TeamsAccessNotice({ s, part, onNewChat }: { s: State; part: "cha
     action = <Btn variant="ghost" icon={<RefreshCw size={14} />} onClick={syncNow}>{t("teams.syncNow")}</Btn>;
   }
   return (
-    <div className="cht-list-notice" role="note">
-      <span>{text}</span>
-      {action && <span className="cht-list-notice-actions">{action}</span>}
-    </div>
+    <Lesestand bereich={part === "chats" ? "chats" : "channels"}>
+      <div className="cht-list-notice" role="note">
+        <span>{text}</span>
+        {action && <span className="cht-list-notice-actions">{action}</span>}
+      </div>
+    </Lesestand>
   );
 }

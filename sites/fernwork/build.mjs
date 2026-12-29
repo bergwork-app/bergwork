@@ -17,6 +17,7 @@ import { cp, mkdir, readFile, readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ignore from 'ignore';
+import { insertAddress } from '../postal.mjs';
 
 const site = path.dirname(fileURLToPath(import.meta.url));
 const packages = path.resolve(site, '..', '..', 'packages');
@@ -58,4 +59,5 @@ if (tooLarge.length) {
   console.error(`build: files above Cloudflare's 25 MiB limit:\n  ${tooLarge.join('\n  ')}`);
   process.exit(1);
 }
+await insertAddress(dist, 'fernwork');
 console.log(`build: dist/ (${files} files, ${(bytes / 2 ** 20).toFixed(1)} MiB)`);

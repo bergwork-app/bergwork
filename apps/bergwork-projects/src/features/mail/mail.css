@@ -1367,7 +1367,7 @@ button.ml-cat {
  * Avatar 40 statt Erledigt-Kreis (Tipp = Auswahl), Ungelesen als Punkt in der Randspalte, Absender 17 (ungelesen 600),
  * Betreff 15, Vorschau 15 in Text 3. Wischen (SwipeRow) liegt außen; Trennlinie ab Textbeginn eingerückt. */
 .ml-view.is-mobile .ml-list {
-  padding: 0 0 104px; /* Platz für den Schwebeknopf Neu */
+  padding: 0 0 104px; /* Platz für den Schwebeknopf „Neu“ */
 }
 .ml-view.is-mobile .ml-list-group {
   padding: 10px 16px 4px;
@@ -1491,7 +1491,7 @@ button.ml-cat {
   color: var(--ui-fg-tertiary);
 }
 
-/* Schwebeknopf Neu über der Reiterleiste (Gmail/Outlook) */
+/* Schwebeknopf „Neu“ über der Reiterleiste (Gmail/Outlook) */
 .ml-fab {
   position: fixed;
   right: 16px;

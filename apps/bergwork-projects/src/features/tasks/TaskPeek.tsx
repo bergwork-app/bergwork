@@ -19,7 +19,7 @@ import { Avatar, Btn, Checkbox, IconBtn, InlineText, ProgressBar, ProjectIcon, T
 import { useMenu } from "../../ui/menu";
 import { StatusTag, statusIconEl } from "../../ui/statusIcons";
 import { ColorPicker, DatePicker, dueState, fmtDue, usePopover } from "./pickers";
-import { TimePlay, liveTaskMenu, moveToBucket, run, toggleDone } from "./actions";
+import { TimePlay, titleConflict, liveTaskMenu, moveToBucket, run, toggleDone } from "./actions";
 import { AssigneePicker, ExtAvatar, assigneesOf } from "./externals";
 import { contactLabel } from "../../domain/tasks-external";
 import { moveChecklistItem } from "../../domain/tasks-planner";
@@ -114,7 +114,7 @@ export function TaskPeek({ s, task, onClose, inProject, mobile, focusTitle }: { 
       <div className="app-peek-body" ref={bodyScroll}>
         <div className="tk-peek-title-row" ref={titleRef}>
           <DoneCheck s={s} task={task} />
-          <InlineText className="app-peek-title" multiline value={task.title} ariaLabel={tr("common.title")} onChange={(v) => mutate(tr("tasks.taskRenamed"), (d) => renameTask(d, task.id, v))} />
+          <InlineText className="app-peek-title" multiline value={task.title} ariaLabel={tr("common.title")} onConflict={(v) => titleConflict(task.id, v)} onChange={(v) => mutate(tr("tasks.taskRenamed"), (d) => renameTask(d, task.id, v))} />
         </div>
 
         <div className="app-props tk-props">

@@ -1091,3 +1091,46 @@ fn desktop_sign_in_against_the_js_mock() {
     }
     assert!(failed.is_empty(), "rot: {failed:?}");
 }
+
+#[test]
+fn old_refresh_cannot_replace_a_new_login_443() {
+    struct PausedStore(MemoryStore, Arc<std::sync::Barrier>);
+    impl TokenStore for PausedStore {
+        fn get(&self, key: &str) -> Option<String> {
+            let value = self.0.get(key);
+            if key.ends_with(":oid-alex") && value.is_some() {
+                self.1.wait();
+                self.1.wait();
+            }
+            value
+        }
+        fn set(&self, key: &str, value: &str) -> Result<(), String> {
+            self.0.set(key, value)
+        }
+        fn delete(&self, key: &str) {
+            self.0.delete(key);
+        }
+        fn persistent(&self) -> bool {
+            false
+        }
+    }
+    for scopes in [false, true] {
+        let e = Arc::new(Mutex::new(Entra { admin_consented: true, ..entra("t-firma") }));
+        let gate = Arc::new(std::sync::Barrier::new(2));
+        let (a, dir) = auth_with(&serve(e.clone()), "common", Box::new(PausedStore(MemoryStore::default(), gate.clone())));
+        a.login(None, &browser, &loopback).unwrap();
+        std::thread::scope(|s| {
+            let old = s.spawn(|| if scopes { a.refresh_scopes().is_ok() } else { a.token(true).is_ok() });
+            gate.wait();
+            e.lock().unwrap().email = "leo@firma.example".into();
+            let next = a.login(None, &browser, &loopback).unwrap();
+            let access = a.token(false).unwrap();
+            gate.wait();
+            let accepted = old.join().unwrap();
+            assert_eq!(a.account().unwrap().user_id, next.user_id);
+            assert_eq!(a.token(false).unwrap(), access);
+            assert!(!accepted);
+        });
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+}

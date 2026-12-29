@@ -3,9 +3,22 @@
 //   Loopback-Redirect auf dem Desktop, Deep-Link mobil, Refresh-Token im Schlüsselbund des Betriebssystems.
 // - mockAuth: Mock-Graph-Server (mock-graph/), für Web-Vorschau mit Mock und Tests.
 
+import { sameAccount, type AccountId } from "./konto";
 import type { GraphAccountInfo, GraphAuthConfig, GraphAuthProvider, KeyValueStore } from "./types";
 import { t } from "../i18n";
 import { tauriAufruf } from "../platform/seite";
+
+/**
+ * Zugriffstoken nur für das Konto, für das die Anfrage angelegt wurde (#439). Die Anmeldung wechselt das Konto, bevor die
+ * Oberfläche davon erfährt. Danach nachsehen genügt: src-tauri/src/auth setzt erst das Konto, dann dessen Token.
+ */
+export async function tokenFuer(auth: Pick<GraphAuthProvider, "token" | "account">, konto: AccountId | undefined, force: boolean): Promise<string> {
+  const token = await auth.token(force);
+  if (!konto) return token;
+  const jetzt = await auth.account();
+  if (!jetzt || !sameAccount(konto, jetzt)) throw new Error("no_account");
+  return token;
+}
 
 type Invoke = <T>(cmd: string, args?: Record<string, unknown>) => Promise<T>;
 

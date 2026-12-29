@@ -549,6 +549,7 @@ export function EventDetail({ s, ev, onClose, mobile }: { s: State; ev: Calendar
                   keine eigene Zeile (AI-Slop-Regel, docs/AI-SLOP.md) */}
               <Checkbox
                 checked={done}
+                disabled={readOnly}
                 label={tr("termine.done")}
                 tip={[
                   (ev.recurrence || parseOccurrence(ev.id)) && !foreignSeries ? tr("termine.occurrenceOnly") : null,

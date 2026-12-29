@@ -2,7 +2,6 @@
 // oben die zwei Bereiche als eigene Einträge (eigener Name = persönlich, Firmenname = Unternehmen),
 // darunter „Projekte“ mit dem Umschalter Meine/Alle, der NUR die Liste filtert, dann die Projekte.
 
-import { useActivityRunning } from "../platform/activity";
 import { nachladen } from "../ui/nachladen";
 import { useReveal } from "../store/reveal";
 import { baseIdOf, projectBases } from "../domain/project-bases";
@@ -29,7 +28,7 @@ import { openDownloadsCount } from "../domain/downloads";
 import { kindLabel } from "../domain/status";
 import { openActivity, pauseActivity, startActivity } from "../domain/time";
 import { projectRootId } from "../domain/files";
-import { Avatar, IconBtn, InlineText, ProjectIcon, ProgressBar, projectColor } from "../ui/primitives";
+import { Lesestand, Avatar, IconBtn, InlineText, ProjectIcon, ProgressBar, projectColor } from "../ui/primitives";
 import { AREA_EMOJI, Emoji } from "../ui/emoji";
 import { useMenu, type MenuEntry } from "../ui/menu";
 import { assignConversations } from "../features/mail/bulk";
@@ -48,9 +47,7 @@ import { matcher } from "../domain/fold";
 import { isPinned, pinBefore, visiblePinned } from "../domain/pins";
 import { movePinnedRow } from "./pinMenu";
 import { useProjectMenu, useSidebarExtras } from "./projectMenu";
-import { useLaden } from "../store/laden";
 import { Ladeleiste } from "../ui/Ladeleiste";
-import { Loading } from "../ui/Loading";
 
 const SidebarJump = nachladen("sidebar-jump", () => import("./SidebarJump"));
 
@@ -80,9 +77,7 @@ export function Sidebar({ rename = null }: { rename?: ID | null } = {}) {
   // nur Bereich und Projekt: ein Reiterwechsel zeichnet die Leiste nicht neu (store/nav.ts `useNavContext`)
   const nav = useNavContext();
   // „Projekte werden eingelesen …“ statt „Keine Projekte“, solange die Hauptablage gelesen wird (platform/activity.ts)
-  const reading = useActivityRunning("projects");
   // Stand wird gelesen (erster Abgleich, Neuladen; store/laden.ts): Platzhalter statt „Nichts offen“
-  const laden = useLaden();
   const filterScope = useListFilter();
   // Personenkreis: „Meine“, „Alle“ oder die im Menü daneben gewählte Person (store/nav.ts `showListOf`)
   const listPerson = useListPerson();
@@ -488,7 +483,7 @@ export function Sidebar({ rename = null }: { rename?: ID | null } = {}) {
                   }}
                 />
               )}
-              {g.label === null && !g.projects.length && (laden && !q ? <Loading kind="lines" lines={4} className="sidebar-loading" /> : <div className="sidebar-empty">{q ? t("common.noResults") : reading ? t("activity.reading") : s.projects.length ? t("common.nothingOpen") : t("common.noProjects")}</div>)}
+              {g.label === null && !g.projects.length && <div className="sidebar-empty"><Lesestand bereich="projectsDrive">{q ? t("common.noResults") : s.projects.length ? t("common.nothingOpen") : t("common.noProjects")}</Lesestand></div>}
             </div>
           );
         })}
@@ -527,8 +522,6 @@ export function FolderTree(props: {
   onBaseMenu: (e: React.MouseEvent) => void;
 }) {
   const { s, projects, closed } = props;
-  const reading = useActivityRunning("projects");
-  const laden = useLaden();
   const bases = projectBases(s);
   const companyName = s.company.name || t("common.company");
   const groups = s.projectGroups ?? [];
@@ -588,7 +581,7 @@ export function FolderTree(props: {
               </button>
               <span className="app-count">{n}</span>
             </div>
-            {open && (n ? level(b.id, null, 1) : laden ? <Loading kind="lines" lines={3} className="sidebar-loading" /> : <div className="sidebar-empty">{reading ? t("activity.reading") : props.hideEmpty ? t("common.nothingOpen") : t("common.noProjects")}</div>)}
+            {open && (n ? level(b.id, null, 1) : <div className="sidebar-empty"><Lesestand bereich="projectsDrive">{props.hideEmpty ? t("common.nothingOpen") : t("common.noProjects")}</Lesestand></div>)}
           </div>
         );
       })}
@@ -737,7 +730,8 @@ const ProjectRow = memo(function ProjectRow(props: {
             ariaLabel={t("bez.label")}
             value={p.name}
             className="project-name"
-            onChange={(v) => void import("../features/onboarding/naming").then((m) => m.renameProjectInline(p.id, v))}
+            onConflict={(v) => void import("../features/onboarding/naming").then((m) => m.projectInputConflict(v))}
+            onChange={(v) => void import("../features/onboarding/naming").then((m) => m.renameProjectInline(p, v))}
             onDone={props.actions.onRenamed}
           />
         ) : (

@@ -12,6 +12,10 @@
   color: var(--ui-fg-secondary);
   cursor: pointer;
 }
+/* Handy, Kopfzeile der Detailansicht: nicht am Bildschirmrand */
+.bw-navbar-actions .titlebar-transfers {
+  margin-right: 8px;
+}
 .titlebar-transfers:hover,
 .titlebar-transfers[aria-expanded="true"] {
   background: var(--ui-state-hover);

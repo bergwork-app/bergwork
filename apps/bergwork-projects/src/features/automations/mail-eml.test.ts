@@ -1,5 +1,6 @@
 // Rückmeldung 22.11.2026: die Mail selbst als .msg oder .eml mit ablegen, der relative Zielordner steht in einer
-// Variablen – mitgelieferte Automation Mailanhänge ablegen 1.1.0 mit der Einstellung „Mail selbst als .eml mitablegen“ (saveMail, Standard aus); die Mail landet im
+// Variablen – mitgelieferte Automation „Mailanhänge
+// ablegen“ 1.1.0 mit der Einstellung „Mail selbst als .eml mitablegen“ (saveMail, Standard aus); die Mail landet im
 // selben Ordner wie die Anhänge (Einstellung „Ordner im Projekt“). Installierte 1.0.0 (0.1.16) wird beim
 // Freigebenden angehoben, Werte bleiben, keine neue Freigabe; bis dahin läuft sie überall weiter als mitgeliefert.
 import "fake-indexeddb/auto";

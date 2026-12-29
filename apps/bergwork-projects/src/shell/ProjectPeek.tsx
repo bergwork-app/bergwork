@@ -2,7 +2,7 @@
 // Symbol + Farbe, Name, Nummer, Leitung, Team, Variablen, Rollen und die verknüpften Microsoft-Orte.
 
 import { tabVisible } from "../domain/modules";
-import { renameProjectInline } from "../features/onboarding/naming";
+import { projectInputConflict, projectInputCurrent, renameProjectInline } from "../features/onboarding/naming";
 import { useState } from "react";
 import {
   Archive, CalendarDays, ChevronsRight, CircleUser, Contact2, Copy, FileText, FolderOpen, Hash, LayoutTemplate, Mail, MessageSquare, MoreHorizontal, NotebookPen, Plus, Settings2, Users,
@@ -75,7 +75,8 @@ export function ProjectPeek({ projectId, onClose }: { projectId: string; onClose
           ariaLabel={t("bez.label")}
           value={p.name}
           multiline
-          onChange={(v) => renameProjectInline(p.id, v)}
+          onConflict={projectInputConflict}
+          onChange={(v) => renameProjectInline(p, v)}
         />
         <ProjectProperties s={s} p={p} />
         <div className="app-peek-section">{t("shell.linked")}</div>
@@ -119,7 +120,7 @@ export function ProjectProperties({ s, p }: { s: State; p: Project }) {
           <Hash size={16} /> {t("shell.number")}
         </span>
         <span className="app-prop-value">
-          <InlineText ariaLabel={t("common.projectNumber")} value={p.number} placeholder={t("common.empty")} className="prop-input app-num" onChange={(v) => v.trim() !== p.number && mutate(t("common.projectNumberChanged"), (d) => { d.projects.find((x) => x.id === p.id)!.number = v.trim(); })} />
+          <InlineText ariaLabel={t("common.projectNumber")} value={p.number} placeholder={t("common.empty")} className="prop-input app-num" onConflict={projectInputConflict} onChange={(v) => v.trim() !== p.number && projectInputCurrent(p, "number", v) && mutate(t("common.projectNumberChanged"), (d) => { d.projects.find((x) => x.id === p.id)!.number = v.trim(); })} />
         </span>
 
         <span className="app-prop-label">

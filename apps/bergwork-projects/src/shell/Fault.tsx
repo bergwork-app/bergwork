@@ -96,8 +96,7 @@ async function signOut() {
   // Läuft der Abgleich noch: Ausstehendes samt Stand beiseitelegen (wird demselben Konto wieder angeboten), sonst
   // nur die Anmeldung in Rust löschen (Prüfung 20.11.2026, Befund 5)
   const sync = await import("../graph/boot").then((m) => m.graphSync()).catch(() => null);
-  // still: Fehlerbild: Rückfall ohne weitere Wege, die Knöpfe bleiben
-  if (sync) await sync.logout().catch(() => internals()?.invoke("graph_auth_logout").catch(() => undefined));
+  if (sync) await sync.logout();
   // still: Fehlerbild: Rückfall ohne weitere Wege, die Knöpfe bleiben
   else await internals()?.invoke("graph_auth_logout").catch(() => undefined);
   try {
@@ -146,23 +145,30 @@ function useUpdateOffer(): [UpdateOffer | null, "idle" | "busy" | "error", () =>
 }
 
 /** Protokoll-ZIP von der Fehlerseite (platform/diagnostics nachgeladen; scheitert das, bleibt „Protokoll-Ordner öffnen“) */
-function useLogZip(where: string): [string, () => void] {
+function useLogZip(where: string) {
+  const [open, setOpen] = useState<(share: boolean) => Promise<void>>();
   const [note, setNote] = useState("");
   const save = () => {
+    setOpen(undefined);
     setNote(tx("logzip.saving"));
     void import("../platform/diagnostics")
       .then((m) => m.saveLogBundle(where))
-      .then((r) => setNote(r.path ? tx("logzip.saved", { path: r.path }) : tx("logzip.failed", { error: r.error ?? "?" })))
+      .then((r) => {
+        setOpen(() => r.open);
+        setNote(r.path ? tx("logzip.saved", { path: r.path }) : tx("logzip.failed", { error: r.error ?? "?" }));
+      })
       .catch((error) => setNote(tx("logzip.failed", { error: String(error) })));
   };
-  return [note, save];
+  return [note, save, open && ((share: boolean) => void open(share).catch((error) => setNote(String(error))))] as const;
 }
 
 export function FaultPage({ error, report, title }: { error: unknown; report: string; title?: string }) {
   const [copied, setCopied] = useState(false);
-  const [zipNote, saveZip] = useLogZip(report.split("\n")[1] ?? "");
+  const [saveError, setSaveError] = useState(false);
+  const [zipNote, saveZip, openZip] = useLogZip(report.split("\n")[1] ?? "");
   const [offer, phase, install] = useUpdateOffer();
   const native = !!internals();
+  const android = native && typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
   return (
     <div className="fault" role="alert">
       <div className="fault-card">
@@ -172,6 +178,7 @@ export function FaultPage({ error, report, title }: { error: unknown; report: st
         <h1>{title ?? tx("fault.title")}</h1>
         <p className="fault-lead">{tx("fault.lead")}</p>
         <pre className="fault-message">{message(error)}</pre>
+        {saveError && <p>{tx("hw.save.failed")}</p>}
         {offer && (
           <div className="fault-update">
             <span>{tx("fault.update", { version: offer.version })}</span>
@@ -184,7 +191,7 @@ export function FaultPage({ error, report, title }: { error: unknown; report: st
           <button type="button" className="app-btn is-primary" onClick={() => location.reload()} autoFocus>
             {tx("fault.reload")}
           </button>
-          <button type="button" className="app-btn" onClick={() => void signOut()}>
+          <button type="button" className="app-btn" onClick={() => void signOut().catch(() => setSaveError(true))}>
             {tx("fault.signOut")}
           </button>
           {native && (
@@ -192,7 +199,11 @@ export function FaultPage({ error, report, title }: { error: unknown; report: st
               {tx("logzip.save")}
             </button>
           )}
-          {native && (
+          {openZip && <>
+            <button type="button" className="app-btn" onClick={() => openZip(false)}>{tx("transfers.open")}</button>
+            <button type="button" className="app-btn" onClick={() => openZip(true)}>{tx("transfers.share")}</button>
+          </>}
+          {native && !android && (
             <button type="button" className="app-btn" onClick={() => void internals()?.invoke("app_log_open_dir").catch(() => undefined /* still: Fehlerbild: Rückfall ohne weitere Wege, die Knöpfe bleiben */)}>
               {tx("fault.openLogs")}
             </button>
@@ -202,7 +213,7 @@ export function FaultPage({ error, report, title }: { error: unknown; report: st
           </button>
         </div>
         {zipNote && <p className="fault-hint" role="status">{zipNote}</p>}
-        <p className="fault-hint">{native ? `${tx("logzip.hint")} ${tx("fault.logsHint")}` : tx("fault.hintWeb")}</p>
+        <p className="fault-hint">{android ? tx("logzip.hint") : native ? `${tx("logzip.hint")} ${tx("fault.logsHint")}` : tx("fault.hintWeb")}</p>
       </div>
     </div>
   );

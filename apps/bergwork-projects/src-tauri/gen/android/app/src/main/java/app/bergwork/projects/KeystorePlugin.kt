@@ -85,6 +85,7 @@ class KeystorePlugin(activity: Activity) : Plugin(activity) {
 
   override fun load(webView: WebView) {
     super.load(webView)
+    Downloads.migrate(app)
     remember(MainActivity.aktuelle()?.intent)
   }
 
@@ -98,6 +99,12 @@ class KeystorePlugin(activity: Activity) : Plugin(activity) {
     val id = intent.getIntExtra(TAPPED_EXTRA, Int.MIN_VALUE)
     if (id != Int.MIN_VALUE) tapped = id
   }
+
+  @Command
+  fun saveDownload(invoke: Invoke) = Downloads.save(app, invoke)
+
+  @Command
+  fun openDownload(invoke: Invoke) = Downloads.open(invoke)
 
   @Command
   fun takeTapped(invoke: Invoke) {

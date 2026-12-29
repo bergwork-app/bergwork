@@ -31,7 +31,7 @@ export function ConflictDialog(props: { names: string[]; mode: "move" | "copy" |
   const verb = props.mode === "move" ? tr("files.moved2") : props.mode === "copy" ? tr("common.copied") : props.mode === "extract" ? "entpackt" : "hochgeladen";
   const n = props.names.length;
   const options: { r: Resolution; icon: JSX.Element; title: string; sub: string }[] = [
-    { r: "replace", icon: <Replace size={18} />, title: n === 1 ? tr("files.replaceTheFileInThe") : tr("files.replaceItemsInTheDestination", { count: n }), sub: tr("files.existingItemsGoToThe") },
+    { r: "replace", icon: <Replace size={18} />, title: n === 1 ? tr("files.replaceTheFileInThe") : tr("files.replaceItemsInTheDestination", { count: n }), sub: props.mode === "upload" ? tr("files.uploadNewVersion") : tr("files.existingItemsGoToThe") },
     { r: "keep-both", icon: <Copy size={18} />, title: tr("files.keepBoth"), sub: tr("files.newItemsGetANumber") },
     { r: "skip", icon: <SkipForward size={18} />, title: n === 1 ? tr("common.skip") : tr("files.skipItems", { count: n }), sub: tr("files.onlyItemsWithoutAName") + verb },
   ];

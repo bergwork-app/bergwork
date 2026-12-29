@@ -19,6 +19,7 @@ export const NOT_IN_API: Record<string, string> = {
   shareCompanyStorage: "Unternehmensablage für alle bzw. nur hier – Entscheidung der verwaltenden Person im Hinweis (Übergang, .bergwork/ablagen.json)",
   undoJoin: "Beitreten hat nicht gegriffen: gemerkte Einrichtung und Ort wie vorher (Teil des Beitreten-Dialogs, kein eigener Schritt)",
   rememberChoice: "verbundene Einrichtung in den persönlichen Einstellungen merken (Teil von Beitreten/Wiederherstellen bzw. Firmenordner wählen, kein eigener Schritt)",
+  nodeById: "liest nur die Datei für den Versionsvergleich vor dem Speichern",
   absenceCategories: "keine Zustandsänderung (Hilfsfunktion der Ansicht)",
   bucketOfKind: "keine Zustandsänderung (Hilfsfunktion der Ansicht: Status einer Grundart im Projekt)",
   columnTarget: "keine Zustandsänderung (Hilfsfunktion der Ansicht: Zielstatus einer Spalte)",

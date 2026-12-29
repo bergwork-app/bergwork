@@ -1,6 +1,6 @@
 // Eigene Änderungen vor dem Start der Automationen (#241-Nachfrage, Rückmeldung 27.11.2026): Die Engine hört erst am Ende
 // des Starts zu (platform/session.ts `startDesktop`, nach dem Einlesen, Dateiabgleich, Schnittstelle). Wer in diesen
-// Sekunden eine Mail zuordnet, ein Projekt anlegt …, bekam kein Ereignis – Mailanhänge ablegen lief nie für diese Mail,
+// Sekunden eine Mail zuordnet, ein Projekt anlegt …, bekam kein Ereignis – „Mailanhänge ablegen“ lief nie für diese Mail,
 // und nichts holte es nach (das Nachholen über den Cursor sieht nur neu eingegangene Mails). Darum zeichnet dieser kleine
 // Baustein ab dem ersten Bild die eigenen Änderungen auf; die Engine spielt sie beim Start einmal nach
 // (features/automations/engine.ts `startAutomations`). Liegt im Startpfad, darum ohne weitere Abhängigkeiten.

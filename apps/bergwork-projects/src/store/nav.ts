@@ -63,7 +63,8 @@ export function setTabFilter(filter: (tab: TabId) => boolean): void {
 
 /** Liegt der offene Reiter nach einer Änderung (Modul aus, Reiter ausgeblendet) außerhalb, zum Standardreiter wechseln */
 export function revalidateTab(): void {
-  if (typeof location === "undefined") return;
+  // Beim Start kann die Adresse bereits das neue Ziel im selben Reiter nennen (#437).
+  if (typeof location === "undefined" || sprungOffen()) return;
   if (!tabsFor(current).includes(current.tab)) navigate({ tab: parse(format({ ...current, item: null })).tab }, { replace: true });
   // Adresse nannte einen Reiter, den es nicht (mehr) gibt: Adresse an den gezeigten Reiter anpassen
   else if (parse(location.hash).tab === current.tab && location.hash !== format(current)) {
@@ -127,6 +128,11 @@ let verarbeitet = typeof location !== "undefined" ? location.hash : "";
 const UEBERNEHMEN_MS = 100;
 let uebernehmen: ReturnType<typeof setTimeout> | null = null;
 const navLog = (level: "info" | "warn", text: string) => void import("../platform/applog").then((l) => l.appLog(level, "nav", text));
+function sprungOffen(): boolean {
+  if (location.hash === verarbeitet || backPending()) return false;
+  uebernehmen ??= setTimeout(adresseUebernehmen, UEBERNEHMEN_MS);
+  return true;
+}
 function adresseUebernehmen() {
   uebernehmen = null;
   if (location.hash === verarbeitet) return;
@@ -431,18 +437,11 @@ export function navigate(next: Partial<Nav>, options: { replace?: boolean; push?
   if (pane) return pane.go(next, { replace: options.replace || !!options.push });
   // Objektfenster: Auswahl/Schließen des Objekts betrifft nur dieses Fenster, kein Ort im Hauptfenster
   if (windowItem !== null && Object.keys(next).every((k) => k === "item")) return;
-  // Nur eine Auswahl (eine Ansicht wählt z. B. nach dem Laden ihre erste Zeile), aber die Adresse ist eben auf einen
-  // anderen Ort gesprungen und `hashchange` steht noch aus (Link, Sprung kurz nach dem Start, #411): die Auswahl gehört zur
-  // eben noch gezeigten Ansicht und überschriebe den neuen Ort – nicht schreiben. Eigene zurückgestellte Schreibvorgänge
-  // (Zurück läuft, `afterBack`) ausgenommen.
-  if (typeof location !== "undefined" && location.hash !== verarbeitet && !backPending() && Object.keys(next).every((k) => k === "item")) {
-    const shown = parse(location.hash);
-    if (!outside(shown) && (ctxKey(shown) !== ctxKey(current) || shown.tab !== current.tab)) {
-      // i18n-ignore (Protokoll, ohne Namen und IDs)
-      navLog("info", "Auswahl verworfen: Adresse eben auf einen anderen Ort gesprungen, noch nicht übernommen");
-      uebernehmen ??= setTimeout(adresseUebernehmen, UEBERNEHMEN_MS);
-      return;
-    }
+  // Eine automatische Auswahl gehört noch zur alten Ansicht, auch beim Sprung im selben Reiter.
+  if (typeof location !== "undefined" && Object.keys(next).every((k) => k === "item") && sprungOffen()) {
+    // i18n-ignore (Protokoll, ohne Namen und IDs)
+    navLog("info", "Auswahl verworfen: neue Adresse noch nicht übernommen");
+    return;
   }
   const merged: Nav = { ...current, ...next };
   if (next.scope !== undefined && next.projectId === undefined) merged.projectId = null;

@@ -65,7 +65,7 @@ const SHOWN = new Set<string>();
 import { navigate, selectItem, usePane, usePaneGate, usePaneNav, THIS_PC_ITEM, canOpenTabs, openInTab, usePaneSlack } from "../../store/nav";
 import { goTo } from "../locate/looks";
 import { confirmAction, toast } from "../../store/ui";
-import { Btn, Empty, fmtSize, IconBtn, ProjectIcon, Segments, useMobile } from "../../ui/primitives";
+import { Lesestand, Btn, Empty, fmtSize, IconBtn, ProjectIcon, Segments, useMobile } from "../../ui/primitives";
 import { Loading } from "../../ui/Loading";
 import { useMenu, type MenuEntry } from "../../ui/menu";
 import { HinweisZeile } from "../../ui/Hinweis";
@@ -125,7 +125,7 @@ const ContentsSection = nachladen("inhalte-treffer", () => import("./contents/Co
 const FindBar = nachladen("im-text-suchen", () => import("./contents/FindBar").then((m) => ({ default: m.FindBar })));
 /** So viele Namen stehen über dem Abschnitt „In Inhalten“, bis man alle aufklappt */
 const NAMES_WITH_CONTENTS = 8;
-import { useBackLayer } from "@bergwork/schliff/touch/backStack";
+import { pushLayer, useBackLayer } from "@bergwork/schliff/touch/backStack";
 import { LONG_PRESS_MS } from "@bergwork/schliff/touch/longPress";
 import { SelectionMode } from "@bergwork/schliff/touch/SelectionMode";
 import { FilesBar, FilesFab, FolderPicker, MobileFullView, NewSheet } from "./MobileFiles";
@@ -379,7 +379,7 @@ export default function FilesView({ scope, projectId, item }: ViewProps) {
   const [editPath, setEditPath] = useState<string | null>(null);
   const [mobileTree, setMobileTree] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  // Handy (Etappe 3): Blatt Neu, Ordner-Zielwähler für Verschieben/Kopieren aus dem Auswahlmodus
+  // Handy (Etappe 3): Blatt „Neu“, Ordner-Zielwähler für Verschieben/Kopieren aus dem Auswahlmodus
   const [newOpen, setNewOpen] = useState(false);
   const [picker, setPicker] = useState<{ ids: ID[]; mode: "move" | "copy" } | null>(null);
   const photoRef = useRef<HTMLInputElement>(null);
@@ -526,7 +526,8 @@ export default function FilesView({ scope, projectId, item }: ViewProps) {
   // ------------------------------------------------------------ Inhalt
   // Geöffnetes Archiv (wie ein Ordner, nur lesend)
   const zipFile = loc.kind === "zip" ? nodeById(s, loc.fileId) : undefined;
-  const zipData = useZip(zipFile);
+  const [zipVersuch, setZipVersuch] = useState(0);
+  const zipData = useZip(zipFile, zipVersuch);
   // Ordner auf einem tragbaren Gerät: eine Ebene, beim Öffnen gelesen
   const devicePath = useMemo(() => (loc.kind === "device" ? loc.trail.map((t) => t.key) : []), [loc]);
   const deviceDir = useDeviceDir(loc.kind === "device" ? loc.device : null, devicePath);
@@ -683,6 +684,13 @@ export default function FilesView({ scope, projectId, item }: ViewProps) {
   const columns: Column[] = useMemo(() => pickColumns(bodyWidth, { showLocation, inTrash, colWidths, dateWidth: dateColumnWidth() }), [bodyWidth, showLocation, inTrash, colWidths]);
 
   // ------------------------------------------------------------ Navigation
+  // Am Handy sind Häkchen ein eigener Modus. Ein Navigationsziel bzw. ein neuer Eintrag
+  // bekommt nur den Cursor (Scrollziel), die Mehrfachauswahl bleibt eine bewusste Aktion.
+  const zeigeErgebnis = useCallback((ids: ID[], navigation = false) => {
+    setSelected(mobile ? [] : ids);
+    setCursor(ids[0] ?? null);
+    if (mobile || navigation) setAnchor(mobile ? null : ids[0] ?? null);
+  }, [mobile]);
   const go = useCallback(
     (next0: Loc, options: { select?: ID[]; history?: boolean; reveal?: boolean } = {}) => {
       const next = enterLoc(next0, loc);
@@ -694,9 +702,7 @@ export default function FilesView({ scope, projectId, item }: ViewProps) {
       if (options.history !== false && !sameLoc(next, loc)) setHist((h) => ({ back: [...h.back, loc].slice(-50), fwd: [] }));
       setLoc(next);
       setQuery("");
-      setSelected(options.select ?? []);
-      setAnchor(options.select?.[0] ?? null);
-      setCursor(options.select?.[0] ?? null);
+      zeigeErgebnis(options.select ?? [], true);
       setRenaming(null);
       setEditPath(null);
       setMobileTree(false);
@@ -705,7 +711,7 @@ export default function FilesView({ scope, projectId, item }: ViewProps) {
       if (options.reveal) expandTo(next);
       requestAnimationFrame(() => listRef.current?.focus({ preventScroll: true }));
     },
-    [loc, expandTo, s], // eslint-disable-line react-hooks/exhaustive-deps
+    [loc, expandTo, s, zeigeErgebnis], // eslint-disable-line react-hooks/exhaustive-deps
   );
   // für das Federn beim Ziehen (die Zone wird einmal angelegt)
   goRef.current = go;
@@ -1012,7 +1018,8 @@ export default function FilesView({ scope, projectId, item }: ViewProps) {
     });
     if (sameTarget(target)) {
       setQuery("");
-      selectOnly(id);
+      if (mobile) zeigeErgebnis([id]);
+      else selectOnly(id);
       setRenaming({ id, attempt: Date.now() });
     }
   };
@@ -1030,7 +1037,8 @@ export default function FilesView({ scope, projectId, item }: ViewProps) {
     });
     if (sameTarget(target)) {
       setQuery("");
-      selectOnly(id);
+      if (mobile) zeigeErgebnis([id]);
+      else selectOnly(id);
       setRenaming({ id, attempt: Date.now() });
     }
   };
@@ -1148,8 +1156,7 @@ export default function FilesView({ scope, projectId, item }: ViewProps) {
       after?.();
       setDialog(null);
       if (sameTarget(target)) {
-        setSelected(result);
-        setCursor(result[0] ?? null);
+        zeigeErgebnis(result);
       } else setSelected((sel) => (mode === "move" ? sel.filter((x) => !clean.includes(x)) : sel));
       // Man bleibt, wo man ist (Rückmeldung 20.11.); wer hinein will, wechselt über den Knopf. Wer per Verweilen schon
       // hineingewechselt ist, steht dort bereits (sameTarget) und bekommt nur Rückgängig.
@@ -1175,7 +1182,8 @@ export default function FilesView({ scope, projectId, item }: ViewProps) {
     mutate(tr("files.duplicated"), (d) => {
       result = duplicateNodes(d, ids);
     });
-    setSelected(result);
+    if (mobile) zeigeErgebnis(result);
+    else setSelected(result);
   };
   const favorite = (nodes: FileNode[], fav: boolean) => {
     const ids = real(nodes).map((n) => n.id);
@@ -1326,8 +1334,7 @@ export default function FilesView({ scope, projectId, item }: ViewProps) {
       setDialog(null);
       if (sameTarget(target)) {
         setQuery("");
-        setSelected(tops);
-        setCursor(tops[0] ?? null);
+        zeigeErgebnis(tops);
       }
       void finishImport(progress, made, target);
     };
@@ -1348,8 +1355,7 @@ export default function FilesView({ scope, projectId, item }: ViewProps) {
       setDialog(null);
       if (sameTarget(target)) {
         setQuery("");
-        setSelected(tops);
-        setCursor(tops[0] ?? null);
+        zeigeErgebnis(tops);
       }
       toast(done(tops), { label: tr("common.undo"), run: undoThis() });
     };
@@ -1621,8 +1627,7 @@ export default function FilesView({ scope, projectId, item }: ViewProps) {
               if (!sameTarget(target)) return;
               const ids = m.nodesNamed(target, names);
               setQuery("");
-              setSelected(ids);
-              setCursor(ids[0] ?? null);
+              zeigeErgebnis(ids);
             },
           }),
         )
@@ -2364,6 +2369,13 @@ export default function FilesView({ scope, projectId, item }: ViewProps) {
     }
   }, [full, fullIndex]);
   const canUp = !!upLoc();
+  // Auch die Systemgeste geht genau eine Ebene hoch. Beim Ordnerwechsel eine neue Ebene
+  // anmelden, damit das auch mehrmals hintereinander geht (einschließlich ZIP und Gerät).
+  const upRef = useRef(up);
+  upRef.current = up;
+  useEffect(() => {
+    if (mobile && canUp) return pushLayer(() => upRef.current());
+  }, [mobile, canUp, loc]);
   const single = selNodes.length === 1 ? selNodes[0]! : null;
   const hasSel = real(selNodes).length > 0;
 
@@ -2438,6 +2450,18 @@ export default function FilesView({ scope, projectId, item }: ViewProps) {
 
   // Gerät: Fehler mit Code bzw. „entsperren“ nur, wenn es der Grund sein kann (features/files/deviceError.ts, #233)
   const deviceNote = loc.kind === "device" ? deviceDirText(deviceName, deviceDir.error, { top: !loc.trail.length, empty: deviceDir.entries?.length === 0 }) : null;
+  const ablage = loc.kind === "folder" && !hasLocalFiles(loc.rootId) && currentRoot?.storage ? loc.rootId : undefined;
+  const ordner = loc.kind === "folder" && loc.folderId ? nodeById(s, loc.folderId) : undefined;
+  // Eine gesperrte Ebene betrifft auch früher gelesene Nachfahren. Bei der Lesegrenze ist
+  // der Ordnername bekannt, sein Inhalt jedoch noch nicht.
+  const pfad = !items.length && ablage ? [currentRoot, ...(ordner ? [...ancestorsOf(s, ordner), ordner] : [])] : [];
+  const grund = shownDenied || pfad.some((n) => n?.graph?.extra?.unlesbarSeit) ? tr("files.noAccess")
+    : pfad.some((n) => n?.graph?.extra?.nichtGelesen) ? tr("loading.folder") : null;
+  const erneut = () => {
+    if (loc.kind !== "folder") return;
+    if (ablage) void import("../../graph/boot").then((m) => m.graphSync()?.syncNow());
+    else void rescanFolder(loc.rootId, loc.folderId);
+  };
   const emptyText = searching ? tr("files.noResultsFor", { trim: query.trim() }) : shownDenied ? tr("files.noAccess") : deviceNote ? deviceNote : inTrash ? tr("files.trashIsEmpty") : loc.kind === "quick" ? tr("files.nothingPinnedYet") : loc.kind === "recent" ? tr("files.noFilesYet") : tr("files.thisFolderIsEmpty");
 
   // Gemeinsame Listen-Eigenschaften: normale Ordner und sehr große Ordner aus dem Index sind dieselbe Liste
@@ -2505,7 +2529,7 @@ export default function FilesView({ scope, projectId, item }: ViewProps) {
   const absentRoot = driveAbsent ? currentRoot! : null;
   const body = loc.kind === "thispc" ? (
     <div className="fx-body" tabIndex={0} aria-label={tr("drives.thisPc")} onClick={(e) => !(e.target as HTMLElement).closest(".fx-drive") && setPcSel(null)}>
-      {driveList && (
+      {driveList ? (
         <ThisPcView
           roots={pcRoots ?? []}
           drives={driveList}
@@ -2518,9 +2542,9 @@ export default function FilesView({ scope, projectId, item }: ViewProps) {
           onOpen={(r) => go({ kind: "folder", rootId: r.id, folderId: null })}
           onContext={(e, r) => treeContext(e, { root: r })}
           onMiddle={tabsHere ? (r) => folderTab(r.id, r.id, false) : undefined}
-          empty={<Empty>{tr("drives.none")}</Empty>}
+          empty={platform.devices && !deviceList ? <span role="status"><Loading inline /> {tr("common.loading")}</span> : <Empty>{tr("drives.none")}</Empty>}
         />
-      )}
+      ) : <span role="status"><Loading inline /> {tr("common.loading")}</span>}
     </div>
   ) : absentRoot ? (
     <div className="fx-body" tabIndex={0}>
@@ -2626,31 +2650,36 @@ export default function FilesView({ scope, projectId, item }: ViewProps) {
             </button>
           )}
         </>
-      ) : (searching && contentsOn && contents.hits.length) || coords?.hits.length ? null : (searching ? indexed?.pending : (loc.kind === "folder" && shown.pending) || (loc.kind === "device" && !deviceDir.entries && !deviceDir.error)) ? (
+      ) : (searching && contentsOn && contents.hits.length) || coords?.hits.length ? null : loc.kind === "zip" && zipData === null ? (
+        <Empty action={<Btn variant="ghost" onClick={() => setZipVersuch((i) => i + 1)}>{tr("activity.retry")}</Btn>}>{tr("files.canTReadArchive")}</Empty>
+      ) : loc.kind === "device" && deviceDir.error ? (
+        <Empty action={<Btn variant="ghost" onClick={deviceDir.reload}>{tr("activity.retry")}</Btn>}>{deviceNote ?? tr("loading.failed")}</Empty>
+      ) : (searching && (indexed?.pending || (contentsOn && contents.loading))) || (loc.kind === "zip" && zipData === undefined) || (loc.kind === "folder" && shown.pending) || (loc.kind === "device" && !deviceDir.entries && !deviceDir.error) ? (
         // Ordner wird gelesen bzw. Suche läuft: Ladeanzeige statt „leer“/„keine Treffer“ (ui/Loading.tsx, erst nach 300 ms)
-        <Loading fill />
-      ) : (
-        <Empty
-          laden={!searching}
-          action={
-            currentTarget && !searching && !shownDenied ? (
-              <span className="fx-empty-actions">
-                <Btn icon={<Upload size={15} />} onClick={() => pickUpload()}>
-                  {tr("files.upload")}
+        <span role="status"><Loading inline /> {tr("common.loading")}</span>
+      ) : rootHint && !searching ? null : (
+        <Lesestand mitte ablage={ablage} fehler={grund ? { grund, erneut } : undefined}>
+          <Empty
+            action={
+              currentTarget && !searching && !shownDenied ? (
+                <span className="fx-empty-actions">
+                  <Btn icon={<Upload size={15} />} onClick={() => pickUpload()}>
+                    {tr("files.upload")}
+                  </Btn>
+                  <Btn variant="ghost" icon={<FolderPlus size={15} />} onClick={() => newFolder()}>
+                    {tr("common.newFolder")}
+                  </Btn>
+                </span>
+              ) : searching ? (
+                <Btn variant="ghost" onClick={() => setQuery("")}>
+                  {tr("files.resetSearch")}
                 </Btn>
-                <Btn variant="ghost" icon={<FolderPlus size={15} />} onClick={() => newFolder()}>
-                  {tr("common.newFolder")}
-                </Btn>
-              </span>
-            ) : searching ? (
-              <Btn variant="ghost" onClick={() => setQuery("")}>
-                {tr("files.resetSearch")}
-              </Btn>
-            ) : undefined
-          }
-        >
-          {emptyText}
-        </Empty>
+              ) : undefined
+            }
+          >
+            {emptyText}
+          </Empty>
+        </Lesestand>
       )}
       {/* ohne Namen und ohne Inhalte: nur der eine Leerzustand oben */}
       {searching && contentsOn && (items.length > 0 || contents.hits.length > 0) && (
@@ -2667,7 +2696,7 @@ export default function FilesView({ scope, projectId, item }: ViewProps) {
   if (projectId && !ownRoots.length && firstReadPending(s))
     return (
       <div className="fx" ref={setRoot}>
-        <Empty icon={<span className="app-btn-spin" aria-hidden />}>{tr("common.checking")}</Empty>
+        <Empty laden="projectsDrive" icon={<span className="app-btn-spin" aria-hidden />}>{tr("common.checking")}</Empty>
       </div>
     );
   if (projectId && !ownRoots.length) {
@@ -2676,7 +2705,7 @@ export default function FilesView({ scope, projectId, item }: ViewProps) {
     return (
       <div className="fx" ref={setRoot}>
         <Empty
-          laden
+          laden="projectsDrive"
           icon={<FolderPlus size={22} />}
           action={
             <span className="fx-nofolder-actions">

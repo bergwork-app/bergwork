@@ -2,7 +2,7 @@
 // Ziehen und Einfügen (Dateien/Bilder), Verweise auf Projektobjekte (Strg V einer kopierten Aufgabe, Mail …),
 // Entwurf je Kanal/Thread, ↑ im leeren Feld bearbeitet die letzte eigene Nachricht.
 
-import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { ArrowUp, AtSign, Camera, File as FileIcon, FolderOpen, Image as ImageIcon, Paperclip, Plus, Reply, Smile, Upload, X } from "../../ui/icons";
 import "../../i18n/mobil";
 import type { Attachment, ChatChannel, ID, Person, State } from "../../domain/types";
@@ -19,6 +19,7 @@ import { type MenuEntry } from "../../ui/menu";
 import { useTouchMenu } from "../mail/touchMenu";
 import { ProjectFilePicker, fileToAttachment, nodeToAttachment, nodesToAttachments, pickUpload } from "../mail/attachments";
 import { AttachmentCard, EmojiGrid, RefCard, resolveRef } from "./parts";
+import { accountPrefs } from "../../domain/account-prefs";
 import { draftOf, saveDraft, setTyping, typing, type Draft } from "./local";
 import { clipRefs } from "./refs";
 import { t as tr } from "../../i18n";
@@ -45,6 +46,7 @@ interface Props {
 export const Composer = forwardRef<ComposerHandle, Props>(function Composer(props, handle) {
   const { s, channel, parentId } = props;
   const key = parentId ? `thread:${parentId}` : channel.id;
+  const owner = useRef(accountPrefs().owner).current;
   const initial = useMemo(() => draftOf(key), [key]);
   const [text, setText] = useState(initial?.text ?? "");
   const [atts, setAtts] = useState<Attachment[]>(initial?.attachments ?? []);
@@ -69,11 +71,17 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(prop
   // Entwurf merken (lokal, je Kanal/Thread): gebündelt beim Tippen, sofort beim Verlassen
   const latest = useRef<Draft>({ text: "" });
   latest.current = { text, attachments: atts.length ? atts : undefined, refs: refs.length ? refs : undefined, replyTo: props.replyTo ?? undefined };
+  const speichern = useCallback(() => {
+    if (accountPrefs().owner === owner) saveDraft(key, latest.current);
+  }, [key, owner]);
   useEffect(() => {
-    const t = setTimeout(() => saveDraft(key, latest.current), 300);
+    const t = setTimeout(speichern, 300);
     return () => clearTimeout(t);
-  }, [key, text, atts, refs, props.replyTo]);
-  useEffect(() => () => saveDraft(key, latest.current), [key]);
+  }, [speichern, text, atts, refs, props.replyTo]);
+  useEffect(() => {
+    const off = accountPrefs().beforeSwitch(speichern);
+    return () => { off(); speichern(); };
+  }, [speichern]);
 
   useEffect(() => {
     if (props.replyTo) ta.current?.focus();

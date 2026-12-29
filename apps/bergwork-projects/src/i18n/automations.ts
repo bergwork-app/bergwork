@@ -348,7 +348,7 @@ export const automationsDe = {
   "automations.projectHint": "Läuft nur in diesem Projekt",
   "automations.reach": "Wirkt in",
   "automations.reachCount": {"one": "{count} Projekt", "other": "{count} Projekten"},
-  "automations.attachmentsMoved": "Automation Mailanhänge ablegen",
+  "automations.attachmentsMoved": "Automation „Mailanhänge ablegen“",
   "automations.skippedFiles": {"one": "{count} Datei übersprungen", "other": "{count} Dateien übersprungen"},
   "automations.heldFiles": {"one": "{count} Datei seit dem letzten Start", "other": "{count} Dateien seit dem letzten Start"},
   "automations.runAllFiles": {"one": "Nachholen", "other": "Alle {count} nachholen"},

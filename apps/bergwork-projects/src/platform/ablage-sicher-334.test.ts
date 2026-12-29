@@ -1,5 +1,5 @@
 // Schreibschutz der Ablagen (#334, Rückmeldung 17.12.2026): Die IT hatte die OneDrive-Synchronisierung umgehängt, die
-// Projektordner fehlten auf der Platte. 40 Minuten danach legte Mailanhänge ablegen unter dem alten Pfad neue Ordner
+// Projektordner fehlten auf der Platte. 40 Minuten danach legte „Mailanhänge ablegen“ unter dem alten Pfad neue Ordner
 // samt Dateien an, außerhalb jeder Synchronisierung. Jetzt schreibt berg:work lokal nur in einen vorhandenen, richtig
 // synchronisierten Ordner, sonst geht die Ablage online. Dazu der Vergleich lokal ↔ online gegen den Graph-Mock.
 // Platte und OneDrive simuliert, Namen erfunden.
@@ -126,7 +126,7 @@ const nodesIn = (rootId: string, since: Set<string>) => store.getState().files.f
 const ids = () => new Set(store.getState().files.map((f) => f.id));
 /** Mail mit Anhang, Ablage nach der Regel der Automation (Ordner je Mail) */
 const RULE = { enabled: true, path: "Korrespondenz/{Datum}", skipInlineImages: false };
-/** wie die Automation Mailanhänge ablegen (features/api/ops/mail.ts), Mail noch nicht abgelegt */
+/** wie die Automation „Mailanhänge ablegen“ (features/api/ops/mail.ts), Mail noch nicht abgelegt */
 const ablegen = (mailId: string) =>
   store.mutate("Mailanhänge ablegen", (d) => {
     const mail = d.mails.find((m) => m.id === mailId)!;

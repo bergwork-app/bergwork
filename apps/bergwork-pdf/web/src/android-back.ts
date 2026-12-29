@@ -13,7 +13,7 @@ declare global {
   // eslint-disable-next-line no-var
   var __bergworkBack: ((until: number) => boolean) | undefined;
   // eslint-disable-next-line no-var
-  var BergworkActivity: { backReady(): void; leave(): void } | undefined;
+  var BergworkActivity: { backReady(): void; leave(): void; setSystemBars(top: number, work: number): void } | undefined;
 }
 
 const WINDOW_LAYERS = '.bw-menu, .bw-dialog, .bw-licences, .bw-modal-sheet, .bw-modal-dialog, .oo-pdf-shortcuts-modal';

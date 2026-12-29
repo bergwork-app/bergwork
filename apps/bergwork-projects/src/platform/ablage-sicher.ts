@@ -1,5 +1,6 @@
 // Darf berg:work in den lokalen Ordner einer Ablage schreiben? (#334, Rückmeldung 17.12.2026). Die IT hatte die
-// OneDrive-Synchronisierung umgehängt, die Projektordner fehlten auf der Platte. 40 Minuten danach legte Mailanhänge ablegen unter dem alten Pfad neue Ordner samt Dateien an (Rust `create_dir_all` holte die fehlende Wurzel wieder). Diese
+// OneDrive-Synchronisierung umgehängt, die Projektordner fehlten auf der Platte. 40 Minuten danach legte „Mailanhänge
+// ablegen“ unter dem alten Pfad neue Ordner samt Dateien an (Rust `create_dir_all` holte die fehlende Wurzel wieder). Diese
 // Ordner standen außerhalb jeder Synchronisierung und kamen nie in Microsoft 365 an.
 //
 // Lokal geschrieben wird nur, wenn

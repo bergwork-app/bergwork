@@ -282,7 +282,7 @@ html:root .app .tab.tab-more.is-on .tab-icon { background: transparent; }
 .emoji-picker-grid button:hover { background: var(--ui-state-hover); }
 .emoji-picker-grid button.is-on { box-shadow: inset 0 0 0 1.5px var(--app-fg-strong); }
 
-/* Chat: Neu (ungelesen ab hier) in Tinte wie „Ungelesen“ in der Mail – Rot nur für Fehler und Löschen */
+/* Chat: „Neu“ (ungelesen ab hier) in Tinte wie „Ungelesen“ in der Mail – Rot nur für Fehler und Löschen */
 html:root .app .cht-new { color: var(--app-fg-strong); }
 html:root .app .cht-new::before { background: var(--app-fg-strong); }
 

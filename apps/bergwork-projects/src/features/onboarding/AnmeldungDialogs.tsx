@@ -1,8 +1,8 @@
 // Rückfragen rund ums Konto (Prüfung An-/Abmeldung 20.11.2026, Befund 5):
 // - Abmelden: behalten (Stand + Ausstehendes als Sicherung, beim nächsten Anmelden wieder angeboten) oder Daten dieses
 //   Kontos auf dem PC löschen. Schließen = nicht abmelden.
-// - Wiederherstellen: dasselbe Konto ist zurück und hat nicht übertragene Änderungen hinterlassen. Schließen = neu beginnen
-//   (die Sicherung bleibt im Datenordner).
+// - Wiederherstellen: dasselbe Konto ist zurück und hat nicht übertragene Änderungen hinterlassen. Schließen
+//   verwirft nichts, die Frage kommt bei der nächsten Anmeldung wieder.
 
 import { LogOut, RotateCcw } from "../../ui/icons";
 import type { DialogProps } from "../registry";
@@ -62,10 +62,10 @@ export function SignOutDialog({ request, onClose }: DialogProps<SignOutRequest>)
   );
 }
 
-type RestoreRequest = { type: "account-restore"; email: string; at: string; pending: number; resolve: (choice: "restore" | "fresh") => void };
+type RestoreRequest = { type: "account-restore"; email: string; at: string; pending: number; resolve: (choice: "restore" | "fresh" | "later") => void };
 
 export function AccountRestoreDialog({ request, onClose }: DialogProps<RestoreRequest>) {
-  const done = (choice: "restore" | "fresh") => {
+  const done = (choice: "restore" | "fresh" | "later") => {
     request.resolve(choice);
     onClose();
   };
@@ -73,7 +73,7 @@ export function AccountRestoreDialog({ request, onClose }: DialogProps<RestoreRe
     <Dialog
       title={t("anm.restore.title")}
       icon={<RotateCcw size={18} />}
-      onClose={() => done("fresh")}
+      onClose={() => done("later")}
       width={520}
       footer={
         <>

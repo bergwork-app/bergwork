@@ -6,6 +6,7 @@
 
 import type { GraphAccountInfo, GraphAuthProvider } from "./types";
 import type { GraphSync, GraphSyncStatus } from "./sync";
+import { tokenFuer } from "./auth";
 import { createGraphHttp } from "./http";
 import { createMailboxGate } from "./mailbox-gate";
 import { getState } from "../store/store";
@@ -16,7 +17,7 @@ const DEFAULT_BASE = "https://graph.microsoft.com/v1.0";
 export function followerGraph(auth: GraphAuthProvider): GraphSync {
   // eigene Outlook-Ampel dieses Fensters (graph/mailbox-gate.ts; Projektfenster liest nur bei Bedarf)
   const gate = createMailboxGate();
-  const http = (baseUrl: string) => createGraphHttp({ baseUrl, getToken: (force) => auth.token(force), gate, self: () => (getState().graph?.account as GraphAccountInfo | undefined)?.email });
+  const http = (baseUrl: string) => createGraphHttp({ baseUrl, getToken: (force) => tokenFuer(auth, getState().graph?.account, force), gate, self: () => (getState().graph?.account as GraphAccountInfo | undefined)?.email });
   let transport = http(DEFAULT_BASE);
   // eigene Graph-Adresse (andere Microsoft-Cloud) wie im Hauptfenster aus der Anmeldung
   void auth

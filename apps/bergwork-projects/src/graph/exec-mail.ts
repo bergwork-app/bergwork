@@ -23,6 +23,7 @@ import { DELETE_ASK } from "../domain/delete-guard";
 import { t as tr } from "../i18n";
 import { isShareBox, replyHeaders, readableShareSource, sharesProjectMails, isPrivateConversation, isOwnAssigned } from "../domain/mail-share";
 import { base64ToBytes } from "./http";
+import { datenPfad } from "./datenbibliothek";
 import { indexEntry, MAIL_DIR, type MailIndexDoc, type MailIndexEntry } from "./mailshare";
 import "../i18n/einrichtung";
 import "../i18n/vorlage-ordner";
@@ -1017,8 +1018,7 @@ const writeDraft = (mailId: ID, d: { id: string; changeKey?: string; webLink?: s
   });
 
 /** index.json der geteilten Projektmails lesen, ändern, mit If-Match schreiben (bei gleichzeitiger Änderung neu) */
-async function updateMailIndex(x: Exec, driveId: string, folderId: string, change: (doc: MailIndexDoc) => void | Promise<void>) {
-  const path = `/drives/${driveId}/items/${folderId}:/${MAIL_DIR}/index.json`;
+async function updateMailIndex(x: Exec, driveId: string, folderId: string, change: (doc: MailIndexDoc, etag?: string) => void | false | Promise<void | false>, path = `/drives/${driveId}/items/${folderId}:/${MAIL_DIR}/index.json`) {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const meta = await x.call<{ id?: string; eTag?: string; webUrl?: string; lastModifiedBy?: DriveUser; parentReference?: { driveId?: string } }>({ method: "GET", path: `${path}?$select=id,eTag,webUrl,lastModifiedBy,parentReference` }, [404]);
     let doc: MailIndexDoc = { format: 1, mails: [] };
@@ -1035,19 +1035,88 @@ async function updateMailIndex(x: Exec, driveId: string, folderId: string, chang
         throw new Stop({ status: "retry", error: tr("hw.datei.invalid", { name: label }), afterMs: UNREADABLE_RETRY_MS });
       } else doc = { ...parsed, format: 1, mails: [] } as MailIndexDoc;
     }
-    await change(doc);
+    if ((await change(doc, meta.body?.eTag)) === false) return;
+    // außenwirkung: Freigabe und Bearbeitungsstand der Projektmail für das Team aktualisieren.
     const put = meta.status === 404
       ? await x.call<{eTag?:string}>({method:"PUT",path:`${path}:/content?@microsoft.graph.conflictBehavior=fail`,bodyText:JSON.stringify(doc),contentType:"application/json"},[409,412])
       : await putJson(x, path, doc, meta.body.eTag);
     if (put.status !== 412 && put.status !== 409) {
       // i18n-ignore (Protokoll, nicht für Nutzer)
       dateiLog("info", "index.json", kurz(folderId), `${meta.status === 404 ? "angelegt" : "geschrieben"} ETag ${etagWechsel(meta.status === 404 ? undefined : meta.body.eTag, put.body.eTag)}, ${doc.mails.length} Mails${attempt ? `; ${attempt + 1} Versuche (412)` : ""}`);
-      return;
+      return put.body.eTag;
     }
   }
   // i18n-ignore (Protokoll, nicht für Nutzer)
   dateiLog("warn", "index.json", kurz(folderId), "nicht geschrieben: ändert sich gerade (3× 412) – später erneut");
   throw new Stop({ status: "retry", error: tr("sync.fileIsChangingRightNow") });
+}
+
+/** Erst den eigenen Eintrag bedingt entfernen. Die Datei nur in der geprüften Fassung und ohne weitere Verweise löschen. */
+async function removeSharedMail(op: GraphOp, exec: Exec): Promise<ExecResult> {
+  const d = op.data!;
+  const me = exec.person(exec.s.me)?.email.toLowerCase();
+  const project = exec.s.projects.find((p) => p.id === d.projectId);
+  const file: string = d.file;
+  if (!project || !me || !file || !/^[^/\\]+\.eml$/i.test(file)) return gone();
+  const { driveId, folderId } = projectDrive(exec, project);
+  if (d.driveId && d.driveId !== driveId) return gone();
+  const wiederGeteilt = () => (exec.ctx.jetzt?.() ?? exec.s).mails.some((m) =>
+    m.shared?.projectId === d.projectId && (m.shared?.file === file || m.graph?.id === d.graphId));
+  if (wiederGeteilt()) return gone();
+
+  // Die Umleitung der Datenbibliothek spiegelt ein DELETE ohne If-Match. Hier hat jeder Ort eigene IDs und ETags.
+  const daten = exec.ctx.daten;
+  const x = daten ? new Exec({ ...exec.ctx, t: daten.roh }, op) : exec;
+  const legacy = `/drives/${driveId}/items/${folderId}:/${MAIL_DIR}/index.json`;
+  const orte = [{ path: legacy, drive: driveId }];
+  if (daten) orte.unshift({ path: datenPfad(legacy, daten.driveId)!.data, drive: daten.driveId });
+  type Datei = { id: string; etag: string; drive: string };
+  const dateien: Record<string, Datei> = { ...d.dateien };
+  const staende = new Map<string, string | undefined>();
+  let geteilt = false;
+  for (const { path, drive } of orte) {
+    const tag = await updateMailIndex(x, drive, folderId, async (doc, etag) => {
+      staende.set(path, etag);
+      // Vor 0.1.106 stand der Zeitpunkt nur im Index. Eine spätere Freigabe gehört nie zum alten Auftrag.
+      const seit = (op as { createdAt?: number }).createdAt;
+      const own = doc.mails.find((e) => e.file === file && e.item === d.graphId && e.sharedBy?.toLowerCase() === me
+        && (d.sharedAt ? e.sharedAt === d.sharedAt : !!seit && Date.parse(e.sharedAt) <= seit));
+      const andere = doc.mails.filter((e) => e !== own);
+      const bleibt = andere.some((e) => e.item === d.graphId || e.file.toLowerCase() === file.toLowerCase());
+      if (bleibt) geteilt = true;
+      if (!own || !etag || wiederGeteilt()) return false;
+      delete dateien[drive];
+      doc.mails = andere;
+      if (bleibt) return;
+      const eml = path.replace(/index\.json$/, encodeURIComponent(file));
+      const meta = await x.call<{ id: string; eTag: string; file?: unknown; lastModifiedBy?: DriveUser }>({ method: "GET", path: eml + "?$select=id,eTag,file,lastModifiedBy" }, [404]);
+      if (meta.status === 404) return;
+      const item = meta.body;
+      const by = item.lastModifiedBy?.user?.email?.toLowerCase();
+      // Der Spiegel hat eine andere ID. Nur bei belegtem Original und eigenem letzten Schreibzugriff mitnehmen.
+      const spiegel = path === legacy && daten && dateien[daten.driveId]?.id === own.item && by === me;
+      if (!item.file || !item.eTag || (by && by !== me) || (item.id !== own.item && !spiegel)) return false;
+      // Schon vor dem Index merken: Antwort verloren, Datei gesperrt oder Netz weg, der nächste Versuch kennt diese Fassung.
+      dateien[drive] = { id: item.id, etag: item.eTag, drive };
+      await x.ctx.merke?.({ data: { dateien }, nurAuftrag: true });
+    }, path);
+    if (tag) staende.set(path, tag);
+  }
+  // Auch eine Freigabe nur im alten Index schützt beide Kopien.
+  if (geteilt || !Object.keys(dateien).length) return done();
+  for (const { path } of orte) {
+    const check = await x.call<{ eTag: string }>({ method: "GET", path: path + "?$select=eTag" }, [404]);
+    const tag = check.status === 200 ? check.body.eTag : undefined;
+    // Seit dem Lesen oben geändert (z. B. eine weitere Mail geteilt): noch einmal nach Verweisen sehen (#439)
+    if (tag !== staende.get(path)) return { status: "retry", error: tr("sync.fileIsChangingRightNow"), afterMs: 1_000 };
+  }
+  for (const { drive } of orte) {
+    const ziel = dateien[drive];
+    if (!ziel || ziel.drive !== drive || wiederGeteilt()) continue;
+    // außenwirkung: Die eigene, nicht mehr geteilte Projektmail aus dem Projektordner entfernen.
+    await x.call({ method: "DELETE", path: `/drives/${drive}/items/${ziel.id}`, headers: { "if-match": ziel.etag } }, [404, 412]);
+  }
+  return done();
 }
 
 // ---------------------------------------------------------------- Mail-Zuordnung (.bergwork/mails.json)
@@ -1668,7 +1737,12 @@ export const HANDLERS: Partial<Record<GraphOp["kind"], Handler>> = {
     let sourceId = src.graph!.id;
     await updateMailIndex(x, driveId, folderId, async (doc) => {
       canonical = doc.mails.find(e => e.file === file || (!!m.internetMessageId && e.messageId === m.internetMessageId));
-      if (canonical?.item) return; // Auch alte zufällige Dateinamen übernehmen, keine zweite Datei ablegen.
+      if (canonical?.item) {
+        // Bewusst erneut geteilte eigene Kopie: vorhandene Datei behalten, neue Freigabe im Index festhalten.
+        const by = x.person(x.s.me)?.email.toLowerCase();
+        if (canonical.sharedBy?.toLowerCase() === by && m.shared?.at && m.shared.at > canonical.sharedAt) canonical.sharedAt = m.shared.at;
+        return;
+      }
       if (!body) {
         const { base } = x.mailbox(src.mailboxId);
         let res = await x.call<string>({ method: "GET", path: `${base}/messages/${encodeURIComponent(sourceId)}/$value`, responseType: "base64" }, [404]);
@@ -1719,13 +1793,7 @@ export const HANDLERS: Partial<Record<GraphOp["kind"], Handler>> = {
     return done();
   },
   async "mailShare.delete"(op, x) {
-    const d = op.data!;
-    if (d.driveId) await x.call({ method: "DELETE", path: `/drives/${d.driveId}/items/${d.graphId}` }, [404]);
-    const p = x.s.projects.find((y) => y.id === d.projectId);
-    const folderId = p?.graph?.extra?.folderId;
-    const driveId = p?.graph?.extra?.driveId ?? d.driveId;
-    if (folderId && driveId) await updateMailIndex(x, driveId, folderId, (doc) => void (doc.mails = doc.mails.filter((e) => e.file !== d.file)));
-    return done();
+    return removeSharedMail(op, x);
   },
   async "mailLink.set"(op, x) {
     return setMailLink(op, x);

@@ -32,6 +32,20 @@ describe("Planner-Zuweisung: Planner mailt neu Zuständigen", () => {
     expect(h.mock.post().filter((p) => p.art === "assign")).toEqual([]);
   });
 
+  it("Frage geschlossen (#440): Zuweisung zurückgenommen, die übrige Änderung geht, keine Mail", async () => {
+    const h = await harness({ decideAussen: async () => "later" });
+    const { task, colleague } = await plannerTask(h);
+    await h.change((d) => {
+      toggleAssignee(d, task.id, colleague.id);
+      d.tasks.find((t) => t.id === task.id)!.title = "Neuer Titel";
+    });
+    await h.sync.flush();
+    const lokal = h.store.getState().tasks.find((t) => t.id === task.id)!;
+    expect([lokal.assigneeIds.includes(colleague.id), lokal.title, h.sync.queue.size]).toEqual([false, "Neuer Titel", 0]);
+    expect(h.mock.requests.some((r) => r.method === "PATCH" && r.path.includes(task.graph!.id) && JSON.stringify(r.body).includes("Neuer Titel"))).toBe(true);
+    expect(h.mock.post().filter((p) => p.art === "assign")).toEqual([]);
+  });
+
   it("Personenwähler (ausdrücklich, Mail angekündigt): ohne Rückfrage, genau eine Planner-Mail", async () => {
     const asked: Asked = [];
     const h = await harness({ asked });

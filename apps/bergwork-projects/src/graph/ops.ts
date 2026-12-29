@@ -12,13 +12,13 @@ import { attachmentSig, removedData, unpushed } from "./task-attachments";
 import { ablagenView, companyReverted } from "../domain/ablagen";
 import { segmentFields, type SegKind, type TimeSyncContext } from "./timecal";
 import { folderOnlyAsleep } from "../domain/folder-projects";
-import { projectRootId } from "../domain/files";
+import { ancestorsOf, childrenOf, isInTrash, projectRootId } from "../domain/files";
 import { bestaetigungWeg, heldBack } from "../domain/delete-guard";
 import { appLog } from "../platform/applog";
 import { privateMarks, type PrivateMark } from "../domain/mail-links";
 import { kurz, schluessel } from "../platform/teamlog";
 import { wasMergedAway } from "../domain/bucket-dups";
-import { eventAussen, eventRecipients, responseAussen, taskAussen } from "../domain/aussen";
+import { EVENT_NOTIFY_FIELDS, eventAussen, eventRecipients, gastStand, responseAussen, taskAussen } from "../domain/aussen";
 import { addDays, fromDayKey } from "../domain/dates";
 import { expandEvent, occurrenceId } from "../domain/recurrence";
 
@@ -53,6 +53,7 @@ export type OpKind =
   | "message.post"
   | "message.edit"
   | "message.delete"
+  | "message.restore"
   | "message.react"
   | "message.pin"
   | "project.folder"
@@ -109,6 +110,8 @@ export interface GraphOp {
   kind: OpKind;
   /** lokale ID des Eintrags */
   ref: ID;
+  /** Ursprünglicher Platz bis zum Online-Löschen, auch nach dem Leeren des Papierkorbs. */
+  papierkorb?: Pick<FileNode, "rootId" | "parentId" | "name"> & { vorfahren: ID[] };
   /** geänderte Felder (neuer Stand) */
   fields?: Record<string, unknown>;
   /** dieselben Felder vor der Änderung (Konfliktprüfung bei 412) */
@@ -120,6 +123,8 @@ export interface GraphOp {
 /** Hebt eine noch nicht begonnene Operation auf (Eintrag lokal wieder entfernt) */
 export interface CancelOp {
   cancel: string;
+  /** Gegenauftrag nur, wenn der erste Auftrag schon begonnen haben kann. */
+  sonst?: GraphOp;
 }
 
 export interface DiffContext {
@@ -194,6 +199,7 @@ export const PRIORITY: Record<OpKind, number> = {
   "doc.prefs": 8,
   "chat.read": 7,
   "message.delete": 9,
+  "message.restore": 5,
   "task.delete": 9,
   // Rückgängig nach Löschen: nach dem Löschen prüfen, ob es in Planner/To Do noch da ist, sonst neu anlegen
   "task.restore": 10,
@@ -260,7 +266,8 @@ function changed<T extends object>(a: T, b: T, fields: readonly (keyof T)[]): { 
     }
     if (!eq(x, y)) {
       f[k as string] = clone(y);
-      base[k as string] = clone(x);
+      // Verglichen wird nur das Muster. Bei „Nicht senden“ braucht die Serie auch die bisherigen Ausnahmen.
+      base[k as string] = clone(k === "recurrence" ? a[k] : x);
     }
   }
   return Object.keys(f).length ? { fields: f, base } : null;
@@ -269,6 +276,24 @@ function changed<T extends object>(a: T, b: T, fields: readonly (keyof T)[]): { 
 /** Die bearbeitete Fassung, auch wenn ein vorangehendes Umbenennen den ETag wechselt. */
 export function dateiFassung(f: FileNode) {
   return { etag: f.graph?.etag ?? null, cTag: f.graph?.extra?.cTag ?? null };
+}
+
+/** Nur die beim Löschen sichtbaren Kinder gehören zur Bestätigung. Der eTag
+ * eines SharePoint-Ordners allein sagt nichts über seinen Inhalt aus. */
+function ordnerInhalt(s: State, ordner: FileNode) {
+  const inhalt: [ID, ReturnType<typeof dateiFassung> | null][] = [];
+  const offen = [ordner];
+  const besucht = new Set<ID>();
+  for (const f of offen) {
+    if (besucht.has(f.id)) continue;
+    besucht.add(f.id);
+    for (const kind of childrenOf(s, f.rootId, f.id)) {
+      if (!kind.graph) continue;
+      inhalt.push([kind.graph.id, kind.kind === "folder" ? null : dateiFassung(kind)]);
+      if (kind.kind === "folder") offen.push(kind);
+    }
+  }
+  return inhalt;
 }
 
 type Ort = Pick<FileNode, "name" | "parentId"> & Partial<Pick<FileNode, "rootId">>;
@@ -292,6 +317,27 @@ function index<T extends { id: ID }>(list: T[] | undefined): Map<ID, T> {
  */
 /** Hat das Projekt Buckets oder Aufgaben (Grund für einen Plan)? */
 const hasWork = (s: State, projectId: ID) => s.buckets.some((b) => b.projectId === projectId) || s.tasks.some((t) => t.projectId === projectId);
+
+/** Auch für die Eingabe zwischen dem Absenden und der Antwort auf eine Neuanlage. */
+export function eventPatch(next: State, before: CalendarEvent, e: CalendarEvent): GraphOp | undefined {
+  const diff = changed(before, e, EVENT_FIELDS);
+  // Kalender anderer (Freigabe): die Zuordnung steht nur in den Projektdaten, in deren Kalender wird nichts geschrieben
+  if (diff && e.ownerId !== next.me && "projectId" in diff.fields) {
+    delete diff.fields.projectId;
+    delete diff.base.projectId;
+  }
+  if (diff && Object.keys(diff.fields).length) {
+    // außenwirkung: Aktualisierung/Absage an Teilnehmer – nur nach Rückfrage (graph/sync.ts)
+    const w = eventAussen(next, before, e, Object.keys(diff.fields));
+    // Graph ersetzt die Liste einschließlich der Rollen. Auch die unveränderten Teile
+    // der Liste gehören zur Freigabe, sonst ginge ein späterer Rollenwechsel mit.
+    const leute = Object.keys(diff.fields).some(istLeuteFeld)
+      ? { attendeeIds: e.attendeeIds, external: e.external ?? [], optional: e.optional ?? [] }
+      : undefined;
+    return { kind: "event.patch", key: `event.patch:${e.id}`, ref: e.id, ...diff,
+      ...(w || leute ? { data: { ...(w ? { aussen: w, stand: gastStand(e) } : {}), ...(leute ? { leute } : {}) } } : {}) };
+  }
+}
 
 export function diffToOps(prev: State, next: State, ctx: DiffContext = {}): (GraphOp | CancelOp)[] {
   next = stripCopies(prev, next).state;
@@ -426,7 +472,8 @@ export function diffToOps(prev: State, next: State, ctx: DiffContext = {}): (Gra
   for (const m of prev.mails) {
     if (nextMails.has(m.id)) continue;
     if (m.shared) {
-      if (m.graph) add("mailShare.delete", m.id, { data: { graphId: m.graph.id, driveId: m.graph.extra?.driveId, projectId: m.shared.projectId, file: m.shared.file } });
+      if (m.shared.by !== prev.me) continue;
+      if (m.graph) add("mailShare.delete", m.id, { data: { graphId: m.graph.id, driveId: m.graph.extra?.driveId, projectId: m.shared.projectId, file: m.shared.file, sharedAt: m.shared.at } });
       else cancel("mailShare.put", m.id);
       continue;
     }
@@ -469,7 +516,7 @@ export function diffToOps(prev: State, next: State, ctx: DiffContext = {}): (Gra
   const detachedDays = new Map<ID, Set<string>>();
   // Projektzuordnung fürs ganze Team: in die Projektdaten (domain/event-links.ts), auch für Kopien anderer
   const link = (e: CalendarEvent, from: ID | undefined, extra: Record<string, unknown> = {}) =>
-    add("eventLink.set", e.id, { fields: { projectId: e.projectId ?? null }, base: { projectId: from ?? null }, data: { key: e.linkKey, ...extra } });
+    add("eventLink.set", e.id, { fields: { projectId: e.projectId ?? null }, base: { projectId: from ?? null }, data: { key: e.linkKey, ...(e.projectId && e.ownerId === next.me && e.graph ? { graphId: e.graph.id } : {}), ...extra } });
   for (const e of next.events) {
     const before = prevEvents.get(e.id);
     // nur aus den Projektdaten (keine eigene Kopie): nie nach Outlook, nur die Zuordnung
@@ -499,56 +546,54 @@ export function diffToOps(prev: State, next: State, ctx: DiffContext = {}): (Gra
         const alt = { ...vorher, ...leute, id: e.id, ownerId: e.ownerId, isOrganizer: serie.isOrganizer } as CalendarEvent;
         const diff = changed(alt, e, EVENT_FIELDS);
         const w = eventAussen(next, alt, e, Object.keys(diff?.fields ?? {}));
-        add("event.detach", e.id, { data: { masterId: master.id, day, leute, vorher, ...(w ? { aussen: w } : {}) } });
+        add("event.detach", e.id, { data: { masterId: master.id, day, leute, vorher, ...(w ? { aussen: w, stand: gastStand(e) } : {}) } });
         detachedDays.set(master.id, new Set([...(detachedDays.get(master.id) ?? []), day]));
       } else {
         // außenwirkung: Teilnehmer bekommen eine Einladung – nur nach „Einladung senden“ bzw. Rückfrage
         const w = eventAussen(next, undefined, e);
-        add("event.create", e.id, w ? { data: { aussen: w } } : {});
+        add("event.create", e.id, w ? { data: { aussen: w, stand: gastStand(e) } } : {});
       }
       // neuer Termin mit Projekt; gelöstes Vorkommen nur, wenn es ein anderes Projekt als die Serie bekam
       if (e.projectId && (!master || master.projectId !== e.projectId)) link(e, master?.projectId);
       continue;
     }
-    if (!before) continue;
-    const diff = changed(before, e, EVENT_FIELDS);
-    // Kalender anderer (Freigabe): die Zuordnung steht nur in den Projektdaten, in deren Kalender wird nichts geschrieben
-    if (diff && e.ownerId !== next.me && "projectId" in diff.fields) {
-      delete diff.fields.projectId;
-      delete diff.base.projectId;
+    if (!before) {
+      // die Zuordnung hängt am Löschauftrag, ein vorher wartendes Umordnen gilt weiter (#441)
+      cancel("event.delete", e.id);
+      continue;
     }
-    if (diff && Object.keys(diff.fields).length) {
-      // außenwirkung: Aktualisierung/Absage an Teilnehmer – nur nach Rückfrage (graph/sync.ts)
-      const w = eventAussen(next, before, e, Object.keys(diff.fields));
-      add("event.patch", e.id, w ? { ...diff, data: { aussen: w } } : diff);
-    }
+    const patch = eventPatch(next, before, e);
+    if (patch) ops.push(patch);
     if ((before.projectId ?? null) !== (e.projectId ?? null)) link(e, before.projectId);
-    if (before.response !== e.response && e.response && e.response !== "none") {
+    if (before.response !== e.response && (!e.response || e.response === "none")) cancel("event.respond", e.id);
+    else if (before.response !== e.response) {
       // außenwirkung: Antwort-Mail an den Organisator – Rückfrage „Antwort senden?“ (Nicht senden = sendResponse false)
       const w = responseAussen(e);
-      add("event.respond", e.id, { fields: { response: e.response }, base: { response: before.response }, ...(w ? { data: { aussen: w } } : {}) });
+      add("event.respond", e.id, { fields: { response: e.response }, base: { response: before.response }, ...(w ? { data: { aussen: w, stand: gastStand(e) } } : {}) });
     }
   }
   for (const e of next.events) {
     const before = prevEvents.get(e.id);
     if (!e.graph || !before?.recurrence || !e.recurrence || e.recurrence.foreign) continue;
     const had = new Set(before.recurrence.exceptions ?? []);
+    for (const day of had) if (!e.recurrence.exceptions?.includes(day)) cancel("event.cancelOccurrence", e.id + "@" + day);
     for (const day of e.recurrence.exceptions ?? []) {
       if (had.has(day) || detachedDays.get(e.id)?.has(day)) continue;
       // außenwirkung: Absage dieses Vorkommens an die Teilnehmer – nur nach Rückfrage (graph/sync.ts)
       const an = eventRecipients(next, e).map((x) => ({ ...x, art: "cancel" as const }));
-      add("event.cancelOccurrence", e.id, { data: { day, ...(an.length ? { aussen: { an } } : {}) } }, `@${day}`);
+      add("event.cancelOccurrence", e.id, { data: { day, ...(an.length ? { aussen: { an }, stand: vorkommenVorher(before, day) } : {}) } }, `@${day}`);
     }
   }
   for (const e of prev.events) {
     if (nextEvents.has(e.id)) continue;
     if (e.linked) continue;
-    // eigener Termin gelöscht: Zuordnung für alle lösen (sonst stünde er bei Mitgliedern ohne Kopie weiter da)
-    if (e.graph && e.projectId && e.linkKey && e.ownerId === prev.me && e.isOrganizer !== false && !e.seriesId) add("eventLink.set", e.id, { fields: { projectId: null }, base: { projectId: e.projectId }, data: { key: e.linkKey, gone: true } });
     if (e.graph) {
+      // eigener Termin gelöscht: Zuordnung für alle lösen (sonst stünde er bei Mitgliedern ohne Kopie weiter da), aber erst,
+      // wenn das Löschen in Outlook angekommen ist (exec-termine.ts, #441)
+      const zuordnung = e.projectId && e.linkKey && e.ownerId === prev.me && e.isOrganizer !== false && !e.seriesId ? { projectId: e.projectId, key: e.linkKey } : undefined;
       // außenwirkung: Absage an alle Teilnehmer – nur nach Rückfrage (graph/sync.ts)
       const w = eventAussen(prev, e, undefined);
-      add("event.delete", e.id, { data: { graphId: e.graph.id, ownerId: e.ownerId, ownerEmail: prev.people.find((p) => p.id === e.ownerId)?.email, ...(w ? { aussen: w } : {}) } });
+      add("event.delete", e.id, { data: { graphId: e.graph.id, ownerId: e.ownerId, ownerEmail: prev.people.find((p) => p.id === e.ownerId)?.email, ...(zuordnung ? { zuordnung } : {}), ...(w ? { aussen: w, stand: gastStand(e) } : {}) } });
     }
     else {
       cancel("event.create", e.id);
@@ -602,6 +647,11 @@ export function diffToOps(prev: State, next: State, ctx: DiffContext = {}): (Gra
     if (!before) continue;
     if (m.deleted && !before.deleted) {
       add("message.delete", m.id);
+      continue;
+    }
+    if (before.deleted && !m.deleted) {
+      // Die Warteschlange nimmt ein noch wartendes Löschen zurück, sonst stellt Teams selbst wieder her.
+      ops.push({ cancel: `message.delete:${m.id}`, sonst: { kind: "message.restore", ref: m.id, key: `message.restore:${m.id}` } });
       continue;
     }
     if (before.text !== m.text && !m.deleted) add("message.edit", m.id, { fields: { text: m.text }, base: { text: before.text } });
@@ -776,6 +826,13 @@ export function diffToOps(prev: State, next: State, ctx: DiffContext = {}): (Gra
   }
 
   // ------------------------------------------------------------ Dateien (nur online geführte Wurzeln)
+  const inPapierkorb = (f: FileNode) => {
+    const { id, rootId, parentId, name } = f;
+    add("file.delete", id, {
+      data: { graphId: f.graph!.id, driveId: f.graph!.extra?.driveId, ...(f.kind === "file" ? { fassung: dateiFassung(f) } : { inhalt: ordnerInhalt(prev, f) }) },
+      papierkorb: { rootId, parentId, name, vorfahren: ancestorsOf(prev, f).map((a) => a.id) },
+    });
+  };
   const online = ctx.onlineRoots;
   if (online?.size) {
     const prevFiles = index(prev.files);
@@ -785,12 +842,14 @@ export function diffToOps(prev: State, next: State, ctx: DiffContext = {}): (Gra
       if (!online.has(f.rootId)) continue;
       const before = prevFiles.get(f.id);
       if (f.trashedAt) {
-        if (f.graph && !f.onlineGeloescht && before && !before.trashedAt) add("file.delete", f.id, { data: { graphId: f.graph.id, driveId: f.graph.extra?.driveId } });
+        if (f.graph && !f.onlineGeloescht && before && !before.trashedAt) inPapierkorb(f);
         continue;
       }
-      // zurückgeholt: wartendes Löschen bleibt in der Reihe und sieht beim Ausführen nach (graph/exec-dateien.ts, #426). Ein
-      // Ordner kann seitdem Fremdes enthalten: die Bestätigung von vorhin gilt nicht mehr, Strg Z hält die Lösch-Bremse an
-      if (before?.trashedAt) bestaetigungWeg(f.id);
+      if (before?.trashedAt) {
+        cancel("file.delete", f.id);
+        // Im Ordner kann inzwischen Fremdes liegen. Die frühere Bestätigung gilt nicht mehr.
+        bestaetigungWeg(f.id);
+      }
       // schon gelöscht: nachsehen (`zurueckgeholt`), nichts anlegen, umbenennen oder verschieben
       if (f.onlineGeloescht) {
         if (before?.trashedAt) neuOnline(f);
@@ -816,8 +875,9 @@ export function diffToOps(prev: State, next: State, ctx: DiffContext = {}): (Gra
     }
     // Ordner, der zum Projektordner wurde (domain/folder-projects `adoptFolder`), ist jetzt die Wurzel – nicht löschen
     const rootItems = new Set(next.fileRoots.map((r) => r.graph?.id).filter(Boolean));
+    // Den Papierkorb leeren erzeugt auch für Kinder keinen zweiten, ungeschützten Löschauftrag.
     // ganz entfernt (nicht Papierkorb) und aus einer Mail abgelegt: Ablegen zurückgenommen (#407) – online nur diese Fassung
-    for (const f of prev.files) if (!nextFiles.has(f.id) && f.graph && online.has(f.rootId) && !f.trashedAt && !rootItems.has(f.graph.id)) add("file.delete", f.id, { data: { graphId: f.graph.id, driveId: f.graph.extra?.driveId, ...ablageFassung(f) } });
+    for (const f of prev.files) if (!nextFiles.has(f.id) && f.graph && online.has(f.rootId) && !isInTrash(prev, f) && !rootItems.has(f.graph.id)) add("file.delete", f.id, { data: { graphId: f.graph.id, driveId: f.graph.extra?.driveId, ...ablageFassung(f) } });
   }
 
   // Ordner neuer Projekte (`viaCloud`, domain/templates.ts `instantiate`) auch in Ablagen, die hier nicht online geführt
@@ -855,7 +915,8 @@ export function diffToOps(prev: State, next: State, ctx: DiffContext = {}): (Gra
     const after = new Map(next.files.map((f) => [f.id, f]));
     for (const b of firstUp) {
       const a = after.get(b.id);
-      if (!a || a.trashedAt) add("file.delete", b.id, { data: { graphId: b.graph!.id, driveId: b.graph!.extra?.driveId, ...(a ? {} : ablageFassung(b)) } });
+      if (a?.trashedAt) inPapierkorb(b);
+      else if (!a && !isInTrash(prev, b)) add("file.delete", b.id, { data: { graphId: b.graph!.id, driveId: b.graph!.extra?.driveId, ...ablageFassung(b) } });
     }
   }
   // zuerst in Microsoft 365 angelegt und vom OneDrive-Client noch nicht gebracht (`cloudFirst`, #308/#346), dann
@@ -867,7 +928,11 @@ export function diffToOps(prev: State, next: State, ctx: DiffContext = {}): (Gra
     for (const f of next.files) {
       if (!f.cloudFirst || f.cloudFailed || f.trashedAt || online?.has(f.rootId)) continue;
       const b = before.get(f.id);
-      if (!b || !b.cloudFirst || b.trashedAt || (b.name === f.name && b.parentId === f.parentId)) continue;
+      if (b?.trashedAt) {
+        cancel("file.delete", f.id);
+        bestaetigungWeg(f.id);
+      }
+      if (!b || !b.cloudFirst || (b.name === f.name && b.parentId === f.parentId)) continue;
       if (f.graph || ctx.laufend?.has(f.id)) add("file.patch", f.id, dateiAenderung(b, f)!);
     }
   }
@@ -898,7 +963,8 @@ export interface Ersetzung {
  * gescheiterten Verschieben noch läuft. Für gespeicherte Paare aus älteren Fassungen fehlt der Ausgangsstand.
  */
 export function verbindeErsetzen<T extends GraphOp | CancelOp>(ops: T[], next: State, prev?: State): T[] {
-  const weg = ops.filter((o): o is T & GraphOp => !isCancel(o) && o.kind === "file.delete");
+  // Nur innerhalb derselben Änderung ersetzen. Eine spätere Verschiebung an den frei werdenden Platz wartet.
+  const weg = ops.filter((o): o is T & GraphOp => !isCancel(o) && o.kind === "file.delete" && (!!prev || !o.papierkorb));
   if (!weg.length || !ops.some((o) => !isCancel(o) && o.kind === "file.patch")) return ops;
   const nachher = index(next.files);
   const vorher = prev && index(prev.files);
@@ -1098,6 +1164,8 @@ export function mergeOp<T extends GraphOp>(queue: T[], op: GraphOp, make: (op: G
   };
   const creator = createOf[op.kind];
   if (creator && queue.some((q) => q.key === `${creator}:${op.ref}` && !(q as { started?: boolean }).started)) {
+    // Der Termin prüft später den ganzen Inhalt samt Empfängern. Keine Freigaben addieren.
+    if (creator === "event.create") return queue;
     // Die Neuanlage schreibt den ganzen Stand; eine freigegebene Außenwirkung der Änderung (neue Teilnehmer) geht auf sie über
     const w = op.data?.aussen as { an: { email: string; art: string }[]; ok?: boolean } | undefined;
     if (!w?.ok) return queue;
@@ -1132,16 +1200,34 @@ export function mergeOp<T extends GraphOp>(queue: T[], op: GraphOp, make: (op: G
     merged.data.leute = old.data?.leute;
     merged.data.vorher = old.data?.vorher;
   }
-  // Außenwirkung (domain/aussen.ts): Freigabe bleibt nur, wenn beide Teile freigegeben sind oder der neue an dieselben
-  // Leute geht (z. B. Neuanlagen nach einem Neustart erneut eingereiht); sonst gilt die strengere Seite
+  // Neue Antwort samt Versandwahl ersetzt die wartende, nie beides gemischt (#439)
+  if (op.kind === "event.respond") merged.data = { ...op.data };
+  // Eine gemeinsame Freigabe ist nur bei unveränderter Außenwirkung möglich.
   const wa = old.data?.aussen as { an: { email: string; art: string }[]; ok?: boolean } | undefined;
   const wb = op.data?.aussen as { an: { email: string; art: string }[]; ok?: boolean } | undefined;
-  if (wa && wb) {
+  // Zwei Änderungen ergeben einen neuen Inhalt, zu dem es noch keine gemeinsame Antwort gibt.
+  const post = (o: GraphOp) => Object.keys(o.fields ?? {}).some((k) => EVENT_NOTIFY_FIELDS.has(k));
+  if (op.kind === "event.patch" && post(old) && post(op)) {
+    delete merged.data.aussen;
+  } else if (op.kind.startsWith("event.")) {
+    if (wb) merged.data.aussen = wb;
+  } else if (wa && wb) {
     const same = json(wa.an.map((x) => `${x.art}:${x.email.toLowerCase()}`).sort()) === json(wb.an.map((x) => `${x.art}:${x.email.toLowerCase()}`).sort());
     merged.data.aussen = { an: [...wa.an, ...wb.an.filter((x) => !wa.an.some((y) => y.email.toLowerCase() === x.email.toLowerCase() && y.art === x.art))], ok: !!wb.ok && (!!wa.ok || same) || (!!wa.ok && same) };
   }
-  if (op.fields && !Object.keys(fields).length) return queue.filter((_, i) => i !== idx);
+  // Eine Antwort mit unklarem Ausgang kann schon in Outlook stehen: dann auch die frühere senden
+  const unklar = op.kind === "event.respond" && (old as { unknown?: boolean }).unknown;
+  if (op.fields && !Object.keys(fields).length && !unklar) return queue.filter((_, i) => i !== idx);
   return queue.map((q, i) => (i === idx ? merged : q));
+}
+
+/** Nur der Inhalt ist dauerhaft. Auch aus alten Warteschlangen nie eine Antwort übernehmen. */
+export function ohneGastfreigabe<T extends GraphOp>(op: T): T {
+  if (!op.kind.startsWith("event.") || !op.data?.aussen) return op;
+  const data = { ...op.data };
+  delete data.aussen;
+  delete data.aussenVorher;
+  return { ...op, data };
 }
 
 export const isCancel = (op: GraphOp | CancelOp): op is CancelOp => "cancel" in op;

@@ -6,6 +6,7 @@
 // Tauri → Anmeldung über die Rust-Schicht; Web-Vorschau nur mit Mock (`VITE_GRAPH_MOCK=http://127.0.0.1:4545`
 // beim Bauen oder `?graphMock=http://127.0.0.1:4545` in der Adresse), sonst bleibt die Vorschau reine Demo.
 
+import { t } from "../i18n";
 import { isTauri } from "@tauri-apps/api/core";
 import type { ID, State } from "../domain/types";
 import { getBlob, putBlob } from "../domain/blobs";
@@ -15,8 +16,10 @@ import { followsMainWindow, platform } from "../platform";
 import { filesync, onlineHere, plattenAnlage } from "../platform/filesync-here";
 import { nativeCommand, registerMicrosoftConsent, registerMicrosoftSignIn } from "../platform/session";
 import * as store from "../store/store";
-import { openDialog } from "../store/ui";
-import { onNavContext } from "../store/nav";
+import { openDialog, toast } from "../store/ui";
+import { ladenBeginnt, ladenEndet } from "../store/laden";
+import { leseFehler } from "../store/lesestand";
+import { getNav, onNavContext } from "../store/nav";
 import { localStorageKv, mockAuth, tauriAuth } from "./auth";
 import { base64ToBytes, bytesToBase64 } from "./http";
 import type { GraphSync } from "./sync";
@@ -55,6 +58,8 @@ export function offerSignIn(): void {
   const auth = authHere();
   if (!auth || followsMainWindow || offered) return;
   offered = true;
+  // Die Hülle zeigt den gespeicherten Stand bereits vor dem Start des Abgleichs.
+  if (store.getMode() === "real" && store.getState().graph?.account) ladenBeginnt("start");
   registerAccess(auth, async () => {
     const sync = await bootGraph();
     // i18n-ignore (Fehler ohne Abgleich: kommt nur, wenn der Start selbst scheiterte, und hat dort schon einen Hinweis)
@@ -68,6 +73,9 @@ export function bootGraph(): Promise<GraphSync | null> {
   if (current) return Promise.resolve(current);
   booting ??= startGraph().catch((error) => {
     booting = null;
+    // still: Bei einem erneuten Fehler bleibt die Meldung mit der Aktion sichtbar.
+    leseFehler(new Map([["*", { grund: t("loading.failed"), erneut: () => void bootGraph().catch(() => undefined) }]]));
+    ladenEndet("start");
     throw error;
   });
   return booting;
@@ -121,6 +129,7 @@ async function startGraph(): Promise<GraphSync | null> {
       storeBlob: (b64, mime) => putBlob(new Blob([base64ToBytes(b64) as BlobPart], { type: mime })),
       // Mobil gibt es keinen Sync-Ordner: Projektdateien laufen direkt über OneDrive/SharePoint. Desktop: Ablagen ohne
       // lokalen Ordner auf diesem Gerät ebenso (Bibliothek nicht synchronisiert, Sync-Ordner nicht zuzuordnen)
+      openProject: () => getNav().projectId,
       onlineRoots: (s: State) => (platform.caps.mobile || !platform.caps.localFiles ? new Set<ID>(s.fileRoots.filter((r) => r.storage).map((r) => r.id)) : onlineHere(s)),
       // Desktop: neue Ordner online zuerst (#346); die Platte legt sie nur an, wo der Sync-Eintrag nicht feststellbar ist
       localSync: (s: State) => (platform.caps.mobile || !platform.caps.localFiles ? new Set<ID>() : plattenAnlage(s)),
@@ -137,10 +146,11 @@ async function startGraph(): Promise<GraphSync | null> {
       ...(platform.caps.mobile ? {} : { visible: visibility.appVisible, onShown: visibility.onAppShown }),
       // Anderes Konto angemeldet: nie still wechseln – Rückfrage (Schließen = beim bisherigen Konto bleiben)
       decideSwitch: (info) => new Promise((resolve) => openDialog({ type: "account-switch", ...info, resolve })),
-      // Dasselbe Konto kommt zurück und hat Ausstehendes hinterlassen: wiederherstellen? (Schließen = neu beginnen)
+      // Dasselbe Konto kommt zurück und hat Ausstehendes hinterlassen: wiederherstellen? (Schließen = später wieder fragen)
+      restoreWarning: message => toast(message),
       decideRestore: (info) => new Promise((resolve) => openDialog({ type: "account-restore", ...info, resolve })),
-      // Außenwirkung (domain/aussen.ts): wie Outlook „Absage/Aktualisierung senden?“ – Schließen = nicht senden
-      decideAussen: (info) => import("../features/calendar/aussen-frage").then((m) => new Promise((resolve) => m.askAussen(info, resolve))),
+      // Außenwirkung (domain/aussen.ts): wie Outlook „Absage/Aktualisierung senden?“ – Schließen nimmt eine Handlung zurück, Getipptes bleibt
+      decideAussen: (info) => import("../features/calendar/aussen-frage").then((m) => new Promise((resolve) => m.askAussen(info, resolve, () => resolve("later")))),
     },
   );
   // Projekt geöffnet: frisch lesen (Projektleitung u. a. von Kollegen, Rückmeldung 23.11.2026)

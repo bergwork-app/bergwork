@@ -155,6 +155,9 @@ fn capitalize(s: &str) -> String {
 
 // ---------------------------------------------------------------- Plugin (Android-Keystore) und Deep-Link
 
+#[cfg(target_os = "android")]
+pub use imp::{open_download, save_download};
+
 #[cfg(mobile)]
 pub use imp::{init, setup, store};
 
@@ -204,6 +207,37 @@ mod imp {
     pub fn system_bars(app: &tauri::AppHandle, light: bool, color: &str) -> Result<(), String> {
         let Some(k) = app.try_state::<Keystore>() else { return Ok(()) };
         k.0.run_mobile_plugin::<serde_json::Value>("setSystemBars", serde_json::json!({ "light": light, "color": color })).map(|_| ()).map_err(|e| e.to_string())
+    }
+
+    /// Auf dem Hintergrund-Thread, mit lebender Zwischendatei bis Kotlin den Eintrag veröffentlicht hat.
+    #[cfg(target_os = "android")]
+    pub fn save_download(app: &tauri::AppHandle, name: &str, data: crate::uebergabe::Inhalt<'_>) -> Result<String, String> {
+        use crate::i18n::tr;
+        #[derive(serde::Deserialize)]
+        struct Saved {
+            path: String,
+        }
+        let source = data.fuer_download().map_err(|e| e.to_string())?;
+        let args = serde_json::json!({ "path": source.path(), "name": crate::transfers::safe_name(name) });
+        // außenwirkung: Der Nutzer speichert diese Datei im öffentlichen Download-Ordner.
+        app.state::<Keystore>().0.run_mobile_plugin::<Saved>("saveDownload", args).map(|r| r.path).map_err(|e| {
+            if e.to_string().contains("permission") {
+                tr("Kein Schreibzugriff auf Downloads.", "No permission to write to Downloads.").into()
+            } else {
+                tr("Download fehlgeschlagen.", "Download failed.").into()
+            }
+        })
+    }
+
+    #[cfg(target_os = "android")]
+    pub async fn open_download(app: tauri::AppHandle, path: std::path::PathBuf, share: bool) -> Result<(), String> {
+        tauri::async_runtime::spawn_blocking(move || {
+            let args = serde_json::json!({ "path": path, "share": share });
+            app.state::<Keystore>().0.run_mobile_plugin::<serde_json::Value>("openDownload", args)
+                .map(|_| ()).map_err(|_| crate::i18n::tr("Keine passende App.", "No compatible app.").to_string())
+        })
+        .await
+        .map_err(|e| e.to_string())?
     }
 
     /// Token-Speicher dieses Geräts: Android-Keystore, sonst wie am Desktop (iOS: später Schlüsselbund)

@@ -93,17 +93,75 @@ async function encodeParts(parts: string[]): Promise<Uint8Array> {
   return out;
 }
 
+/** Größte Übergabe in einem Aufruf: WebView2 hängt oder stürzt bei großen Nachrichten ab (#444) */
+const STUECK = 1024 * 1024;
+
+/** Befehl mit Rohdaten; große erst in Stücken in eine Zwischendatei, dann der Befehl (src-tauri/src/uebergabe.rs) */
+async function senden<T>(cmd: string, data: Uint8Array, headers: Record<string, string> = {}): Promise<T> {
+  // Android (Text als `{ text }`) schickt wie bisher am Stück
+  if (jsonIpc || data.byteLength <= STUECK) return invoke<T>(cmd, data, { headers });
+  return inStuecken(cmd, data.byteLength, STUECK, headers, (at, end) => data.subarray(at, end));
+}
+
+// Android postMessage: begrenzte Zahlenfelder (body_bytes), nie das ganze Blob in den JS-Heap holen.
+const androidDownloads: NonNullable<Platform["downloads"]> = {
+  save(name, blob, canceled) {
+    const headers = { "x-bergwork-name": encodeURIComponent(name) };
+    if (canceled?.()) return Promise.reject(new DOMException("", "AbortError"));
+    if (!blob.size) return invoke<string>("downloads_save", [], { headers });
+    return inStuecken("downloads_save", blob.size, 64 * 1024, headers, async (at, end) =>
+      Array.from(new Uint8Array(await blob.slice(at, end).arrayBuffer())), canceled);
+  },
+  open: (path, share) => invoke("downloads_open", { path, reveal: !!share }),
+};
+
+async function inStuecken<T>(
+  cmd: string, size: number, step: number, headers: Record<string, string>,
+  part: (at: number, end: number) => Uint8Array | Promise<number[]>, canceled?: () => boolean,
+): Promise<T> {
+  const id = crypto.randomUUID();
+  try {
+    for (let at = 0; at < size; at += step) {
+      if (canceled?.()) throw new DOMException("", "AbortError");
+      const data = await part(at, at + step);
+      await invoke("transfer_part", data, { headers: { "x-bergwork-transfer": id, "x-bergwork-offset": String(at) } });
+    }
+    if (canceled?.()) throw new DOMException("", "AbortError");
+    return await invoke<T>(cmd, jsonIpc ? [] : new Uint8Array(0), { headers: { ...headers, "x-bergwork-transfer": id, "x-bergwork-size": String(size) } });
+  } catch (error) {
+    // still: Reste räumt sonst der nächste Start weg
+    void invoke("transfer_drop", { id }).catch(() => undefined);
+    throw error;
+  }
+}
+
+/** Datei lesen; große in Stücken, bei einer Änderung unterwegs von vorn */
+async function lesen(path: string, download: boolean | null): Promise<Uint8Array> {
+  for (let versuch = 1; ; versuch += 1) {
+    const out = await invoke<ArrayBuffer | number[] | Stamp>("files_read", { path, download, max: STUECK });
+    if (out instanceof ArrayBuffer || Array.isArray(out)) return bytesOf(out);
+    const all = new Uint8Array(out.size);
+    try {
+      for (let offset = 0; offset < out.size; offset += STUECK)
+        all.set(bytesOf(await invoke<ArrayBuffer | number[]>("files_read_part", { path, download, offset, length: Math.min(STUECK, out.size - offset), stamp: out })), offset);
+      return all;
+    } catch (error) {
+      if (versuch >= 3 || String(error) !== "changed") throw error;
+    }
+  }
+}
+
 /** Inkrementelles Speichern: Schnappschuss = state.json (mit Nummer des letzten Eintrags), Journal daneben */
 const journal: StateJournal = {
   loadSnapshot: async () => null,
   load: async () => (text(await invoke("state_journal")) ?? "").split("\n").filter((l) => l.trim()),
   append: async (lines) => {
-    await invoke("state_append", body(lines.join("\n")));
+    await senden("state_append", body(lines.join("\n")));
   },
   // statefile.rs: `append` kehrt nach `sync_data` zurück, `save` nach `replace_file` (`sync_all`, dann umbenennen)
   durable: true,
   snapshot: async (parts, seq) => {
-    await invoke("state_save", jsonIpc ? body(parts.join("")) : await encodeParts(parts), { headers: { "x-bergwork-seq": String(seq) } });
+    await senden("state_save", jsonIpc ? body(parts.join("")) : await encodeParts(parts), { "x-bergwork-seq": String(seq) });
   },
 };
 
@@ -126,11 +184,8 @@ const files: FilesApi = {
   setRoots: (roots, stateOnly) => invoke<RolePlace[]>("files_set_roots", { roots, stateOnly: stateOnly ?? [] }),
   scan: (root, rel, maxDepth) => invoke<ScanEntry[] | null>("files_scan", { root, rel: rel ?? null, maxDepth: maxDepth ?? null }),
   apply: (ops: DiskOp[]) => invoke<OpResult[]>("files_apply", { ops }),
-  write: (path, data, opts) => invoke<Stamp>("files_write", data, { headers: { "x-bergwork-path": encodeURIComponent(path), ...(opts?.createNew ? { "x-bergwork-new": "1" } : {}), ...(opts?.modifiedMs !== undefined ? { "x-bergwork-mtime": String(Math.round(opts.modifiedMs)) } : {}) } }),
-  read: async (path, opts) => {
-    const out = await invoke<ArrayBuffer | number[]>("files_read", { path, download: opts?.download ?? null });
-    return out instanceof ArrayBuffer ? new Uint8Array(out) : Uint8Array.from(out);
-  },
+  write: (path, data, opts) => senden<Stamp>("files_write", data, { "x-bergwork-path": encodeURIComponent(path), ...(opts?.createNew ? { "x-bergwork-new": "1" } : {}), ...(opts?.modifiedMs !== undefined ? { "x-bergwork-mtime": String(Math.round(opts.modifiedMs)) } : {}) }),
+  read: (path, opts) => lesen(path, opts?.download ?? null),
   trashIndex: () => invoke("files_trash_index"),
   syncRoots: () => invoke<SyncRoot[]>("files_sync_roots"),
   folderStates: (paths) => invoke<OrdnerStand[]>("files_folder_states", { paths }),
@@ -162,7 +217,7 @@ const files: FilesApi = {
   dragOut: (paths) => invoke<"copy" | "none">("files_drag_out", { paths }),
   copyToClipboard: (paths) => invoke<void>("files_copy_to_clipboard", { paths }),
   clipboardSequence: () => invoke<number>("clipboard_sequence"),
-  saveDownload: (name, data) => invoke<string>("downloads_save", data, { headers: { "x-bergwork-name": encodeURIComponent(name) } }),
+  saveDownload: (name, data) => senden<string>("downloads_save", data, { "x-bergwork-name": encodeURIComponent(name) }),
   openDownload: (path, reveal) => invoke("downloads_open", { path, reveal: reveal ?? null }),
   readRange: (path, offset, length) => invoke<ArrayBuffer | number[]>("files_read_range", { path, offset, length }).then(bytesOf),
   preview: {
@@ -172,7 +227,7 @@ const files: FilesApi = {
       const out = bytesOf(b);
       return out.length ? out : null;
     }),
-    tempFile: (name, data) => invoke<string>("preview_temp_file", data, { headers: { "x-bergwork-name": encodeURIComponent(name) } }),
+    tempFile: (name, data) => senden<string>("preview_temp_file", data, { "x-bergwork-name": encodeURIComponent(name) }),
     hydrate: (path, offset, length) => invoke<number>("preview_hydrate", { path, offset, length }),
     cache: {
       status: (key, name) => invoke<{ path: string | null; part: number }>("preview_cache_status", { key, name }),
@@ -289,6 +344,7 @@ export function tauriPlatform(target: Partial<Platform> = {}): Platform {
       p.caps = { localFiles: !mobile, windowControls: !mobile && p.info.platform !== "darwin", reveal: !mobile, mobile };
       if (p.info.platform !== "win32") for (const k of WINDOWS_ONLY) delete files[k];
       if (mobile) delete p.files;
+      if (jsonIpc) p.downloads = androidDownloads;
       if (mobile) delete p.drives;
       if (mobile) p.notifications = nativeNotifications;
       // Windows-Toasts (#250) setzt App.tsx nach dem ersten Bild ein (platform/toasts.ts, nicht im Startpfad)
@@ -299,7 +355,7 @@ export function tauriPlatform(target: Partial<Platform> = {}): Platform {
       if (p.info.platform === "android" && typeof Storage !== "undefined" && globalThis.localStorage) await durableStorage();
     },
     loadState: loadState,
-    saveState: (json: string) => invoke<void>("state_save", body(json)),
+    saveState: (json: string) => senden<void>("state_save", body(json)),
     journal,
     openUrl: (url: string) => invoke<void>("open_url", { url }),
     // Links auf berg:work-Objekte vom Betriebssystem (src-tauri/src/links.rs; nur Desktop, mobil schlägt `take` fehl)

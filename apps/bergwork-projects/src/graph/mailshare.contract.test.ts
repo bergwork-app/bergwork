@@ -9,6 +9,8 @@ import { assignConversation } from "../domain/mail";
 import { contextMailboxes, listConversations, replyInput, sendMail, setConversationDone } from "../domain/mail-actions";
 import { copiesOf } from "../domain/mail-share";
 import { parseMime } from "./mime";
+import { DATEN_NAME } from "./datenbibliothek";
+import { b64, drivePath, unb64 } from "./mock/store";
 import type { MailIndexDoc } from "./mailshare";
 import { harness } from "./testing";
 
@@ -131,3 +133,51 @@ describe("Geteilte Projektmails in Microsoft 365", () => {
   });
 });
 
+it.each(["eigene", "anderer Besitzer", "weiter geteilt", "ersetzt", "mit Spiegel", "Spiegel weiter geteilt"])("Entfernen auf dem Zweitgerät – %s", async (fall) => {
+  const spiegel = fall.includes("Spiegel");
+  const first = await harness({ user: TOBIAS });
+  if (spiegel) {
+    const main = [...first.mock.tenant.drives.values()].find((d) => d.webUrl === first.mock.seed.state.setup!.projectsStorage.url)!;
+    first.mock.bibliothekAnlegen(main.id, DATEN_NAME);
+    await first.sync.pruefeDatenbibliothek!();
+  }
+  const mail = first.mock.receive(TOBIAS, { subject: "Höhen", from: "nils@example.org", body: "Höhe 430" });
+  await first.pull();
+  const original = first.store.getState().mails.find((m) => m.graph?.id === mail.id)!;
+  await first.change((d) => assignConversation(d, original.conversationId, P));
+  await flushAll(first);
+  const h = await harness({ mock: first.mock, user: TOBIAS });
+  const s = h.store.getState();
+  const copy = s.mails.find((m) => m.shared && m.internetMessageId === original.internetMessageId)!;
+  expect(copy.shared?.by).toBe(s.me);
+  const { driveId, folderId } = s.projects.find((p) => p.id === P)!.graph!.extra!;
+  const drive = h.mock.tenant.drives.get(driveId!)!;
+  const index = drivePath(drive, folderId!, ".bergwork/mails/index.json")!;
+  const read = () => (JSON.parse(unb64(index.content!)) as MailIndexDoc).mails;
+  const [entry] = read();
+  const path = ".bergwork/mails/" + entry!.file;
+  const eml = drivePath(drive, folderId!, path)!;
+  expect(eml).toBeTruthy();
+  const data = [...h.mock.tenant.drives.values()].find((d) => d.name === DATEN_NAME);
+  if (spiegel) expect(data?.items.has(entry!.item!)).toBe(true);
+  else expect(drive.items.has(entry!.item!)).toBe(true);
+  if (fall === "ersetzt") {
+    drive.items.delete(eml.id);
+    drive.items.set("neu", { ...eml, id: "neu" });
+  }
+  if (fall === "anderer Besitzer" || fall.endsWith("weiter geteilt")) {
+    const other = { ...entry!, sharedBy: ALEX };
+    index.content = b64(JSON.stringify({ format: 1, mails: fall.endsWith("weiter geteilt") ? [entry, other] : [other] }));
+    index.version++;
+  }
+  await h.change((d) => assignConversation(d, copy.conversationId, null));
+  await flushAll(h);
+  const weg = fall === "eigene" || fall === "mit Spiegel";
+  if (spiegel) expect(data!.items.has(entry!.item!)).toBe(!weg);
+  if (fall === "ersetzt") expect(drive.items.has("neu")).toBe(true);
+  else {
+    expect(drive.items.has(eml.id)).toBe(!weg);
+    expect(read().map((e) => e.sharedBy)).toEqual(weg ? [] : [ALEX]);
+  }
+  expect(h.mock.violations).toEqual([]);
+});

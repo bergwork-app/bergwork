@@ -1,5 +1,5 @@
 // Dateien am Handy (Handy-Etappe 3) – OneDrive/Dateien-App: eine Zeile unter dem Titel (Wurzel: „Name ↑ · Suche · …“,
-// im Ordner: „‹ Elternordner · Ordner (Pfadmenü) · Suche · …“, Sortieren dann im „…“), „+“ unten rechts öffnet das Blatt Neu (Foto, Hochladen, Ordner, Dokumente, aus Vorlage) mit
+// im Ordner: „‹ Elternordner · Ordner (Pfadmenü) · Suche · …“, Sortieren dann im „…“), „+“ unten rechts öffnet das Blatt „Neu“ (Foto, Hochladen, Ordner, Dokumente, aus Vorlage) mit
 // sichtbarem und wählbarem Zielordner, Verschieben/Kopieren über einen Ordner-Zielwähler als Stapel (statt Ziehen),
 // Vorschau im Vollbild mit Teilen / Öffnen in / Info / Löschen. Nur am Handy; der Desktop bleibt unverändert.
 
@@ -94,7 +94,7 @@ export function FolderPicker(props: {
   initial: Target | null;
   /** werden verschoben: ausgegraut, nicht betretbar */
   exclude: Set<ID>;
-  /** „save“: nur ein Knopf „Hier speichern“ (Zielordner im Blatt Neu) */
+  /** „save“: nur ein Knopf „Hier speichern“ (Zielordner im Blatt „Neu“) */
   mode: "move" | "copy" | "save";
   count?: number;
   onPick: (t: Target, mode: "move" | "copy") => void;
@@ -188,13 +188,13 @@ export function FolderPicker(props: {
   );
 }
 
-// ---------------------------------------------------------------- Blatt Neu (OneDrive „+“)
+// ---------------------------------------------------------------- Blatt „Neu“ (OneDrive „+“)
 
 export function NewSheet(props: {
   s: State;
   roots: FileRoot[];
   target: Target;
-  /** Einträge Neu der Desktop-Ansicht für ein Ziel (Ordner, aus Vorlage, Dokumente) – derselbe Inhalt */
+  /** Einträge „Neu“ der Desktop-Ansicht für ein Ziel (Ordner, aus Vorlage, Dokumente) – derselbe Inhalt */
   entries: (t: Target) => MenuEntry[];
   onPhoto: (t: Target) => void;
   onUpload: (t: Target) => void;

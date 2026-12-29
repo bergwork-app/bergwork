@@ -429,7 +429,7 @@ fn walk(dir: &Path, prefix: &str, max_depth: u32, depth: u32, attrs: AttrFn<'_>,
 
 // ---------------------------------------------------------------- Schreiben
 
-#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct Stamp {
     pub size: u64,
@@ -449,6 +449,11 @@ pub fn replace_file(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
 /// Wie [`replace_file`]; `modified` = Änderungszeit der Quelle (Hineingezogenes behält sie wie beim Kopieren im
 /// Explorer, #296)
 pub fn replace_file_at(path: &Path, bytes: &[u8], modified: Option<std::time::SystemTime>) -> std::io::Result<()> {
+    replace_file_with(path, modified, |file| file.write_all(bytes))
+}
+
+/// Wie [`replace_file_at`]; `write` füllt die Zwischendatei (große Inhalte aus [`crate::uebergabe`], #444)
+pub fn replace_file_with(path: &Path, modified: Option<std::time::SystemTime>, write: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>) -> std::io::Result<()> {
     let name = path.file_name().ok_or_else(|| std::io::Error::other(tr("Ziel ohne Dateinamen.", "Destination has no file name.")))?;
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
@@ -456,7 +461,7 @@ pub fn replace_file_at(path: &Path, bytes: &[u8], modified: Option<std::time::Sy
     let temporary = path.with_file_name(format!(".{}.bergwork-part", name.to_string_lossy()));
     let result = (|| {
         let mut file = std::fs::File::create(&temporary)?;
-        file.write_all(bytes)?;
+        write(&mut file)?;
         if let Some(modified) = modified {
             file.set_modified(modified)?;
         }

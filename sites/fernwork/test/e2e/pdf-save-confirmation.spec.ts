@@ -10,7 +10,7 @@ async function installNativeSaveStub(page: Page, behavior: SaveBehavior) {
       behavior: initialBehavior,
       events: [] as string[],
       writes: [] as Array<{ size: number; type: string; text: string; bytes: number[] }>,
-      releaseClose: null as null | (() => void),
+      releaseClose: null as null | ((fail?: boolean) => void),
     };
     (window as any).__fernworkNativeSaveStub = state;
     Object.defineProperty(window, 'showSaveFilePicker', {
@@ -38,7 +38,13 @@ async function installNativeSaveStub(page: Page, behavior: SaveBehavior) {
               async close() {
                 state.events.push('close-start');
                 if (state.behavior === 'delayed-close') {
-                  await new Promise<void>(resolve => { state.releaseClose = resolve; });
+                  await new Promise<void>((resolve, reject) => {
+                    state.releaseClose = (fail = false) => {
+                      state.releaseClose = null;
+                      if (fail) reject(new Error('forced second close failure'));
+                      else resolve();
+                    };
+                  });
                 }
                 state.events.push('close-end');
               },
@@ -156,6 +162,18 @@ test('native write failure never marks or closes the dirty draft', async ({ page
 });
 
 test('repeated save and close requests cannot overwrite or discard newer edits', async ({ page }) => {
+  await saveAndCloseWithNewerEdit(page, 'success');
+});
+
+test('if the second save fails, the newer edit stays in the open tab with its unsaved mark', async ({ page }) => {
+  await saveAndCloseWithNewerEdit(page, 'write');
+});
+
+test('if the second close fails, the newer edit is still unsaved and can be saved again', async ({ page }) => {
+  await saveAndCloseWithNewerEdit(page, 'close');
+});
+
+async function saveAndCloseWithNewerEdit(page: Page, outcome: 'success' | 'write' | 'close') {
   test.setTimeout(120_000);
   await installNativeSaveStub(page, 'delayed-close');
   await openAndEdit(page, 'FIRST FILE VERSION');
@@ -164,7 +182,7 @@ test('repeated save and close requests cannot overwrite or discard newer edits',
     (window as any).__fernworkNativeSaveStub.events as string[]
   ).filter(event => event === 'close-start').length)).toBe(1);
 
-  // Ctrl+Shift+E repeats the PDF export while the first one is still closing.
+  // Repeat the PDF save while the first one is still closing.
   await page.keyboard.press('Control+s');
   await page.keyboard.press('Control+s');
   const edited = page.locator('.oo-pdf-textbox[data-current-text="FIRST FILE VERSION"]');
@@ -178,6 +196,17 @@ test('repeated save and close requests cannot overwrite or discard newer edits',
   await expect(page.locator('.oo-pdf-textbox[data-current-text="NEWER UNSAVED VERSION"]')).toBeVisible();
   await expect(page.locator('.oo-pdf-shell')).not.toHaveClass(/is-live-committing/, { timeout: 30_000 });
 
+  const tab = page.locator('.oo-pdf-doc-tab');
+  // Record the point at which the tab disappears, including between Playwright assertions.
+  await tab.evaluate(element => {
+    const stub = (window as any).__fernworkNativeSaveStub;
+    const observer = new MutationObserver(() => {
+      if (element.isConnected) return;
+      observer.disconnect();
+      stub.events.push('tab-closed');
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
   const dialog = await openCloseDialog(page);
   await dialog.getByRole('button', { name: 'Save PDF & close', exact: true }).click();
   const events = await page.evaluate(() => (
@@ -185,26 +214,65 @@ test('repeated save and close requests cannot overwrite or discard newer edits',
   ));
   expect(events.filter(event => event.startsWith('picker:'))).toHaveLength(1);
   expect(events.filter(event => event === 'write')).toHaveLength(1);
-  await page.evaluate(() => (window as any).__fernworkNativeSaveStub.releaseClose());
-  await expect(dialog.getByRole('button', { name: 'Save PDF & close', exact: true })).toBeEnabled();
-  await expect(dialog).toBeVisible();
-  await expect(page.locator('.oo-pdf-doc-tab').getByLabel('Unsaved changes')).toBeAttached();
-
-  await dialog.getByRole('button', { name: 'Save PDF & close', exact: true }).click();
-  await expect.poll(() => page.evaluate(() => (
-    (window as any).__fernworkNativeSaveStub.events as string[]
-  ).filter(event => event === 'close-start').length)).toBe(2);
-  await page.evaluate(() => (window as any).__fernworkNativeSaveStub.releaseClose());
-  await expect(page.locator('.oo-pdf-doc-tab')).toHaveCount(0);
+  const newer = page.locator('.oo-pdf-textbox[data-current-text="NEWER UNSAVED VERSION"]');
+  const calls = () => page.evaluate(() => (window as any).__fernworkNativeSaveStub.events as string[]);
+  const expectUnsaved = async () => {
+    await expect(tab).toHaveCount(1);
+    await expect(tab.getByLabel('Unsaved changes')).toBeAttached();
+    await expect(newer).toBeVisible();
+    await expect(dialog).toBeVisible();
+  };
+  await expectUnsaved();
+  await page.evaluate(failWrite => {
+    const stub = (window as any).__fernworkNativeSaveStub;
+    if (failWrite) stub.behavior = 'write-failure';
+    stub.releaseClose();
+  }, outcome === 'write');
+  if (outcome === 'write') {
+    await expect(page.getByText('forced native write failure', { exact: true })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Save PDF & close', exact: true })).toBeEnabled();
+    await expectUnsaved();
+    const failed = await calls();
+    expect(failed.filter(event => event === 'write')).toHaveLength(2);
+    expect(failed.filter(event => event === 'close-end')).toHaveLength(1);
+    expect(failed).not.toContain('tab-closed');
+    expect(failed.at(-1)).toBe('abort-writable');
+    return;
+  }
+  // The pending Save & close request writes the newer revision as soon as the first save
+  // finishes. Hold the second close too: even after write(), the file is not confirmed yet.
+  await expect.poll(async () => (await calls()).filter(event => event === 'close-start').length).toBe(2);
+  await expectUnsaved();
+  await expect(dialog.getByRole('button', { name: 'Saving…', exact: true })).toBeDisabled();
+  expect((await calls()).filter(event => event === 'close-end')).toHaveLength(1);
   const writes = await page.evaluate(() => (
     (window as any).__fernworkNativeSaveStub.writes as Array<{ bytes: number[] }>
   ));
   expect(writes).toHaveLength(2);
-  expect(await extractPdfText(Buffer.from(writes[0].bytes))).toContain('FIRST FILE VERSION');
+  const firstText = await extractPdfText(Buffer.from(writes[0].bytes));
+  expect(firstText).toContain('FIRST FILE VERSION');
+  expect(firstText).not.toContain('NEWER UNSAVED VERSION');
   const finalText = await extractPdfText(Buffer.from(writes[1].bytes));
   expect(finalText).toContain('NEWER UNSAVED VERSION');
   expect(finalText).not.toContain('FIRST FILE VERSION');
-});
+  await expect(tab).toHaveCount(1);
+  const failSecondClose = outcome === 'close';
+  await page.evaluate(fail => (window as any).__fernworkNativeSaveStub.releaseClose(fail), failSecondClose);
+  if (failSecondClose) {
+    await expect(page.getByText('forced second close failure', { exact: true })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Save PDF & close', exact: true })).toBeEnabled();
+    await expectUnsaved();
+    expect((await calls()).at(-1)).toBe('abort-writable');
+  } else {
+    await expect(tab).toHaveCount(0);
+  }
+  const finished = await calls();
+  expect(finished.filter(event => event === 'close-end' || event === 'tab-closed')).toEqual(
+    failSecondClose ? ['close-end'] : ['close-end', 'close-end', 'tab-closed'],
+  );
+  expect(finished.filter(event => event === 'write')).toHaveLength(2);
+  expect(finished.filter(event => event === 'close-start')).toHaveLength(2);
+}
 
 test('native project save is confirmed only after the project bytes close', async ({ page, browser }) => {
   test.setTimeout(120_000);

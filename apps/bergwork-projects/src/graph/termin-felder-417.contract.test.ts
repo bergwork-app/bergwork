@@ -253,7 +253,9 @@ describe("zusammen gespeicherte Felder", () => {
     await leeren(h);
     expect(remote(h).body.content).toBe("Neu");
     expect(termin(h).description).toBe("Neu: bergwork://o/task?g=neu");
-    expect(asked.flatMap((q) => q.an.map((a) => a.art))).toEqual(["invite"]);
+    // Der Text wurde in Outlook geändert. Zur ursprünglichen Einladung kommt eine
+    // neue Frage mit dem tatsächlich versendeten Inhalt, weiterhin nur eine Mail.
+    expect(asked.map((q) => q.an.map((a) => a.art))).toEqual([["invite"], ["invite"]]);
     expect(post(h)).toEqual(["invite"]);
   });
 

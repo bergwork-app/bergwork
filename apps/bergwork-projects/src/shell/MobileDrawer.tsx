@@ -17,7 +17,7 @@ import { listGroups, runningKey } from "./projectGroups";
 import { areaCountMode, companyIntakeCount, personalIntakeCount } from "../domain/intake";
 import { matcher } from "../domain/fold";
 import { openActivity, pauseActivity, startActivity } from "../domain/time";
-import { Avatar, ProgressBar, ProjectIcon, projectColor, useNow } from "../ui/primitives";
+import { Lesestand, Avatar, ProgressBar, ProjectIcon, projectColor, useNow } from "../ui/primitives";
 import { useMenu, type MenuEntry } from "../ui/menu";
 import { copyItems } from "../ui/clipboard";
 import { useRemembered } from "../ui/remember";
@@ -205,7 +205,7 @@ export default function MobileDrawer() {
                   </button>
                 )}
                 {expanded && g.projects.map(row)}
-                {g.label === null && !g.projects.length && (!needle || groups.every((x) => !x.projects.length)) && <p className="mdrawer-empty">{needle ? t("common.noResults") : s.projects.length ? t("common.nothingOpen") : t("common.noProjects")}</p>}
+                {g.label === null && !g.projects.length && (!needle || groups.every((x) => !x.projects.length)) && <p className="mdrawer-empty"><Lesestand bereich="projectsDrive">{needle ? t("common.noResults") : s.projects.length ? t("common.nothingOpen") : t("common.noProjects")}</Lesestand></p>}
               </div>
             );
           })}

@@ -14,7 +14,7 @@ import { useMenu } from "../../ui/menu";
 import { StatusTag, statusIconEl, statusTagClass } from "../../ui/statusIcons";
 import { ColorPicker, DatePicker, PICK_WIDTH, ProjectPicker, dueState, fmtDue, usePopover } from "./pickers";
 import { QuickChips, askProject, quickResult, useQuickText, type QuickExtra } from "./quickText";
-import { TimePlay, liveTaskMenu, moveToBucket, toggleDone } from "./actions";
+import { TimePlay, titleConflict, liveTaskMenu, moveToBucket, toggleDone } from "./actions";
 import { AssigneePicker, AssigneeStack, ExtAvatar, assigneeTip, assigneesOf } from "./externals";
 import { ColumnLoad } from "./workload";
 import { contactLabel, isPrivateOrg } from "../../domain/tasks-external";
@@ -106,7 +106,7 @@ export function TaskTable(props: Props) {
         <td className="tk-td-title">
           <span className="tk-td-title-in">
             <DoneCheck s={s} task={t} />
-            <InlineText renameOnly value={t.title} ariaLabel={tr("common.title")} onChange={(v) => mutate(tr("tasks.taskRenamed"), (d) => renameTask(d, t.id, v))} />
+            <InlineText renameOnly value={t.title} ariaLabel={tr("common.title")} onConflict={(v) => titleConflict(t.id, v)} onChange={(v) => mutate(tr("tasks.taskRenamed"), (d) => renameTask(d, t.id, v))} />
             {noticeTasks.has(t.id) && <NoticeDot kind="task" id={t.id} className="tk-td-notice" />}
             <SyncMark collection="tasks" id={t.id} state={s} />
             <span className="tk-row-actions">

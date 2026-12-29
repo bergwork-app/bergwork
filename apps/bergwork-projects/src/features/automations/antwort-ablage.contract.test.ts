@@ -22,7 +22,7 @@ import { __resetMarks } from "./marks";
 const DAY = 86_400_000;
 const JANA = seed().people.find((p) => p.id === "u-jana")!.email;
 
-/** Mailanhänge ablegen, freigegeben vor drei Tagen (wie im Büro seit dem 24./25.11.) */
+/** „Mailanhänge ablegen“, freigegeben vor drei Tagen (wie im Büro seit dem 24./25.11.) */
 function entry(id = "auto-antwort", at = new Date(Date.now() - 3 * DAY).toISOString()): AutomationEntry {
   return { scope: "personal", def: { id, code: "", manifest: { name: "Anhänge ablegen", trigger: { event: "mail.assigned" } }, enabled: true, createdBy: "u", createdAt: at, updatedAt: at } };
 }

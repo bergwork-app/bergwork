@@ -7,6 +7,21 @@ in look, names and host. People: start with [README.md](README.md) and [CONTRIBU
 berg:work is for offices and teams in any line of work. Texts, pictures, examples and new sample data stay general and
 never present one trade (such as surveying) as the audience; the company templates for single trades are options.
 
+## Before you start
+
+Keep chat quotes, personal names, private paths and personal data out of code, tests, file names and commits. Nothing is
+rewritten for you: the push check refuses the whole change if any commit in it contains private data. Never bypass it. Remove
+the finding from every unpublished commit and check again; if unsure, ask a maintainer. Report a false alarm with file and
+category only, never with the matched text.
+
+Maintainers: after staging, run `bash "$(git config --path fernwork.intern)/scripts/vorab.sh" "planned commit message"`. If the
+review computer is offline, wait; landing is blocked until it is back.
+
+Every new or changed image, document or video needs a review (content, metadata, embedded files, text) and its checksum in the
+maintainers' list before pushing. A maintainer runs `python3 -B "$(git config --path fernwork.intern)/internal/public-export/freigabe.py" "$PWD"`
+in a clean, fully reviewed checkout without dependencies or build output and reads the diff before committing it. Contributors
+ask a maintainer for this step.
+
 ## Where code goes
 
 | Path | Owns | Rule |

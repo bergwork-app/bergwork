@@ -1,4 +1,4 @@
-// Rückmeldung 22.11.2026: jede Automation bekommt eine kurze Beschreibung, was sie tut – in der echten Oberfläche: ⚡ Automationen → „Alle Automationen …“ → Mailanhänge ablegen →
+// Rückmeldung 22.11.2026: jede Automation bekommt eine kurze Beschreibung, was sie tut – in der echten Oberfläche: ⚡ Automationen → „Alle Automationen …“ → „Mailanhänge ablegen“ →
 // Abschnitt „Beschreibung“ aufklappen (gerenderte README); im Editor eigener Reiter „Beschreibung“; in der Vorlage der
 // Info-Knopf neben der Automation. Die Liste zeigt weiter nur die Ein-Satz-Beschreibung.
 import { expect, test, type Page } from "@playwright/test";
@@ -77,10 +77,10 @@ test("Vorlage: Info-Knopf neben der Automation zeigt die README im Popover", asy
   await page.locator(".tabbar").waitFor();
   await expect.poll(() => hasAttachments(page), { timeout: 30_000 }).toBe(true);
   await page.goto("#/company/templates?item=tpl-verm");
-  const info = page.getByRole("button", { name: "Beschreibung von Mailanhänge ablegen" });
+  const info = page.getByRole("button", { name: "Beschreibung von „Mailanhänge ablegen“" });
   await info.scrollIntoViewIfNeeded();
   await info.click();
-  const pop = page.getByRole("dialog", { name: "Beschreibung von Mailanhänge ablegen" });
+  const pop = page.getByRole("dialog", { name: "Beschreibung von „Mailanhänge ablegen“" });
   await expect(pop.locator("h3", { hasText: "Gilt für" })).toBeVisible();
   await expect(pop).toContainText("„Wieder erben“");
   // Popover bleibt im Fenster

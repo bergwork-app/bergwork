@@ -1,7 +1,7 @@
 // Projekteinstellungen: Allgemein, Status (Ablauf des Projekts), Eigenschaften (f{variables.*}), Rollen (f{roles.*}), Verknüpfungen (Ordner,
 // lokaler Sync-Ordner, Outlook-Ordner je Postfach, Kanal, OneNote, Planner), Automationen.
 
-import { AlignButton } from "../onboarding/naming";
+import { AlignButton, projectInputConflict, projectInputCurrent } from "../onboarding/naming";
 import { bezeichnungProblem, nameFor, renameProject, siblingNames } from "../../domain/naming";
 import { moduleOn } from "../../domain/modules";
 import { fmtDateTime } from "../../domain/dates";
@@ -12,7 +12,7 @@ import { DeleteStatusDialog, StatusEditor } from "../tasks/StatusEditor";
 import { workflowNotice } from "../tasks/workflowNotice";
 import { platform } from "../../platform";
 import { pickFolder } from "../../platform/filesync";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Columns3, Copy, FolderOpen, Mail, MessageSquare, NotebookPen, Plus, RefreshCw, Trash2 } from "../../ui/icons";
 import type { DialogProps } from "../registry";
 import type { ID, Project, ProjectLinkOptions, State } from "../../domain/types";
@@ -93,14 +93,30 @@ type Edit = (label: string, fn: (proj: Project, d: State) => void) => void;
  * (Plan-Titel, Ordner) – ein Zwischenstand oder leerer Name darf dort nie ankommen. Leer → alter Wert zurück.
  */
 /** Speichert beim Verlassen bzw. Enter (ein Rückgängig-Schritt je Eingabe, nicht je Taste); leer = alter Wert, außer `allowEmpty` */
-function CommitInput({ value, placeholder, onCommit, ariaLabel, type, allowEmpty }: { value: string; placeholder?: string; onCommit: (v: string) => void; ariaLabel?: string; type?: "text" | "number"; allowEmpty?: boolean }) {
+function CommitInput({ value, placeholder, onCommit, onConflict, ariaLabel, type, allowEmpty }: { value: string; placeholder?: string; onCommit: (v: string) => void; onConflict?: (v: string) => void; ariaLabel?: string; type?: "text" | "number"; allowEmpty?: boolean }) {
   const [v, setV] = useState(value);
-  useEffect(() => setV(value), [value]);
+  const base = useRef<string | null>(null);
+  useEffect(() => {
+    if (base.current !== null && v !== base.current && v !== value) return;
+    base.current = null;
+    setV(value);
+  }, [value]);
+  const change = (next: string) => {
+    if (onConflict) base.current ??= value;
+    setV(next);
+  };
   const commit = () => {
+    const before = base.current;
+    base.current = null;
+    if (onConflict && before !== null && before !== value) {
+      if (v !== before && v.trim() !== value) onConflict(v);
+      setV(value);
+      return;
+    }
     onCommit(v);
     if (!v.trim() && !allowEmpty) setV(value);
   };
-  return <input className="app-input" aria-label={ariaLabel} type={type} value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} />;
+  return <input className="app-input" aria-label={ariaLabel} type={type} value={v} placeholder={placeholder} onChange={(e) => change(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} />;
 }
 
 function General({ s, p, edit }: { s: State; p: Project; edit: Edit }) {
@@ -112,7 +128,9 @@ function General({ s, p, edit }: { s: State; p: Project; edit: Edit }) {
       <FormRow label={tr("bez.label")} hint={nameProblem ? <span style={{ color: "var(--app-danger)" }}>{nameProblem}</span> : tr("bez.hint")}>
         <CommitInput
           value={p.name}
+          onConflict={projectInputConflict}
           onCommit={(v) => {
+            if (!projectInputCurrent(p, "name", v)) return;
             // Bezeichnung = Ordnername: erst prüfen, dann umbenennen (Ordner beim Abgleich, Outlook-Ordner ziehen mit)
             const problem = v.trim() && v.trim() !== p.name ? bezeichnungProblem(v, siblingNames(s, p.id)) : null;
             setNameProblem(problem);
@@ -122,7 +140,7 @@ function General({ s, p, edit }: { s: State; p: Project; edit: Edit }) {
       </FormRow>
       <FormRow label={tr("common.projectNumber")} hint={dup ? <span style={{ color: "var(--app-danger)" }}>{tr("projects.numberIsAlreadyTaken")}</span> : undefined}>
         <span className="ps-number">
-          <CommitInput value={p.number} placeholder={canAssignNumber(s, p.id) ? suggestNumber(s, p.templateId) : undefined} onCommit={(v) => v.trim() !== p.number && edit(tr("common.projectNumberChanged"), (x) => (x.number = v.trim()))} />
+          <CommitInput value={p.number} onConflict={projectInputConflict} placeholder={canAssignNumber(s, p.id) ? suggestNumber(s, p.templateId) : undefined} onCommit={(v) => v.trim() !== p.number && projectInputCurrent(p, "number", v) && edit(tr("common.projectNumberChanged"), (x) => (x.number = v.trim()))} />
           {canAssignNumber(s, p.id) && <Btn onClick={() => assignNumberAction(p.id)}>{tr("projectNumber.assign")}</Btn>}
         </span>
       </FormRow>

@@ -4,7 +4,7 @@
 
 import type { CalendarEvent, Recurrence, State, TaskColor } from "../../../domain/types";
 import { addEvent, deleteEvent, deleteSeries, moveEvent, respondEvent, setActivityTarget, setEventDone, updateEventScoped, type EventInput } from "../../../domain/calendar";
-import { seriesMaster, setRecurrence } from "../../../domain/calendar-series";
+import { eventAccess, seriesMaster, setRecurrence } from "../../../domain/calendar-series";
 import { addAddress, addContact, removeAttendee, parseAddress } from "../../../domain/attendees";
 import { duplicateEvents, pasteEvents } from "../../../domain/clipboard";
 import { setPersonColor } from "../../../domain/calendar-colors";
@@ -24,6 +24,13 @@ function needEvent(s: State, id: string): CalendarEvent {
   if (!e) throw new ApiError(404, `${tr("ops.p.eventId")}: ${id}`);
   return e;
 }
+
+function needWritableEvent(s: State, id: string) {
+  const ev = needEvent(s, id);
+  if (eventAccess(s, ev).readOnly) throw new ApiError(403, tr("termine.readOnly", { name: s.people.find((p) => p.id === ev.ownerId)?.name ?? "" }));
+  return ev;
+}
+
 const viewOf = (s: State, id: string) => {
   const e = s.events.find((x) => x.id === id) ?? seriesMaster(s, id);
   return e ? eventView(s, e) : { id };
@@ -94,8 +101,11 @@ export const CALENDAR_OPS = [
     input: obj({ eventId, scope: str(P("eventScope"), { enum: ["occurrence", "series"] }), ...fieldProps }, ["eventId"]),
     run: (ctx, a) => {
       const s = ctx.state();
-      needEvent(s, a.eventId);
       const patch = patchOf(s, a);
+      // Wie im Termindetail gilt die Zuordnung im fremden Kalender für die ganze Serie.
+      const nurProjekt = "projectId" in patch && Object.keys(patch).length === 1;
+      const ev = nurProjekt ? needEvent(s, a.eventId) : needWritableEvent(s, a.eventId);
+      const ganzeSerie = nurProjekt && (ev.ownerId !== s.me || eventAccess(s, ev).readOnly);
       let id = a.eventId;
       change(ctx, tr("ops.event_update.t"), (d) => {
         // nur Zeit: wie Ziehen im Kalender (prüft Arbeitszeit und Serie)
@@ -104,7 +114,7 @@ export const CALENDAR_OPS = [
           const r = moveEvent(d, a.eventId, new Date(patch.start), new Date(patch.end));
           check(r);
           id = r.id ?? id;
-        } else id = updateEventScoped(d, a.eventId, patch, a.scope ?? "occurrence");
+        } else id = updateEventScoped(d, a.eventId, patch, ganzeSerie ? "series" : a.scope ?? "occurrence");
       });
       return viewOf(ctx.state(), id);
     },
@@ -120,7 +130,7 @@ export const CALENDAR_OPS = [
     input: obj({ eventId, series: bool(P("wholeSeries")) }, ["eventId"]),
     describe: (s, a) => `${tr("ops.event_delete.t")}: ${s.events.find((e) => e.id === a.eventId)?.title ?? a.eventId}`,
     run: (ctx, a) => {
-      needEvent(ctx.state(), a.eventId);
+      needWritableEvent(ctx.state(), a.eventId);
       change(ctx, tr("ops.event_delete.t"), (d) => (a.series ? deleteSeries(d, a.eventId) : deleteEvent(d, a.eventId)));
       return { deleted: a.eventId };
     },
@@ -135,7 +145,7 @@ export const CALENDAR_OPS = [
     get tag() { return tag(); },
     input: obj({ eventId, response: str(P("response"), { enum: ["accepted", "tentative", "declined"] }) }, ["eventId", "response"]),
     run: (ctx, a) => {
-      needEvent(ctx.state(), a.eventId);
+      needWritableEvent(ctx.state(), a.eventId);
       change(ctx, tr("ops.event_respond.t"), (d) => respondEvent(d, a.eventId, a.response));
       return viewOf(ctx.state(), a.eventId);
     },
@@ -149,7 +159,7 @@ export const CALENDAR_OPS = [
     get tag() { return tag(); },
     input: obj({ eventId, done: bool(P("done")) }, ["eventId"]),
     run: (ctx, a) => {
-      needEvent(ctx.state(), a.eventId);
+      needWritableEvent(ctx.state(), a.eventId);
       change(ctx, tr("ops.event_done.t"), (d) => setEventDone(d, a.eventId, a.done !== false, ctx.now()));
       return viewOf(ctx.state(), a.eventId);
     },
@@ -164,7 +174,7 @@ export const CALENDAR_OPS = [
     input: obj({ eventId, add: str(P("attendeeAdd")), contact: str(P("contactId")), remove: str(P("attendeeKey")) }, ["eventId"]),
     run: (ctx, a) => {
       const s = ctx.state();
-      const ev = needEvent(s, a.eventId);
+      const ev = needWritableEvent(s, a.eventId);
       change(ctx, tr("ops.event_attendee.t"), (d) => {
         const e = d.events.find((x) => x.id === ev.id)!;
         if (a.add) {
@@ -202,7 +212,9 @@ export const CALENDAR_OPS = [
       ["eventId", "recurrence"],
     ),
     run: (ctx, a) => {
-      const ev = needEvent(ctx.state(), a.eventId);
+      const s = ctx.state();
+      const ev = needWritableEvent(s, a.eventId);
+      if (eventAccess(s, ev).guest) throw new ApiError(403, tr("calendar.onlyOrganizerCanMove"));
       change(ctx, tr("ops.event_recurrence.t"), (d) => setRecurrence(d, ev.id, a.recurrence ?? undefined));
       return viewOf(ctx.state(), ev.id);
     },

@@ -1885,6 +1885,8 @@ export interface EntwurfStand {
 
 /** Stand der Microsoft-365-Anbindung (nur mit Konto) */
 export interface GraphSyncInfo {
+  /** Übernahme nach einem Abbruch zwischen Zustand und Warteschlange vervollständigen. */
+  wiederaufnahme?: { keys: string[]; ids: string[] };
   /**
    * Abgesetzte Aufrufe mit Wirkung bei anderen (#401), Auftragsschlüssel → wann: vor dem Aufruf auf die Platte, weg in
    * derselben Änderung wie das Ergebnis. Steht nach einem Neustart noch einer da, ist der Ausgang unklar – gleich, was

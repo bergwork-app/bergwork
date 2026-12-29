@@ -113,7 +113,6 @@ export const hinweiseDe = {
   "hw.rebuild.offline": "Erst mit Verbindung möglich",
   "hw.rebuild.failed": "Neu laden fehlgeschlagen",
   // Stellen, die vorher still waren
-  "hw.save.failed": "Änderungen auf diesem Gerät nicht gespeichert",
   "hw.state.unreadable": "Gespeicherter Stand dieses Geräts nicht lesbar",
   "hw.start.failed": "Teil der App nicht gestartet: {teil}",
   "hw.files.syncError": "Fehler im Dateiabgleich",
@@ -267,7 +266,6 @@ export const hinweiseEn: Catalog<typeof hinweiseDe> = {
   "hw.rebuild.done": "Reloaded from Microsoft 365",
   "hw.rebuild.offline": "Needs a connection",
   "hw.rebuild.failed": "Reload failed",
-  "hw.save.failed": "Changes not saved on this device",
   "hw.state.unreadable": "This device’s saved state couldn’t be read",
   "hw.start.failed": "Part of the app didn’t start: {teil}",
   "hw.files.syncError": "File sync error",

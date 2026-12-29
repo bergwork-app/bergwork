@@ -15,8 +15,9 @@ import { appLog, kurz } from "../platform/applog";
 import { projectRootId } from "../domain/files";
 import { ordnerGeloescht, papierkorbUrl } from "../domain/ordner-geloescht";
 import { projectTitle } from "../domain/selectors";
+import { accountKey } from "./konto";
 import type { QueuedOp } from "./queue";
-import type { GraphOp } from "./ops";
+import { ohneGastfreigabe, type GraphOp } from "./ops";
 import type { AuftragGrund } from "./exec";
 import { t } from "../i18n";
 import "../i18n/hinweise";
@@ -98,16 +99,19 @@ interface Verloren {
   ops: QueuedOp[];
   seit: number;
 }
-const verloren = new Map<string, Verloren>();
+const konten = new Map<string, Map<string, Verloren>>();
+let verloren = new Map<string, Verloren>();
+let aktiv: { konto: string; queue: AuftragQueue } | undefined;
+let wechselt = false;
+let sitzung = 0;
 const STORE_KEY = "bw.hinweise.auftraege";
-/** Ein Auftrag (z. B. Datei mit Inhalt) wird nur bis zu dieser Größe für „Erneut versuchen“ nach dem Neustart gemerkt */
-const MAX_OP_JSON = 50_000;
-
 function speichern() {
   try {
     if (typeof localStorage === "undefined") return;
-    if (!verloren.size) return void localStorage.removeItem(STORE_KEY);
-    const out = [...verloren.entries()].slice(0, 30).map(([key, v]) => ({ key, init: v.init, seit: v.seit, ops: v.ops.filter((o) => JSON.stringify(o).length <= MAX_OP_JSON) }));
+    const out = [...konten].flatMap(([konto, eintraege]) => [...eintraege].map(([key, v]) => ({
+      konto, key, init: v.init, seit: v.seit, ops: v.ops.map(ohneGastfreigabe),
+    })));
+    if (!out.length) return void localStorage.removeItem(STORE_KEY);
     localStorage.setItem(STORE_KEY, JSON.stringify(out));
   } catch {
     /* ohne Speicher: Hinweis nur in dieser Sitzung */
@@ -124,18 +128,20 @@ async function wiederEinreihen(key: string, queue: AuftragQueue) {
 }
 
 function zeigeVerloren(key: string, v: Verloren, queue: AuftragQueue) {
+  const jetzt = sitzung;
+  const erneut = () => jetzt === sitzung && verloren.get(key) === v ? wiederEinreihen(key, queue) : undefined;
   // Mail von jemandem in einen anderen Ordner gelegt bzw. mehrfach in Outlook: „Erneut versuchen“ änderte nichts – die
   // Person entscheidet bewusst („Trotzdem ins Projekt“ bzw. „Dieses Exemplar ins Projekt“: Auftrag mit der gemerkten
   // Kennung wieder einreihen; geht er durch, ist der Hinweis weg). Ohne wählbares Exemplar bleibt „In Outlook öffnen“.
   const bewusst = key.endsWith(":verschoben") ? "hw.aus.trotzdemProjekt" : key.endsWith(":mehrdeutig") ? "hw.aus.diesesExemplar" : null;
   if (bewusst || key.endsWith(":mehrdeutigOhneWahl")) {
-    const wahl = bewusst && v.ops.length ? [{ label: t(bewusst), run: () => wiederEinreihen(key, queue) }] : [];
+    const wahl = bewusst && v.ops.length ? [{ label: t(bewusst), run: erneut }] : [];
     melde({ ...v.init, aktionen: [...(v.init.aktionen ?? []), ...wahl] }, { anzahl: Math.max(1, v.ops.length), seit: v.seit });
     return;
   }
   // nicht mehr da: erneut senden ändert nichts (der Auftrag sucht schon selbst neu) – nur Ausblenden
   const weg = /^auftrag:[^:]+:gone$/.test(key);
-  melde({ ...v.init, ...(v.ops.length && !weg ? { erneut: () => wiederEinreihen(key, queue) } : {}) }, { anzahl: Math.max(1, v.ops.length), seit: v.seit });
+  melde({ ...v.init, ...(v.ops.length && !weg ? { erneut } : {}) }, { anzahl: Math.max(1, v.ops.length), seit: v.seit });
 }
 
 /**
@@ -143,6 +149,7 @@ function zeigeVerloren(key: string, v: Verloren, queue: AuftragQueue) {
  * Grund, mit Zähler (je Auftrag). `text` ist der Fehlertext der Warteschlange (Protokoll).
  */
 export function meldeAuftrag(s: State, op: QueuedOp, art: "failed" | "conflict" | "gone" | "dropped", text: string, queue: AuftragQueue, extra: { grund?: AuftragGrund; webUrl?: string; /** steht statt „nicht gespeichert · gleichzeitig anders geändert“ (z. B. ersetzte Datei im Papierkorb) */ hinweis?: { was: string; warum: string } } = {}) {
+  if (op.konto && op.konto !== aktiv?.konto) return;
   const eigenerGrund = extra.grund;
   // Einrichtung (einrichtung.json): eigener Hinweis im Kontobanner (AccountNotice „setup“), nicht doppelt
   if (op.kind === "doc.setup") return;
@@ -246,6 +253,7 @@ const geparkt = new Map<string, Set<string>>();
 
 function zeigeGeparkt(s: State, key: string, op: QueuedOp, error: string, queue: AuftragQueue): string {
   const z = zielVon(s, op);
+  const jetzt = sitzung;
   const keys = geparkt.get(key) ?? new Set<string>();
   keys.add(op.key);
   geparkt.set(key, keys);
@@ -265,6 +273,7 @@ function zeigeGeparkt(s: State, key: string, op: QueuedOp, error: string, queue:
       refs,
       // „Erneut versuchen“: jetzt versuchen (z. B. gleich nach der Freigabe)
       erneut: async () => {
+        if (jetzt !== sitzung) return;
         if (queue.wake("denied", Date.now(), geparkt.get(key))) await queue.kick();
       },
       aktionen: [
@@ -273,6 +282,7 @@ function zeigeGeparkt(s: State, key: string, op: QueuedOp, error: string, queue:
           label: t("hw.aus.verwerfen"),
           frage: t("hw.verwerfen.frage", { count: geparkt.get(key)?.size ?? 1 }),
           run: async () => {
+            if (jetzt !== sitzung) return;
             const gone = await queue.discard(geparkt.get(key) ?? new Set());
             geparkt.delete(key);
             behoben(key);
@@ -363,6 +373,7 @@ async function wecken(queue: AuftragQueue, projectId: ID) {
  */
 function zeigeProjektordner(s: State, projectId: ID, queue: AuftragQueue, detail?: string) {
   const p = s.projects.find((x) => x.id === projectId);
+  const jetzt = sitzung;
   const name = p ? projectTitle(p, s) : "";
   const rootId = projectRootId(projectId);
   const hatAblage = s.fileRoots.some((r) => r.id === rootId);
@@ -384,8 +395,8 @@ function zeigeProjektordner(s: State, projectId: ID, queue: AuftragQueue, detail
     const papierkorb = papierkorbUrl(p.graph?.webUrl ?? s.fileRoots.find((r) => r.id === rootId)?.graph?.webUrl);
     const aktionen: HinweisAktion[] = [
       ...(papierkorb ? [{ label: t("hw.aus.wiederherstellen"), run: () => void import("../platform/external-link").then((m) => m.openAppLink(papierkorb)) }] : []),
-      { label: t("hw.aus.neuAnlegen"), run: () => projektordnerNeuAnlegen(projectId) },
-      { label: t("hw.aus.archivieren"), ...(n ? { frage: t("hw.archivieren.frage", { count: n }) } : {}), run: () => projektordnerArchivieren(projectId) },
+      { label: t("hw.aus.neuAnlegen"), run: () => jetzt === sitzung ? projektordnerNeuAnlegen(projectId) : undefined },
+      { label: t("hw.aus.archivieren"), ...(n ? { frage: t("hw.archivieren.frage", { count: n }) } : {}), run: () => jetzt === sitzung ? projektordnerArchivieren(projectId) : undefined },
       // „Im Überblick zeigen“ (Zeile unter „Zu beheben“, #356)
       ...(hatAblage ? [ablagenAusweg(rootId)] : []),
     ];
@@ -397,6 +408,7 @@ function zeigeProjektordner(s: State, projectId: ID, queue: AuftragQueue, detail
       ...basis,
       warum: t("hw.warum.notFound"),
       erneut: async () => {
+        if (jetzt !== sitzung) return;
         // wartende Aufträge sofort wieder versuchen, mit frischer Frist; Ordner neu anlegen, wenn niemand es tut
         if (!queue.ops.some((o) => o.kind === "project.folder" && o.ref === projectId)) queue.enqueue([{ key: `project.folder:${projectId}`, kind: "project.folder", ref: projectId }]);
         await wecken(queue, projectId);
@@ -582,7 +594,7 @@ const MARKED_IN = [...new Set(Object.values(COLLECTION))] as (keyof State)[];
  * Ohne verbleibenden Auftrag verschwindet der Hinweis. Liefert die Zahl verschwundener Hinweise.
  */
 export function hinweiseNeuBewerten(s: State, queue: Pick<AuftragQueue, "ops">, opts: { gelesen?: boolean; neuGeladen?: boolean } = {}): number {
-  laden();
+  laden(s.graph?.account && accountKey(s.graph.account));
   if (!verloren.size) return 0;
   const waiting = new Set(queue.ops.map((o) => o.key));
   let weg = 0;
@@ -617,16 +629,43 @@ export function hinweiseNeuBewerten(s: State, queue: Pick<AuftragQueue, "ops">, 
 let restored = false;
 
 /** Gemerkte verlorene Änderungen aus dem Gerätespeicher holen (einmal, vor dem ersten Schreiben) */
-function laden() {
+function laden(alt?: string) {
   if (restored) return;
   restored = true;
   try {
     const raw = typeof localStorage !== "undefined" ? localStorage.getItem(STORE_KEY) : null;
-    for (const e of (raw ? JSON.parse(raw) : []) as ({ key: string } & Verloren)[])
-      if (e?.key && e.init && !verloren.has(e.key)) verloren.set(e.key, { init: e.init, ops: e.ops ?? [], seit: e.seit ?? Date.now() });
+    for (const e of (raw ? JSON.parse(raw) : []) as ({ konto?: string; key: string } & Verloren)[]) {
+      if (!e?.key || !e.init) continue;
+      const konto = e.konto ?? e.ops?.[0]?.konto ?? alt ?? "";
+      const liste = konten.get(konto) ?? new Map<string, Verloren>();
+      konten.set(konto, liste);
+      liste.set(e.key, { init: e.init, ops: (e.ops ?? []).map((o) => ({...o, konto: o.konto ?? konto})), seit: e.seit ?? Date.now() });
+    }
   } catch {
     /* unlesbar: dann eben ohne */
   }
+}
+
+/** Vor dem Wechsel: alte Auswege entkräften, den Inhalt des bisherigen Kontos behalten. */
+export function hinweiseTrennen(alt?: string, entfernen = false) {
+  laden(alt);
+  sitzung++;
+  aktiv = undefined;
+  verloren = new Map();
+  if (entfernen && alt) konten.delete(alt);
+  speichern();
+  geparkt.clear();
+  ordnerFehlt.clear();
+  geloeschtGezeigt.clear();
+  nachgeprueft.clear();
+  anbindung = null;
+  behoben("auftrag:*");
+  behoben("projektordner:*");
+}
+
+/** Die Hinweise werden beim Start schon vor der Anbindung der Projektordner geladen. */
+export function hinweiseGebunden(queue: AuftragQueue) {
+  return aktiv?.queue === queue;
 }
 
 let watching = false;
@@ -636,16 +675,25 @@ let watching = false;
  * aus der Warteschlange. Ausgeblendete bzw. behobene Hinweise werden danach aus dem Speicher genommen.
  */
 export function hinweiseNachStart(s: State, queue: AuftragQueue) {
-  laden();
-  // gespeicherte Hinweise (auch aus älteren Fassungen) zuerst gegen den gespeicherten Stand prüfen
-  hinweiseNeuBewerten(s, queue);
+  const konto = s.graph?.account && accountKey(s.graph.account);
+  laden(konto);
+  if (!konto) return;
+  if (aktiv && (aktiv.konto !== konto || aktiv.queue !== queue)) hinweiseTrennen(aktiv.konto);
+  aktiv = { konto, queue };
+  verloren = konten.get(konto) ?? new Map();
+  konten.set(konto, verloren);
+  wechselt = true;
+  // Ein frischer Stand ist vor dem ersten Abruf noch leer, kein Beleg für eine Löschung.
+  if (s.graph?.lastSync || s.me) hinweiseNeuBewerten(s, queue);
   for (const [key, v] of verloren) zeigeVerloren(key, v, queue);
   for (const o of queue.ops) if (o.paused === "denied") zeigeGeparkt(s, `auftrag:${zielVon(s, o).bereich}:zugriff`, o, o.error ?? "", queue);
   for (const o of queue.ops) if (typeof o.data?.[ORDNER_FEHLT_KEY] === "string") meldeProjektordnerFehlt(s, o.data[ORDNER_FEHLT_KEY], o, queue);
+  wechselt = false;
   if (watching) return;
   watching = true;
   // ausgeblendet bzw. behoben: nicht mehr merken
   onHinweise(() => {
+    if (wechselt) return;
     const da = new Set(getHinweise().map((h) => h.key));
     let changed = false;
     for (const key of [...verloren.keys()]) if (!da.has(key)) (verloren.delete(key), (changed = true));
@@ -655,7 +703,10 @@ export function hinweiseNachStart(s: State, queue: AuftragQueue) {
 
 /** Nur für Tests */
 export function resetAuftragHinweise() {
-  verloren.clear();
+  konten.clear();
+  aktiv = undefined;
+  sitzung++;
+  verloren = new Map();
   geparkt.clear();
   ordnerFehlt.clear();
   geloeschtGezeigt.clear();

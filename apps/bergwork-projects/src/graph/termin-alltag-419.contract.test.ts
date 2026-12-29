@@ -162,7 +162,8 @@ it("Teams-Besprechung: Zeit, Titel und Ort gehen hinaus, nur die Beschreibung bl
   expect(termin(h).graph?.conflict?.text).toMatch(/Outlook/);
   expect(JSON.stringify(h.store.getState().graph?.notices ?? [])).toContain("Bitte Pläne mitbringen");
   expect(h.sync.queue.size).toBe(0);
-  expect(asked).toEqual([]);
+  // Der tatsächliche Inhalt weicht ab, weil Teams die Beschreibung zurückhält.
+  expect(asked.map((q) => q.an.map((a) => [a.art, a.email]))).toEqual([[["update", GAST]]]);
   // der Abgleich danach nimmt Zeit und Titel nicht zurück
   await h.pull();
   expect(termin(h).title).toBe("Neuer Titel");

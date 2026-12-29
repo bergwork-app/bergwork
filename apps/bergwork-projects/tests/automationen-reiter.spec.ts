@@ -1,5 +1,5 @@
 // Rückmeldung 23.11.2026 (Foto 0.1.18: Reiter „Mailanhänge“ mit Ordner Eingang/Ausgang und Anhang-Regel, darunter „Noch
-// keine Automationen“, obwohl seine persönliche Mailanhänge ablegen lief): in den Projekteigenschaften ein Reiter mit den Automationen des Projekts, dort lassen sich auch neue hinzufügen – Reiter „Automationen“ mit Herkunft, Schalter je Projekt, „Wieder erben“, „Neue Automation“.
+// keine Automationen“, obwohl seine persönliche „Mailanhänge ablegen“ lief): in den Projekteigenschaften ein Reiter mit den Automationen des Projekts, dort lassen sich auch neue hinzufügen – Reiter „Automationen“ mit Herkunft, Schalter je Projekt, „Wieder erben“, „Neue Automation“.
 import { expect, test, type Page } from "@playwright/test";
 import { klassischVorab } from "./darstellung";
 // Mail in der klassischen Darstellung (Standard ist seit 27.11.2026 der Verlauf)
@@ -26,7 +26,7 @@ test("Projekteinstellungen › Automationen: geerbte und persönliche mit Herkun
   test.setTimeout(180_000);
   await page.goto(`${BASE}#/personal/mail`);
   await expect.poll(() => api(page), { timeout: 90_000 }).toBe(true);
-  // die mitgelieferte Mailanhänge ablegen übernimmt die Anhang-Regel kurz nach dem Start (Unternehmen)
+  // die mitgelieferte „Mailanhänge ablegen“ übernimmt die Anhang-Regel kurz nach dem Start (Unternehmen)
   await expect
     .poll(() => page.evaluate(() => !!(window as unknown as { __bergworkTest: Api }).__bergworkTest.store.getState().setup?.automations?.some((a) => a.id === "bergwork.mail-attachments")), { timeout: 30_000 })
     .toBe(true);

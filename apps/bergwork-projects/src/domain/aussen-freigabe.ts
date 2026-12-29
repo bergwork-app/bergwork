@@ -41,6 +41,9 @@ export function aussenFreigeben(ref: string | undefined, nur?: FreigabeBindung) 
 
 export type Freigaben = ReadonlyMap<string, readonly Freigabe[]>;
 
+/** Die Änderung am Sendeknopf vor dem nächsten Tastendruck erfassen (#430). */
+export const hatOffeneFreigabe = () => offen.size > 0;
+
 /** Alle offenen Freigaben nehmen (verbraucht, ob benutzt oder nicht); zu alte fallen weg */
 export function nimmAussenFreigaben(now = Date.now()): Freigaben {
   const out = new Map<string, Freigabe[]>();

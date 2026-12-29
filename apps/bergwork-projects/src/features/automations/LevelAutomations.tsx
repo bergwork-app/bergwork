@@ -1,6 +1,6 @@
 // „Automationen dieser Vorlage / dieses Projekts“ (Etappe 7, Rückmeldung 21.11.: Automationen je Projekt, auch in der
 // Vorlage, damit sie in jedem neuen Projekt laufen). Geerbte (Unternehmen, Vorlage) mit Schalter und Werten je
-// Ebene, eigene mit Neu. Auch im Neues-Projekt-Dialog: dort als Entwurf, gespeichert mit dem Projekt.
+// Ebene, eigene mit „Neu“. Auch im Neues-Projekt-Dialog: dort als Entwurf, gespeichert mit dem Projekt.
 
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Plus, Zap } from "../../ui/icons";

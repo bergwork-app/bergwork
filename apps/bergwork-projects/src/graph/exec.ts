@@ -37,13 +37,15 @@ import { pageCreateBody } from "./note-media";
 import { t as tr } from "../i18n";
 import { type AussenWirkung } from "../domain/aussen";
 import "../i18n/aussen";
-import { createsForOthers } from "./http";
+import { createsForOthers, retryAfter } from "./http";
 import { currentAppVersion, docFileOf, newerDoc } from "../domain/doc-format";
 import "../i18n/einrichtung";
 import "../i18n/voraussetzungen";
 
 export interface ExecContext {
   t: GraphTransport;
+  /** Beim Entfernen einer Projektmail Original und Spiegel getrennt gegen ihren jeweiligen Index prüfen. */
+  daten?: { driveId: string; roh: GraphTransport };
   /** Nur im laufenden Durchgang: vor dem Löschen die Details mehrerer Planner-Aufgaben zusammen lesen (#417) */
   plannerLoeschen?: { gruppe: GraphOp[]; details: Map<GraphOp, GTaskDetails | null | "fehlt"> };
   /** Einstellungen, die dem Konto folgen (domain/account-prefs.ts) */
@@ -91,7 +93,9 @@ export interface ExecContext {
    * Außenwirkung ohne Freigabe (domain/aussen.ts), z. B. ein alter Auftrag aus 0.1.22/0.1.23 in der Warteschlange:
    * Rückfrage stellen (graph/sync.ts); bei „Senden“ wird der Auftrag freigegeben neu eingereiht
    */
-  frageAussen?: (op: GraphOp, w: AussenWirkung) => void;
+  frageAussen?: (op: GraphOp, w: AussenWirkung, bisher?: GraphOp, uebernehmen?: () => boolean) => void;
+  /** Eine weitere Gästefrage hält das Feld offen. Den gelesenen Wert für die Rücknahme vormerken. */
+  terminVorgemerkt?: (id: ID, feld: string, wert: unknown) => boolean;
   /** Ablagen, die der OneDrive-Client dieses Geräts synchronisiert (lokal zuerst); `null` = noch nicht zugeordnet */
   localSync?: () => Set<ID> | null;
 }
@@ -320,9 +324,10 @@ export function classify(res: GraphResponse, req: GraphRequest): ExecResult {
   // sie nicht wiederholt, die Schicht davor kann nach der Ausführung geantwortet haben
   if (res.status === 429 || res.status >= 500) {
     const forOthers = createsForOthers(req);
+    const afterMs = retryAfter(res.headers["retry-after"]);
     // nie gesendet (Dienst gedrosselt, #332): sicher nicht ausgeführt
-    const sure = !!res.notSent || (res.status === 429 ? !forOthers || res.headers["retry-after"] !== undefined : res.status === 503 && !forOthers);
-    return { status: "retry", error: text, unknown: req.method !== "GET" && !sure, afterMs: Number(res.headers["retry-after"] ?? 0) * 1000 || undefined };
+    const sure = !!res.notSent || (res.status === 429 ? !forOthers || afterMs !== undefined : res.status === 503 && !forOthers);
+    return { status: "retry", error: text, unknown: req.method !== "GET" && !sure, afterMs: afterMs || undefined };
   }
   return { status: "failed", text };
 }
@@ -1326,6 +1331,7 @@ export const AREA_OF: Record<GraphOp["kind"], "kern" | "mail" | "termine" | "dat
   "message.post": "teams",
   "message.edit": "teams",
   "message.delete": "teams",
+  "message.restore": "teams",
   "message.react": "teams",
   "message.pin": "teams",
   "project.folder": "dateien",
@@ -1504,13 +1510,24 @@ export const HANDLERS: Partial<Record<GraphOp["kind"], Handler>> = {
     // so; ein zweites Umbenennen desselben Ordners durch ein zweites Gerät gibt es nicht (#281)
     const folder = op.fields && "name" in op.fields ? (folderId && driveId ? "umbenannt" : "ohne Ordner in Microsoft 365, nicht umbenannt") : "übernommen, nicht angefasst"; // i18n-ignore (Protokoll)
     if (folderId && driveId && op.fields && "name" in op.fields) {
-      const res = await x.call<{ id: string; name: string; webUrl?: string }>({ method: "PATCH", path: `/drives/${driveId}/items/${folderId}`, body: { name: folderName, "@microsoft.graph.conflictBehavior": "fail" } }, [409]);
-      if (res.status === 409) {
-        // i18n-ignore (Protokoll, nicht für Nutzer)
-        appLog("warn", "schreiben", `Projektordner ${kurz(p.id)}: nicht umbenannt, Name in Microsoft 365 schon vergeben (409)`);
-        return { status: "conflict", text: tr("bez.folderExists", { name: folderName }) };
+      const path = `/drives/${driveId}/items/${folderId}`;
+      const { body: stand } = await x.call<{ name: string; eTag?: string; webUrl?: string }>({ method: "GET", path: `${path}?$select=id,name,eTag,webUrl` });
+      const konflikt = (): ExecResult => ({ status: "conflict", text: tr("sync.wasChangedInOnedriveSharepoint", { name: folderName }) });
+      // Auch nach verlorener Antwort: heißt er schon so, müssen nur noch Plan und Liste nachziehen.
+      if (stand.name === folderName) webUrl = stand.webUrl;
+      else {
+        // alte Bezeichnungen können Zeichen enthalten, die der Ordner nie hatte („Talweg: Nord“)
+        if (!stand.eTag || stand.name !== sanitizeName("folder", String(op.base?.name ?? ""))) return konflikt();
+        // außenwirkung: Der Nutzer benennt den gemeinsamen Projektordner um, nur in der geprüften Fassung.
+        const res = await x.call<{ webUrl?: string }>({ method: "PATCH", path, headers: { "if-match": stand.eTag }, body: { name: folderName, "@microsoft.graph.conflictBehavior": "fail" } }, [409, 412]);
+        if (res.status === 412) return konflikt();
+        if (res.status === 409) {
+          // i18n-ignore (Protokoll, nicht für Nutzer)
+          appLog("warn", "schreiben", `Projektordner ${kurz(p.id)}: nicht umbenannt, Name in Microsoft 365 schon vergeben (409)`);
+          return { status: "conflict", text: tr("bez.folderExists", { name: folderName }) };
+        }
+        webUrl = res.body.webUrl;
       }
-      webUrl = res.body.webUrl;
     }
     // gemeinsamer Plan: nur umbenennen, wenn er noch anders heißt (ein Kollege hat ihn meist schon mit umbenannt)
     let plan = "keiner"; // i18n-ignore (Protokoll)
@@ -1685,6 +1702,15 @@ export const HANDLERS: Partial<Record<GraphOp["kind"], Handler>> = {
       // gedrosselt länger als 10 s (Retry-After): nicht im Transport warten, sondern die eigene Pause unten
       const res = await x.call({ method: "DELETE", path: `/drives/${driveId}/items/${f.itemId}`, headers: { "if-match": f.etag }, maxWaitMs: 10_000 }, HOURS_OFF_STATUSES);
       const st = res.status;
+      if (res.notSent && st === 429) {
+        // Eine bereits bestehende Sperre verbraucht keinen der sechs Löschversuche.
+        throttled = true;
+        transientRun = true;
+        pending.add(f.itemId);
+        // i18n-ignore (Protokoll)
+        skip("nicht versucht");
+        continue;
+      }
       if (st === 412 || st === 409) fail(f.itemId, `geändert ${st}`, false); // i18n-ignore (Protokoll)
       else if (st === 400 || st === 403) fail(f.itemId, `abgelehnt ${st}`, false); // i18n-ignore (Protokoll)
       else if (st === 423 || st === 429 || st >= 500) {

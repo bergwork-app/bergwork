@@ -155,7 +155,8 @@ test.describe("Dateien – Papierkorb", () => {
     await openFiles(page, PHOTOS);
     await firstFile(page).click();
     await page.keyboard.press("Delete");
-    await page.locator(".fx-tree-row").filter({ hasText: "Papierkorb" }).first().click();
+    // auf das Wort: rechts daneben liegt gleich der Hinweis „… in den Papierkorb verschoben“
+    await page.locator(".fx-tree-row").getByText("Papierkorb", { exact: true }).first().click();
     const item = page.locator(".fx-item").first();
     await item.dblclick();
     await expect(page.locator(".app-dialog")).toHaveCount(1);

@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, Clock } from "../../ui/icons";
-import type { ID, ModuleId, NamingTarget, State, TabId } from "../../domain/types";
+import type { ID, ModuleId, NamingTarget, Project, State, TabId } from "../../domain/types";
 import { getState, mutate, useAppState } from "../../store/store";
 import { openDialog, toast } from "../../store/ui";
 import { applyRenames, bezeichnungProblem, renamePlan, renameProject, siblingNames, type RenameItem } from "../../domain/naming";
@@ -39,11 +39,27 @@ export function targetLabel(t: NamingTarget): string {
   }
 }
 
+/** Name oder Nummer wurde während der Eingabe bereits von einem anderen Gerät übernommen. */
+export function projectInputConflict(draft: string) {
+  toast(tr("sync.changedAtTheSameTime", { join: draft.trim() || tr("common.empty") }));
+}
+
+/** Externe Änderungen stehen schon vor dem nächsten Bild im Store. */
+export function projectInputCurrent(shown: Project, field: "number" | "name", draft: string) {
+  const current = getState().projects.find((x) => x.id === shown.id);
+  if (!current) return false;
+  if (current[field] === shown[field]) return true;
+  if (draft !== shown[field] && draft.trim() !== current[field]) projectInputConflict(draft);
+  return false;
+}
+
 /**
  * Bezeichnung aus einer Inline-Eingabe ändern (Projektleiste, Projekt-Vorschau): erst prüfen (sie ist der
  * Ordnername), Grund als Hinweis zeigen; Outlook-Ordner ziehen mit, Rest bietet „angleichen“ an.
  */
-export function renameProjectInline(projectId: ID, value: string) {
+export function renameProjectInline(shown: Project, value: string) {
+  if (!projectInputCurrent(shown, "name", value)) return;
+  const projectId = shown.id;
   const s = getState();
   const p = s.projects.find((x) => x.id === projectId);
   const v = value.trim();

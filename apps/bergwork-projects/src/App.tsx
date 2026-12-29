@@ -8,7 +8,7 @@ import { MODULES, hiddenTabs, moduleOn, tabVisible } from "./domain/modules";
 import { setPropsPeek, toast, useUIValue } from "./store/ui";
 import { HinweisToasts, ViewHints } from "./shell/ViewHints";
 import { VIEWS, preloadView, warmViews, type ViewProps } from "./features/registry";
-import { TitleBar } from "./shell/TitleBar";
+import { TitleBar, TransfersSlot } from "./shell/TitleBar";
 import { Sidebar } from "./shell/Sidebar";
 import { PageHeader } from "./shell/PageHeader";
 import { LargeTitle } from "./shell/LargeTitle";
@@ -306,7 +306,7 @@ function MainApp() {
   return (
     <div className={`app${app.timeBar ? "" : " no-timebar"}${isOwnWindow ? " is-project-window" : ""}${detailMode ? " is-detail" : ""}`} data-ui-root style={{ ["--app-sidebar-w" as string]: `${mobile || isOwnWindow ? 0 : rail ? RAIL_W : sidebar}px` }}>
       {detailMode ? (
-        <NavBar backLabel={TAB_LABEL[nav.tab]} backAria={t("shell.backTo", { name: TAB_LABEL[nav.tab] })} onBack={detail.onBack} title={detail.title} />
+        <NavBar backLabel={TAB_LABEL[nav.tab]} backAria={t("shell.backTo", { name: TAB_LABEL[nav.tab] })} onBack={detail.onBack} title={detail.title} actions={<TransfersSlot />} />
       ) : (
         <Shell.TitleBar lang={lang} />
       )}

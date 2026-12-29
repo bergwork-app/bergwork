@@ -71,7 +71,7 @@ async function setup() {
   __resetMarks();
   const h = await harness({});
   await h.pull();
-  // wie im Büro: Mailanhänge ablegen ist eingerichtet, der alte Weg (Ablage beim Abgleich) ruht
+  // wie im Büro: „Mailanhänge ablegen“ ist eingerichtet, der alte Weg (Ablage beim Abgleich) ruht
   h.store.applyExternal((d) => void (ensurePersonalSetup(d).automations = [{ ...entry("bergwork-auto").def, id: ATTACHMENTS_AUTOMATION, manifest: { id: ATTACHMENTS_AUTOMATION, name: "Mailanhänge ablegen", trigger: { event: "mail.assigned" } } }]));
   const s = h.store.getState();
   const box = s.mailboxes.find((m) => m.kind === "personal" && m.ownerId === s.me)!;

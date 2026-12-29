@@ -1,6 +1,6 @@
 // Verlauf eines Kanals/Chats und der angedockte Thread rechts. Lange Verläufe: nur ein Fenster der letzten
 // Nachrichten wird gezeichnet (beim Hochscrollen kommen ältere dazu, die Position bleibt), unten verankert,
-// solange man unten ist. Tagestrenner bleiben oben stehen, Neu markiert die erste ungelesene Nachricht.
+// solange man unten ist. Tagestrenner bleiben oben stehen, „Neu“ markiert die erste ungelesene Nachricht.
 
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { nachladen } from "../../ui/nachladen";
@@ -19,7 +19,7 @@ import { addDays, fmtDate, sameDay } from "../../domain/dates";
 import { COMPANY_ROOT, type Target } from "../../domain/files";
 import { teamsCall, teamsChannelSettings, teamsConversation, teamsMeetNow, teamsMessage } from "../../domain/m365";
 import { copyItems, useClipTarget } from "../../ui/clipboard";
-import { Avatar, AvatarStack, Btn, Empty, IconBtn, PopupHead, useMobile } from "../../ui/primitives";
+import { Lesestand, Avatar, AvatarStack, Btn, Empty, IconBtn, PopupHead, useMobile } from "../../ui/primitives";
 import { Loading } from "../../ui/Loading";
 import { firstReadPending } from "../m365/useProjectCheck";
 import { usePopover } from "../../ui/popover";
@@ -275,7 +275,7 @@ function useActions(s: State, channel: ChatChannel, opts: { threads: boolean; on
 
 // ---------------------------------------------------------------- Verlauf
 
-export function Conversation(props: { s: State; channel: ChatChannel; inProject: boolean; highlight?: ID; threadOpen: ID | null; onThread: (id: ID | null) => void; onBack?: () => void; showBack: boolean }) {
+export function Conversation(props: { s: State; channel: ChatChannel; liest?: boolean; inProject: boolean; highlight?: ID; threadOpen: ID | null; onThread: (id: ID | null) => void; onBack?: () => void; showBack: boolean }) {
   // Tastenkürzel nur in der Seite mit Fokus (Hauptansicht bzw. Tab rechts, store/nav.ts)
   const paneHasFocus = usePaneGate();
   const { s, channel } = props;
@@ -313,7 +313,7 @@ export function Conversation(props: { s: State; channel: ChatChannel; inProject:
   const [jumped, setJumped] = useState<ID | null>(null);
   const isMuted = !!muted.use()[channel.id];
 
-  // Neu: erste ungelesene Nachricht beim Öffnen (bleibt stehen, bis man den Chat wechselt)
+  // „Neu“: erste ungelesene Nachricht beim Öffnen (bleibt stehen, bis man den Chat wechselt)
   const [firstNew] = useState(() => {
     const since = readSince(s.chat, s.me, reads.get(), channel.id);
     return roots.find((m) => m.authorId !== s.me && m.at > since && !m.deleted)?.id ?? null;
@@ -397,7 +397,7 @@ export function Conversation(props: { s: State; channel: ChatChannel; inProject:
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // erstes Bild: hervorgehobene Nachricht, sonst Neu (wenn weiter oben), sonst unten
+  // erstes Bild: hervorgehobene Nachricht, sonst „Neu“ (wenn weiter oben), sonst unten
   useLayoutEffect(() => {
     const el = body.current;
     if (!el) return;
@@ -748,9 +748,9 @@ export function Conversation(props: { s: State; channel: ChatChannel; inProject:
             </div>
           )}
           {/* erster Abgleich läuft: der Verlauf ist nur noch nicht gelesen (Ladeanzeige statt „Noch keine Nachrichten“) */}
-          {roots.length === 0 && !!channel.graph && firstReadPending(s) && <Loading fill />}
-          {roots.length === 0 && !(channel.graph && firstReadPending(s)) && (
-            <Empty laden={!!channel.graph} icon={<MessageSquarePlus size={22} />} action={<Btn onClick={() => composer.current?.focus()}>{tr("chat.writeAMessage")}</Btn>}>
+          {roots.length === 0 && !!channel.graph && (props.liest || firstReadPending(s)) && <Lesestand liest bereich={channel.kind === "chat" ? "chats" : "channels"}><Loading fill /></Lesestand>}
+          {roots.length === 0 && !(channel.graph && (props.liest || firstReadPending(s))) && (
+            <Empty laden={channel.kind === "chat" ? "chats" : "channels"} icon={<MessageSquarePlus size={22} />} action={<Btn onClick={() => composer.current?.focus()}>{tr("chat.writeAMessage")}</Btn>}>
               {tr("chat.noMessagesYet")}
             </Empty>
           )}

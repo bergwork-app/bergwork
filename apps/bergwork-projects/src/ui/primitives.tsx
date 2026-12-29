@@ -1,6 +1,6 @@
 // Kleine gemeinsame Bausteine auf Basis der Builder-Library (@bergwork/schliff/library) und lucide-Icons.
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
   Anchor, BookOpen, Box, Briefcase, Building2, CalendarDays, Camera, Car, Check, Church, Coffee, Compass, Construction, Database, Factory, FileText, Flag, FlaskConical, Folder, FolderKanban,
@@ -18,7 +18,9 @@ import { fmtBytes } from "../i18n/format";
 import { overlayOpen } from "./keys";
 import { useBackLayer } from "@bergwork/schliff/touch/backStack";
 import { PHONE_MEDIA, RAIL_MEDIA } from "@bergwork/schliff/breakpoints";
+import { getActivities, onActivities, retryActivity } from "../platform/activity";
 import { useLaden } from "../store/laden";
+import { useAblage, useLesefehler } from "../store/lesestand";
 import { Loading } from "./Loading";
 import type { rovingHandlers } from "./roving";
 import { portalFence } from "./portalFence";
@@ -371,6 +373,8 @@ function autoSize(el: HTMLTextAreaElement) {
 
 export function InlineText(props: {
   value: string;
+  /** Der Abgleich hat dasselbe Feld während der Eingabe geändert. */
+  onConflict?: (draft: string) => void;
   onChange: (v: string) => void;
   placeholder?: string;
   className?: string;
@@ -391,6 +395,7 @@ export function InlineText(props: {
   renameOnly?: boolean;
 }) {
   const [draft, setDraft] = useState(props.value);
+  const base = useRef(props.value);
   /** Anzeige → Feld: nach dem Umschalten fokussieren */
   const [toField, setToField] = useState(false);
   /** Entwurf nur beim Tippen; danach steht da, was gespeichert ist – auch wenn der Aufrufer die Eingabe ablehnt (leerer
@@ -404,6 +409,8 @@ export function InlineText(props: {
   /** Esc: Entwurf verwerfen – das folgende Verlassen speichert nicht (setDraft wirkt erst beim nächsten Zeichnen) */
   const cancelled = useRef(false);
   useEffect(() => {
+    if (document.activeElement === ref.current && draft !== base.current) return;
+    base.current = props.value;
     setDraft(props.value);
     if (document.activeElement !== ref.current) {
       clearTimeout(settle.current);
@@ -423,11 +430,12 @@ export function InlineText(props: {
     if (el && props.multiline) autoSize(el);
   }, [draft, props.multiline]);
   const commit = () => {
-    const changed = !cancelled.current && draft !== props.value;
-    if (changed) props.onChange(draft);
+    const changed = !cancelled.current && draft !== base.current && draft !== props.value;
+    const conflict = props.value !== base.current ? props.onConflict : undefined;
+    if (changed) (conflict ?? props.onChange)(draft);
     cancelled.current = false;
     clearTimeout(settle.current);
-    if (changed) settle.current = setTimeout(() => setEditing(false), 800);
+    if (changed && !conflict) settle.current = setTimeout(() => setEditing(false), 800);
     else setEditing(false);
     props.onDone?.();
   };
@@ -440,6 +448,7 @@ export function InlineText(props: {
     onChange: (e: { target: { value: string } }) => setDraft(e.target.value),
     onFocus: () => {
       clearTimeout(settle.current);
+      base.current = props.value;
       setDraft(props.value);
       setEditing(true);
     },
@@ -491,20 +500,63 @@ export function InlineText(props: {
 
 // ---------------------------------------------------------------- Leere Zustände
 
+// Nur für leere Listen. Bereits gelesene Einträge bleiben während weiterer Abrufe benutzbar.
+type Lesebereich = "projectsDrive" | "files" | "planner" | "contacts" | "sharedContacts" | "calendar" | "chats" | "channels" | "time" | "mail" | "sharedMailbox";
+
+export function Lesestand({ bereich, ablage, fehler, liest, ohneAktion, mitte, children }: {
+  bereich?: Lesebereich;
+  ablage?: string;
+  fehler?: { grund: string; erneut: () => void };
+  liest?: boolean;
+  /** Vorschau innerhalb einer Schaltfläche. Die Aktion steht in der geöffneten Liste. */
+  ohneAktion?: boolean;
+  /** In der Mitte der Fläche wie ein leerer Zustand (`Empty`), statt in der Zeile */
+  mitte?: boolean;
+  children: ReactNode;
+}) {
+  const laden = useLaden();
+  const problem = useLesefehler(ablage ? "files" : bereich);
+  const stand = useAblage(ablage);
+  // Nicht bei jedem Fortschritt anderer Arbeiten neu zeichnen (u. a. Kalender, ein Eintrag pro Tag).
+  const job = useSyncExternalStore(onActivities, () => {
+    const all = getActivities();
+    const projekt = bereich === "projectsDrive" && all.find((a) => a.kind === "projects" && a.state === "running");
+    if (projekt || stand === "pending") return projekt || all.find((a) => a.key === "nachlese" && a.state === "running");
+    // Nach dem ersten Abgleich steht „leer“ fest: ein späterer im Hintergrund macht daraus kein „Wird geladen“
+    return all.find((a) => a.key === "sync" && a.state === "running" && (laden || a.waiting));
+  }, () => undefined);
+  const fehlerHier = fehler ?? problem ?? (typeof stand === "object" ? stand : undefined);
+  const platz = (inhalt: ReactNode) => (mitte ? <div className="app-empty">{inhalt}</div> : <>{inhalt}</>);
+  const meldung = (grund: string, erneut?: () => void) => platz(
+    <span role="status">
+      {grund}
+      {!ohneAktion && erneut && <Btn variant="ghost" onClick={erneut}>{t("activity.retry")}</Btn>}
+    </span>,
+  );
+  if (job?.waiting) return meldung(job.waiting, job.canRetry ? () => retryActivity(job.id) : undefined);
+  if (laden || job || ((liest || stand === "pending") && !fehlerHier)) {
+    const text = job?.total && job.done !== undefined && (job.kind === "projects" || job.key === "nachlese")
+      ? t(job.kind === "projects" ? "loading.projects" : "loading.roots", { done: job.done, total: job.total })
+      : t(job?.kind === "projects" ? "activity.reading" : "common.loading");
+    return platz(<span role="status" aria-busy="true"><Loading inline /> {text}</span>);
+  }
+  if (fehlerHier) return meldung(fehlerHier.grund, fehlerHier.erneut);
+  return <>{children}</>;
+}
+
 /**
  * Leerer Zustand. `laden`: steht für „keine Daten“ – solange die Bereiche ihren Stand lesen (store/laden.ts: erster
- * Abgleich, Neuladen), Platzhalterzeilen statt „Keine …“ (#291: erst leer melden, wenn feststeht, dass es leer ist)
+ * Abgleich, Neuladen), Ladestand statt „Keine …“ (#291: erst leer melden, wenn feststeht, dass es leer ist)
  */
-export function Empty({ icon, children, action, laden }: { icon?: ReactNode; children: ReactNode; action?: ReactNode; laden?: boolean }) {
-  const busy = useLaden();
-  if (laden && busy) return <Loading kind="lines" lines={5} className="app-empty-loading" />;
-  return (
+export function Empty({ icon, children, action, laden }: { icon?: ReactNode; children: ReactNode; action?: ReactNode; laden?: boolean | Lesebereich }) {
+  const inhalt = (
     <div className="app-empty">
       {icon && <span className="app-empty-icon">{icon}</span>}
       <span>{children}</span>
       {action}
     </div>
   );
+  return laden ? <Lesestand mitte bereich={typeof laden === "string" ? laden : undefined}>{inhalt}</Lesestand> : inhalt;
 }
 
 // ---------------------------------------------------------------- Dialog

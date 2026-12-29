@@ -1,7 +1,7 @@
 // Ereignisse „Mail zugeordnet“ und „Mail eingegangen“ (detectEvents): der schnelle Weg (Vergleich nach Position,
 // geänderte Konversationen, Tabelle nur bei Verschiebung) muss genau dasselbe finden wie der einfache Vergleich über
 // alle Mails – bei Zuordnen, Gelesen, Entfernen in der Mitte, neuen Mails und Umsortieren. Hintergrund: die
-// mitgelieferte Automation Mailanhänge ablegen hört auf mail.assigned, der Vergleich läuft also bei jeder
+// mitgelieferte Automation „Mailanhänge ablegen“ hört auf mail.assigned, der Vergleich läuft also bei jeder
 // Mail-Änderung (großer Mandant: 35 000 Mails, vorher ~16 ms je Änderung).
 
 import { describe, expect, it } from "vitest";

@@ -72,5 +72,8 @@ export function useDeviceDir(device: string | null, path: readonly string[]): { 
     };
   }, [key, tick, devices]); // eslint-disable-line react-hooks/exhaustive-deps
   const fresh = state.key === key;
-  return { entries: fresh ? state.entries : null, error: fresh ? state.error : null, reload: () => setTick((t) => t + 1) };
+  return { entries: fresh ? state.entries : null, error: fresh ? state.error : null, reload: () => {
+    if (state.error) setState({ key, entries: null, error: null });
+    setTick((t) => t + 1);
+  } };
 }

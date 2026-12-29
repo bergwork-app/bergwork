@@ -33,7 +33,8 @@ import { kbd } from "../i18n/keys";
 // Bewusst ohne React.lazy/Suspense: die Liste ändert sich über useSyncExternalStore (synchron), ein dabei
 // anhaltendes lazy hing in einer Endlosschleife aus Einhängen und Anhalten.
 let transfersModule: typeof import("./Transfers") | null = null;
-function TransfersSlot() {
+/** Auch in der Kopfzeile der Detailansicht am Handy (App.tsx): die Meldung nach einem Download kommt vom Knopf (#447) */
+export function TransfersSlot() {
   const list = useTransfers();
   const busy = useActivityWanted();
   // gemeinsame Hinweise (platform/hinweise.ts): gesammelt in derselben Liste
@@ -116,7 +117,13 @@ export function TitleBar() {
     toast(t("logzip.saving"));
     void import("../platform/diagnostics")
       .then((m) => m.saveLogBundle(undefined, update))
-      .then((r) => toast(r.path ? t("logzip.saved", { path: r.path }) : t("logzip.failed", { error: r.error ?? "?" })));
+      .then(({ path, error, open }) => {
+        if (!path) return toast(t("logzip.failed", { error: error ?? "?" }));
+        const saved = t("logzip.saved", { path });
+        if (!open) return toast(saved);
+        const run = (share: boolean) => void open(share).catch((error) => import("../ui/errors").then((m) => toast(m.userError(error, "downloads"))));
+        toast(saved, { label: t("transfers.open"), run: () => run(false) }, { label: t("transfers.share"), run: () => run(true) });
+      });
   };
 
   // Teil-Freigabe (graph/sync.ts `noticeConsent`): einmal ruhig am Konto statt eines Banners über der Arbeit

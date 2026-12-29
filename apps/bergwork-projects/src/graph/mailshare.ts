@@ -10,6 +10,7 @@ import { rawItems, where } from "../domain/draft";
 import type { ParsedMime } from "./mime";
 
 export const MAIL_DIR = ".bergwork/mails";
+export const shareRef = (project: ID, file: string) => `m-share-${project}-${file.replace(/\.eml$/, "")}`;
 
 export interface MailIndexEntry {
   /** Dateiname der .eml (stabil, auch Schlüssel) */
@@ -68,7 +69,7 @@ export function indexEntry(s: State, m: MailMessage, file: string, item?: string
  * wartende eigene Änderung). Gibt die Kopien zurück, deren Erledigt von außen kam (Original nachziehen). Läuft im
  * Entwurf nur einmal über die Rohwerte aller Mails (domain/draft.ts), nicht je Projekt.
  */
-export function applyMailIndexes(s: State, pulls: { projectId: ID; doc: MailIndexDoc; emls: Record<string, ParsedMime> }[], free: (m: MailMessage) => boolean): ID[] {
+export function applyMailIndexes(s: State, pulls: { projectId: ID; doc: MailIndexDoc; emls: Record<string, ParsedMime> }[], free: (m: Pick<MailMessage, "id">) => boolean): ID[] {
   if (!pulls.length) return [];
   const projects = new Set(pulls.map((p) => p.projectId));
   const copies = where(s.mails, (m) => !!m.shared && projects.has(m.shared.projectId));
@@ -81,13 +82,16 @@ export function applyMailIndexes(s: State, pulls: { projectId: ID; doc: MailInde
   return remoteDone;
 }
 
-function applyOne(s: State, projectId: ID, doc: MailIndexDoc, emls: Record<string, ParsedMime>, copies: MailMessage[], free: (m: MailMessage) => boolean, remoteDone: ID[]): Set<string> {
+function applyOne(s: State, projectId: ID, doc: MailIndexDoc, emls: Record<string, ParsedMime>, copies: MailMessage[], free: (m: Pick<MailMessage, "id">) => boolean, remoteDone: ID[]): Set<string> {
   const box = shareBoxId(projectId);
   const meEmail = s.people.find((p) => p.id === s.me)?.email.toLowerCase();
   const byFile = new Map(copies.filter((m) => m.shared!.projectId === projectId && m.shared!.file).map((m) => [m.shared!.file!, m]));
   const files = new Set<string>();
   for (const e of doc.mails ?? []) {
     files.add(e.file);
+    // Ein ausstehendes Entfernen schützt auch die Lücke, wenn der Abruf die Kopie neu anlegen würde.
+    const id = shareRef(projectId, e.file);
+    if (!free({ id })) continue;
     const existing = byFile.get(e.file);
     if (existing) {
       if (!free(existing)) continue;
@@ -107,7 +111,7 @@ function applyOne(s: State, projectId: ID, doc: MailIndexDoc, emls: Record<strin
     const parsed = emls[e.file];
     const by = s.people.find((p) => p.email.toLowerCase() === e.sharedBy.toLowerCase())?.id ?? "";
     s.mails.push({
-      id: `m-share-${projectId}-${e.file.replace(/\.eml$/, "")}`,
+      id,
       mailboxId: box,
       folderId: `${box}:${e.direction === "in" ? "inbox" : "sent"}`,
       conversationId: e.conversationId,

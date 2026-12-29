@@ -1,7 +1,7 @@
 // Gemeinsame Projektwahl (Rückmeldung 22.11.2026; Rückmeldung: größter Hebel): Tippsuche mit der Suchform der App
 // (domain/fold.ts: „muehlenhof“, „26014“), höchstens ein Vorschlag aus festen Daten mit sichtbarem „Warum“ (nie
 // automatisch), „Zuletzt verwendet“ (store/recent.ts), dann alle Projekte. ↑/↓ wählt, Enter übernimmt.
-// Eingesetzt beim Zuordnen von Mails, „Verschieben nach“, Neu in Meine Aufgaben, Termin-Projekt und „Tätigkeit wählen“.
+// Eingesetzt beim Zuordnen von Mails, „Verschieben nach“, „Neu“ in Meine Aufgaben, Termin-Projekt und „Tätigkeit wählen“.
 //   ProjectPickList    Liste für ein vorhandenes Popover (Aufgaben, Termin)
 //   ProjectPickDialog  eigenes Fenster wie Strg K (store/projectPick.ts); am Handy der Zielwähler (TargetPicker)
 // Mit `task` (openTaskPick): Aufgabe anlegen – Zuständige und Bucket als Chips unter der Suche (Rückmeldung 24.11.2026),

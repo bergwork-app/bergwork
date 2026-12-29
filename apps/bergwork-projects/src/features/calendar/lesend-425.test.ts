@@ -66,6 +66,18 @@ it("Projekt am schreibgeschützten Termin zuordnen", async () => {
   expect(getState().events[0]?.projectId).toBe(p.id);
 });
 
+it("Abhaken schreibt bei Lesefreigabe auch mit Projekt nicht in die Serie", () => {
+  const id = termin(true, false).id;
+  const projekt = visibleProjects(getState())[0]!.id;
+  applyExternal((d) => { d.events[0]!.projectId = projekt; });
+  const s = getState();
+  render(createElement(EventDetail, { s, ev: eventById(s, id)!, mobile: false, onClose: vi.fn() }));
+  const haken = screen.getByRole("checkbox", { name: t("termine.done") });
+  fireEvent.click(haken);
+  expect(getState().events).toEqual(s.events);
+  expect(haken.hasAttribute("disabled")).toBe(true);
+});
+
 it("Entf lässt das schreibgeschützte Vorkommen stehen", () => {
   const ev = termin(true, true);
   render(createElement(CalendarView, { scope: "personal", projectId: null, item: ev.id }));

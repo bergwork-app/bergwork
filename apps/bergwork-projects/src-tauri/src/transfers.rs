@@ -76,12 +76,12 @@ pub fn unique_in(dir: &Path, name: &str) -> PathBuf {
 }
 
 /// In den Download-Ordner schreiben (erst unter Temp-Namen, dann umbenennen: nie eine halbe Datei unter dem Namen)
-pub fn save_download(dir: &Path, name: &str, bytes: &[u8]) -> std::io::Result<PathBuf> {
+#[cfg(any(test, not(target_os = "android")))]
+pub fn save_download(dir: &Path, name: &str, write: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>) -> std::io::Result<PathBuf> {
     std::fs::create_dir_all(dir)?;
     let target = unique_in(dir, &safe_name(name));
     let part = target.with_extension(format!("{}bergwork-part", target.extension().map(|e| format!("{}.", e.to_string_lossy())).unwrap_or_default()));
-    std::fs::write(&part, bytes)?;
-    if let Err(e) = std::fs::rename(&part, &target) {
+    if let Err(e) = std::fs::File::create(&part).and_then(|mut file| write(&mut file)).and_then(|()| std::fs::rename(&part, &target)) {
         let _ = std::fs::remove_file(&part);
         return Err(e);
     }
@@ -89,6 +89,7 @@ pub fn save_download(dir: &Path, name: &str, bytes: &[u8]) -> std::io::Result<Pa
 }
 
 /// Liegt der Pfad im Download-Ordner? (Öffnen/Zeigen aus der Übertragungsliste nur dort)
+#[cfg(any(test, not(target_os = "android")))]
 pub fn in_downloads(dir: &Path, path: &Path) -> bool {
     crate::fsops::inside(path, dir) && path != dir
 }
@@ -96,6 +97,7 @@ pub fn in_downloads(dir: &Path, path: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::Write;
 
     fn temp(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("bergwork-transfers-{name}-{}", std::process::id()));
@@ -116,10 +118,10 @@ mod tests {
     #[test]
     fn saves_with_browser_like_numbering() {
         let dir = temp("save");
-        let a = save_download(&dir, "Plan.pdf", b"1").unwrap();
-        let b = save_download(&dir, "Plan.pdf", b"22").unwrap();
-        let c = save_download(&dir, "ohne", b"3").unwrap();
-        let d = save_download(&dir, "ohne", b"4").unwrap();
+        let a = save_download(&dir, "Plan.pdf", |f| f.write_all(b"1")).unwrap();
+        let b = save_download(&dir, "Plan.pdf", |f| f.write_all(b"22")).unwrap();
+        let c = save_download(&dir, "ohne", |f| f.write_all(b"3")).unwrap();
+        let d = save_download(&dir, "ohne", |f| f.write_all(b"4")).unwrap();
         assert_eq!(a.file_name().unwrap(), "Plan.pdf");
         assert_eq!(b.file_name().unwrap(), "Plan (2).pdf");
         assert_eq!(std::fs::read(&b).unwrap(), b"22");

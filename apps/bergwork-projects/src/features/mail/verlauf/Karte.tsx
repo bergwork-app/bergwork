@@ -25,7 +25,7 @@ import { targetsNow } from "../../dnd/lazyTargets";
 import { openInEntry } from "../../m365/OpenIn";
 import { AttachmentChip } from "../attachment-chip";
 import { downloadAttachment } from "../attachments-lazy";
-import { IcsCard } from "../AttachmentCards";
+import { nachladen } from "../../../ui/nachladen";
 import { isIcsName } from "../../../domain/ics";
 import { QuoteToggle } from "../QuoteToggle";
 import { MailBody } from "../MailBody";
@@ -40,6 +40,9 @@ import { cidRefs } from "../../../domain/mail-html";
 import { appLog } from "../../../platform/applog";
 import { HellKontext, TeilAnsicht, TextTeil } from "./Inhalt";
 import { useDunkel, useOriginalHell } from "../mailFarben";
+
+// Erst bei einer Mail mit Terminanhang laden (#440), Platzhalter wie in der Karte selbst
+const IcsCard = nachladen("anhang-karten", () => import("../AttachmentCards").then((m) => ({ default: m.IcsCard })), { platzhalter: <div className="ml-preview-empty" /> });
 
 export interface KartenKontext {
   s: State;

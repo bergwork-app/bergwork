@@ -2,10 +2,13 @@
 // Reihenfolge (Behälter vor Inhalten), mit Wiederholung (Backoff, Retry-After), Warten auf Abhängigkeiten
 // und Konfliktmarkierung am Eintrag (`graph.conflict`) samt Protokoll in `state.sync`.
 
-import type { GraphRef, ID, State, SyncEvent } from "../domain/types";
+import type { FileNode, GraphRef, ID, State, SyncEvent } from "../domain/types";
+import { ancestorsOf, nodeById } from "../domain/files";
+import { accountKey } from "./account";
+import { shareRef } from "./mailshare";
 import { occurrenceId } from "../domain/recurrence";
 import { aufrufErledigt, zweiterLauf, executeOp, type ExecContext, type ExecResult } from "./exec";
-import { NACHGEREIHT, PRIORITY, dateiFassung, isCancel, mergeOp, verbindeErsetzen, type CancelOp, type GraphOp } from "./ops";
+import { NACHGEREIHT, PRIORITY, dateiFassung, isCancel, mergeOp, ohneGastfreigabe, verbindeErsetzen, type CancelOp, type GraphOp } from "./ops";
 import type { KeyValueStore } from "./types";
 import { t } from "../i18n";
 import "../i18n/anmeldung";
@@ -15,6 +18,8 @@ import "../i18n/aufgaben-team";
 import "../i18n/voraussetzungen";
 
 export interface QueuedOp extends GraphOp {
+  /** Bei 0.1.105 noch über den zugehörigen lokalen Stand bestimmt. */
+  konto?: string;
   id: string;
   createdAt: number;
   attempts: number;
@@ -28,6 +33,8 @@ export interface QueuedOp extends GraphOp {
   neustart?: boolean;
   /** läuft gerade (wird nicht mehr zusammengefasst) */
   started?: boolean;
+  /** nur im Speicher: die erste Rückfrage dazu war noch offen */
+  erfragt?: true;
   /** wie oft ohne Verbindung pausiert (zählt nie gegen die Versuche) */
   pauses?: number;
   /** wartet gerade: keine Verbindung bzw. Anmeldung nötig, Aufnahme ins Firmenteam (Planner 403), Wahl eines Firmenteams bzw. Freigabe (403) */
@@ -86,7 +93,7 @@ export const AUTH_PAUSE_MS = 60_000;
 export const offlinePause = (pauses: number) => Math.min(5 * 60_000, 5_000 * 2 ** Math.max(0, pauses - 1));
 
 /** Sammlung, auf die sich eine Operation bezieht (für Konfliktmarken) */
-const COLLECTION: Record<string, keyof State> = {
+export const COLLECTION: Record<string, keyof State> = {
   mailFolder: "mailFolders",
   mail: "mails",
   event: "events",
@@ -122,6 +129,23 @@ const NOTIFY_MS = 250;
 
 export class OpQueue {
   ops: QueuedOp[] = [];
+  private gefragt = new WeakSet<QueuedOp>();
+  /** davon geschlossen, ohne zu entscheiden */
+  private zurueckgestellt = new WeakSet<QueuedOp>();
+  /**
+   * Eingaben, zu denen gerade die erste Rückfrage offen ist (#439): gespeichert ohne Freigabe, in dieser Sitzung nicht in
+   * der Warteschlange. Beendet jemand die App vor der Antwort, wartet die Änderung nach dem Start und fragt erneut.
+   */
+  private erfragt: { op: GraphOp; kopf: Omit<QueuedOp, keyof GraphOp> }[] = [];
+  private fremd: QueuedOp[] = [];
+  private konto?: string;
+  /** Vor dem Zurücksetzen noch mit dem alten Stand laden. Fremde Aufträge bleiben im Speicher. */
+  binden(konto?: string) {
+    this.konto = konto;
+    this.lastHooks = null;
+    this.recent = [];
+    this.frisch.clear();
+  }
   /** zuletzt erledigt bzw. endgültig abgelehnt, neueste zuerst; nur im Speicher (graph/auftraege.ts) */
   recent: { op: QueuedOp; at: number; result: "done" | "failed"; text?: string }[] = [];
   private listeners = new Set<() => void>();
@@ -140,8 +164,9 @@ export class OpQueue {
   constructor(
     private kv: KeyValueStore,
     private onChange: (pending: number) => void = () => {},
-    /** Senden wartet so lange (Rückgängig bricht es in dieser Zeit wirklich ab, Mail #5) */
-    private sendDelayMs = 0,
+    /** Gemeinsame Frist für Senden und Verschieben in den Papierkorb. */
+    private undoDelayMs = 0,
+    private eingabeSichern?: (op: GraphOp) => void,
   ) {}
 
   /** Wartet das Senden dieser Mail noch (nicht begonnen)? Dann kann es abgebrochen werden */
@@ -150,19 +175,43 @@ export class OpQueue {
   }
 
   async load() {
-    const saved = (await this.kv.get<QueuedOp[]>(KEY)) ?? [];
+    const saved = ((await this.kv.get<QueuedOp[]>(KEY)) ?? []).map(ohneGastfreigabe);
     this.erledigt = (await this.kv.get<string[]>(KEY_ERLEDIGT)) ?? [];
     // Abgebrochene Läufe: Ausgang unklar
-    this.ops = this.ohneErledigte(saved).map((o) => (o.started ? { ...o, started: false, unknown: true, neustart: true } : o));
+    for (const o of saved) o.konto ??= this.konto;
+    if (this.konto === "ungebunden" && saved.length) await this.kv.set(KEY, saved);
+    this.fremd = saved.filter((o) => o.konto !== this.konto);
+    const eigene = this.ohneErledigte(saved.filter((o) => o.konto === this.konto && !this.erfragt.some((e) => e.kopf.id === o.id)));
+    this.ops = eigene.filter((o) => !o.erfragt).map((o) => (o.started ? { ...o, started: false, unknown: true, neustart: true } : o));
+    this.nachfragen(eigene.flatMap(({ erfragt, ...o }) => (erfragt ? [o] : [])));
     this.onChange(this.ops.length);
   }
 
   /** Schon Erledigtes, das eine ältere Warteschlange zurückbringt (#400), fällt heraus */
   private ohneErledigte(ops: QueuedOp[]): QueuedOp[] {
     const weg = new Set(this.erledigt);
-    return ops.filter((o) => {
+    const offen = ops.filter((o) => {
+      // Bei einem Termin stehen vor und nach der Änderung dieselben Schlüssel. JSON lässt undefined
+      // aus. Vor dem Zusammenlegen beide Seiten ergänzen, sonst wird aus einer Löschung ein alter Wert.
+      if (o.kind === "event.patch" && o.fields && o.base) {
+        for (const k of Object.keys(o.fields)) if (!(k in o.base)) o.base[k] = undefined;
+        for (const k of Object.keys(o.base)) if (!(k in o.fields)) o.fields[k] = undefined;
+      }
       if (!weg.has(o.id)) return true;
       zweiterLauf(o, "Auftrag schon erledigt, kam aus einer älteren Warteschlange zurück"); // i18n-ignore (Protokoll)
+      return false;
+    });
+    // 0.1.105/106 legten das Lösen separat vor der Absage ab. Beides wieder
+    // verbinden wie bei einer neuen Absage. Ohne Gegenstück erst Outlook prüfen.
+    const absagen = new Map(offen.filter((o) => o.kind === "event.delete").map((o) => [o.ref, o]));
+    return offen.filter((o) => {
+      if (o.kind !== "eventLink.set" || !o.data?.gone || o.data.verify || !o.base?.projectId || !o.data.key) return true;
+      const absage = absagen.get(o.ref);
+      if (!absage?.data || absage.data.zuordnung) {
+        o.data.verify = true;
+        return true;
+      }
+      absage.data.zuordnung = { projectId: o.base.projectId, key: o.data.key };
       return false;
     });
   }
@@ -181,7 +230,8 @@ export class OpQueue {
   private persist() {
     this.onChange(this.ops.length);
     this.changed();
-    return this.kv.set(KEY, this.halten.length ? [...this.halten, ...this.ops] : this.ops);
+    const erfragt = this.erfragt.map(({ op, kopf }): QueuedOp => ({ ...op, ...kopf, erfragt: true }));
+    return this.kv.set(KEY, [...this.fremd, ...this.halten, ...this.ops, ...erfragt].map(ohneGastfreigabe));
   }
 
   /** Änderungen der Aufträge beobachten (gedrosselt, graph/auftraege.ts) */
@@ -205,41 +255,166 @@ export class OpQueue {
 
   enqueue(ops: (GraphOp | CancelOp)[], now = Date.now()): number {
     let added = 0;
-    for (const op of ops) {
+    for (const eintrag of ops) {
+      let op = eintrag;
       if (isCancel(op)) {
-        this.ops = this.ops.filter((q) => q.key !== op.cancel || q.started);
-        continue;
+        const { cancel, sonst } = op;
+        let begonnen = false;
+        let entfernt = false;
+        this.erfragt = this.erfragt.filter((e) => e.op.key !== cancel);
+        this.ops = this.ops.filter((q) => {
+          if (q.key !== cancel) return true;
+          const loeschen = sonst || q.kind === "event.delete" || q.kind === "event.cancelOccurrence" || q.kind === "event.respond";
+          // Nach einem Versuch kann die Antwort verloren sein. Dann sieht file.delete wie bisher online nach.
+          const unklar = q.kind === "file.delete" ? !q.papierkorb || q.unknown || q.error : loeschen && (q.unknown || q.neustart || (q.error && q.unknown === undefined));
+          if (q.started || unklar) {
+            begonnen = true;
+            // auf Zugriff wartend und zurückgeholt: gleich nachsehen statt nach der Pause
+            if (q.papierkorb && q.paused === "denied") {
+              delete q.paused;
+              q.nextAt = now;
+            }
+            if (loeschen) q.data = { ...q.data, zurueckgenommen: true };
+            return true;
+          }
+          this.frisch.delete(q.id);
+          entfernt = true;
+          return false;
+        });
+        if (!sonst || (entfernt && !begonnen)) continue;
+        op = sonst;
       }
       const before = this.ops.length;
       const id = `op-${now.toString(36)}-${(counter += 1)}`;
       if (!op.data?.[NACHGEREIHT]) this.frisch.add(id);
-      this.ops = mergeOp(this.ops, op, (o) => ({ ...o, id, createdAt: now, attempts: 0, waits: 0, nextAt: now + (o.kind === "mail.send" ? this.sendDelayMs : o.kind === "plan.delete" ? PLAN_DELETE_DELAY_MS : 0) }));
+      const delay = op.kind === "mail.send" || op.papierkorb ? this.undoDelayMs : op.kind === "plan.delete" ? PLAN_DELETE_DELAY_MS : 0;
+      this.ops = mergeOp(this.ops, op, (o) => ({ ...o, konto: this.konto, started: false, id, createdAt: now, attempts: 0, waits: 0, nextAt: now + delay }));
       if (this.ops.length > before) added += 1;
     }
     void this.persist();
     return added;
   }
 
+  /**
+   * Zurück auf die Antwort, die in Outlook steht (#439): die wartende Antwort und ihre Rückfrage entfallen. `true` = es
+   * bleibt nichts zu senden. Eine andere neue Antwort ersetzt die wartende erst mit der Entscheidung (ops.ts `mergeOp`).
+   */
+  antwortZurueck(op: GraphOp): boolean {
+    const passt = (q: GraphOp) => q.key === op.key && q.base?.response === op.fields?.response;
+    const gleich = this.ops.filter(passt);
+    for (const q of gleich) if (q.started) q.data = { ...q.data, zurueckgenommen: true };
+    const weg = gleich.filter((q) => !q.started && !q.unknown && !q.neustart);
+    const offen = this.erfragt.filter((e) => passt(e.op));
+    if (!weg.length && !offen.length) return false;
+    this.ops = this.ops.filter((q) => !weg.includes(q));
+    this.erfragt = this.erfragt.filter((e) => !offen.includes(e));
+    void this.persist();
+    return weg.length === gleich.length;
+  }
+
+  /** Vor dem Öffnen der ersten Rückfrage. Nur Neuanlagen kann der Start aus dem Zustand wieder einreihen. */
+  vorlegen(ops: GraphOp[], now: number) {
+    const neu = ops.filter((o) => !o.kind.endsWith(".create"));
+    if (!neu.length) return;
+    for (const op of neu) this.erfragt.push({ op, kopf: { konto: this.konto, id: `op-${now.toString(36)}-${(counter += 1)}`, createdAt: now, attempts: 0, waits: 0, nextAt: now } });
+    void this.persist();
+  }
+
+  /** Nicht zurückgenommen, während die Frage offen war */
+  vorgelegt(op: GraphOp): boolean {
+    return op.kind.endsWith(".create") || this.erfragt.some((e) => e.op === op);
+  }
+
+  beantwortet(ops: GraphOp[]) {
+    const vorher = this.erfragt.length;
+    this.erfragt = this.erfragt.filter((e) => !ops.includes(e.op));
+    if (this.erfragt.length !== vorher) void this.persist();
+  }
+
+  /** Sitzung endet vor der Antwort: ohne Freigabe weiter warten */
+  fragenBeenden() {
+    this.nachfragen(this.erfragt.map(({ op, kopf }) => ({ ...ohneGastfreigabe(op), ...kopf })));
+    this.erfragt = [];
+    void this.persist();
+  }
+
+  /** Wartet schon ein Auftrag mit einem Stand für Gäste, bleibt der bei genau diesem Inhalt. */
+  private nachfragen(offen: QueuedOp[]) {
+    const belegt = new Set(this.ops.filter((o) => o.data?.stand).map((o) => o.key));
+    for (const o of offen) {
+      if (belegt.has(o.key)) {
+        if (o.kind === "event.patch") this.eingabeSichern?.(o);
+        continue;
+      }
+      this.ops = mergeOp(this.ops, o, () => o);
+      // Ein offener Serientag bleibt wie nach Schließen bis zum Bearbeiten oder „Neu prüfen“ lokal.
+      if (o.kind === "event.detach") {
+        this.gefragt.add(o);
+        this.zurueckgestellt.add(o);
+      }
+    }
+  }
+
+  /** Schließen lässt Getipptes stehen. Erst nach erneutem Bearbeiten oder Neustart neu fragen. */
+  vormerken(ops: GraphOp[], now: number) {
+    this.enqueue(ops, now);
+    const keys = new Set(ops.map((o) => o.key));
+    for (const o of this.ops) if (keys.has(o.key) && !o.started) this.gefragt.add(o);
+    this.zurueckstellen(ops);
+  }
+
+  zurueckstellen(ops: GraphOp[]) {
+    for (const o of this.ops) if (this.gefragt.has(o) && ops.some((q) => q.key === o.key)) this.zurueckgestellt.add(o);
+  }
+
+  /** Geschlossene Rückfragen wieder zulassen: nach „Neu prüfen“ alle, sonst wo `stand` eine neue Eingabe liefert (#439) */
+  wiederFragen(stand?: (op: GraphOp) => object | undefined): boolean {
+    let offen = false;
+    for (const o of this.ops) {
+      if (!this.zurueckgestellt.has(o)) continue;
+      const neu = stand?.(o);
+      if (stand && !neu) continue;
+      if (neu) o.data = { ...o.data, stand: neu };
+      this.zurueckgestellt.delete(o);
+      this.gefragt.delete(o);
+      offen = true;
+    }
+    return offen;
+  }
+
   /** lokale IDs mit offener Operation (Microsoft 365 darf sie beim Lesen nicht überschreiben) */
   pendingRefs(): Set<ID> {
     const refs = new Set(this.ops.map((o) => o.ref));
+    // Die erste lokale Kopie kann noch eine andere ID als auf dem Zweitgerät haben.
+    for (const o of this.ops) if (o.kind === "mailShare.delete" && o.data?.file) refs.add(shareRef(o.data.projectId, o.data.file));
     // Nach verlorener Antwort kann der Abruf die Ausnahme vor dem Auftrag sehen, mit einer neuen ID.
     for (const o of this.ops) if (o.kind === "event.detach" && o.data?.masterId && o.data.day) refs.add(occurrenceId(o.data.masterId, o.data.day));
     for (const op of this.ops) if (op.data?.ersatz) refs.add(op.data.ersatz.ref);
     return refs;
   }
 
+  async idle() {
+    await this.running;
+  }
+
   clear() {
+    this.recent = [];
     this.ops = [];
     this.halten = [];
+    this.erfragt = [];
     return this.persist();
+  }
+
+  erledigtSeitSicherung(id: string) {
+    return this.erledigt.includes(id);
   }
 
   /** Beiseitegelegte Einträge wieder aufnehmen (gleiches Konto, Stand wiederhergestellt) – Ausgang unklar wie nach Neustart */
   restore(ops: QueuedOp[], now = Date.now()) {
+    if (ops.some((o) => o.konto && o.konto !== this.konto)) return;
     const known = new Set(this.ops.map((o) => o.key));
     for (const o of ops) this.frisch.delete(o.id);
-    this.ops = [...this.ops, ...this.ohneErledigte(ops.filter((o) => !known.has(o.key))).map((o) => ({ ...o, started: false, unknown: o.unknown || o.started, neustart: o.neustart || o.started, nextAt: now }))];
+    this.ops = [...this.ops, ...this.ohneErledigte(ops.filter((o) => !known.has(o.key)).map(ohneGastfreigabe)).map((o) => ({ ...o, konto: this.konto, started: false, unknown: o.unknown || o.started, neustart: o.neustart || o.started, nextAt: now }))];
     return this.persist();
   }
 
@@ -247,9 +422,46 @@ export class OpQueue {
     return this.ops.length;
   }
 
+  /** Auch „Neu prüfen“ und die Wiederaufnahme einer geparkten Warteschlange dürfen die Frist nicht kürzen. */
+  private faellig(op: QueuedOp) {
+    return op.papierkorb ? Math.max(op.nextAt, op.createdAt + this.undoDelayMs) : op.nextAt;
+  }
+
+  /** Gleicher Platz und übergeordnete Ordner warten auch bei Wiederholungen, ohne eigene Versuche zu verbrauchen. */
+  private unabhaengig(): QueuedOp[] {
+    if (!this.ops.some((o) => o.papierkorb || o.kind === "project.rename" || o.kind === "event.delete")) return this.ops;
+    // Auch nach Offline zählt der Ordnername erst nach dem Umbenennen für projekt.json (#437).
+    const umbenennen = new Set<ID>();
+    const absagen = new Set<ID>();
+    const platz = (f: Pick<FileNode, "rootId" | "parentId" | "name">) => JSON.stringify([f.rootId, f.parentId, f.name.toLowerCase()]);
+    const belegt = new Set<string>();
+    const darueber = new Set<ID>();
+    for (const op of this.ops) {
+      if (op.kind === "project.rename" && op.fields?.name) umbenennen.add(op.ref);
+      const { papierkorb, paused, unknown } = op;
+      // Eine frühere Umordnung darf das Lösen nicht vor die Absage ziehen.
+      if (op.kind === "event.delete" && (paused !== "denied" || unknown)) absagen.add(op.ref);
+      if (!papierkorb) continue;
+      belegt.add(platz(papierkorb));
+      // sicher abgewiesen (403): online steht alles noch, die Ordner darüber müssen nicht warten (#439)
+      if (paused !== "denied" || unknown) for (const id of papierkorb.vorfahren) darueber.add(id);
+    }
+    const s = this.lastHooks?.context().state;
+    return this.ops.filter((op) => {
+      if (op.kind === "eventLink.set") return !absagen.has(op.ref);
+      if (op.kind === "project.doc" && (op.fields?.name || !op.fields)) return !umbenennen.has(op.ref);
+      if (!op.kind.startsWith("file.")) return true;
+      if (darueber.has(op.ref)) return false;
+      if (op.kind === "file.delete" || !s) return true;
+      const f = nodeById(s, op.ref);
+      return !f || (!belegt.has(platz(f)) && !ancestorsOf(s, f).some((a) => belegt.has(platz(a))));
+    });
+  }
+
   /** Nächster Zeitpunkt, an dem etwas fällig ist */
   nextDue(): number | null {
-    return this.ops.length ? Math.min(...this.ops.map((o) => o.nextAt)) : null;
+    const ops = this.unabhaengig().filter((o) => !this.gefragt.has(o));
+    return ops.length ? Math.min(...ops.map((o) => this.faellig(o))) : null;
   }
 
   /** Hooks des letzten Laufs (Wiedereinreihen aus einem Hinweis, graph/auftrag-hinweis.ts) */
@@ -262,6 +474,7 @@ export class OpQueue {
 
   /** Gescheiterte Aufträge wieder einreihen (frische Versuche) und gleich abarbeiten – „Erneut versuchen“ am Hinweis */
   async requeue(ops: QueuedOp[]) {
+    if (ops.some((o) => o.konto !== this.konto)) return;
     await this.restore(ops.map((op) => ({ ...op, attempts: 0, waits: 0, stillTrying: false, paused: undefined, error: undefined })));
     this.onChange(this.ops.length);
     if (this.lastHooks) await this.run(this.lastHooks);
@@ -297,8 +510,10 @@ export class OpQueue {
     const details: NonNullable<ExecContext["plannerLoeschen"]>["details"] = new Map();
     const gelesen: NonNullable<ExecContext["papierkorb"]>["gelesen"] = new Map();
     for (;;) {
-      const bereit = this.ops
-        .filter((o) => o.nextAt <= now() && !skip.has(o.id))
+      const konto = hooks.context().state.graph?.account;
+      if (this.konto && (!konto || this.konto !== accountKey(konto))) break;
+      const bereit = this.unabhaengig()
+        .filter((o) => this.faellig(o) <= now() && !skip.has(o.id) && !this.gefragt.has(o))
         .sort((a, b) => PRIORITY[a.kind] - PRIORITY[b.kind] || a.createdAt - b.createdAt);
       const due = bereit[0];
       if (!due) break;
@@ -307,9 +522,21 @@ export class OpQueue {
       let result: ExecResult;
       const sucht = !!hooks.context().state.graph?.aufrufe?.[due.key];
       const opStarted = Date.now();
+      const ctx = hooks.context();
+      let frage: (() => void) | undefined;
       try {
         result = await executeOp(due, {
-          ...hooks.context(),
+          ...ctx,
+          // Bis zur Antwort bleibt der Auftrag unverändert gespeichert. Bei Rückgängig oder
+          // Zusammenlegung ersetzt die Warteschlange ihn und die alte Frage wird ungültig.
+          frageAussen: ctx.frageAussen && ((op, w, bisher) => {
+            frage = () => ctx.frageAussen!(op, w, bisher, () => {
+              if (!this.ops.includes(due)) return false;
+              this.remove(due);
+              this.frisch.delete(due.id);
+              return true;
+            });
+          }),
           plannerLoeschen: due.kind === "task.delete" && due.base ? { gruppe: bereit.filter((o) => o.kind === "task.delete" && o.base).slice(0, 20), details } : undefined,
           ...(due.kind === "mail.delete" && due.data?.permanent ? { papierkorb: { faellig: bereit, gelesen } } : {}),
           unknown: due.unknown,
@@ -327,6 +554,13 @@ export class OpQueue {
         });
       } catch (error) {
         result = { status: "retry", error: String(error) };
+      }
+      if (frage) {
+        due.started = false;
+        this.gefragt.add(due);
+        frage();
+        await this.persist();
+        continue;
       }
       // Merker „Aufruf abgesetzt“ (exec.ts `merkeAufruf`): bleibt nur bei unklarem Ausgang; bei „done“ geht er mit dem Ergebnis
       // Ein Fehler beim Nachsehen sagt nichts über den vorigen POST. Auch nach Ablauf der
@@ -502,7 +736,7 @@ export class OpQueue {
   }
 
   /** Geparktes dieser Art sofort wieder versuchen (Freigabe kam, „Erneut versuchen“ am Hinweis); `keys`: nur diese Aufträge */
-  wake(kind: "member" | "denied", at: number, keys?: ReadonlySet<string>): number {
+  wake(kind: "member" | "denied" | "auth", at: number, keys?: ReadonlySet<string>): number {
     let n = 0;
     for (const o of this.ops)
       if ((o.paused === kind || (kind === "member" && o.paused === "team")) && (!keys || keys.has(o.key))) {
@@ -544,7 +778,7 @@ function log(d: State, op: GraphOp, text: string) {
 }
 
 /** Konflikt/Fehler am Eintrag markieren und protokollieren */
-function mark(d: State, op: GraphOp, text: string) {
+export function mark(d: State, op: GraphOp, text: string) {
   const item = itemOf(d, op);
   // Nur übertragene Einträge tragen die Marke (ohne Graph-ID bleibt der Eintrag lokal und steht im Protokoll)
   if (item?.graph) item.graph.conflict = { at: new Date().toISOString(), text };

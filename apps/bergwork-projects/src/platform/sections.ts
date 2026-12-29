@@ -89,10 +89,12 @@ const keyOfLine = (line: Line): string | null => /^\{"k":"([A-Za-z]+)","v":\[/.e
  * Zeilen eines Schnappschusses lesen: erste Zeile = Hülle (wird geparst), weitere = Bereiche (bleiben Text, bis sie
  * gebraucht werden). Eine einzige Zeile ist das alte Format (alles in der Hülle).
  */
-export function decodeLines<T extends object>(lines: Line[]): T {
+export function decodeLines<T extends object>(lines: Line[], lazy = true): T {
   const env = JSON.parse(text(lines[0]!)) as T;
-  pending.clear();
-  root = null;
+  if (lazy) {
+    pending.clear();
+    root = null;
+  }
   if (lines.length === 1) return env;
   const state = (env as { state?: Record<string, unknown> }).state;
   if (!state || typeof state !== "object") throw new Error("state: section lines without envelope");
@@ -105,6 +107,11 @@ export function decodeLines<T extends object>(lines: Line[]): T {
     let list = byKey.get(key);
     if (!list) byKey.set(key, (list = []));
     list.push(line);
+  }
+  // Sicherungen neben dem offenen Stand lesen, ohne dessen träge Bereiche umzubinden.
+  if (!lazy) {
+    for (const [key, ls] of byKey) state[key] = ls.flatMap(parseLine);
+    return env;
   }
   root = byKey.size ? state : null;
   for (const [key, ls] of byKey) {

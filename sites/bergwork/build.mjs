@@ -38,11 +38,14 @@ import { render as renderLicenseDe } from './src/pages/de/license.mjs';
 import { render as renderOfflineDe } from './src/pages/de/offline.mjs';
 import { render as renderConsentDe } from './src/pages/de/freigabe.mjs';
 import { render as renderNotFoundDe } from './src/pages/de/not-found.mjs';
+import { insertAddress } from '../postal.mjs';
 
 const PRODUCTS = ['projects', 'pdf', 'image'];
 const root = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(root, 'dist');
 const sourceAssets = path.join(root, 'src', 'assets');
+// Logo A, the one master for berg:work as a whole. The PNG and ICO sizes in src/assets/icons are drawn from it.
+const brandMark = path.join(root, '..', '..', 'branding', 'bergwork', 'logos', 'bergwork.svg');
 const warnings = [];
 const copiedAssets = new Set();
 
@@ -92,10 +95,10 @@ async function build() {
   buildProjectsDemo();
 
   const monoFont = await fingerprintAsset(path.join(sourceAssets, 'fonts', 'JetBrainsMono-latin.woff2'), 'fonts/JetBrainsMono-latin.woff2');
-  const logo = await fingerprintAsset(path.join(sourceAssets, 'icons', 'bergwork-mark.svg'), 'icons/bergwork-mark.svg');
+  const logo = await fingerprintAsset(brandMark, 'icons/bergwork-mark.svg');
   const favicon = await fingerprintAsset(path.join(sourceAssets, 'icons', 'favicon.ico'), 'icons/favicon.ico');
   // The pages name these fingerprinted addresses: browsers keep a favicon for a long time and showed the old one after a change.
-  const faviconSvg = await fingerprintAsset(path.join(sourceAssets, 'icons', 'bergwork-mark.svg'), 'icons/favicon.svg');
+  const faviconSvg = await fingerprintAsset(brandMark, 'icons/favicon.svg');
   const appleTouch = await fingerprintAsset(path.join(sourceAssets, 'icons', 'apple-touch-icon.png'), 'icons/apple-touch-icon.png');
   const icon192 = await fingerprintAsset(path.join(sourceAssets, 'icons', 'icon-192.png'), 'icons/icon-192.png');
   const icon512 = await fingerprintAsset(path.join(sourceAssets, 'icons', 'icon-512.png'), 'icons/icon-512.png');
@@ -172,7 +175,7 @@ async function build() {
   // Cloudflare answers unknown addresses with the nearest 404.html, so /de/… gets the German one.
   await writeText(path.join('de', '404.html'), renderLayout(notFoundDe, assets));
 
-  await cp(path.join(sourceAssets, 'icons', 'bergwork-mark.svg'), path.join(dist, 'favicon.svg'));
+  await cp(brandMark, path.join(dist, 'favicon.svg'));
   await cp(path.join(sourceAssets, 'icons', 'favicon.ico'), path.join(dist, 'favicon.ico'));
 
   const manifest = {
@@ -217,6 +220,7 @@ async function build() {
     warnings.push('siteUrl is empty (CONFIRM): canonical URLs, og:url and sitemap.xml were omitted.');
   }
 
+  await insertAddress(dist, 'bergwork');
   console.log(`Built ${pages.length + 2} HTML pages in ${path.relative(process.cwd(), dist) || 'dist'}.`);
   for (const warning of warnings) console.warn(`WARN: ${warning}`);
 }

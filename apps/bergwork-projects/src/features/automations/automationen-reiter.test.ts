@@ -1,5 +1,5 @@
 // Rückmeldung 23.11.2026 (Foto: Projekteinstellungen 0.1.18, Reiter „Mailanhänge“ mit Ordner Eingang/Ausgang und
-// Anhang-Regel, darunter „Noch keine Automationen“, obwohl seine persönliche Mailanhänge ablegen lief): in den Projekteigenschaften ein Reiter mit den Automationen des Projekts; der Eingangsordner ist büroeigen und gehört nicht in eine Projektvariable, ein Platzhalter ist besser
+// Anhang-Regel, darunter „Noch keine Automationen“, obwohl seine persönliche „Mailanhänge ablegen“ lief): in den Projekteigenschaften ein Reiter mit den Automationen des Projekts; der Eingangsordner ist büroeigen und gehört nicht in eine Projektvariable, ein Platzhalter ist besser
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
 import { seed } from "../../domain/seed";
@@ -102,7 +102,7 @@ describe("Eingangsordner: Muster des Unternehmens statt Projektvariable", () => 
 });
 
 describe("Alte Anhang-Regel ruht neben der eigenen Automation", () => {
-  it("persönliche Mailanhänge ablegen ohne Übernahme im Unternehmen: die Regel legt nicht zusätzlich ab", () => {
+  it("persönliche „Mailanhänge ablegen“ ohne Übernahme im Unternehmen: die Regel legt nicht zusätzlich ab", () => {
     const s: State = seed();
     s.setup!.automations = [];
     const mail = s.mails.find((m) => m.direction === "in" && m.attachments.length > 0 && !m.isDraft && !m.shared && s.conversations[m.conversationId])! as MailMessage;

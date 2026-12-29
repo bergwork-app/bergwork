@@ -52,6 +52,8 @@ export interface GraphResponse<T = any> {
    * auch bei Status 0 kein „vielleicht angekommen“ (graph/exec.ts `classify`)
    */
   notSent?: boolean;
+  /** Der HTTP-Transport hat Hülle und Teilantworten bereits je Dienst und Postfach erfasst. */
+  batchRecorded?: boolean;
 }
 
 /** Transport zu Graph (http.ts; in Tests auch direkt gegen den Mock) */

@@ -13,7 +13,7 @@ import { useMenu } from "../../ui/menu";
 import { ColorPicker, DatePicker, dueState, fmtDue, usePopover } from "./pickers";
 import { AssigneePicker, AssigneeStack, assigneeTip, assigneesOf } from "./externals";
 import { useIsCut } from "../../ui/clipboard";
-import { TimePlay, liveTaskMenu, toggleDone } from "./actions";
+import { TimePlay, titleConflict, liveTaskMenu, toggleDone } from "./actions";
 import { TaskBadges } from "./planner";
 import { t } from "../../i18n";
 import { useNoticeRefs } from "../../shell/noticeBadge";
@@ -104,6 +104,7 @@ export const TaskCard = memo(function TaskCard({ s, task, showProject, selected,
           value={task.title}
           ariaLabel={t("common.title")}
           autoFocus={autoFocusTitle}
+          onConflict={(v) => titleConflict(task.id, v)}
           onChange={(v) => mutate(t("tasks.taskRenamed"), (d) => renameTask(d, task.id, v))}
         />
         <EintragHinweis id={task.id} graph={task.graph} />

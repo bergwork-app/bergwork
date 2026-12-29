@@ -1,7 +1,7 @@
 // #258 (Rückmeldung 27.11.2026): der echte Startweg – ab dem ersten Bild werden eigene Änderungen aufgezeichnet
 // (features/automations/early.ts), die Engine spielt sie nach, sobald sie zuhört. Seit #264 starten Abgleich und
 // `startDesktop` erst nach dem gemalten Bild (`startAfterFirstFrame`, main.tsx). Fehlt dort `recordEarly()`, läuft
-// Mailanhänge ablegen für eine in diesen Sekunden zugeordnete Mail nie – dieser Test wird dann rot.
+// „Mailanhänge ablegen“ für eine in diesen Sekunden zugeordnete Mail nie – dieser Test wird dann rot.
 import "fake-indexeddb/auto";
 import { describe, expect, it, vi } from "vitest";
 

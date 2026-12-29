@@ -49,7 +49,7 @@ describe("Mail aus dem geteilten Postfach zuordnen (echter Modus)", () => {
     expect(mail.attachments).toHaveLength(2);
     const project = martin.store.getState().projects.find((p) => !p.archived && p.graph?.extra?.folderId)!;
 
-    // zuordnen wie im Mail-Reiter, dann die Automation Mailanhänge ablegen mit „Mail selbst als .eml“
+    // zuordnen wie im Mail-Reiter, dann die Automation „Mailanhänge ablegen“ mit „Mail selbst als .eml“
     await martin.change((d) => assignConversation(d, mail.conversationId, project.id));
     await flushAll(martin);
     const ctx = ctxOf(martin);

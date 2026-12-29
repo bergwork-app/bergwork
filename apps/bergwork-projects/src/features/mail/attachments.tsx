@@ -12,7 +12,7 @@ import { toast } from "../../store/ui";
 import { filesync } from "../../platform/filesync-here";
 import { TransferCanceled, startTransfer, type TransferHandle } from "../../platform/transfers";
 import "./shared.css";
-import { Btn, Dialog, Empty, ProjectIcon, fmtSize } from "../../ui/primitives";
+import { Lesestand, Btn, Dialog, Empty, ProjectIcon, fmtSize } from "../../ui/primitives";
 import { Loading } from "../../ui/Loading";
 import { t } from "../../i18n";
 import { isIcsName, isVcfName } from "../../domain/ics";
@@ -366,7 +366,7 @@ export function ProjectFilePicker(props: { s: State; projectId: ID; onPick: (fil
             </button>
           ),
         )}
-        {!list.length && <Empty icon={<FolderOpen size={20} />}>{needle ? t("common.noResults") : t("mail.folderIsEmpty")}</Empty>}
+        {!list.length && <Lesestand mitte ablage={rootId}><Empty icon={<FolderOpen size={20} />}>{needle ? t("common.noResults") : t("mail.folderIsEmpty")}</Empty></Lesestand>}
       </div>
     </Dialog>
   );

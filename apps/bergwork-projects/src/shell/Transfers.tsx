@@ -15,7 +15,7 @@ import "../i18n/auswahl";
 import { usePopover } from "../ui/popover";
 import { fmtSize } from "../ui/primitives";
 import { showToast, toast, toastShown } from "../store/ui";
-import { GROUP_MS, downloadNotice } from "./downloadNotice";
+import { GROUP_MS, androidDownload, downloadNotice } from "./downloadNotice";
 import { t } from "../i18n";
 import "./transfers.css";
 import { userError } from "../ui/errors";
@@ -88,7 +88,7 @@ async function openPath(path: string, reveal: boolean) {
 let notice: { id: number; items: Transfer[]; at: number } | null = null;
 function announce(x: Transfer) {
   const now = Date.now();
-  const join = notice && now - notice.at < GROUP_MS && toastShown(notice.id) ? notice : null;
+  const join = !androidDownload(x.path) && notice && now - notice.at < GROUP_MS && toastShown(notice.id) ? notice : null;
   const items = join ? [...join.items, x] : [x];
   const n = downloadNotice(items, (path, reveal) => void openPath(path, reveal));
   const id = showToast(n.text, n.action, n.second, { kind: "download", replace: join?.id });
@@ -156,8 +156,8 @@ function Row({ x, open, onToggle, now }: { x: Transfer; open: boolean; onToggle:
           <span className="tr-actions">
             <button type="button" className="app-btn is-ghost" onClick={() => void openPath(x.path!, false)}>{t("transfers.open")}</button>
             <button type="button" className="app-btn is-ghost" onClick={() => void openPath(x.path!, true)}>
-              <FolderOpen size={14} />
-              {t("transfers.showInFolder")}
+              {!androidDownload(x.path) && <FolderOpen size={14} />}
+              {androidDownload(x.path) ? t("transfers.share") : t("transfers.showInFolder")}
             </button>
           </span>
         )}

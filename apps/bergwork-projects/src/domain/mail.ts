@@ -350,7 +350,7 @@ export function filedState(s: Pick<State, "files">, mail: Pick<MailMessage, "arc
 }
 
 export function archiveIncoming(s: State, mail: MailMessage, byAutomation?: AttachmentRule, notes?: string[], adopt?: ResumeAdopt) {
-  // umgezogen (Etappe 7): ablegen nur noch durch die Automation Mailanhänge ablegen (mail_attachments_file);
+  // umgezogen (Etappe 7): ablegen nur noch durch die Automation „Mailanhänge ablegen“ (mail_attachments_file);
   // Ergebnis steht in `mail.archivedFolderId`
   // „nur für mich“: nur von Hand bzw. über die Schnittstelle ablegen
   if (!byAutomation && (legacyFilingOff(s) || nichtVonSelbst(s)(mail.conversationId))) return;

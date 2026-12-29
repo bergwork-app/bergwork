@@ -1,6 +1,6 @@
 // Kalender am Handy (Handy-Etappe 3) – Outlook/Google Kalender mobil: Leiste „November ▾ · Ansicht · Heute · Ebenen“,
 // Wochenstreifen (klappt zum Monat auf), Agenda als Start, Tag, 3 Tage, Monat als Punkte-Raster mit Tagesliste.
-// Termin antippen öffnet ein Leseblatt mit Zusage unten (statt eines Vollbild-Formulars), Neu ein halbhohes Blatt
+// Termin antippen öffnet ein Leseblatt mit Zusage unten (statt eines Vollbild-Formulars), „Neu“ ein halbhohes Blatt
 // mit Zeitblatt (Beginn/Ende/Dauer). Wer nicht ziehen will, verschiebt über „…“ → „Verschieben…“ (Zeitblatt).
 // Nur am Handy; der Desktop-Kalender bleibt unverändert (CalendarView zeigt diese Teile nur bei `mobile`).
 
@@ -16,7 +16,7 @@ import { dateFormat } from "../../i18n/format";
 import { project as projectOf, visibleProjects } from "../../domain/selectors";
 import { activityById, taskById } from "../../domain/indexes";
 import { getMode, getState, mutate } from "../../store/store";
-import { Avatar, Checkbox, ProjectIcon, Segments } from "../../ui/primitives";
+import { Lesestand, Avatar, Checkbox, ProjectIcon, Segments } from "../../ui/primitives";
 import { useMenu, type MenuEntry } from "../../ui/menu";
 import { OpenInButton, openAppLink } from "../m365/OpenIn";
 import { mapUrl, projectAddress } from "../../domain/places";
@@ -317,7 +317,7 @@ export function MobileAgenda(props: { s: State; days: Date[]; blocks: Block[]; n
               <span className="app-ellipsis">{dayHead(d, props.now)}</span>
               {sum && <span className="app-num">{sum}</span>}
             </h3>
-            {items.length ? items.map((b) => <Row key={`${b.kind}:${b.id}`} s={props.s} b={b} day={d} now={props.now} multiUser={props.multiUser} inProject={props.inProject} onSelect={props.onSelect} />) : <p className="cal-mempty">{tr("mobil3.noEvents")}</p>}
+            {items.length ? items.map((b) => <Row key={`${b.kind}:${b.id}`} s={props.s} b={b} day={d} now={props.now} multiUser={props.multiUser} inProject={props.inProject} onSelect={props.onSelect} />) : <p className="cal-mempty"><Lesestand bereich="calendar">{tr("mobil3.noEvents")}</Lesestand></p>}
           </section>
         );
       })}

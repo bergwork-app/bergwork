@@ -1,6 +1,6 @@
 // Aufgabe aus Mail in einem Schritt (Rückmeldung 24.11.2026: beim Anlegen einer Aufgabe aus einer Mail auch Zuständige
 // und Bucket wählen). Projekt, Zuständige und
-// Bucket im selben Fenster; Enter legt an, Tab wandert, Tippen sucht. Derselbe Baustein für Chat-Nachrichten und Neu.
+// Bucket im selben Fenster; Enter legt an, Tab wandert, Tippen sucht. Derselbe Baustein für Chat-Nachrichten und „Neu“.
 // Bilder hell und dunkel in den Testausgaben (Oracle holt out-e2e an den PC); mit AAM_SHOTS in diesen Ordner.
 import { expect, test, type Page } from "@playwright/test";
 import { klassischVorab } from "./darstellung";

@@ -344,7 +344,7 @@ describe("der Dienst lehnt die gelesene Fassung ab (412)", () => {
     expect(ohneKennung()[0]).not.toMatch(/@|Ortstermin/);
   });
 
-  it("Neustart dazwischen: Zeitpunkt und Freigabe bleiben, nach 10 Minuten genau einmal hinaus", async () => {
+  it("Neustart dazwischen: Zeitpunkt bleibt, nach neuer Freigabe und 10 Minuten genau einmal hinaus", async () => {
     const { h, kv, a, uhr, geschrieben } = await abgelehnt(immer);
     uhr.um(6 * MIN);
     vergissAussenFreigaben();
@@ -357,7 +357,7 @@ describe("der Dienst lehnt die gelesene Fassung ab (412)", () => {
     expect(geschrieben()).toBe(1);
     expect(post(h2)).toEqual([`invite ${a.email}`]);
     expect(adressen(inOutlook(h2))).toEqual(expect.arrayContaining([a.email, neu, KUNDE]));
-    expect(asked).toEqual([]);
+    expect(asked.map((q) => q.an.map((x) => `${x.art} ${x.email.toLowerCase()}`))).toEqual([[`invite ${a.email}`]]);
   });
 
   it("inzwischen eine andere Fassung: die 10 Minuten beginnen von vorn", async () => {

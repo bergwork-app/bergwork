@@ -24,6 +24,7 @@ import { getBlob } from "../../domain/blobs";
 import { QuoteToggle, useZitatOffen } from "./QuoteToggle";
 import { signatureImageData } from "../../domain/signature";
 import { base64Blob } from "./signatureImages";
+import { sameAccount } from "../../graph/konto";
 import type { GraphMeeting, MailView } from "../../graph/mail-view";
 import { farbAnpassung, type Farben } from "../../domain/mail-farben";
 import { useDunkel, useMailFarben, useOriginalHell } from "./mailFarben";
@@ -371,16 +372,23 @@ function MeetingCard(props: { s: State; m: MailMessage; view: MailView; meeting:
       return;
     }
     if (!ev?.id) return;
-    // wie Outlook: Antwort an den Organisator senden? (Nicht senden = nur im Kalender; domain/aussen.ts)
-    const { askAussen } = await import("../calendar/aussen-frage");
-    const organizer = m.from;
-    const send = await new Promise<"send" | "skip">((resolve) => askAussen({ an: [{ name: organizer?.name || organizer?.email || "", email: organizer?.email || "", art: "response" }], neu: false }, resolve));
     setBusy(true);
     try {
       const sync = (await import("../../graph/boot")).graphSync();
-      if (!sync) throw new Error("offline"); // i18n-ignore (technischer Fehlertext)
+      const jetzt = sync?.status().account;
+      // i18n-ignore (technischer Fehlertext)
+      if (!sync || !jetzt || !s.graph?.account || !sameAccount(s.graph.account, jetzt)) throw new Error("offline");
+      const transport = sync.transport;
+      const { askAussen } = await import("../calendar/aussen-frage");
       const { respondToMeeting } = await import("../../graph/mail-view");
-      await respondToMeeting(sync.transport, mailboxAddress(getState(), m), ev.id, ACTION[a], send === "send");
+      const fertig = await respondToMeeting(transport, mailboxAddress(s, m), ev.id, ACTION[a], (termin) => new Promise((resolve) => {
+        const wer = termin.organizer!.emailAddress;
+        askAussen({
+          an: [{ name: wer.name || wer.address!, email: wer.address!, art: "response" }], neu: false,
+          termin: { title: termin.subject, start: utcIso(termin.start), end: utcIso(termin.end), location: termin.location?.displayName, response: a },
+        }, resolve, () => resolve("later"));
+      }));
+      if (!fertig) return;
       setSent(a);
       toast(t("mailview.answered", { answer: answerLabel(a) }));
       if (m.graph) forgetMailView(m.graph.id);

@@ -32,7 +32,7 @@ export function projectDropTarget(s: State, projectId: ID): Target | null {
 
 /**
  * Wie `projectDropTarget`, legt aber den Eingangsordner an, wenn keiner passt (`*Eingang*` → „Eingang“) – über
- * denselben Auflöser wie die Automation Mailanhänge ablegen (domain/mail.ts `attachmentFolder`). Im Entwurf aufrufen.
+ * denselben Auflöser wie die Automation „Mailanhänge ablegen“ (domain/mail.ts `attachmentFolder`). Im Entwurf aufrufen.
  */
 export function ensureDropTarget(s: State, projectId: ID): Target | null {
   const target = projectDropTarget(s, projectId);

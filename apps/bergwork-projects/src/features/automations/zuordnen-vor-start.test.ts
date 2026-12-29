@@ -1,5 +1,6 @@
 // #241-Nachfrage (Rückmeldung 27.11.2026, aus Ps Testkommentar): Wer in den ersten Sekunden nach dem Start eine Mail
-// zuordnet – bevor die Engine zuhört (platform/session.ts `startDesktop` startet sie zuletzt) –, bekam Mailanhänge ablegen nie für diese Mail. Jetzt zeichnet features/automations/early.ts eigene Änderungen ab dem ersten Bild auf, die
+// zuordnet – bevor die Engine zuhört (platform/session.ts `startDesktop` startet sie zuletzt) –, bekam „Mailanhänge
+// ablegen“ nie für diese Mail. Jetzt zeichnet features/automations/early.ts eigene Änderungen ab dem ersten Bild auf, die
 // Engine spielt sie beim Start nach: der Anhang wird danach genau einmal abgelegt.
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";

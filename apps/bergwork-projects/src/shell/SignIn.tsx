@@ -16,6 +16,7 @@ import { fmtTime } from "../domain/dates";
 import { firstRunOf } from "../domain/firstrun";
 import { isNative, platform } from "../platform";
 import { useMicrosoftSignIn } from "../platform/session";
+import { toast } from "../store/ui";
 import { Toasts } from "./Overlays";
 import { useMobile } from "../ui/primitives";
 import { WindowControls } from "./WindowControls";
@@ -303,7 +304,8 @@ function ConnectingProgress() {
             onClick={() =>
               void import("../graph/boot")
                 .then((m) => m.graphSync()?.logout())
-                .finally(() => resetSignedOut())
+                .then(() => resetSignedOut())
+                .catch(() => toast(t("hw.save.failed")))
             }
           >
             {t("fault.signOut")}

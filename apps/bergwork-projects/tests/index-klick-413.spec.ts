@@ -110,13 +110,19 @@ test("Suchtreffer aus dem Index: Klick wie von Hand wählt den Treffer", async (
 });
 
 test.describe("Handy", () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  // Android hat keinen einklappenden Seitentitel. Der Index kommt für diesen Test von der simulierten Platte.
+  test.use({
+    viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true,
+    userAgent: "Mozilla/5.0 (Linux; Android 15; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36",
+  });
 
   test("frische Zeile: Antippen öffnet sie", async ({ page }) => {
     test.setTimeout(180_000);
     await page.goto("?seed=gross#/project/p-g299/files");
     await page.locator(".fx-item").first().waitFor({ timeout: 150_000 });
+    await expect(page.locator("html")).toHaveAttribute("data-os", "android");
     await page.locator('.fx-item[data-kind="folder"]', { hasText: "Punktwolke Export" }).first().tap();
+    await expect(page.locator(".fx-mbar-title")).toHaveText("Punktwolke Export");
     await page.locator('.fx-item[data-id^="@ix:"]').nth(6).waitFor({ timeout: 60_000 });
     const z = await frisch(page, 3);
     await z.zeile.tap();

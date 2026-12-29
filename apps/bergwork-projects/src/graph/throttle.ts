@@ -11,6 +11,7 @@
 //   Dienst wachsend, dauerhaft nur 429/503 (möglicher Block) meldet sich nach 30 min.
 
 import { appLog } from "../platform/applog";
+import type { GraphRequest, GraphResponse } from "./types";
 import { mailboxOf } from "./mailbox-gate";
 
 // Nur Protokoll als Abhängigkeit: http.ts und util.ts liegen im Startpfad, die Anzeige (Aktivitäten, Texte) hängt
@@ -44,25 +45,49 @@ export const USER_MAX_WAIT_MS = 20_000;
  * gedrosseltes Postfach hält kein anderes auf. Dauerdrosselung und Block zählen weiter je Dienst.
  */
 const BOX_SERVICES = new Set(["mail", "calendar", "contacts"]);
-let selfOf: () => string | undefined = () => undefined;
+function neueSperren() {
+  return {
+    self: (): string | undefined => undefined,
+    gates: new Map<string, Gate>(),
+    storms: new Map<string, Storm>(),
+    series: new Map<string, Series>(),
+    nachlesen: new Map<string, number>(),
+    levels: new Map<string, { level: number; at: number }>(),
+  };
+}
+const konten = new Map<string, ReturnType<typeof neueSperren>>();
+let aktiv = neueSperren();
 
-/** eigene Postfach-Adresse (`/me` und `/users/<ich>` sind dasselbe Postfach) */
-export function setThrottleSelf(self: () => string | undefined) {
-  selfOf = self;
+/** Ein Transport behält seine eigenen Sperren, auch bei einer verspäteten Antwort nach dem Wechsel. */
+export function sperrenFuer(konto?: string, self?: () => string | undefined) {
+  if (konto !== undefined) {
+    const bisher = aktiv;
+    // Die erste Anmeldung übernimmt bereits vor der Kontobindung gemeldete Sperren.
+    aktiv = konten.get(konto) ?? (konten.size ? neueSperren() : aktiv);
+    konten.set(konto, aktiv);
+    if (bisher !== aktiv) {
+      for (const l of blockListeners) l("", undefined);
+      for (const l of listeners) l("", 0);
+      for (const [k, g] of aktiv.gates) if (g.until > clock()) for (const l of listeners) l(k, g.until);
+      for (const [k, s] of aktiv.series) if (s.warned) for (const l of blockListeners) l(k, s.since);
+    }
+  }
+  if (self) aktiv.self = self;
+  return aktiv;
 }
 
 /** Postfach-Schlüssel: `me` für das eigene, sonst `u:<adresse>` bzw. `g:<gruppe>` */
-function boxKey(box: string): string {
-  const self = selfOf()?.toLowerCase();
+function boxKey(box: string, konto = aktiv): string {
+  const self = konto.self()?.toLowerCase();
   return box === "me" || (self && box === `u:${self}`) ? "me" : box;
 }
 
 /** Sperr-Schlüssel einer Graph-Adresse: Dienst, bei Mail/Kalender/Kontakten Dienst und Postfach */
-export function gateOf(path: string): string {
+export function gateOf(path: string, konto = aktiv): string {
   const service = serviceOf(path);
   if (!BOX_SERVICES.has(service)) return service;
   const box = mailboxOf(path);
-  return box ? `${service}:${boxKey(box)}` : service;
+  return box ? `${service}:${boxKey(box, konto)}` : service;
 }
 
 /** Sperr-Schlüssel fürs Protokoll und die Anzeige: Dienst ohne Postfach */
@@ -83,7 +108,6 @@ interface Gate {
   skipped: number;
 }
 
-const gates = new Map<string, Gate>();
 const listeners = new Set<(service: string, until: number) => void>();
 let clock: () => number = () => Date.now();
 
@@ -93,22 +117,74 @@ export function setThrottleClock(now: () => number) {
 }
 export const throttleNow = () => clock();
 
+/** Retry-After in Millisekunden. Nur ganze Sekunden oder ein HTTP-Datum. Eine nicht als Zeitpunkt
+ * darstellbare Frist würde Dienst und Warteschlange dauerhaft sperren. Gültige Fristen bleiben ungekappt. */
+export function retryAfter(value: string | null | undefined): number | undefined {
+  const raw = String(value ?? "").trim();
+  if (!raw) return undefined;
+  const now = clock();
+  if (/^\d+$/.test(raw)) {
+    const ms = Number(raw) * 1000;
+    return Number.isFinite(new Date(now + ms).getTime()) ? ms : undefined;
+  }
+  // Date.parse allein versteht auch ungültige Sekundenangaben wie "-123" als Datum.
+  if (!/^[a-z]{3,9}[, ].*\d{2}:\d{2}:\d{2}/i.test(raw)) return undefined;
+  const until = Date.parse(raw);
+  return Number.isFinite(until) ? Math.max(0, until - now) : undefined;
+}
+
+/** Eine abgewiesene Hülle ist eine Antwort je betroffenem Dienst, mit Sperre je enthaltenem Postfach. */
+export function noteBatchThrottle(paths: string[], status: number, after: number | undefined, konto = aktiv) {
+  const services = new Set<string>();
+  const keys = new Set<string>();
+  for (const path of paths) {
+    const key = gateOf(path, konto);
+    if (keys.has(key)) continue;
+    keys.add(key);
+    const service = serviceOfGate(key);
+    if (!services.has(service)) noteServiceRequest(path, status, clock(), konto);
+    services.add(service);
+    noteThrottle("GET", path, status, after, 0, clock(), konto);
+  }
+}
+
+export const retryHeader = (h?: Record<string, string>) => retryAfter(Object.entries(h ?? {}).find(([k]) => k.toLowerCase() === "retry-after")?.[1]);
+
+/** Noch vor Freigabe der Postfach-Plätze auswerten. Die Reihenfolge der Antworten ist beliebig. */
+export function noteBatchResponse(req: GraphRequest, res: GraphResponse, konto = aktiv) {
+  if (res.notSent || res.batchRecorded) return;
+  const teile = (req.body as { requests?: { id: string; url: string; method: string }[] })?.requests ?? [];
+  if (res.status === 429 || res.status === 503) {
+    noteBatchThrottle(teile.map((r) => r.url), res.status, retryHeader(res.headers), konto);
+    return;
+  }
+  const anfragen = new Map(teile.map((r) => [r.id, r]));
+  if (!Array.isArray(res.body?.responses)) return;
+  for (const antwort of res.body.responses) {
+    const r = anfragen.get(antwort.id);
+    if (!r || antwort.status === 424) continue;
+    noteServiceRequest(r.url, antwort.status, clock(), konto);
+    if (antwort.status === 429 || antwort.status === 503)
+      noteThrottle(r.method, r.url, antwort.status, retryHeader(antwort.headers), 0, clock(), konto);
+  }
+}
+
 /** Neue bzw. verlängerte Sperre melden (Anzeige, graph/throttle-show.ts) */
 export function onThrottle(listener: (service: string, until: number) => void): () => void {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 }
 
-const left = (key: string, now: number) => {
-  const g = gates.get(key);
+const left = (key: string, now: number, konto = aktiv) => {
+  const g = konto.gates.get(key);
   return g && g.until > now ? g.until - now : 0;
 };
 
 /** Wie lange (ms) ist diese Adresse noch gedrosselt (Dienst bzw. ihr Postfach)? 0 = frei */
-export function throttledFor(path: string, now = clock()): number {
+export function throttledFor(path: string, now = clock(), konto = aktiv): number {
   const service = serviceOf(path);
-  const key = gateOf(path);
-  return Math.max(left(service, now), key === service ? 0 : left(key, now));
+  const key = gateOf(path, konto);
+  return Math.max(left(service, now, konto), key === service ? 0 : left(key, now, konto));
 }
 
 /** Wie lange (ms) ist dieser Dienst (`drive`, `mail`, …) als Ganzes noch gedrosselt? 0 = frei */
@@ -126,11 +202,21 @@ export function boxThrottledFor(service: string, box: string | undefined, now = 
   return Math.max(whole, left(`${service}:${boxKey(box === "me" ? "me" : `u:${box.toLowerCase()}`)}`, now));
 }
 
+/** Nachlesen hat ein eigenes Minutenbudget. Bei Fehlern nur diese Hintergrundarbeit aussetzen. */
+export function nachlesePause(path: string, fehler = false) {
+  const sperren = aktiv;
+  const key = gateOf(path, sperren);
+  const now = clock();
+  if (fehler) sperren.nachlesen.set(key, now + 60_000);
+  return Math.max(throttledFor(path, now), (sperren.nachlesen.get(key) ?? 0) - now);
+}
+
 /** Ausgelassene Anfrage zählen (gesperrter Dienst bzw. gesperrtes Postfach) */
-export function noteSkipped(path: string) {
+export function noteSkipped(path: string, konto = aktiv) {
+  const { gates } = konto;
   const service = serviceOf(path);
-  const key = gateOf(path);
-  const g = (key !== service && left(key, clock()) > 0 ? gates.get(key) : undefined) ?? gates.get(service);
+  const key = gateOf(path, konto);
+  const g = (key !== service && left(key, clock(), konto) > 0 ? gates.get(key) : undefined) ?? gates.get(service);
   if (g) g.skipped += 1;
   if (service === "onenote") hourOf(clock()).skipped += 1;
 }
@@ -180,8 +266,6 @@ interface Series {
   n503: number;
   warned: boolean;
 }
-const storms = new Map<string, Storm>();
-const series = new Map<string, Series>();
 const blockListeners = new Set<(service: string, since: number | undefined) => void>();
 
 /** Dauerhaft gesperrter Dienst (`since`) bzw. wieder erreichbar (`undefined`): Hinweis in der App (graph/throttle-show.ts) */
@@ -192,20 +276,22 @@ export function onBlock(listener: (service: string, since: number | undefined) =
 
 /** Seit wann ein Dienst dauerhaft nur gedrosselt bzw. 503 antwortet (gemeldet), sonst nichts */
 export function blockedServices(): Record<string, number> {
-  return Object.fromEntries([...series].filter(([, v]) => v.warned).map(([k, v]) => [k, v.since]));
+  return Object.fromEntries([...aktiv.series].filter(([, v]) => v.warned).map(([k, v]) => [k, v.since]));
 }
 
 /** Sperre eines Dienstes bzw. Postfachs (`gateOf`) bis `until` (verlängert nur); meldet die Anzeige */
-function holdService(key: string, until: number, now: number): number {
+function holdService(key: string, until: number, now: number, konto = aktiv): number {
+  const { gates } = konto;
   const g = gates.get(key) ?? { until: 0, skipped: 0 };
   if (until <= g.until) return g.until - now;
   g.until = until;
   gates.set(key, g);
-  for (const l of [...listeners]) l(key, until);
+  if (konto === aktiv) for (const l of [...listeners]) l(key, until);
   return until - now;
 }
 
-function noteStorm(service: string, now: number) {
+function noteStorm(service: string, now: number, konto = aktiv) {
+  const { storms, gates } = konto;
   const s = storms.get(service) ?? { hits: [], level: -1, at: 0 };
   storms.set(service, s);
   s.hits.push(now);
@@ -220,12 +306,13 @@ function noteStorm(service: string, now: number) {
   if (g && g.until - now >= ms) return;
   s.level = level;
   s.at = now;
-  holdService(service, now + ms, now);
+  holdService(service, now + ms, now, konto);
   // i18n-ignore (Protokoll, nicht für Nutzer)
   appLog("warn", "drossel", `${service} pausiert für ${Math.round(ms / 1000)} s (${count} gedrosselt in 5 min)`);
 }
 
-function noteSeries(service: string, status: number, now: number) {
+function noteSeries(service: string, status: number, now: number, konto = aktiv) {
+  const { series } = konto;
   const ok = status >= 200 && status < 400;
   const cur = series.get(service);
   if (ok) {
@@ -234,7 +321,7 @@ function noteSeries(service: string, status: number, now: number) {
     if (cur.warned) {
       // i18n-ignore (Protokoll, nicht für Nutzer)
       appLog("info", "drossel", `${service} antwortet wieder (nach ${Math.round((now - cur.since) / 60_000)} min, ${cur.n503}× 503, ${cur.n429}× 429)`);
-      for (const l of [...blockListeners]) l(service, undefined);
+      if (konto === aktiv) for (const l of [...blockListeners]) l(service, undefined);
     }
     return;
   }
@@ -247,17 +334,17 @@ function noteSeries(service: string, status: number, now: number) {
   s.warned = true;
   // i18n-ignore (Protokoll, nicht für Nutzer)
   appLog("warn", "drossel", `${service} seit ${Math.round((now - s.since) / 60_000)} min ohne erfolgreiche Antwort (${s.n503}× 503, ${s.n429}× 429) – möglicher Block durch Microsoft, Message Center prüfen`);
-  for (const l of [...blockListeners]) l(service, s.since);
+  if (konto === aktiv) for (const l of [...blockListeners]) l(service, s.since);
 }
 
 /**
  * Gesendete Anfrage mit Antwort zählen (Teile eines `$batch` einzeln): OneNote je Stunde, alle Dienste für die
  * Dauerdrosselung und den Block
  */
-export function noteServiceRequest(path: string, status: number, now = clock()) {
+export function noteServiceRequest(path: string, status: number, now = clock(), konto = aktiv) {
   const service = serviceOf(path);
-  if (status === 429 || status === 503) noteStorm(service, now);
-  if (status > 0) noteSeries(service, status, now);
+  if (status === 429 || status === 503) noteStorm(service, now, konto);
+  if (status > 0) noteSeries(service, status, now, konto);
   if (service !== "onenote") return;
   const h = hourOf(now);
   h.sent += 1;
@@ -272,7 +359,6 @@ export function noteServiceRequest(path: string, status: number, now = clock()) 
 const BREAKER: Record<string, { firstMs: number; maxMs: number; resetMs: number }> = {
   onenote: { firstMs: 30_000, maxMs: 15 * 60_000, resetMs: 30 * 60_000 },
 };
-const levels = new Map<string, { level: number; at: number }>();
 
 /** Hat der Dienst dieser Adresse einen Schutzschalter (alle Anfragen pausieren gemeinsam, keine eigenen Wiederholungen)? */
 export const hasBreaker = (path: string) => !!BREAKER[serviceOf(path)];
@@ -281,16 +367,18 @@ export const hasBreaker = (path: string) => !!BREAKER[serviceOf(path)];
  * Drosselung melden: ins Protokoll, Sperre bis Retry-After. `waitedMs`: so lange wartet der Aufrufer jetzt (0 = lässt
  * aus, der nächste Abgleich holt nach). Liefert die Sperre in ms (0 = keine).
  */
-export function noteThrottle(method: string, path: string, status: number, retryAfterMs: number | undefined, waitedMs: number, now = clock()): number {
+export function noteThrottle(method: string, path: string, status: number, retryAfterMs: number | undefined, waitedMs: number, now = clock(), konto = aktiv): number {
+  const { gates, levels } = konto;
   const service = serviceOf(path);
   let ms = retryAfterMs ?? 0;
   // i18n-ignore (Protokoll, nicht für Nutzer)
-  appLog("warn", "drossel", `${method} ${service} ${status}${gateOf(path) === service ? "" : ` (${gateLabel(gateOf(path)).slice(service.length + 1)})`}, Retry-After ${retryAfterMs === undefined ? "–" : `${Math.round(ms / 1000)} s`}, ${waitedMs > 0 ? `warte ${Math.round(waitedMs / 1000)} s` : "ausgelassen, nächster Abgleich holt nach"}`);
-  const breaker = BREAKER[service];
+  appLog("warn", "drossel", `${method} ${service} ${status}${gateOf(path, konto) === service ? "" : ` (${gateLabel(gateOf(path, konto)).slice(service.length + 1)})`}, Retry-After ${retryAfterMs === undefined ? "–" : `${Math.round(ms / 1000)} s`}, ${waitedMs > 0 ? `warte ${Math.round(waitedMs / 1000)} s` : "ausgelassen, nächster Abgleich holt nach"}`);
+  // Nur 429 löst die wachsende OneNote-Pause aus. Bei 503 gilt weiterhin Retry-After.
+  const breaker = status === 429 ? BREAKER[service] : undefined;
   const g = gates.get(service) ?? { until: 0, skipped: 0 };
   if (breaker) {
     // schon pausiert (Antworten auf vorher gesendete Anfragen): nicht weiter steigern
-    if (g.until > now) return g.until - now;
+    if (g.until > now) return holdService(service, now + ms, now, konto);
     const prev = levels.get(service);
     const level = prev && now - prev.at < breaker.resetMs ? prev.level + 1 : 0;
     levels.set(service, { level, at: now });
@@ -301,11 +389,12 @@ export function noteThrottle(method: string, path: string, status: number, retry
   // ohne Retry-After keine Sperre (kurze Störung, wird gleich wiederholt) – außer mit Schutzschalter bzw. bei
   // Dauerdrosselung (`noteStorm`); Outlook je Postfach (#338)
   if (ms <= 0) return 0;
-  return holdService(breaker ? service : gateOf(path), now + ms, now);
+  return holdService(breaker ? service : gateOf(path, konto), now + ms, now, konto);
 }
 
 /** Abgelaufene Sperren beenden (mit Protokoll); liefert die noch gesperrten Dienste mit Restzeit */
 export function throttleState(now = clock()): Record<string, number> {
+  const { gates } = aktiv;
   for (const [key, g] of [...gates]) {
     if (g.until > now) continue;
     // i18n-ignore (Protokoll, nicht für Nutzer)
@@ -317,10 +406,14 @@ export function throttleState(now = clock()): Record<string, number> {
 
 /** Alle Sperren aufheben (Tests, Abmelden) */
 export function resetThrottle() {
-  gates.clear();
-  levels.clear();
-  storms.clear();
-  series.clear();
+  // Laufende Transporte halten ihre Sperren per Referenz. Auch der nächste Reset muss sie erreichen.
+  for (const s of new Set([...konten.values(), aktiv])) {
+    s.gates.clear();
+    s.levels.clear();
+    s.nachlesen.clear();
+    s.storms.clear();
+    s.series.clear();
+  }
   for (const l of [...blockListeners]) l("", undefined);
   Object.assign(hour, { key: "", sent: 0, throttled: 0, skipped: 0 });
   for (const l of [...listeners]) l("", 0);

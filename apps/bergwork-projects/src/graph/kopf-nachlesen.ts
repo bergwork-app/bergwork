@@ -22,7 +22,7 @@ import type { ID, MailMessage, State } from "../domain/types";
 import type { GraphTransport } from "./types";
 import { batchGet, PROP_IN_REPLY_TO, PROP_REFERENCES } from "./util";
 import { referencesOf } from "./map";
-import { throttledFor } from "./throttle";
+import { nachlesePause } from "./throttle";
 import { rawItems } from "../domain/draft";
 import { appLog, logInfo } from "../platform/applog";
 
@@ -30,8 +30,6 @@ import { appLog, logInfo } from "../platform/applog";
 export const KOPF_PAKET = 4;
 /** höchstens so viele Einzel-GETs je Minute und Postfach */
 export const KOPF_JE_MINUTE = 60;
-/** Pause nach einer Drosselung mindestens */
-export const KOPF_PAUSE_MS = 60_000;
 
 const EXPAND_KOPF = `singleValueExtendedProperties($filter=id eq '${PROP_IN_REPLY_TO}' or id eq '${PROP_REFERENCES}')`;
 const ANTWORT = /^\s*(re|aw|antw|wg|fw|fwd|sv|vs)\s*:/i;
@@ -62,7 +60,6 @@ export type KopfSchritt = "idle" | "wait" | "read" | "throttled";
 export function createKopfLeser(host: KopfHost) {
   /** je Postfach (Basis) die Zeiten der gesendeten Einzel-GETs der letzten Minute */
   const sent = new Map<string, number[]>();
-  const pauseUntil = new Map<string, number>();
   let busy = false;
   /** Fortschritt fürs Protokoll (nur Anzahlen) */
   let run: { total: number; done: number; mitKopf: number; loggedAt: number } | null = null;
@@ -100,7 +97,7 @@ export function createKopfLeser(host: KopfHost) {
     const base = baseOf(s, all[0]!);
     if (!base) return "wait";
     const now = host.now();
-    if ((pauseUntil.get(base) ?? 0) > now || throttledFor(`${base}/messages/x`) > 0) return "throttled";
+    if (nachlesePause(`${base}/messages/x`) > 0) return "throttled";
     const recent = (sent.get(base) ?? []).filter((x) => now - x < 60_000);
     sent.set(base, recent);
     if (recent.length + KOPF_PAKET > KOPF_JE_MINUTE) return "wait";
@@ -142,8 +139,9 @@ export function createKopfLeser(host: KopfHost) {
         if (mit) host.angewendet(mit);
       }
       if (throttled) {
-        pauseUntil.set(base, host.now() + Math.max(KOPF_PAUSE_MS, throttledFor(`${base}/messages/x`)));
-        log(true, `, gedrosselt – Pause ${Math.round(Math.max(KOPF_PAUSE_MS, throttledFor(`${base}/messages/x`)) / 1000)} s`);
+        const ms = nachlesePause(`${base}/messages/x`, true);
+        // i18n-ignore (Protokoll, nicht für Nutzer)
+        log(true, `, gedrosselt – Pause ${Math.round(ms / 1000)} s`);
         return "throttled";
       }
       log(false);
@@ -151,7 +149,7 @@ export function createKopfLeser(host: KopfHost) {
     } catch (e) {
       // i18n-ignore (Protokoll, nicht für Nutzer)
       appLog("warn", "abgleich", `Mail-Merkmale nachlesen: ${e instanceof Error ? e.message.slice(0, 120) : "?"}`);
-      pauseUntil.set(base, host.now() + KOPF_PAUSE_MS);
+      nachlesePause(`${base}/messages/x`, true);
       return "throttled";
     } finally {
       busy = false;

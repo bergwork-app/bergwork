@@ -7,29 +7,12 @@ import { useSyncExternalStore } from "react";
 import type { Attachment, ChatMessage, ID, State } from "../../domain/types";
 import type { ChatRef } from "../../domain/chat-refs";
 import { addDays, pastBase, startOfDay, workday } from "../../domain/dates";
+import { accountPrefs } from "../../domain/account-prefs";
 import { prefMap } from "../../ui/useAccountPref";
 
-function localStore<T extends object>(key: string | null, initial: T) {
-  let value: T = initial;
-  if (key)
-    try {
-      value = { ...initial, ...(JSON.parse(localStorage.getItem(key) ?? "{}") as T) };
-    } catch {
-      /* privat oder beschädigt */
-    }
+function localStore<T extends object>(initial: T) {
+  let value = initial;
   const listeners = new Set<() => void>();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const persist = () => {
-    if (!key) return;
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      try {
-        localStorage.setItem(key, JSON.stringify(value));
-      } catch {
-        /* privat */
-      }
-    }, 250);
-  };
   const subscribe = (l: () => void) => {
     listeners.add(l);
     return () => void listeners.delete(l);
@@ -39,7 +22,6 @@ function localStore<T extends object>(key: string | null, initial: T) {
     set(next: T) {
       if (next === value) return;
       value = next;
-      persist();
       for (const l of listeners) l();
     },
     use: () => useSyncExternalStore(subscribe, () => value, () => value),
@@ -64,7 +46,7 @@ export function markUnreadFrom(channelId: ID, at: string) {
 /**
  * Ohne gespeicherten Stand gilt alles vor dem letzten Werktag als gelesen – früh morgens alles vor dem Werktag davor
  * (wie die Beispieldaten, W(0)). Am Wochenende also ab Freitag ungelesen; vorher galt ab 09:30 der Samstag und alles vom
- * Freitag stillschweigend als gelesen (chat.spec.ts rot, Beispieldaten ohne Neu).
+ * Freitag stillschweigend als gelesen (chat.spec.ts rot, Beispieldaten ohne „Neu“).
  */
 export function readBaseline(now = new Date()): string {
   const base = pastBase(now);
@@ -128,33 +110,32 @@ export interface Draft {
 
 /** Text, Bezüge und Antwort folgen dem Konto; die Anhänge bleiben am Gerät (ihr Inhalt liegt nur hier) */
 export const drafts = prefMap<Omit<Draft, "attachments">>("chat.draft.");
-const draftFiles = localStore<Record<string, Attachment[]>>("bergwork-projects:chat-draft-files", {});
 
 /** Entwurf samt der Anhänge auf diesem Gerät */
 export function draftOf(key: string): Draft | undefined {
   const d = drafts.get()[key];
-  const files = draftFiles.get()[key];
+  const files = accountPrefs().draftFiles()[key];
   return d || files ? { ...d, text: d?.text ?? "", ...(files ? { attachments: files } : {}) } : undefined;
 }
 
 export function saveDraft(key: string, d: Draft) {
   const map = drafts.get();
   const empty = !d.text.trim() && !d.attachments?.length && !d.refs?.length && !d.replyTo;
-  if (empty && !map[key] && !draftFiles.get()[key]) return;
+  if (empty && !map[key] && !accountPrefs().draftFiles()[key]) return;
   const { attachments, ...rest } = d;
   const next = { ...map };
   if (empty) delete next[key];
   else next[key] = rest;
   drafts.set(next);
-  const files = { ...draftFiles.get() };
+  const files = { ...accountPrefs().draftFiles() };
   if (attachments?.length && !empty) files[key] = attachments;
   else delete files[key];
-  draftFiles.set(files);
+  accountPrefs().setDraftFiles(files);
 }
 
 // ---------------------------------------------------------------- Schreibt gerade …
 
-export const typing = localStore<Record<ID, ID[]>>(null, {});
+export const typing = localStore<Record<ID, ID[]>>({});
 
 export function setTyping(channelId: ID, personId: ID, on: boolean) {
   const map = typing.get();

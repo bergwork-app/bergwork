@@ -1,4 +1,4 @@
-// Chat wie eine moderne Chat-App: Gruppen, Tagestrenner, Neu, Hover-Leiste, Reaktionen, Threads, Anheften,
+// Chat wie eine moderne Chat-App: Gruppen, Tagestrenner, „Neu“, Hover-Leiste, Reaktionen, Threads, Anheften,
 // Komponist (Enter/Umschalt+Enter, @, Anhänge, Einfügen, Entwurf, ↑ bearbeiten), Weiterleiten, Aufgabe,
 // Verweise auf Projektobjekte, Strg C/V, Suche, Stummschalten, lange Verläufe, mobil.
 import { expect, test, type Page } from "@playwright/test";

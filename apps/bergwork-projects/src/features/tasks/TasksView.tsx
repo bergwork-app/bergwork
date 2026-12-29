@@ -767,17 +767,17 @@ export default function TasksView({ scope, projectId, item }: ViewProps) {
   const empty = !base.length && (!projectId || (mobile && mmode === "list" && mgroup === "due"));
   const content = empty && projectId && firstReadPending(s) ? (
     // erster Abgleich läuft: Plan und Aufgaben des Projekts sind nur noch nicht gelesen
-    <Empty icon={<span className="app-btn-spin" aria-hidden />}>{tr("common.checking")}</Empty>
+    <Empty laden="planner" icon={<span className="app-btn-spin" aria-hidden />}>{tr("common.checking")}</Empty>
   ) : empty ? (
     <Empty
-      laden
+      laden={!projects.length ? "projectsDrive" : "planner"}
       action={
         projectId ? (
           <Btn icon={<Plus size={14} />} onClick={() => createNew(projectId)}>
             {tr("common.createTask")}
           </Btn>
         ) : !projects.length ? (
-          // Aufgaben hängen an Projekten: ohne Projekt gibt es nichts zu zeigen (und Neu hätte keine Auswahl)
+          // Aufgaben hängen an Projekten: ohne Projekt gibt es nichts zu zeigen (und „Neu“ hätte keine Auswahl)
           <Btn icon={<Plus size={14} />} onClick={() => navigate({ scope: "company", projectId: null, tab: "projects" })}>
             {tr("tasks.toProjects")}
           </Btn>

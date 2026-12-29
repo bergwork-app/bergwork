@@ -164,7 +164,7 @@ export default async function (event, bw) {
 }
 
 /**
- * Mailanhänge ablegen: Anhänge, auf Wunsch die Mail selbst als .eml in denselben Ordner. 1.2.0: Ordner per Muster
+ * „Mailanhänge ablegen“: Anhänge, auf Wunsch die Mail selbst als .eml in denselben Ordner. 1.2.0: Ordner per Muster
  * (`*Eingang*`); "1.1.0" erzeugt die Fassung bis 0.1.18 wörtlich (zum Wiedererkennen und Anheben).
  */
 function attachmentsCode(version: "1.1.0" | "1.2.0" | "1.3.0" = "1.3.0"): string {

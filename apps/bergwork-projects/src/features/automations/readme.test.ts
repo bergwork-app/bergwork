@@ -56,7 +56,7 @@ describe("README der Automationen", () => {
     }
   });
 
-  it("Mailanhänge ablegen: .eml-Schalter, Ordner-Platzhalter in Nutzersprache, Gilt für / angepasst / Wieder erben", async () => {
+  it("„Mailanhänge ablegen“: .eml-Schalter, Ordner-Platzhalter in Nutzersprache, Gilt für / angepasst / Wieder erben", async () => {
     await setLangPref("en");
     await setLangPref("de");
     const b = builtins().find((x) => x.key === "mail-attachments")!;
@@ -152,7 +152,7 @@ describe("README der Automationen", () => {
     expect(waitingOf(getState(), up)).toBeNull();
   });
 
-  it("0.1.27: Büro hat Mailanhänge ablegen 1.2.0 freigegeben – nach dem Update läuft es ohne neue Freigabe weiter", async () => {
+  it("0.1.27: Büro hat „Mailanhänge ablegen“ 1.2.0 freigegeben – nach dem Update läuft es ohne neue Freigabe weiter", async () => {
     // Rückmeldung 24.11.2026: Diese Fassung ist nicht freigegeben und läuft nicht darf nach dem Anheben auf 1.3.0 nie
     // erscheinen. Angehoben wird nur beim Freigebenden, im selben Schritt neu freigegeben; alle anderen behalten 1.2.0.
     startDemo();

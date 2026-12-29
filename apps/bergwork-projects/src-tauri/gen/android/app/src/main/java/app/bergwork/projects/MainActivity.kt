@@ -8,6 +8,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.activity.SystemBarStyle
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -15,6 +16,10 @@ import androidx.core.view.WindowInsetsCompat
 import java.lang.ref.WeakReference
 
 class MainActivity : TauriActivity() {
+  val downloadPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+    Downloads.permissionResult(it)
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     // Systemleisten mit heller Schrift über dem dunklen App-Grund
     enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))

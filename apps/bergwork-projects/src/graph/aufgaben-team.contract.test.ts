@@ -44,7 +44,7 @@ async function teamWith(answer: (url: string) => Response | null) {
   return { florian, martin, fail };
 }
 
-/** Florian legt eine Aufgabe für sich selbst an (wie Neu in Meine Aufgaben) */
+/** Florian legt eine Aufgabe für sich selbst an (wie „Neu“ in Meine Aufgaben) */
 async function florianTask(florian: H, title: string) {
   await florian.change((d) => void addTask(d, { projectId: P, title, assigneeIds: [d.me] }));
   await flushAll(florian);

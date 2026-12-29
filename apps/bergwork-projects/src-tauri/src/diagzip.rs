@@ -20,12 +20,17 @@
 //! Die Datei landet in „Downloads“ (sonst Desktop, sonst Datenordner) und wird im Explorer markiert.
 
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::Path;
+#[cfg(not(target_os = "android"))]
+use std::path::PathBuf;
 
 use flate2::write::DeflateEncoder;
 use flate2::{Compression, Crc};
 use serde_json::Value;
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
+#[cfg(not(target_os = "android"))]
+use tauri::Manager;
+#[cfg(not(target_os = "android"))]
 use tauri_plugin_opener::OpenerExt;
 
 use crate::auth::MSA_TENANT_ID;
@@ -359,6 +364,7 @@ pub fn build(dir: &Path, version: &str, summary: &str, requests: Option<&str>, w
     zip.finish()
 }
 
+#[cfg(not(target_os = "android"))]
 fn target_dir(app: &AppHandle, data: &Path) -> PathBuf {
     let p = app.path();
     #[cfg(desktop)]
@@ -377,11 +383,17 @@ pub fn app_log_bundle(app: AppHandle, summary: String, requests: Option<String>,
     let dir = crate::applog::data_dir().ok_or("kein Datenordner")?;
     let when = When::now(tz_offset_min);
     let bytes = build(&dir, &app.package_info().version.to_string(), &summary, requests.as_deref(), when);
-    let path = target_dir(&app, &dir).join(format!("bergwork-protokoll-{}.zip", when.file_stamp()));
-    std::fs::write(&path, &bytes).map_err(|e| format!("{}: {e}", path.display()))?;
-    crate::applog::write("info", &format!("[protokoll] ZIP gespeichert ({} Bytes)", bytes.len()));
-    let _ = app.opener().reveal_item_in_dir(&path);
-    Ok(path.to_string_lossy().to_string())
+    let name = format!("bergwork-protokoll-{}.zip", when.file_stamp());
+    #[cfg(target_os = "android")]
+    return crate::mobile::save_download(&app, &name, crate::uebergabe::Inhalt::Direkt(bytes.into()));
+    #[cfg(not(target_os = "android"))]
+    {
+        let path = target_dir(&app, &dir).join(name);
+        std::fs::write(&path, &bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+        crate::applog::write("info", &format!("[protokoll] ZIP gespeichert ({} Bytes)", bytes.len()));
+        let _ = app.opener().reveal_item_in_dir(&path);
+        Ok(path.to_string_lossy().to_string())
+    }
 }
 
 /// Für „Fehlerbericht erstellen“ (Schnittstelle `bug_report`, features/api/ops/diagnose.ts): die Übersicht der Oberfläche

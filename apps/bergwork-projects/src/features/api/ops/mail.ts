@@ -302,7 +302,7 @@ export const MAIL_OPS = [
       return { id: node.id, name: node.name };
     },
   }),
-  // Etappe 7: die Anhang-Regel ist eine Automation – sie ruft diese Operation (mitgeliefert: Mailanhänge ablegen)
+  // Etappe 7: die Anhang-Regel ist eine Automation – sie ruft diese Operation (mitgeliefert: „Mailanhänge ablegen“)
   defineOp<{ mailId: string; path?: string; skipInlineImages?: boolean; emptyFolders?: boolean }>({
     name: "mail_attachments_file",
     permission: "files.write",
@@ -368,7 +368,7 @@ export const MAIL_OPS = [
       return { folderId: ctx.state().mails.find((x) => x.id === m.id)?.archivedFolderId ?? null, files, ...withNotes(notes) };
     },
   }),
-  // Rückmeldung 22.11.2026: die Automation Mailanhänge ablegen legt auf Wunsch die Mail selbst mit ab. Microsoft liefert
+  // Rückmeldung 22.11.2026: die Automation „Mailanhänge ablegen“ legt auf Wunsch die Mail selbst mit ab. Microsoft liefert
   // über Graph nur MIME (.eml), kein .msg; Outlook öffnet .eml per Doppelklick (interne Notiz decision-mail-eml-filing).
   defineOp<{ mailId: string; path?: string; fileName?: string }>({
     name: "mail_file_eml",

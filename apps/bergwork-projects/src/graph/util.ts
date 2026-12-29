@@ -3,7 +3,7 @@
 import type { Block } from "../domain/types";
 import { stableId } from "../domain/id";
 import type { GraphRequest, GraphResponse, GraphTransport, KeyValueStore } from "./types";
-import { gateOf, hasBreaker, noteServiceRequest, noteSkipped, noteThrottle, throttledFor, USER_MAX_WAIT_MS } from "./throttle";
+import { hasBreaker, noteBatchResponse, noteSkipped, retryHeader, throttledFor, USER_MAX_WAIT_MS } from "./throttle";
 import { oneNotePage } from "./onenote-html";
 import { noteAnfrage } from "./anfragen-puffer";
 import { appLog } from "../platform/applog";
@@ -123,36 +123,16 @@ export async function batchGet<T = any>(t: GraphTransport, paths: string[], head
       const res = await t.request<{ responses: { id: string; status: number; body: T; headers?: Record<string, string> }[] }>(req);
       const retry: number[] = [];
       let wait = 0;
-      // je Sperre (Dienst bzw. Postfach, #338) die längste Drosselung: ein Paket mit Teilen mehrerer Postfächer sperrt
-      // jedes gedrosselte Postfach, nicht nur eines
-      const throttles = new Map<string, { status: number; after?: number; path: string }>();
-      const retryAfterOf = (h: Record<string, string> | undefined) => Object.entries(h ?? {}).find(([k]) => k.toLowerCase() === "retry-after")?.[1];
-      // Teil (bzw. ganze Hülle) gedrosselt oder gestört: einmal gesammelt nachholen, sofern das Warten reicht
-      const later = (idx: number, status: number, h: string | undefined) => {
-        const secs = Number(h) || (status === 429 ? 2 : 0);
-        if (status === 429 || status === 503) {
-          const key = gateOf(paths[idx]!);
-          const cur = throttles.get(key);
-          if (!cur || (cur.after ?? 0) < secs * 1000) throttles.set(key, { status, after: Number(h) ? secs * 1000 : undefined, path: paths[idx]! });
-        }
-        // zweite Runde vorbei bzw. länger gedrosselt, als das Paket warten mag: auslassen (der nächste Abgleich holt nach)
-        if (round > 0 || ((status === 429 || status === 503) && secs * 1000 > maxWait)) {
-          failed?.push({ index: idx, status });
-          return;
-        }
-        retry.push(idx);
-        wait = Math.max(wait, secs);
-      };
+      // Direkte Transporte ohne HTTP-Schicht verwenden dieselbe Auswertung.
+      noteBatchResponse(req, res);
       if (res.status === 429 || res.status === 503) {
-        // ganzes Paket gedrosselt: alle Teile wie gedrosselte Teile; nicht nachholbar und ohne `maxWaitMs` wie bisher als
-        // Fehler an den Aufrufer (sonst gälte „null“ als „fehlt“)
-        const h = res.headers["retry-after"];
-        const secs = Number(h) || (res.status === 429 ? 2 : 0);
-        const again = !res.notSent && round === 0 && secs * 1000 <= maxWait;
+        const after = retryHeader(res.headers);
+        wait = after ?? (res.status === 429 ? 2000 : 0);
+        const again = !res.notSent && round === 0 && wait <= maxWait;
         if (!again && round === 0 && maxWaitMs === undefined) ok(res, req);
         for (const idx of send) {
           if (statuses) statuses[idx] = res.status;
-          if (again) later(idx, res.status, h);
+          if (again) retry.push(idx);
           else skip(idx);
         }
       } else {
@@ -160,24 +140,28 @@ export async function batchGet<T = any>(t: GraphTransport, paths: string[], head
         for (const r of body.responses) {
           const idx = Number(r.id);
           if (statuses) statuses[idx] = r.status;
-          noteServiceRequest(paths[idx]!, r.status);
-          // Schutzschalter (OneNote, #307): 429 pausiert alle Anfragen an den Dienst, keine Wiederholung hier
-          if (r.status === 429 && hasBreaker(paths[idx]!)) {
-            const h = retryAfterOf(r.headers);
-            noteThrottle("GET", paths[idx]!, 429, Number(h) ? Number(h) * 1000 : undefined, 0);
-            skip(idx);
-            continue;
-          }
           if (r.status >= 200 && r.status < 300) out[idx] = r.body;
-          else if (r.status === 429 || r.status >= 500) later(idx, r.status, retryAfterOf(r.headers));
-          else if (r.status !== 404) failed?.push({ index: idx, status: r.status });
+          else if (r.status === 429 || r.status >= 500) {
+            const path = paths[idx]!;
+            const after = retryHeader(r.headers);
+            const delay = after ?? (r.status === 429 ? 2000 : 0);
+            // OneNote pausiert nach 429 alle Anfragen, auch die Wiederholungsrunde (#307).
+            if (r.status === 429 && hasBreaker(path)) {
+              skip(idx);
+              continue;
+            }
+            if (round > 0 || delay > maxWait) failed?.push({ index: idx, status: r.status });
+            else {
+              retry.push(idx);
+              wait = Math.max(wait, delay);
+            }
+          } else if (r.status !== 404) failed?.push({ index: idx, status: r.status });
         }
       }
-      for (const th of throttles.values()) noteThrottle("GET", th.path, th.status, th.after, retry.length ? wait * 1000 : 0);
       if (!retry.length) break;
       // i18n-ignore (Protokoll, nicht für Nutzer)
-      if (throttles.size) appLog("info", "drossel", `$batch: ${retry.length} von ${send.length} Teilen gedrosselt bzw. gestört, einmal gesammelt nach ${wait} s`);
-      if (wait) await new Promise((r) => setTimeout(r, wait * 1000));
+      appLog("info", "drossel", `$batch: ${retry.length} von ${send.length} Teilen gedrosselt bzw. gestört, einmal gesammelt nach ${wait / 1000} s`);
+      if (wait) await new Promise((r) => setTimeout(r, wait));
       // inzwischen länger gesperrt (Dauerdrosselung): nicht senden
       send = retry.filter(notGated);
     }

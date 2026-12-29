@@ -36,8 +36,6 @@ with their licence texts. Vendored site-font licences live under `assets/fonts/`
 | Inter | v20 (Fontsource 5.3.0) | OFL-1.1 | `assets/fonts/inter/` | Site UI fallback font |
 | Inter (bergwork.app) | v20 (Fontsource 5.3.0, latin 400–700) | OFL-1.1 | `sites/bergwork/src/assets/fonts/inter/` | Text font of the bergwork.app home page |
 | League Spartan (800, subset) | 2.002 | OFL-1.1 | `packages/ui-bergwork/schliff/fonts/LeagueSpartan-800.woff2`, licence `LeagueSpartan-OFL.txt` | berg:work wordmark in Projects, PDF and Image |
-| Metadannye | 1.0 (Haley Wakamatsu, UkiyoMoji Fonts, 2021; converted to WOFF2) | OFL-1.1 | `sites/bergwork/src/assets/fonts/Metadannye-Regular.woff2`, licence `OFL-Metadannye.txt` | berg:work headings and wordmark |
-| Bergschrift (derived from Stalinist One, © Alexey Maslov, Jovanny Lemonad) | 3.004, modified 2026-09-25 | OFL-1.1 | `sites/bergwork/src/assets/fonts/Bergschrift-Regular.*`, licence `OFL.txt`; built by `branding/bergwork/scripts/build-wordmark-font.py` | Earlier berg:work wordmark |
 | JetBrains Mono (latin subset) | see licence | OFL-1.1 | `sites/bergwork/src/assets/fonts/JetBrainsMono-latin.woff2`, licence `OFL-JetBrainsMono.txt` | bergwork.app: code and file names |
 | OpenMoji (emoji subset) | Iconify openmoji 1.2.36 | CC-BY-SA-4.0 | `packages/ui-bergwork/emoji/openmoji/` (licence `LICENSE.txt`; `*.dark.svg` with a light outline) | berg:work PDF and Image: emoji of the document and tool areas; berg:work Projects uses the npm package `@iconify-json/openmoji` (listed in its `public/third-party-licenses.json`) for tabs, areas and project emoji |
 | Lucide icons (subset) | lucide-static 0.460.0 | ISC | `assets/kit/icons.js` (licence: `assets/kit/LICENSE-lucide.txt`) | Shell and kit icons |

@@ -1,6 +1,6 @@
 // Windows-Abnahme 0.1.78 Bau 2 (#339, Release-Blocker): Projektordner lokal (selbst gewählt), auf der Platte umbenannt
 // („Ablage-Ordner fehlt“), Unternehmensablage online gelesen (kein Sync-Eintrag). Eine Unterhaltung mit zwei Mails dem
-// Projekt zugeordnet: Mailanhänge ablegen legte die Ordner je Mail online an („1 von 1“), der volle Abgleich danach zog
+// Projekt zugeordnet: „Mailanhänge ablegen“ legte die Ordner je Mail online an („1 von 1“), der volle Abgleich danach zog
 // sie über ihre Graph-ID in die Unternehmensablage, die Anhänge kamen erst dann aus Outlook („2 Anhänge nachgeladen“) und
 // gingen nirgends hin – kein „2 von 2“, kein PUT, lokal nichts. Hier echt verdrahtet: Store, Automation, Dateiabgleich
 // (Platte simuliert) und Abgleich mit dem Graph-Mock (Anhänge ohne Inhalt in der Liste, `$value` lädt nach, 409 beim
@@ -213,7 +213,7 @@ function onlineDateien(name: string) {
   const drive = [...mock.tenant.drives.values()].find((d) => d.items.has(folderId))!;
   return [...drive.items.values()].filter((x) => x.name === name && !(x as { deleted?: boolean }).deleted && !x.folder).map((x) => onlinePfad(x.id));
 }
-/** Operation der Automation Mailanhänge ablegen direkt (features/api/ops/mail.ts) */
+/** Operation der Automation „Mailanhänge ablegen“ direkt (features/api/ops/mail.ts) */
 const ablegen = (mailId: string) =>
   execute(
     { client: { id: "automation:test", name: "Mailanhänge ablegen", scopes: ["read", "write"], confirm: "none" }, state: store.getState, mutate: (label, fn) => store.mutate(label, fn), confirm: async () => true, files: fake.files, now: () => new Date(), granted: () => null },

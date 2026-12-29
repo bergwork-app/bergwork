@@ -200,3 +200,46 @@ describe("Geräteklasse der Ansichten (0.1.17)", () => {
     expect(s.group("chat.muted.")).toEqual({ c3: true });
   });
 });
+
+it("bestehende Einstellungen und lokale Anhänge gehören beim ersten Wechsel dem gebundenen Konto", async () => {
+  const files = { team: [{ id: "x", name: "Tor", mime: "text/plain", size: 1 }] };
+  const storage = memory({
+    "bergwork-projects:prefs": JSON.stringify({ e: { all: { theme: { v: "light", at: MIGRATED_AT } } }, tags: { chat: "A" }, dirty: ["chat"] }),
+    "bergwork-projects:chat-draft-files": JSON.stringify(files),
+  });
+  const a = createPrefStore(storage, "desktop");
+  a.set("chat.draft.team", { text: "Nur A" });
+  a.switchAccount("b", "a");
+  expect(a.get("theme")).toBeUndefined();
+  expect(a.etag("chat")).toBeUndefined();
+  expect(a.dirty()).toEqual([]);
+  expect(a.draftFiles()).toEqual({});
+  a.set("theme", "dark");
+  a.switchAccount(null, "b");
+  await tick();
+  const next = createPrefStore(storage, "desktop");
+  next.switchAccount("a");
+  expect(next.draftFiles()).toEqual(files);
+  expect(next.get("chat.draft.team")).toEqual({ text: "Nur A" });
+  expect(next.etag("chat")).toBe("A");
+  expect(next.dirty()).toContain("chat");
+  expect(JSON.stringify(prefDoc(next, "chat"))).not.toContain("Tor");
+  next.switchAccount(null, "a", true);
+  expect([...storage.map.values()].join("")).not.toMatch(/Nur A|Tor/);
+  next.switchAccount("b");
+  expect(next.get("theme")).toBe("dark");
+});
+
+it("verspätete Speicherereignisse von A erreichen B nicht", () => {
+  const storage = memory();
+  const a = createPrefStore(storage, "desktop");
+  a.set("chat.draft.team", { text: "Nur A" });
+  a.switchAccount("a");
+  const b = createPrefStore(storage, "desktop");
+  b.switchAccount("b", "a");
+  const key = "bergwork-projects:prefs:a";
+  b.external(storage.getItem(key), key);
+  expect(b.get("chat.draft.team")).toBeUndefined();
+  b.switchAccount("a");
+  expect(b.get("chat.draft.team")).toEqual({ text: "Nur A" });
+});

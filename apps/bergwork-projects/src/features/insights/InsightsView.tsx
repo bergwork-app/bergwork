@@ -46,8 +46,7 @@ import { canManageCompany, setTimeTracking, timeTrackingEnabled } from "../../do
 import { fmtDate, fmtDuration, fmtSignedDuration, fmtTime, fromDayKey, isoWeek } from "../../domain/dates";
 import { projectTitle } from "../../domain/selectors";
 import { dismissNotice, restoreNotice } from "../../graph/timecal";
-import { Btn, Checkbox, Empty, IconBtn, ProjectIcon, Segments, useMobile, useNow } from "../../ui/primitives";
-import { LeerText } from "../../ui/Loading";
+import { Lesestand, Btn, Checkbox, Empty, IconBtn, ProjectIcon, Segments, useMobile, useNow } from "../../ui/primitives";
 import { MenuButton, SelectMenu, useMenu, type MenuEntry } from "../../ui/menu";
 import { Divider, Pane, Panes, usePaneSize } from "../../ui/panes";
 import { BarList, Columns, Legend, Meter, Stat, type Series } from "./charts";
@@ -466,7 +465,7 @@ function Distribution(p: BodyProps & { money?: boolean }) {
           sub={p.groups.length > 1 || p.groups.some((g) => g.amount !== null) ? (g) => (p.money && g.amount !== null ? fmtMoney(p.s, g.amount) : fmtPercent(g.ms / Math.max(1, totals(p.s, p.segs).ms))) : undefined}
         />
       ) : (
-        <LeerText className="app-muted">{tr("insights.noTimeInThisPeriod")}</LeerText>
+        <Lesestand bereich="time"><span className="app-muted">{tr("insights.noTimeInThisPeriod")}</span></Lesestand>
       )}
     </Section>
   );

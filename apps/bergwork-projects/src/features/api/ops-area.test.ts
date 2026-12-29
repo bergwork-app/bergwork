@@ -146,6 +146,48 @@ describe("Aufgaben", () => {
 });
 
 describe("Kalender und Stempeluhr", () => {
+  function runde(readOnly: boolean) {
+    const test = setup();
+    test.ctx.mutate("Termin", (d) => {
+      d.events.push({
+        id: "runde-432", ownerId: readOnly ? d.people.find((p) => p.id !== d.me)!.id : d.me,
+        title: "Wochenrunde", attendeeIds: [], start: "2026-12-28T09:00:00.000Z", end: "2026-12-28T10:00:00.000Z",
+        recurrence: { freq: "weekly", interval: 1 }, readOnly, isOrganizer: false, graph: { id: "termin-432" },
+      });
+    });
+    return { ...test, path: "/events/runde-432@2026-12-28" };
+  }
+
+  it.each([
+    ["DELETE", "", { series: true }],
+    ["DELETE", "", {}],
+    ["POST", "/respond", { response: "accepted" }],
+    ["POST", "/respond", { response: "declined" }],
+    ["POST", "/recurrence", { recurrence: null }],
+    ["POST", "/attendees", { add: "gast@extern.example" }],
+    ["POST", "/done", { done: true }],
+    ["PATCH", "", { scope: "series", title: "Änderung" }],
+  ] as const)("Lesefreigabe blockiert %s /events/:id%s %j vor der Änderung", async (method, suffix, body) => {
+    const { ctx, labels, path } = runde(true);
+    const res = await call(ctx, method, path + suffix, body);
+    expect(res.status).toBe(403);
+    expect(labels).toEqual(["Termin"]);
+  });
+
+  it("Bei Lesefreigabe bleibt die Projektzuordnung an der Serie, ohne gelöstes Vorkommen", async () => {
+    const { ctx, state, path } = runde(true);
+    const anzahl = state().events.length;
+    expect((await call(ctx, "PATCH", path, { projectId: "26-014" })).status).toBe(200);
+    expect(state().events).toHaveLength(anzahl);
+    expect(state().events.find((e) => e.id === "runde-432")?.projectId).toBe("p-sonnenhain");
+  });
+
+  it("Gast im eigenen Kalender darf antworten, aber das Serienmuster nicht ändern", async () => {
+    const { ctx, path } = runde(false);
+    expect((await call(ctx, "POST", path + "/respond", { response: "declined" })).status).toBe(200);
+    expect((await call(ctx, "POST", path + "/recurrence", { recurrence: null })).status).toBe(403);
+  });
+
   it("Termin anlegen mit Adresse und Kontakt ohne Adresse, ändern, abhaken, Serie, kopieren, löschen", async () => {
     const { ctx, state } = setup();
     const contact = state().contacts[0]!;

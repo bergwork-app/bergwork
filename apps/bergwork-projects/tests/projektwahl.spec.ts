@@ -1,7 +1,7 @@
 // Nice-to-have 0.1.18 (Rückmeldung 22.11.2026: alle Punkte umsetzen; Notiz interne Notiz nice-to-have-0118):
 // Punkt 2 (Seitenleiste ↑/↓/Enter), 3 („Meine“ findet auch die übrigen Projekte), 9 (eine Suchform: Umlaute, ß,
 // Trennzeichen), 10 (Strg K ohne Eingabe: zuletzt besuchte Projekte und geöffnete Dateien) und die gemeinsame
-// Projektwahl (Tippsuche, Vorschlag mit „Warum“, „Zuletzt“) beim Zuordnen von Mails, Neu in Meine Aufgaben und
+// Projektwahl (Tippsuche, Vorschlag mit „Warum“, „Zuletzt“) beim Zuordnen von Mails, „Neu“ in Meine Aufgaben und
 // „Tätigkeit wählen“.
 import { expect, test, type Page } from "@playwright/test";
 import { klassischVorab } from "./darstellung";
@@ -150,7 +150,7 @@ test("Projektwahl-Fenster: Tab bleibt im Suchfeld, Esc schließt nur das Fenster
   await expect(page).toHaveURL(/item=conv-maier-anfrage/);
 });
 
-test("Meine Aufgaben Neu: Projektwahl mit Tippsuche und ↑/↓", async ({ page }) => {
+test("Meine Aufgaben „Neu“: Projektwahl mit Tippsuche und ↑/↓", async ({ page }) => {
   await page.goto("#/personal/tasks");
   await page.getByRole("button", { name: "Neue Aufgabe" }).first().click();
   // Projekt-Chip des neuen Eintrags (vorbelegt mit dem Projekt der Spalte bzw. leer)
@@ -184,7 +184,7 @@ test("Tätigkeit wählen: Projektwahl, danach die eigenen Aufgaben des Projekts"
   await expect(page.locator(".timebar .activity-project")).toHaveText("Neubau Sonnenhain");
 });
 
-test("Aufgaben ohne Projekt: Neu im Kopf öffnet die gemeinsame Projektwahl statt eines Menüs mit allen Projekten", async ({ page }) => {
+test("Aufgaben ohne Projekt: „Neu“ im Kopf öffnet die gemeinsame Projektwahl statt eines Menüs mit allen Projekten", async ({ page }) => {
   await page.goto("#/personal/tasks");
   await page.locator(".tabbar").waitFor();
   const count = async () => page.evaluate(async () => (await window.__bergworkMod("store/store")).getState().tasks.filter((t: { projectId: string }) => t.projectId === "p-muehlenhof").length);

@@ -305,7 +305,7 @@ export function chooseLocalPath(s: State, rootId: ID, deviceId: ID, path: string
 
 // ---------------------------------------------------------------- Regel für Mailanhänge
 
-/** Mitgelieferte Automation Mailanhänge ablegen (Etappe 7; ersetzt die Anhang-Regel als Einstellung) */
+/** Mitgelieferte Automation „Mailanhänge ablegen“ (Etappe 7; ersetzt die Anhang-Regel als Einstellung) */
 export const ATTACHMENTS_AUTOMATION = "bergwork.mail-attachments";
 
 /** Ist die Regel schon umgezogen? Dann gilt die Automation (mit Abweichungen in Vorlage/Projekt). */
@@ -313,7 +313,7 @@ export const attachmentsAutomation = (s: State) => s.setup?.automations?.find((d
 
 /**
  * Legt die alte Anhang-Regel noch ab? Nein, sobald die Automation im Unternehmen liegt oder ich sie selbst (persönlich)
- * habe – sonst legten Regel und Automation doppelt ab (Rückmeldung 23.11.2026: persönliche Mailanhänge ablegen neben
+ * habe – sonst legten Regel und Automation doppelt ab (Rückmeldung 23.11.2026: persönliche „Mailanhänge ablegen“ neben
  * der nicht übernommenen Regel; deren Einstellstellen gibt es nicht mehr).
  */
 export const legacyFilingOff = (s: State) => !!attachmentsAutomation(s) || !!s.personalSetup?.[s.me]?.automations?.some((d) => d.manifest.id === ATTACHMENTS_AUTOMATION);

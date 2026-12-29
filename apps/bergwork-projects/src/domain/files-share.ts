@@ -46,10 +46,10 @@ export function shareLabel(s: State, link: ShareLink): string {
 
 // ---------------------------------------------------------------- Versionen
 
-/** Aktuellen Stand als Version ablegen (vor einer Änderung des Inhalts) */
-export function recordVersion(node: FileNode) {
+/** Stand vor einer Änderung oder einen konkurrierenden Entwurf als Version ablegen. */
+export function recordVersion(node: FileNode, source: Pick<FileNode, "modifiedAt" | "modifiedBy" | "size" | "content"> = node) {
   if (node.kind !== "file") return;
-  const v: FileVersion = { id: uid("v"), at: node.modifiedAt, by: node.modifiedBy, size: node.size ?? 0, content: node.content };
+  const v: FileVersion = { id: uid("v"), at: source.modifiedAt, by: source.modifiedBy, size: source.size ?? 0, content: source.content };
   node.versions = [...(node.versions ?? []), v].slice(-MAX_VERSIONS);
 }
 

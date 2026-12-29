@@ -314,3 +314,21 @@ for (const weg of ["liest lokal", "liest online"] as const) {
     });
   });
 }
+
+it.each(["liest lokal", "liest online"] as const)("schützt eine fremde Umbenennung (%s, #434)", async (weg) => {
+  const { h } = await bereit(weg);
+  const id = neuerOrdner(h, weg);
+  await h.sync.flush();
+  await resume(h);
+  const lokal = () => h.store.getState().files.find((f) => f.id === id)!;
+  const { d } = projectFolder(h);
+  const ordner = d.items.get(lokal().graph!.id)!;
+  ordner.name = "Messung West";
+  ordner.version++;
+  umbenennen(h, id, ZIEL);
+  await h.sync.flush();
+  await resume(h);
+  expect(ordner.name).toBe("Messung West");
+  expect(lokal().graph?.conflict).toBeTruthy();
+  expect(h.sync.queue.size).toBe(0);
+});

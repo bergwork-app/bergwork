@@ -115,8 +115,8 @@ export async function currentDiagnostics(fault?: string, update?: DiagnosticsInp
   }
 }
 
-/** Protokoll-ZIP speichern (nur Desktop); Pfad der Datei oder Fehlertext */
-export async function saveLogBundle(fault?: string, update?: DiagnosticsInput["update"]): Promise<{ path?: string; error?: string }> {
+/** Protokoll-ZIP speichern. Android öffnet den Teilen-Dialog und liefert die Aktionen zur Meldung. */
+export async function saveLogBundle(fault?: string, update?: DiagnosticsInput["update"]): Promise<{ path?: string; error?: string; open?: (share: boolean) => Promise<void> }> {
   const api = internals();
   if (!api) return { error: "web" };
   const summary = await currentDiagnostics(fault, update);
@@ -131,6 +131,12 @@ export async function saveLogBundle(fault?: string, update?: DiagnosticsInput["u
     // Versatz der Ortszeit (#374): Dateiname und „Erstellt“ in Ortszeit, Protokollzeilen bleiben UTC mit Hinweis
     const tzOffsetMin = -new Date().getTimezoneOffset();
     const path = await api.invoke<string>("app_log_bundle", { summary: JSON.stringify(summary, null, 2), requests, tzOffsetMin });
+    if (path.startsWith("bw-download:")) {
+      const open = (share: boolean) => api.invoke<void>("downloads_open", { path, reveal: share });
+      // außenwirkung: Der Nutzer wählt im Systemdialog, ob und mit wem er das fertige ZIP teilt.
+      void open(true).catch(() => appLog("warn", "download", "ACTION_SEND"));
+      return { path: `Downloads/${path.split("/").pop()}`, open };
+    }
     return { path };
   } catch (error) {
     // i18n-ignore (Protokoll, nicht für Nutzer)

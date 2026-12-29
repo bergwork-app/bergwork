@@ -9,6 +9,7 @@
 // neueste Änderung gewinnt – Handy und PC überschreiben sich nicht gegenseitig.
 // Am Gerät bleiben nur Maße, Scrollstand, aufgeklappte Bäume und der zuletzt offene Ort (ui/remember.ts, nav.ts).
 
+import type { Attachment } from "./types";
 import { PHONE_MAX_TOUCH } from "@bergwork/schliff/breakpoints";
 export type DeviceClass = "desktop" | "phone";
 export type PrefFile = "ansichten" | "chat";
@@ -42,10 +43,15 @@ export const fileOf = (g: PrefGroup): PrefFile => (g === "chat" || g === "seen" 
 export const sectionOf = (key: string, cls: DeviceClass): PrefSection => (groupOf(key) === "views" || groupOf(key) === "tabs" ? cls : "all");
 
 const STORE_KEY = "bergwork-projects:prefs";
+const OLD_FILES = "bergwork-projects:chat-draft-files";
+const keyOf = (owner?: string | null) => owner ? `${STORE_KEY}:${owner}` : STORE_KEY;
 /** Übernommene Altwerte (vor dem Konto-Abgleich): älter als jede echte Änderung, gewinnen nur, wo das Konto nichts hat */
 export const MIGRATED_AT = "2000-01-01T00:00:00.000Z";
 
 interface Persisted {
+  owner?: string | null;
+  /** Nur lokal, nie Teil von fields() und chat.json */
+  files?: Record<string, Attachment[]>;
   e: Partial<Record<PrefSection, PrefFields>>;
   lo?: PrefGroup[];
   dirty?: PrefFile[];
@@ -53,10 +59,15 @@ interface Persisted {
   tags?: Partial<Record<PrefFile, string>>;
 }
 
-export type StorageLike = Pick<Storage, "getItem" | "setItem"> & Partial<Pick<Storage, "key" | "length">>;
+export type StorageLike = Pick<Storage, "getItem" | "setItem"> & Partial<Pick<Storage, "key" | "length" | "removeItem">>;
 
 export interface PrefStore {
   readonly deviceClass: DeviceClass;
+  readonly owner: string | null | undefined;
+  switchAccount(owner: string | null, previous?: string, wipe?: boolean): void;
+  beforeSwitch(listener: () => void): () => void;
+  draftFiles(): Record<string, Attachment[]>;
+  setDraftFiles(files: Record<string, Attachment[]>): void;
   get(key: string): unknown;
   set(key: string, value: unknown): void;
   remove(key: string): void;
@@ -80,15 +91,32 @@ export interface PrefStore {
   etag(file: PrefFile): string | undefined;
   setEtag(file: PrefFile, etag: string | undefined): void;
   /** Stand, den ein anderes Fenster derselben App gespeichert hat (`storage`-Ereignis), übernehmen statt überschreiben */
-  external(raw: string | null): void;
+  external(raw: string | null, key?: string): void;
 }
 
 export function createPrefStore(storage: StorageLike | null, deviceClass: DeviceClass, clock: () => number = Date.now): PrefStore {
   let data: Persisted = { e: {} };
+  // Auch ohne verfügbaren Webspeicher beim Zurückwechseln nichts verlieren.
+  const memory = new Map<string, Persisted>();
+  const load = (owner: string): Persisted => {
+    const cached = memory.get(owner);
+    if (cached) return cached;
+    try {
+      const raw = storage?.getItem(keyOf(owner));
+      const saved = raw && (JSON.parse(raw) as Persisted);
+      if (saved && saved.owner === owner && saved.e) return saved;
+    } catch { /* privat oder beschädigt */ }
+    return { e: {}, owner };
+  };
   let fresh = true;
   try {
     const raw = storage?.getItem(STORE_KEY);
-    if (raw) (data = JSON.parse(raw) as Persisted), (fresh = false);
+    if (raw) {
+      data = JSON.parse(raw) as Persisted;
+      fresh = false;
+      if (data.owner) data = load(data.owner);
+    }
+    if (data.owner === undefined) data.files ??= JSON.parse(storage?.getItem(OLD_FILES) ?? "{}");
   } catch {
     /* privat oder beschädigt */
   }
@@ -96,22 +124,43 @@ export function createPrefStore(storage: StorageLike | null, deviceClass: Device
   const dirty = new Set(data.dirty ?? []);
   const stamps: Record<string, number> = {};
   const listeners = new Set<() => void>();
+  const leaving = new Set<() => void>();
   const dirtyListeners = new Set<(f: PrefFile) => void>();
-  let groups = new Map<string, Record<string, unknown>>();
+  const groups = new Map<string, Record<string, unknown>>();
   let last = "";
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const sec = (key: string) => sectionOf(key, deviceClass);
   const entry = (key: string) => data.e[sec(key)]?.[key];
+  const persist = () => {
+    clearTimeout(timer);
+    const value = { ...data, lo: [...lo], dirty: [...dirty] };
+    try {
+      if (storage) {
+        storage.setItem(keyOf(data.owner), JSON.stringify(value));
+        if (data.owner) memory.delete(data.owner);
+        return;
+      }
+    } catch { /* privat oder voll */ }
+    if (data.owner) memory.set(data.owner, value);
+  };
   const save = () => {
     clearTimeout(timer);
-    timer = setTimeout(() => {
-      try {
-        storage?.setItem(STORE_KEY, JSON.stringify({ ...data, lo: [...lo], dirty: [...dirty] }));
-      } catch {
-        /* privat */
-      }
-    }, 0);
+    timer = setTimeout(persist, 0);
+  };
+  const replace = (next: Persisted) => {
+    clearTimeout(timer);
+    data = next;
+    lo.clear();
+    for (const g of data.lo ?? []) lo.add(g);
+    dirty.clear();
+    for (const f of data.dirty ?? []) dirty.add(f);
+    groups.clear();
+    for (const l of listeners) l();
+  };
+  const forget = (key: string) => {
+    if (storage?.removeItem) storage.removeItem(key);
+    else storage?.setItem(key, "");
   };
   /**
    * `key`: nur dieses Feld hat sich geändert – Gruppen mit anderem Anfang bleiben dasselbe Objekt, ihre Leser (Chat:
@@ -120,7 +169,7 @@ export function createPrefStore(storage: StorageLike | null, deviceClass: Device
    * Ungelesenen aller Chats nach (features/chat/badge.ts, interne Notiz reiterwechsel-0119)
    */
   const changed = (key?: string) => {
-    if (key === undefined) groups = new Map();
+    if (key === undefined) groups.clear();
     else for (const prefix of [...groups.keys()]) if (key.startsWith(prefix) || prefix.startsWith(key)) groups.delete(prefix);
     save();
     for (const l of listeners) l();
@@ -169,13 +218,46 @@ export function createPrefStore(storage: StorageLike | null, deviceClass: Device
     adopt(first, true);
     save();
     ready = import("./account-prefs-legacy")
-      .then((m) => adopt(m.legacyPrefs(storage).filter(([k]) => !entry(k)).map(([k, v]) => [sec(k), k, { v, at: MIGRATED_AT }]), true))
+      .then((m) => {
+        if (data.owner !== undefined) return;
+        adopt(m.legacyPrefs(storage).filter(([k]) => !entry(k)).map(([k, v]) => [sec(k), k, { v, at: MIGRATED_AT }]), true);
+        data.files = { ...JSON.parse(storage.getItem(OLD_FILES) ?? "{}"), ...data.files };
+      })
       // still: Übernahme alter Einstellungen: der nächste Start versucht es erneut
       .catch(() => undefined);
   }
 
   return {
     deviceClass,
+    get owner() { return data.owner; },
+    beforeSwitch(fn) {
+      leaving.add(fn);
+      return () => void leaving.delete(fn);
+    },
+    draftFiles: () => data.files ?? {},
+    setDraftFiles(files) {
+      data.files = files;
+      save();
+    },
+    switchAccount(owner, previous, wipe = false) {
+      if (data.owner === owner && !wipe) return;
+      for (const fn of leaving) fn();
+      // Vor #431 gab es nur einen Stand. Er gehört zum bisher gebundenen Konto.
+      const legacy = data.owner === undefined;
+      if (legacy) data.owner = previous ?? owner;
+      if (wipe && previous) {
+        memory.delete(previous);
+        forget(keyOf(previous));
+      } else if (data.owner) persist();
+      // Der bisherige Schlüssel nennt nur noch das aktive Konto. Abgemeldet ist ein eigener, leerer Stand.
+      try {
+        storage?.setItem(STORE_KEY, JSON.stringify({ e: {}, owner }));
+        if (legacy) forget(OLD_FILES);
+        // Bei fast vollem Speicher passt der alte Stand erst nach dem Umzug der Schlüssel.
+        if (legacy && data.owner && memory.has(data.owner)) persist();
+      } catch { /* privat oder voll: der Wechsel gilt in diesem Fenster trotzdem */ }
+      replace(owner ? load(owner) : { e: {}, owner });
+    },
     get: (key) => {
       const e = entry(key);
       return e && !e.del ? e.v : undefined;
@@ -226,21 +308,20 @@ export function createPrefStore(storage: StorageLike | null, deviceClass: Device
       dirtyListeners.add(l);
       return () => void dirtyListeners.delete(l);
     },
-    external(raw) {
+    external(raw, key) {
+      if (key && key !== STORE_KEY && (key !== keyOf(data.owner) || !raw)) return;
       let next: Persisted;
       try {
         next = raw ? (JSON.parse(raw) as Persisted) : { e: {} };
+        if (key === STORE_KEY && next.owner) next = load(next.owner);
+        if (key && key !== STORE_KEY && next.owner !== data.owner) return;
       } catch {
         return;
       }
-      data = next;
-      lo.clear();
-      for (const g of next.lo ?? []) lo.add(g);
       const before = new Set(dirty);
-      dirty.clear();
-      for (const f of next.dirty ?? []) dirty.add(f);
-      groups = new Map();
-      for (const l of listeners) l();
+      const switched = data.owner !== next.owner;
+      replace(next);
+      if (switched) return;
       // im anderen Fenster geändert: der Abgleich (nur im Hauptfenster) schreibt die Datei
       for (const f of dirty) if (!before.has(f)) for (const l of dirtyListeners) l(f);
     },
@@ -276,7 +357,7 @@ export function accountPrefs(): PrefStore {
     const store = shared;
     if (typeof window !== "undefined")
       window.addEventListener("storage", (e) => {
-        if (e.key === STORE_KEY) store.external(e.newValue);
+        if (e.key?.startsWith(STORE_KEY)) store.external(e.newValue, e.key);
       });
   }
   return shared;

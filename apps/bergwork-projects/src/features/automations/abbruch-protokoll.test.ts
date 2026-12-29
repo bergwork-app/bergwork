@@ -1,4 +1,4 @@
-// Rückmeldung 24.11.2026: Mailanhänge ablegen legte bei Martin die .eml nicht ab – im Protokoll stand keine einzige Zeile zu
+// Rückmeldung 24.11.2026: „Mailanhänge ablegen“ legte bei Martin die .eml nicht ab – im Protokoll stand keine einzige Zeile zu
 // einer Automation. Jeder Lauf steht im Protokoll; ein Abbruch zusätzlich als Hinweis mit „Erneut ausführen“.
 import "fake-indexeddb/auto";
 import { describe, expect, it, vi } from "vitest";

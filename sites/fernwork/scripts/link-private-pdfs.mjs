@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Private test PDFs live outside this repository. When the private side repository lies next to this one
-// (../fernwork-private, or FERNWORK_PRIVATE_DIR), link its test-pdfs/ (the PDFs and private-docs.json, which maps the
+// (../fernwork-intern, or FERNWORK_PRIVATE_DIR), link its test-pdfs/ (the PDFs and private-docs.json, which maps the
 // neutral keys of the specs to file names and texts, test/support/private-docs.mjs) into test/pdfs/ (gitignored).
 // Without the side repository nothing happens and the specs skip, counted at the end of the run.
 //
@@ -13,7 +13,7 @@ const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Links the files and returns { found, linked }; found is false when there is no private side repository. */
 export function linkPrivatePdfs({
-  privateDir = process.env.FERNWORK_PRIVATE_DIR || path.resolve(site, '..', '..', '..', 'fernwork-private'),
+  privateDir = process.env.FERNWORK_PRIVATE_DIR || path.resolve(site, '..', '..', '..', 'fernwork-intern'),
   target = path.join(site, 'test', 'pdfs'),
 } = {}) {
   const source = path.join(privateDir, 'test-pdfs');

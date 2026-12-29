@@ -93,24 +93,22 @@ function TextContent({ node, text, format = plainFormat(text), full }: { node: F
   const readable = kind === "csv" || kind === "markdown" || (kind === "text" && !/\.(txt|log)$/i.test(node.name));
   // Dateien in einem geöffneten Archiv sind nur lesbar
   const readOnly = node.id.startsWith("@");
-  const [draft, setDraft] = useState(text);
+  const [edit, setEdit] = useState<{ draft: string; original: string; format: TextFormat; etag?: string }>();
   const [mode, setMode] = useState<"view" | "text">(readable ? "view" : "text");
-  const dirty = draft !== text;
-  const latest = useRef({ draft, dirty, id: node.id, format });
-  latest.current = { draft, dirty, id: node.id, format };
-  useEffect(() => setDraft(text), [text]);
-  // Ungespeichertes beim Verlassen sichern
-  useEffect(
-    () => () => {
-      const l = latest.current;
-      if (l.dirty) void saveEditedText(l.id, l.draft, l.format);
-    },
-    [],
-  );
-  const save = () => {
-    if (!dirty) return;
-    void saveEditedText(node.id, draft, format);
-    toast(t("files.saved", { name: node.name }));
+  const draft = edit?.draft ?? text;
+  const dirty = !!edit;
+  const latest = useRef(edit);
+  latest.current = edit;
+  // Ungespeichertes beim Verlassen sichern, auch wenn der Abgleich die Vorschau gerade ausgetauscht hat.
+  useEffect(() => () => {
+    const l = latest.current;
+    if (l) void saveEditedText(node.id, l.draft, l.format, l.etag);
+  }, [node.id]);
+  const save = async () => {
+    if (!edit || !latest.current) return;
+    latest.current = undefined;
+    setEdit(undefined);
+    if (await saveEditedText(node.id, draft, edit.format, edit.etag)) toast(t("files.saved", { name: node.name }));
   };
   return (
     <div className={`fx-text${full ? " is-full" : ""}`}>
@@ -145,7 +143,11 @@ function TextContent({ node, text, format = plainFormat(text), full }: { node: F
           readOnly={readOnly}
           spellCheck={false}
           aria-label={t("files.contentsOf", { name: node.name })}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => {
+            const value = e.target.value;
+            const base = edit ?? { original: text, format, etag: node.graph?.etag };
+            setEdit(value === base.original ? undefined : { ...base, draft: value });
+          }}
           onKeyDown={(e) => {
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
               e.preventDefault();

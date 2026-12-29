@@ -1,9 +1,9 @@
-// Esc schließt Fenster auch aus Eingabefeldern (Abnahme 0.1.15, Termine: Neu ging mit Fokus im Titelfeld nicht zu).
+// Esc schließt Fenster auch aus Eingabefeldern (Abnahme 0.1.15, Termine: „Neu“ ging mit Fokus im Titelfeld nicht zu).
 import { expect, test } from "@playwright/test";
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
-test("Kalender: Esc im Titelfeld von Neu schließt den neuen Termin", async ({ page }) => {
+test("Kalender: Esc im Titelfeld von „Neu“ schließt den neuen Termin", async ({ page }) => {
   await page.goto("#/personal/calendar");
   await page.locator(".cal-grid").waitFor();
   await page.locator(".cal-toolbar").getByRole("button", { name: "Neu", exact: true }).click();

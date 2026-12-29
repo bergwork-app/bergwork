@@ -341,7 +341,7 @@ describe("hartes Ende zwischen Ausführen und Speichern (Speicher mit Zusage)", 
 });
 
 describe("Gegenrichtung: nie Ausgeführtes geht hinaus, Unklares wird gefragt", () => {
-  it.each(FAELLE)("$name: gestern offline, App zu, heute online – genau einmal, ohne Rückfrage", async (f) => {
+  it.each(FAELLE)("$name: gestern offline, App zu, heute online – genau einmal, bei Gästen nach neuer Bestätigung", async (f) => {
     let offline = false;
     const g = await geraet(undefined, undefined, {}, { wrapFetch: (fetch) => ((...a: Parameters<typeof fetch>) => (offline ? Promise.reject(new TypeError("Failed to fetch")) : fetch(...a))) as typeof fetch });
     await f.vorbereiten?.(g.h);
@@ -359,8 +359,10 @@ describe("Gegenrichtung: nie Ausgeführtes geht hinaus, Unklares wird gefragt", 
     expect((f.zahl ?? post)(h) - vorher).toBe(1);
     expect(h.sync.queue.size).toBe(0);
     expect(frage(h)).toEqual({ nachricht: undefined, chat: undefined });
-    // „ohne Rückfrage“: die Freigabe steht am Auftrag; Verschieben, Absagen und Zusagen fragte der erste Lauf
-    expect(asked).toEqual([]);
+    if (f.kind.startsWith("event.")) {
+      expect(asked).toHaveLength(1);
+      expect(asked[0]!.an).toHaveLength(1);
+    } else expect(asked).toEqual([]);
   });
 
   it("Teams-Nachricht „Nicht gesendet“ geht nach einem Neustart nicht von selbst hinaus", async () => {

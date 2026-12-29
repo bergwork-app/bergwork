@@ -88,7 +88,7 @@ const imZustand = (page: Page, pid: string) =>
   }, pid);
 
 async function neuUndUmbenennen(page: Page, name: string) {
-  // wie Rückmeldung: Neu → „Ordner“
+  // wie Rückmeldung: „Neu“ → „Ordner“
   await page.getByRole("button", { name: "Neu", exact: true }).click();
   await page.getByRole("menuitem", { name: /^Ordner/ }).click();
   const input = page.locator("input.fx-rename");

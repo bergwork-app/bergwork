@@ -79,6 +79,8 @@ pub struct Auth {
     session: Mutex<Option<Session>>,
     /// Erneuern nacheinander (single flight): gleichzeitige Anfragen bekommen dasselbe frische Token
     refresh_lock: Mutex<()>,
+    /// Erst bei der Übernahme sperren. Eine Netzantwort gehört genau einer Anmeldung.
+    session_gen: Mutex<u64>,
     /// Zähler der Browser-Schritte: Abbrechen bzw. eine neue Anmeldung erhöht ihn, ein wartender Schritt endet dann
     login_gen: AtomicU64,
 }
@@ -107,7 +109,7 @@ pub fn consent_link_redirect(client_id: &str, port: Option<u16>) -> String {
 impl Auth {
     pub fn new(dir: &Path, store: Box<dyn TokenStore>) -> Self {
         let account = std::fs::read_to_string(dir.join(ACCOUNT_FILE)).ok().and_then(|s| serde_json::from_str(&s).ok());
-        Self { dir: dir.to_path_buf(), store, cfg: Mutex::new(AuthConfig::load(dir)), account: Mutex::new(account), session: Mutex::new(None), refresh_lock: Mutex::new(()), login_gen: AtomicU64::new(0) }
+        Self { dir: dir.to_path_buf(), store, cfg: Mutex::new(AuthConfig::load(dir)), account: Mutex::new(account), session: Mutex::new(None), refresh_lock: Mutex::new(()), session_gen: Mutex::new(0), login_gen: AtomicU64::new(0) }
     }
 
     pub fn config(&self) -> AuthConfig {
@@ -167,6 +169,8 @@ impl Auth {
     /// Refresh-Token wird gelöscht), sonst „Bei X bleiben“: die neue Anmeldung wird verworfen und das vorige Konto ist
     /// wieder angemeldet – sofern sein Refresh-Token noch da ist (`Some(konto)`), sonst `None` (neu anmelden).
     pub fn decide_switch(&self, keep_new: bool) -> Option<Account> {
+        let mut generation = lock(&self.session_gen);
+        *generation += 1;
         let cfg = self.config();
         let previous: Option<Account> = std::fs::read_to_string(self.dir.join(PREVIOUS_FILE)).ok().and_then(|s| serde_json::from_str(&s).ok());
         let _ = std::fs::remove_file(self.dir.join(PREVIOUS_FILE));
@@ -387,6 +391,7 @@ impl Auth {
     }
 
     fn refresh_scopes_steps(&self) -> Result<Option<Account>, AuthError> {
+        let generation = *lock(&self.session_gen);
         let cfg = self.config();
         let Some(account) = self.account() else {
             if self.pending().is_some() {
@@ -400,7 +405,9 @@ impl Auth {
         }
         let rt = self.refresh_token_of(&cfg, &account).ok_or_else(|| AuthError::InteractionRequired(tr("Kein Refresh-Token", "No refresh token").into()))?;
         let before = account.scopes.clone();
-        let token = match self.silent_full("refresh_scopes", &self.home(&cfg, &account), &rt) {
+        let result = self.silent_full("refresh_scopes", &self.home(&cfg, &account), &rt);
+        let _guard = self.same_session(generation)?;
+        let token = match result {
             Ok(t) => t,
             Err(e @ AuthError::InteractionRequired(_)) => {
                 // Refresh-Token bleibt (Befund 14: MFA/bedingter Zugriff verlangt nur einen Browser-Schritt)
@@ -414,7 +421,7 @@ impl Auth {
         let added: Vec<&String> = next.scopes.iter().filter(|s| !before.contains(s)).collect();
         let removed: Vec<&String> = before.iter().filter(|s| !next.scopes.iter().any(|n| n.eq_ignore_ascii_case(s))).collect();
         self.log("refresh_scopes", &format!("{} → {} Berechtigungen{}{}", before.len(), next.scopes.len(), if added.is_empty() { String::new() } else { format!(", neu: {}", added.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")) }, if removed.is_empty() { String::new() } else { format!(", zurückgenommen: {}", removed.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")) }));
-        self.remember(&cfg, &token, next.clone())?;
+        self.save_account(&cfg, &token, next.clone())?;
         Ok(Some(next))
     }
 
@@ -483,6 +490,20 @@ impl Auth {
     }
 
     fn remember(&self, cfg: &AuthConfig, token: &oauth::TokenResponse, account: Account) -> Result<(), AuthError> {
+        let mut generation = lock(&self.session_gen);
+        *generation += 1;
+        self.save_account(cfg, token, account)
+    }
+
+    fn same_session(&self, generation: u64) -> Result<std::sync::MutexGuard<'_, u64>, AuthError> {
+        let guard = lock(&self.session_gen);
+        if *guard != generation {
+            return Err(AuthError::Cancelled(tr("Anmeldung geändert", "Sign-in changed").into()));
+        }
+        Ok(guard)
+    }
+
+    fn save_account(&self, cfg: &AuthConfig, token: &oauth::TokenResponse, account: Account) -> Result<(), AuthError> {
         if let Some(rt) = &token.refresh_token {
             self.store.set(&Self::token_key(cfg, &account), rt).map_err(|e| AuthError::Other(trf!("Schlüsselbund: {e}", "Keychain: {e}")))?;
         }
@@ -524,6 +545,7 @@ impl Auth {
     /// MFA/bedingter Zugriff verlangen nur einen neuen Browser-Schritt (Befund 14).
     pub fn token(&self, force_refresh: bool) -> Result<String, AuthError> {
         let asked = Instant::now();
+        let generation = *lock(&self.session_gen);
         let fresh = |after: Option<Instant>| lock(&self.session).as_ref().filter(|s| s.valid_until > Instant::now() && after.is_none_or(|a| s.issued > a)).map(|s| s.access_token.clone());
         if !force_refresh {
             if let Some(t) = fresh(None) {
@@ -531,12 +553,14 @@ impl Auth {
             }
         }
         let _flight = lock(&self.refresh_lock);
+        let session = self.same_session(generation)?;
         // inzwischen von einem anderen Aufruf erneuert (erzwungen nach 401: nur ein Token, das nach der Frage kam)
         if let Some(t) = fresh(force_refresh.then_some(asked)) {
             return Ok(t);
         }
         let cfg = self.config();
         let account = self.account().ok_or_else(|| AuthError::InteractionRequired(tr("Nicht angemeldet", "Not signed in").into()))?;
+        drop(session);
         let rt = self.refresh_token_of(&cfg, &account).ok_or_else(|| AuthError::InteractionRequired(tr("Kein Refresh-Token", "No refresh token").into()))?;
         // Erneuern im Heimatmandanten des Kontos (bei „common“ sonst evtl. falscher Mandant)
         let tenant_cfg = self.home(&cfg, &account);
@@ -549,6 +573,7 @@ impl Auth {
             }
             other => other,
         };
+        let _guard = self.same_session(generation)?;
         match result {
             Ok(t) => {
                 let before = account.scopes.clone();
@@ -558,7 +583,7 @@ impl Auth {
                     self.log("token", &format!("zurückgenommen: {}", removed.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")));
                 }
                 let token = t.access_token.clone();
-                self.remember(&cfg, &t, next)?;
+                self.save_account(&cfg, &t, next)?;
                 Ok(token)
             }
             Err(e) => {
@@ -572,6 +597,8 @@ impl Auth {
     }
 
     pub fn logout(&self) {
+        let mut generation = lock(&self.session_gen);
+        *generation += 1;
         self.log("logout", "abgemeldet");
         let cfg = self.config();
         if let Some(a) = self.account() {

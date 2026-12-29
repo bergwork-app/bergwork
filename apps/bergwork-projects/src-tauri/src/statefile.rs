@@ -222,7 +222,7 @@ impl StateFile {
     }
 
     /// Stand vor einem Neubeginn sichern (anderes Konto, aus dem lokalen Modus/Demo, unpassender Zustand):
-    /// `backups/vorher-<Zeit>-<Anlass>/` mit `state.json` und `state.journal`; die letzten [`KEEP_BEFORE`] bleiben.
+    /// `backups/vorher-<Zeit>-<Anlass>/` mit `state.json` und `state.journal`; offene Sitzungen und die letzten [`KEEP_BEFORE`] übrigen bleiben.
     /// Liegt neben den stündlichen Sicherungen (wird beim Laden nicht als Rückfall genommen).
     /// `account`: Konto, dem der Stand gehört – dann kann er ihm später wieder angeboten werden ([`Self::kept_for`]).
     pub fn keep(&self, reason: &str, account: Option<&str>) -> std::io::Result<Option<PathBuf>> {
@@ -231,19 +231,35 @@ impl StateFile {
             return Ok(None);
         }
         let reason: String = reason.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').take(40).collect();
-        let stamp = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_secs();
-        let dir = self.backups().join(format!("vorher-{stamp}-{reason}"));
-        std::fs::create_dir_all(&dir)?;
-        for name in ["state.json", "state.journal"] {
-            let from = self.dir.join(name);
-            if from.is_file() {
-                std::fs::copy(&from, dir.join(name))?;
+        let stamp = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default();
+        let dir = self.backups().join(format!("vorher-{}-{:09}-{reason}", stamp.as_secs(), stamp.subsec_nanos()));
+        std::fs::create_dir_all(self.backups())?;
+        std::fs::create_dir(&dir)?;
+        let result = (|| -> std::io::Result<()> {
+            for name in ["state.json", "state.journal"] {
+                let from = self.dir.join(name);
+                if name == "state.json" || from.try_exists()? {
+                    let to = dir.join(name);
+                    std::fs::copy(&from, &to)?;
+                    std::fs::OpenOptions::new().write(true).open(to)?.sync_all()?;
+                }
             }
+            if let Some(a) = account.filter(|a| !a.is_empty()) {
+                replace_file(&dir.join(ACCOUNT_TAG), a.as_bytes())?;
+            }
+            sync_dir(&dir)?;
+            sync_dir(&self.backups())
+        })();
+        if let Err(e) = result {
+            let _ = std::fs::remove_dir_all(&dir);
+            return Err(e);
         }
-        if let Some(a) = account.filter(|a| !a.is_empty()) {
-            std::fs::write(dir.join(ACCOUNT_TAG), a)?;
-        }
-        let kept = self.kept_dirs();
+        // Auch Sicherungen aus 0.1.105/106 schützen. Erst nach erfolgreicher Übernahme
+        // oder ausdrücklichem Verwerfen darf die normale Rotation sie entfernen.
+        let kept: Vec<_> = self.kept_dirs().into_iter().filter(|d| {
+            let name = d.file_name().unwrap_or_default().to_string_lossy();
+            !d.join(ACCOUNT_TAG).exists() || d.join("erledigt").exists() || !["-abmelden", "-anderes-konto", "-anderer-mandant"].iter().any(|suffix| name.ends_with(suffix))
+        }).collect();
         for old in kept.iter().take(kept.len().saturating_sub(KEEP_BEFORE)) {
             let _ = std::fs::remove_dir_all(old);
         }
@@ -261,6 +277,27 @@ impl StateFile {
 
     fn kept_of(&self, account: &str) -> Vec<PathBuf> {
         self.kept_dirs().into_iter().filter(|d| std::fs::read_to_string(d.join(ACCOUNT_TAG)).is_ok_and(|a| a.trim().eq_ignore_ascii_case(account.trim())) && d.join("state.json").is_file()).collect()
+    }
+
+    pub fn session_names(&self, account: &str) -> Vec<String> {
+        self.kept_of(account).into_iter().filter(|d| !d.join("erledigt").exists()).filter_map(|d| Some(d.file_name()?.to_str()?.to_owned())).collect()
+    }
+
+    // Niemals einen vom Fenster gelieferten Pfad öffnen.
+    fn session_dir(&self, account: &str, name: &str) -> std::io::Result<PathBuf> {
+        self.kept_of(account).into_iter().find(|d| d.file_name().is_some_and(|n| n == name)).ok_or_else(|| std::io::ErrorKind::NotFound.into())
+    }
+
+    pub fn read_session(&self, account: &str, name: &str) -> std::io::Result<(String, String)> {
+        let _guard = self.journal.lock().expect("journal poisoned");
+        let dir = self.session_dir(account, name)?;
+        let journal = dir.join("state.journal");
+        Ok((std::fs::read_to_string(dir.join("state.json"))?, if journal.try_exists()? { std::fs::read_to_string(journal)? } else { String::new() }))
+    }
+
+    pub fn release_session(&self, account: &str, name: &str) -> std::io::Result<()> {
+        let _guard = self.journal.lock().expect("journal poisoned");
+        std::fs::write(self.session_dir(account, name)?.join("erledigt"), [])
     }
 
     /// Neueste Sicherung dieses Kontos: (Ordnername, Sekunden seit 1970)
@@ -363,6 +400,26 @@ mod tests {
         std::fs::write(dir.join("state.json"), "{\"format\":1,\"sta").unwrap();
         assert_eq!(version_in(&dir), Some(3));
         assert!(!dir.join(RESTORE_MARK).exists());
+    }
+
+    #[test]
+    fn separate_kept_sessions_443() {
+        let dir = temp("sessions");
+        let store = StateFile::new(dir.clone());
+        for i in 0..7 {
+            store.save(format!(r#"{{"seq":{i}}}"#).as_bytes(), Some(i)).unwrap();
+            store.keep("abmelden", Some("t:a")).unwrap();
+        }
+        assert_eq!(store.kept_of("t:a").len(), 7);
+        assert!(store.kept_of("t:b").is_empty());
+        let names = store.session_names("t:a");
+        assert_eq!(store.read_session("t:a", &names[0]).unwrap().0, r#"{"seq":0}"#);
+        assert!(store.read_session("t:b", &names[0]).is_err());
+        assert!(store.release_session("t:b", &names[0]).is_err());
+        assert!(store.read_session("t:a", "../state.json").is_err());
+        store.release_session("t:a", &names[0]).unwrap();
+        assert_eq!(store.session_names("t:a"), names[1..]);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

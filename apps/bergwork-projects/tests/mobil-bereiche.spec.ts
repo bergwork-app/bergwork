@@ -83,7 +83,7 @@ test.describe("Handy 390 px – Mail, Chat, Aufgaben", () => {
     await sheet.getByRole("searchbox").fill("");
     await sheet.getByRole("button", { name: "Zuordnen" }).tap();
     await expect(sheet).toHaveCount(0);
-    // Toast der Zuordnung, gesucht nach Text: ist die mitgelieferte Mailanhänge ablegen schon übernommen (kurz nach dem
+    // Toast der Zuordnung, gesucht nach Text: ist die mitgelieferte „Mailanhänge ablegen“ schon übernommen (kurz nach dem
     // Start), läuft sie beim Zuordnen mit (Mail mit Anhang, mail.assigned – gewollt) und meldet sich seit #241 über die
     // Warteschlange mit Marke etwas später; welcher Toast zuletzt kommt, ist nicht festgelegt
     await expect(page.locator(".app-toast", { hasText: /Mühlenhof/ })).toBeVisible();

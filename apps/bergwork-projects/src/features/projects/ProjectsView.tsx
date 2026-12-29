@@ -14,7 +14,7 @@ import { companyGroup, newSinceDone, openCountOf, person, progressOf, projectTit
 import { openActivity, pauseActivity, startActivity, trackedTimeByProject } from "../../domain/time";
 import { companySetup, detectFolders, ignoreFolder, storageLabel } from "../../domain/workspace";
 import { fmtDate, fmtDuration, fmtRelative } from "../../domain/dates";
-import { Avatar, AvatarStack, Btn, Checkbox, Empty, IconBtn, ProgressBar, ProjectIcon, Segments, Tag, colorVar, projectColor, useMobile, useNow } from "../../ui/primitives";
+import { Lesestand, Avatar, AvatarStack, Btn, Checkbox, Empty, IconBtn, ProgressBar, ProjectIcon, Segments, Tag, colorVar, projectColor, useMobile, useNow } from "../../ui/primitives";
 import { useMenu, type MenuEntry } from "../../ui/menu";
 import { whenDrawn } from "../../ui/whenDrawn";
 import { usePopover } from "../../ui/popover";
@@ -36,7 +36,6 @@ import { dismissVanished, partsText, releaseProjects } from "./release";
 import { canManageCompany, hasRight } from "../../domain/onboarding";
 import { graphSync } from "../../graph/boot";
 import { refreshLocalCandidates } from "./localCandidates";
-import { useActivityRunning } from "../../platform/activity";
 import { dateVariables, deadlineLabel, deadlineOf, setDeadlineVariable } from "../../domain/deadline";
 import { matcher } from "../../domain/fold";
 import "../../i18n/ansichten";
@@ -97,7 +96,6 @@ export default function ProjectsView(_props: ViewProps) {
   useEffect(() => void refreshLocalCandidates(), [storageKey]);
   // Noch keine Hauptablage gewählt (Einrichtung übersprungen, keine Einrichtung im gemeinsamen Team gefunden):
   // sagen, was zu tun ist, statt nur „Noch keine Projekte“ (Bürotest 20.11.2026)
-  const reading = useActivityRunning("projects");
   const noStorage = !s.projects.length && !found.length && !companySetup(s).completedAt && !s.graph?.docs?.setup;
   const manage = canManageCompany(s.people.find((p) => p.id === s.me), s);
   const oneDriveRoot = companySetup(s).projectsStorage.kind === "onedrive" && !companySetup(s).projectsStorage.path && !!s.graph;
@@ -509,13 +507,8 @@ export default function ProjectsView(_props: ViewProps) {
       )}
 
       {!rows.length ? (
-        s.projects.length ? (
-          <Empty>{t("common.noResults")}</Empty>
-        ) : reading ? (
-          // nie „keine Projekte“, solange die Hauptablage noch gelesen wird (Rückmeldung 23.11.2026)
-          <Empty icon={<span className="app-btn-spin" aria-hidden />}>{t("activity.reading")}</Empty>
-        ) : (
-          noStorage ? (
+        <Lesestand mitte bereich="projectsDrive">
+          {s.projects.length ? <Empty>{t("common.noResults")}</Empty> : noStorage ? (
             <div className="pv-found">
               <div className="app-callout is-blue">
                 <FolderInput size={16} className="app-fg-blue" />
@@ -538,7 +531,6 @@ export default function ProjectsView(_props: ViewProps) {
             </div>
           ) : (
             <Empty
-              laden
               action={
                 <>
                   <Btn icon={<Plus size={14} />} onClick={() => openDialog({ type: "new-project" })}>
@@ -555,8 +547,8 @@ export default function ProjectsView(_props: ViewProps) {
               {/* Hauptablage gewählt und gelesen, aber leer: sagen, wo gesucht wurde */}
               {s.graph?.account ? t("projects.noFoldersIn", { place: storageLabel(companySetup(s).projectsStorage) }) : t("projects.noProjectsYet")}
             </Empty>
-          )
-        )
+          )}
+        </Lesestand>
       ) : view === "table" && !mobile ? (
         <div className="pv-scroll" ref={mergeRefs(tableScroll, toTop.ref)}>
           <table className="app-table pv-table" style={colWidths ? { tableLayout: "fixed", width: colWidths.reduce((a, b) => a + b, 0), minWidth: 0 } : undefined}>
