@@ -3,7 +3,7 @@
  * the document in the middle, app settings and — in the desktop app — the window buttons on the right.
  */
 import type { ReactNode } from 'react';
-import { ArrowDownToLine, Minus, Monitor, Moon, RectangleHorizontal, Square, Sun, X, Maximize2 } from 'lucide-react';
+import { ArrowDownToLine, Minus, Monitor, Moon, Sun, X, Maximize2 } from 'lucide-react';
 import { MenuButton, type MenuEntry } from './Menu';
 import type { Appearance } from './appearance';
 import { BergworkName, ProductMark, type Product } from '../schliff/brand/Brand';
@@ -13,8 +13,6 @@ export interface TitleBarStrings {
   readonly light: string;
   readonly dark: string;
   readonly system: string;
-  readonly round: string;
-  readonly sharp: string;
   readonly minimize: string;
   readonly maximize: string;
   readonly close: string;
@@ -23,11 +21,11 @@ export interface TitleBarStrings {
 }
 
 export const TITLE_BAR_EN: TitleBarStrings = {
-  appearance: 'Appearance', light: 'Light', dark: 'Dark', system: 'System', round: 'Round corners', sharp: 'Sharp corners',
+  appearance: 'Appearance', light: 'Light', dark: 'Dark', system: 'System',
   minimize: 'Minimize', maximize: 'Maximize', close: 'Close', unsaved: 'Unsaved changes',
 };
 export const TITLE_BAR_DE: TitleBarStrings = {
-  appearance: 'Darstellung', light: 'Hell', dark: 'Dunkel', system: 'System', round: 'Runde Ecken', sharp: 'Eckige Ecken',
+  appearance: 'Darstellung', light: 'Hell', dark: 'Dunkel', system: 'System',
   minimize: 'Minimieren', maximize: 'Maximieren', close: 'Schließen', unsaved: 'Ungespeicherte Änderungen',
 };
 
@@ -52,15 +50,12 @@ export function TitleBar(props: {
   readonly strings?: TitleBarStrings;
 }) {
   const t = props.strings ?? TITLE_BAR_EN;
-  const { theme, corners } = props.appearance;
+  const { theme } = props.appearance;
   const ThemeIcon = theme === 'light' ? Sun : theme === 'dark' ? Moon : Monitor;
   const entries: MenuEntry[] = [
     { label: t.light, icon: <Sun {...ICON} />, checked: theme === 'light', onSelect: () => props.onAppearance({ theme: 'light' }) },
     { label: t.dark, icon: <Moon {...ICON} />, checked: theme === 'dark', onSelect: () => props.onAppearance({ theme: 'dark' }) },
     { label: t.system, icon: <Monitor {...ICON} />, checked: theme === 'system', onSelect: () => props.onAppearance({ theme: 'system' }) },
-    { type: 'divider' },
-    { label: t.round, icon: <RectangleHorizontal {...ICON} />, checked: corners === 'round', onSelect: () => props.onAppearance({ corners: 'round' }) },
-    { label: t.sharp, icon: <Square {...ICON} />, checked: corners === 'sharp', onSelect: () => props.onAppearance({ corners: 'sharp' }) },
   ];
   return (
     <header className="bw-titlebar" data-tauri-drag-region>

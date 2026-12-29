@@ -130,6 +130,7 @@ import { anyLayerPresentationLocked, layerPresentationFor, layerPresentationHasH
 import { projectNativeObjectHierarchyLayers } from './pdf-editor/model/native-object-hierarchy.js';
 import { clipboardPlacementOffset } from './pdf-editor/interaction/clipboard-placement.js';
 // Several pages selected in the Pages panel; touch reordering there.
+import { PageActions } from './pdf-editor/interaction/page-actions.jsx';
 import { effectivePageSelection, pageBlockMoves, pageMoveDestination, pageNeighbourMoves,
   pageRangeText, pageSelectionAfterClick } from './pdf-editor/interaction/page-selection.js';
 import { useThumbTouchDrag } from './pdf-editor/interaction/thumb-touch-drag.js';
@@ -50142,23 +50143,14 @@ function ToolDrawer(props) {
   } else if (panel === 'document') {
     // The page actions act on every selected page (Shift-/Ctrl-click in the grid).
     const several = selectedPages.length > 1;
-    const firstSelected = selectedPages[0] ?? activePage;
-    const lastSelected = selectedPages.at(-1) ?? activePage;
-    const keepsNoPage = selectedPages.length >= pageCount;
     subtitle = doc ? `${pagesLabel} · ${several ? `${selectedPages.length} pages` : `page ${activePage + 1}`} selected` : 'No document open';
     body = (
       <>
         <PanelSection className="oo-pdf-pages-section">
-          <div className="oo-pdf-panel-toolbar" role="toolbar" aria-label="Page actions">
-            <span className="oo-pdf-panel-toolbar-label" title={several ? `Pages ${pageRangeText(selectedPages)}` : undefined}>{several ? `${selectedPages.length} pages` : `Page ${doc ? activePage + 1 : '–'}`}</span>
-            <button type="button" className="oo-pdf-icon-button" aria-label="Move up" title={several ? (firstSelected <= 0 ? 'Page 1 is selected and cannot move further up.' : 'Move the selected pages up') : 'Move page up'} disabled={!doc || structureBusy || firstSelected <= 0} onClick={() => onMovePage(-1)}><Icon name="arrow-up" /></button>
-            <button type="button" className="oo-pdf-icon-button" aria-label="Move down" title={several ? (lastSelected >= pageCount - 1 ? 'The last page is selected and cannot move further down.' : 'Move the selected pages down') : 'Move page down'} disabled={!doc || structureBusy || lastSelected >= pageCount - 1} onClick={() => onMovePage(1)}><Icon name="arrow-down" /></button>
-            <button type="button" className="oo-pdf-icon-button" aria-label="Duplicate" title={several ? 'Duplicate the selected pages' : 'Duplicate page'} disabled={!doc || structureBusy} onClick={onDuplicatePage}><Icon name="copy" /></button>            <button type="button" className="oo-pdf-icon-button is-danger" aria-label="Delete page" title={keepsNoPage ? 'A PDF must keep at least one page.' : several ? 'Delete the selected pages' : 'Delete page'} disabled={!doc || structureBusy || keepsNoPage} onClick={onDeletePage}><Icon name="trash-2" /></button>
-            <span className="oo-pdf-panel-toolbar-gap" aria-hidden="true" />
-            <span className="oo-pdf-panel-toolbar-label">All</span>
-            <button type="button" className="oo-pdf-icon-button" aria-label="Rotate all left" title="Rotate all pages left" disabled={!doc || rotationBusy} onClick={() => onRotateAll(-90)}><Icon name="rotate-ccw-square" /></button>
-            <button type="button" className="oo-pdf-icon-button" aria-label="Rotate all right" title="Rotate all pages right" disabled={!doc || rotationBusy} onClick={() => onRotateAll(90)}><Icon name="rotate-cw-square" /></button>
-          </div>
+          <PageActions key={doc?.id} pageCount={pageCount} selectedPages={selectedPages}
+            structureBusy={structureBusy} rotationBusy={rotationBusy} onMovePage={onMovePage}
+            onMoveTo={gap => onMovePagesTo(doc.pages[selectedPages[0]].id, gap)}
+            onDuplicatePage={onDuplicatePage} onDeletePage={onDeletePage} onRotateAll={onRotateAll} />
           {open && doc && (
             <VirtualPageThumbGrid
               doc={doc}

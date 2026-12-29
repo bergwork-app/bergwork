@@ -179,14 +179,6 @@ html:root {
   --bw-radius-control: 5px;
   --bw-radius-row: 4px;
 }
-/* Eckig bleibt eckig (Darstellung „Ecken: eckig“ in der Titelleiste) */
-html:root[data-corners='sharp'] {
-  --bw-radius-window: 0px;
-  --bw-radius-island: 0px;
-  --bw-radius-menu: 0px;
-  --bw-radius-control: 0px;
-  --bw-radius-row: 0px;
-}
 
 /* ---------------------------------------------------------------- Designbasis (--bw-*) für PDF und Image
  * bw.css belegt die --bw-Tokens mit den Schliff-Rollen; hier nur, was Tinte anders macht. Elemente mit eigenem

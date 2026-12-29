@@ -14,6 +14,7 @@ import './selection.gallery.jsx';
 import './properties.gallery.jsx';
 // Append new samples after existing sections. A fractional row height changes the pixel rounding of every section below it.
 import './recovery.gallery.jsx';
+import './page-actions.gallery.jsx';
 
 function Entry({ entry }) {
   return <section className={`oo-ui-gallery-entry${entry.wide ? ' is-wide' : ''}`} data-gallery-entry={entry.id} data-gallery-kind={entry.kind}>

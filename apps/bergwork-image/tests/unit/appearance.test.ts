@@ -25,7 +25,7 @@ it('follows the system by default, also while the app runs', () => {
 });
 
 it('keeps the choice, tells the window frame and ignores the system until "system" is chosen again', () => {
-  const { appearance, root, media, setTheme } = page('{"theme":"dark","corners":"round"}', true);
+  const { appearance, root, media, setTheme } = page('{"theme":"dark"}', true);
   expect(root.dataset['theme']).toBe('dark'); expect(setTheme).toHaveBeenLastCalledWith('dark');
   media.change();
   expect(root.dataset['theme']).toBe('dark');
@@ -34,4 +34,11 @@ it('keeps the choice, tells the window frame and ignores the system until "syste
   media.matches = false;
   appearance.setTheme('system');
   expect(root.dataset['theme']).toBe('dark'); expect(setTheme).toHaveBeenLastCalledWith(null);
+});
+
+it('keeps the saved theme but discards a legacy corner preference', () => {
+  const { root, appearance } = page('{"theme":"light","corners":"sharp"}', false);
+  expect(root.dataset).toEqual({ theme: 'light' });
+  appearance.setTheme('dark');
+  expect(JSON.parse(localStorage.getItem('bergwork.appearance')!)).toEqual({ theme: 'dark' });
 });

@@ -55,6 +55,17 @@ export function pageRangeText(indices, dash = '–') {
   return runs.map(([from, to]) => from === to ? `${from + 1}` : `${from + 1}${dash}${to + 1}`).join(', ');
 }
 
+// Translate the desired one-based position after removing the block to a gap in
+// the original list. Selection indices are in document order, also for Ctrl-clicks.
+export function pagePositionGap(selected, count, position) {
+  let gap = Math.max(0, Math.min(count - selected.length, position - 1));
+  for (const index of selected) {
+    if (index > gap) break;
+    gap += 1;
+  }
+  return gap;
+}
+
 // Moves that bring `movingIds` (kept in document order) together in front of the gap `gap` (0 … page count,
 // counted in the current order). Each step moves one page so that it lands directly before `beforeId`
 // (or at the end when beforeId is null); steps run in the given order. Pages already in place are skipped.
