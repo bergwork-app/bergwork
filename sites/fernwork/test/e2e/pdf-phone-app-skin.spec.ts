@@ -43,3 +43,18 @@ test('a comment masks the underlying PDF text in both themes', async ({ page }) 
     await expect(note).toHaveCSS('background-color', /^rgb\(\d+, \d+, \d+\)$/u);
   }
 });
+
+test('phone document tools: the active mark runs under its own label', async ({ page }) => {
+  await app(page);
+  await page.getByRole('button', { name: 'Document tools', exact: true }).tap();
+  await page.locator('.oo-pdf-chrome-popover').getByRole('button', { name: 'Forms', exact: true }).tap();
+  const active = page.locator('.oo-pdf-drawer.is-open .oo-pdf-rail .is-active');
+  await expect(active).toHaveText('Forms');
+  const mark = await active.evaluate(node => {
+    const css = getComputedStyle(node, '::before');
+    return { left: parseFloat(css.left), top: parseFloat(css.top), width: parseFloat(css.width), height: node.clientHeight };
+  });
+  expect(mark.left).toBeGreaterThanOrEqual(0);
+  expect(mark.top).toBeGreaterThanOrEqual(mark.height);
+  expect(mark.width).toBeGreaterThan(20);
+});

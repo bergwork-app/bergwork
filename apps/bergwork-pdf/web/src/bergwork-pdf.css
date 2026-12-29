@@ -1249,6 +1249,13 @@ html[data-look='schliff'] .oo-pdf-shell {
     background: currentColor;
   }
 
+  /* The phone rail runs across the top. Do not mix the side marker with its underline. */
+  &.is-phone-layout .oo-pdf-drawer-tool.is-active::before {
+    inset: auto 12px -6px;
+    width: auto;
+    height: 2px;
+  }
+
   /* Pages panel: the selected page in system blue like every mark on the page (Rückmeldung 18.12.) */
   .oo-pdf-drawer .oo-pdf-thumb.is-selected canvas { box-shadow: 0 0 0 2px var(--pdf-page-accent); }
   .oo-pdf-panel-label { text-transform: none; letter-spacing: normal; }
