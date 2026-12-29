@@ -51,3 +51,25 @@ test('touch: double-tap edits text, a drag moves it, a drag beside it pans', asy
   expect(panned.y).toBeCloseTo(before.y + 16, 0);
   await context.close();
 });
+
+const panCases = [
+  { event: 'pointerup', displacement: 25 },
+  { event: 'pointercancel', displacement: 18 },
+] as const;
+for (const { event, displacement } of panCases) {
+  test(`touch: a pan ending with ${event} moves by ${displacement} CSS pixels`, async ({ browser }) => {
+    const { context, page } = await phonePage(browser);
+    try {
+      await openImage(page);
+      const canvas = page.locator('.oo-img-canvas');
+      const before = await settledView(page);
+      const start = await screenOf(page, { x: 1200, y: 800 });
+      for (const [type, dx] of [['pointerdown', 0], ['pointermove', 18], [event, 25]] as const) {
+        await canvas.dispatchEvent(type, { pointerType: 'touch', pointerId: 7, isPrimary: true,
+          clientX: start.x + dx, clientY: start.y, buttons: type === event ? 0 : 1 });
+      }
+      const after = await settledView(page);
+      expect(after.x - before.x).toBeCloseTo(displacement, 0);
+    } finally { await context.close(); }
+  });
+}
