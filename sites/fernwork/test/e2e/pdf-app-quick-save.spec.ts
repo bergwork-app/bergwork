@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
-import { PDFDocument, StandardFonts } from 'pdf-lib';
-import { extractPdfText, openPdfTools, selectAllObjects, uploadPdf } from './util';
+import { PDFDict, PDFDocument, PDFHexString, PDFName, PDFString, StandardFonts } from 'pdf-lib';
+import { waitIdle } from './support/editor';
+import { extractPdfText, openPdfTools, selectAllObjects, selectPdfTool, uploadPdf } from './util';
 
 // Hand test of 0.1.4 on a busy computer: Ctrl+X, Ctrl+V, Ctrl+S one after the other. The file had an older state (once without the line), and
 // the app then said that another program had changed it. Here the engine answers late, and the disk writes when the test says so.
@@ -200,3 +201,63 @@ test('Save accepts a corrected line after a glyph was refused while typing', asy
   const bytes = Buffer.from(await page.evaluate(() => (window as any).__disk.written[0]));
   expect(await extractPdfText(bytes)).toContain('New words');
 });
+
+for (const kind of ['frame', 'text box', 'shape', 'comment']) {
+  test(`recovery includes typing after Save in an open ${kind}`, async ({ page }, info) => {
+    const line = await open(page, info.outputPath('draft.pdf'));
+    const revision = () => page.evaluate(() => (window as any).__fernworkPdfSession.revision);
+    await page.evaluate(() => { (window as any).__engineDelay = 0; });
+    if (kind === 'frame') {
+      await line.dblclick();
+      await page.keyboard.press('End');
+      await page.keyboard.press('Enter');
+      await page.keyboard.type('Next');
+      await page.keyboard.press('Control+Enter');
+      await waitIdle(page);
+      await page.locator('.oo-pdf-textbox[data-current-text*="Next"]').first().dblclick();
+      await page.keyboard.press('Control+End');
+    } else {
+      await selectPdfTool(page, kind === 'shape' ? 'Rect' : kind === 'comment' ? 'Comment' : 'Text');
+      const box = (await page.locator('.oo-pdf-page-surface').first().boundingBox())!;
+      const x = box.x + box.width * 0.3, y = box.y + box.height * 0.6;
+      if (kind === 'shape') {
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + 180, y + 70, { steps: 6 });
+        await page.mouse.up();
+        await waitIdle(page);
+        await page.mouse.dblclick(x + 90, y + 35);
+      } else await page.mouse.click(x, y);
+    }
+    const field = page.locator('textarea:focus');
+    await expect(field).toBeVisible();
+    await page.keyboard.type('Alpha');
+    await page.keyboard.press('Control+s');
+    await expect.poll(() => state(page)).toMatchObject({ writes: 1, saving: false });
+    const first = await revision();
+    await page.keyboard.type('Beta');
+    await expect(field).toHaveValue(/AlphaBeta$/);
+    await expect(page.locator('.oo-pdf-doc-tab').getByLabel('Unsaved changes')).toBeAttached();
+    await expect.poll(revision, { timeout: 10_000 }).toBeGreaterThan(first);
+    await expect(field).toBeFocused();
+    expect((await state(page)).writes).toBe(1);
+    page.on('dialog', dialog => dialog.accept());
+    await page.reload();
+    await expect(page.locator('.oo-pdf-viewport')).toHaveAttribute('data-pdf-session-status', 'open');
+    await waitIdle(page);
+    await expect(page.locator('.oo-pdf-doc-tab').getByLabel('Unsaved changes')).toBeAttached();
+    await page.evaluate(() => {
+      const w = window as any;
+      w.showSaveFilePicker = async () => w.__appHost.capabilities.shell.desktop.saveHandle({});
+    });
+    await page.keyboard.press('Control+s');
+    await expect.poll(() => state(page)).toMatchObject({ writes: 1, saving: false });
+    const bytes = Buffer.from(await page.evaluate(() => (window as any).__disk.written[0]));
+    const sheet = (await PDFDocument.load(bytes)).getPage(0);
+    const notes = sheet.node.Annots()?.asArray().map(ref => {
+      const text = sheet.doc.context.lookup(ref, PDFDict).lookup(PDFName.of('Contents'));
+      return text instanceof PDFString || text instanceof PDFHexString ? text.decodeText() : '';
+    });
+    expect([await extractPdfText(bytes), ...(notes || [])].join(' ')).toContain('AlphaBeta');
+  });
+}
