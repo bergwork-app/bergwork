@@ -19402,8 +19402,13 @@ function App({ shell = null, siteMenu = null }) {
   const livePdfSessionRef = useRef({ status: 'closed', progress: null });
   const topologyHistoryBaseRef = useRef(new Map());
   const activeDoc = useMemo(() => docs.find(doc => doc.id === activeDocId) || null, [docs, activeDocId]);
+  const blockedSaveNotices = useRef(new Map());
   useLayoutEffect(() => {
-    setToastScopes(activeDocId, new Set(docs.map(doc => doc.id)));
+    const open = new Set(docs.map(doc => doc.id));
+    setToastScopes(activeDocId, open);
+    for (const id of blockedSaveNotices.current.keys()) {
+      if (!open.has(id)) blockedSaveNotices.current.delete(id);
+    }
   }, [activeDocId, docs]);
   const documentOpen = docs.length > 0;
   useEffect(() => { log.info('ui.tool', { tool }); }, [tool]);
@@ -27857,13 +27862,14 @@ function App({ shell = null, siteMenu = null }) {
     }).catch(error => showToast(userFacingError(error, 'Could not delete the page.'), 'error', undefined, { scope: documentId }));
   }, [activeDoc, deletePagesById, keepNewerChoice, selectedPageIndices, showPagesAfterChange]);
 
+  const blockedSave = message => Object.assign(new Error(message), { saveBlocked: true });
   // Once a refused field has closed, its offer still owns an unwritten draft.
   // A later operation can have succeeded, so the queue alone cannot guard Save.
   const requireNoPendingText = useStableCallback(documentId => {
     // A paused PDF says so itself; its notice offers the kept text after it was opened again.
     if (liveRuntimeSafetyState(livePdfRuntimeRef.current, documentId || '').exportBlocked) return;
     if (refusedTextsRef.current.some(entry => documentId ? entry.documentId === documentId
-      : workspaceSnapshotRef.current.docs.some(doc => doc.id === entry.documentId))) throw new Error(REFUSED_TEXT_STOPS_FILE);
+      : workspaceSnapshotRef.current.docs.some(doc => doc.id === entry.documentId))) throw blockedSave(REFUSED_TEXT_STOPS_FILE);
     if ([...fontQuestions.current.values()].some(question => typeof question?.draftText === 'string' && (documentId
       ? question.documentId === documentId : workspaceSnapshotRef.current.docs.some(doc => doc.id === question.documentId)))) {
       throw new Error('Choose a font or correct the pending text first.');
@@ -27881,7 +27887,7 @@ function App({ shell = null, siteMenu = null }) {
           !runtime.retiring && !runtime.readOnly && !refused.errors.length && workspaceSnapshotRef.current.activeDocId === documentId &&
           !liveRuntimeSafetyState(runtime, documentId).exportBlocked);
         if (!await documentInputsSettled(runtime, undefined, stillSafe)) {
-          throw Object.assign(new Error('Nothing was saved: a change just made is still being prepared. Wait a moment, then save again.'), { inputsPending: true });
+          throw blockedSave('Nothing was saved: a change just made is still being prepared. Wait a moment, then save again.');
         }
       }
       await waitForLiveRuntimeCommits(runtime, { rejectOnFailure: true });
@@ -27890,11 +27896,11 @@ function App({ shell = null, siteMenu = null }) {
         throw refused.errors[0];
       }
     } catch (error) {
-      if (error?.inputsPending) throw error;
+      if (error?.saveBlocked) throw error;
       requireNoPendingText(documentId);
       const safety = liveRuntimeSafetyState(runtime);
       if (safety.exportBlocked || safety.readOnly) throw error;
-      throw new Error(`Nothing was saved, because a change could not be applied: ${userFacingError(error, 'The change could not be applied.')} Save again to go on without it.`);
+      throw blockedSave(`Nothing was saved, because a change could not be applied: ${userFacingError(error, 'The change could not be applied.')} Save again to go on without it.`);
     } finally {
       refused.stop();
     }
@@ -28302,6 +28308,9 @@ function App({ shell = null, siteMenu = null }) {
         });
       }
       if (!requestedOptions.pages && !requestedOptions.flatten && !requestedOptions.pdfa) {
+        // A cancelled picker or an export of just some pages leaves the last save warning in place.
+        blockedSaveNotices.current.get(documentId)?.();
+        blockedSaveNotices.current.delete(documentId);
         // The document now carries the name of the file it was saved to; the saved-state fingerprint is
         // taken afresh on the next edit.
         const savedName = saved && typeof nativeSaveHandle?.name === 'string' && nativeSaveHandle.name ? nativeSaveHandle.name : '';
@@ -28326,7 +28335,12 @@ function App({ shell = null, siteMenu = null }) {
           editVersion: Number(activeDoc.editVersion || 0),
         };
       }
-      showToast(userFacingError(error, 'Export failed.'), 'error');
+      const message = userFacingError(error, 'Export failed.');
+      if (error?.saveBlocked) {
+        blockedSaveNotices.current.get(documentId)?.();
+        const dismiss = showToast(`${activeDoc.name} — ${message}`, 'error', 0, { scope: documentId });
+        if (dismiss) blockedSaveNotices.current.set(documentId, dismiss);
+      } else showToast(message, 'error');
       return {
         saved: false,
         downloaded: false,
