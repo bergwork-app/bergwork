@@ -18740,6 +18740,27 @@ function App({ shell = null, siteMenu = null }) {
   useLayoutEffect(() => {
     if (!editingText) { savedField.current = null; setFieldChanged(false); }
   }, [editingText]);
+  // Continue the recovery journal after a pause in typing. Do not start a second native step
+  // while a file is being prepared, or take an unfinished composition from the keyboard.
+  const recoveryTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(recoveryTimer.current), [activeDocId, editingText]);
+  const noteTyping = event => {
+    const field = event.target;
+    if (savedField.current?.field !== field) return;
+    setFieldChanged(changedField(activeDocId));
+    window.clearTimeout(recoveryTimer.current);
+    if (event.nativeEvent.isComposing) return;
+    const recover = () => {
+      if (workspaceClosing || field !== document.activeElement || savedField.current?.field !== field ||
+          !changedField(activeDocId) || !field.value || editingTextRef.current?.waitingForFont) return;
+      if (documentSaveCoordinator.isPending(activeDocId) || liveCommitCountRef.current || stepsPending()) {
+        recoveryTimer.current = window.setTimeout(recover, 350);
+        return;
+      }
+      takeField(field);
+    };
+    recoveryTimer.current = window.setTimeout(recover, 1500);
+  };
   // Work that is in no file yet: changes, and typed text that is still only kept.
   const hasOpenWork = useCallback(doc => changedField(doc?.id) || hasUnsavedPdfChanges(doc) || refusedTextsRef.current.some(entry => entry.documentId === doc?.id) ||
     (holdsTypedText(fontActionWarningRef.current) && fontActionWarningRef.current.documentId === doc?.id), []);
@@ -33747,9 +33768,7 @@ function App({ shell = null, siteMenu = null }) {
         if (event.target.closest('.oo-pdf-topbar-save') && (document.activeElement?.saveTextDraft ||
             document.activeElement?.matches('.oo-pdf-form-input'))) event.preventDefault();
       }}
-      onInputCapture={event => {
-        if (savedField.current?.field === event.target) setFieldChanged(changedField(activeDocId));
-      }}
+      onInputCapture={noteTyping}
       /* Whether a document is open, for the host page (a site may fold its header on a phone then). */
       data-pdf-document={activeDoc ? 'open' : 'none'}
       aria-busy={Boolean(visibleLoadProgress || applyingEdits || normalizingRotation || pageStructureBusy || nativeMutationPending)}
