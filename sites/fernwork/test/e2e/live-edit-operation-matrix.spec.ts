@@ -1930,6 +1930,7 @@ test.describe('live edit operation matrix', () => {
     expect(reopenedText!.width).toBeCloseTo(replacedText!.width, 5);
     expect(reopenedText!.height).toBeCloseTo(replacedText!.height, 5);
 
+    await selectAllObjects(page);
     await page.locator('.oo-pdf-textbox[data-current-text="WIDTH MAP GAP"]').click();
     if (!await inspector.isVisible()) await openLayers(page);
     const reopenedLayer = inspector.locator('.oo-pdf-layer-item.is-active');
@@ -2700,6 +2701,7 @@ test.describe('live edit operation matrix', () => {
     await clickDocTab(page.locator('.oo-pdf-doc-tab').last());
     await expect(page.locator('.oo-pdf-viewport[data-pdf-session-status="open"]'))
       .toBeVisible({ timeout: 30_000 });
+    await selectAllObjects(page);
     const reopened = page.locator('.oo-pdf-textbox[data-source-text*="MATRIX EDIT TEXT"]').first();
     await expect(reopened).toBeVisible({ timeout: 30_000 });
     await reopened.click();

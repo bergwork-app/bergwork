@@ -1244,6 +1244,7 @@ test('Escape and a late preview reply leave the next native gesture without stal
       .not.toBe(oldPageId);
     await expect(freshSurface.locator('canvas.oo-pdf-page-canvas'))
       .toHaveAttribute('data-render-revision', '0', { timeout: 30_000 });
+    await selectAllObjects(page);
     const fresh = freshSurface.locator('.oo-pdf-textbox[data-source-text*="MOVE TEXT"]').first();
     await expect(fresh).toBeVisible();
     try {
@@ -1382,6 +1383,7 @@ test('typed rejection cancels a dependent outline gesture and clears its later a
       .not.toBe(oldPageId);
     await expect(freshSurface.locator('canvas.oo-pdf-page-canvas'))
       .toHaveAttribute('data-render-revision', '0', { timeout: 30_000 });
+    await selectAllObjects(page);
     const fresh = freshSurface.locator('.oo-pdf-textbox[data-source-text*="MOVE TEXT"]').first();
     await expect(fresh).toBeVisible();
     const captureFresh = async (phase: string) => {
@@ -1439,6 +1441,7 @@ test('virtualizing an active outline owner removes its status before a later ges
       .toEqual([]);
 
     await uploadPdf(page, inputs.native);
+    await selectAllObjects(page);
     const fresh = page.locator('.oo-pdf-sheet').first()
       .locator('.oo-pdf-textbox[data-source-text*="MOVE TEXT"]').first();
     await expect(fresh).toBeVisible();
