@@ -1064,6 +1064,11 @@ html[data-theme="light"] :is(body.oo-pdf-workbench-route, .oo-pdf-shell) :is(.oo
   font-size: var(--pdf-ui-text-title);
   font-weight: 600;
   line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oo-ui-dialog-title:lang(de) {
   overflow-wrap: anywhere;
   white-space: normal;
 }
@@ -1096,12 +1101,12 @@ html[data-theme="light"] :is(body.oo-pdf-workbench-route, .oo-pdf-shell) :is(.oo
   background: var(--pdf-panel-2);
 }
 
-/* Keep the whole action visible, including the list of items a save will remove. */
-.oo-ui-dialog-actions .oo-ui-button {
+/* German actions can include the complete list of items a save will remove. */
+.oo-ui-dialog-actions:lang(de) .oo-ui-button {
   height: auto !important;
   padding-block: 4px !important;
 }
-.oo-ui-dialog-actions .oo-ui-button-label {
+.oo-ui-dialog-actions:lang(de) .oo-ui-button-label {
   line-height: 1.3;
   white-space: normal;
   overflow-wrap: anywhere;

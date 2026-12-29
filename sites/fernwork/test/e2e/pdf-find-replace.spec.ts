@@ -415,7 +415,11 @@ test('berg:work PDF with its light and dark appearance', async ({ page }, info) 
   const emoji = readFileSync(ui + '/emoji/openmoji.css', 'utf8').replace(/url\('([^']+)'\)/gu, (_, icon) =>
     'url(data:image/svg+xml;base64,' + readFileSync(path.resolve(ui, 'emoji', icon)).toString('base64') + ')');
   await page.route('**/editor-test.js', route => route.fulfill({ contentType: 'text/javascript', body:
-    loader + "\nawait mountEditor(document.getElementById('pdf-workbench-root'), {setTitle(title) {document.querySelector('.bw-titlebar-name').textContent = title;}});" }));
+    loader + `
+      await mountEditor(document.getElementById('pdf-workbench-root'), {
+        language: () => 'en', onLanguageChange: () => () => {},
+        setTitle(title) { document.querySelector('.bw-titlebar-name').textContent = title; },
+      });` }));
   await page.route(/\/tools\/pdf-tools(?:\?.*)?$/u, route => route.fulfill({ contentType: 'text/html', body:
     `<!doctype html><html data-look="schliff" data-theme="light" class="hc-theme-light"><head><base href="/">
       <style>html,body,#root { margin:0;width:100%;height:100%;overflow:hidden }

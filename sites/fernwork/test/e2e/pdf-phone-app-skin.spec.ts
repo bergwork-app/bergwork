@@ -91,8 +91,15 @@ test('licence search and close fit with large text on a phone', async ({ page },
     app: { name: 'PDF' }, editor: { name: 'Editor', components: [] }, rust: [],
   } }));
   await page.addStyleTag({ content: '.bw-licences-head :is(input, h2) { font-size: 21px; }' });
+  // Load the view at its real module path so its catalogue and the shared formatter resolve as in the app.
+  const source = '/apps/bergwork-pdf/web/src/';
+  for (const file of ['licenses-view.js', 'de.js']) {
+    await page.route('**' + source + file, route => route.fulfill({
+      path: resolve('../..' + source + file), contentType: 'text/javascript',
+    }));
+  }
   await page.addScriptTag({ type: 'module',
-    content: readFileSync(resolve('../../apps/bergwork-pdf/web/src/licenses-view.js'), 'utf8') + '\nvoid showLicences();',
+    content: `import { showLicences } from '${source}licenses-view.js'; void showLicences();`,
   });
   const field = page.getByRole('searchbox', { name: 'Find a component' });
   await expect(field).toBeVisible();
