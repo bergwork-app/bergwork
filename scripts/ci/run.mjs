@@ -94,15 +94,17 @@ function siteChecks() {
     npm(site, 'prepare:shared', 'fixtures');
     run(site, 'node', 'scripts/test-known.mjs', ...(units?.map(f => relative(site, f)) ?? ['test/unit/**/*.test.mjs']));
   } else if (files) {
+    const list = resolve('affected.txt');
+    writeFileSync(list, files.join('\n') + '\n');
     // The critical pass owns the critical cases even if the diff selects their file.
     browser(site, ['chromium'], '--workers=3',
       '--project=chromium', '--grep-invert', '@weekly|@critical', '--pass-with-no-tests',
-      ...files.map(file => 'test/e2e/' + escaped(file) + '$'));
+      '--test-list=' + list);
   } else {
     const critical = kind.startsWith('critical');
     // A single serial pass covers the selected files and the critical cases without duplicates.
     const grep = [...CRITICAL_GREP];
-    if (serial?.length) grep[1] = [grep[1], ...serial.map(escaped)].join('|');
+    if (serial?.length) grep[1] = [grep[1], ...serial.map(test => escaped(test.replaceAll(' › ', ' ')))].join('|');
     env.PW_SPEC_SET = kind.endsWith('serial') ? 'serial' : 'parallel';
     browser(site, critical ? ['chromium'] : ['chromium', 'webkit'],
       '--workers=' + (env.PW_SPEC_SET === 'serial' ? 1 : 3), ...(critical ? ['--project=chromium', ...grep] : []));
