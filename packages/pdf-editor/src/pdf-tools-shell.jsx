@@ -438,6 +438,7 @@ import {
 import { MemoTextItem, TextEditObject } from './pdf-editor/ui/text-item.jsx';
 import { tooLargeToEdit } from './pdf-editor/model/too-large-to-edit.js';
 import { keepingItsFile } from './pdf-editor/model/file-binding.js';
+import { createSaveAgain } from './pdf-editor/persistence/save-again.js';
 import { withImportedMarks } from './pdf-editor/model/imported-marks.js';
 
 const pdfjsLib = window.pdfjsLib;
@@ -21415,6 +21416,44 @@ function App({ shell = null, siteMenu = null }) {
     }
   };
 
+  // A drop, Ctrl+O or a request from the desktop need not move focus. Do this at activation:
+  // a field may have opened while the file was being read. Unmounting it loses its draft.
+  const showDocument = useStableCallback(async (id, { opening = false, page } = {}) => {
+    const editing = editingTextRef.current;
+    if (activeDocId && activeDocId !== id && (editing || opening)) {
+      const runtime = inputRuntimeRef.current;
+      if (editing && !finishShapeWriting()) {
+        if (heldEditorArea()) {
+          endBarSession();
+          finishHeldEditor();
+        }
+        document.activeElement?.blur?.();
+      }
+      // A menu click may already have blurred the field. A source line holds its whole input
+      // (including font choice), a new text box puts its write straight into pendingCommits.
+      const pending = [...(runtime?.pendingInputs || [])];
+      if (editing?.type === 'annotation') pending.push(...(runtime?.pendingCommits || []));
+      if (pending.length && !await withTimeoutFallback(Promise.allSettled(pending), 5_000, null)) {
+        showToast('Still applying the last change. Choose the document again in a moment.', 'warning');
+        return false;
+      }
+      if (workspaceSnapshotRef.current.activeDocId !== activeDocId) return false;
+      if (editingTextRef.current && editingTextRef.current !== editing) return false;
+      try {
+        requireNoPendingText(activeDocId);
+      } catch (error) {
+        showToast(error.message, 'warning');
+        return false;
+      }
+    }
+    setActiveDocId(id);
+    if (Number.isInteger(page) && page > 0) {
+      openAtPageRef.current = { page, frames: 0 };
+      setOpenAtPageTick(tick => tick + 1);
+    }
+    return true;
+  });
+
   const openFilesNow = useCallback(async (files, { showOpenCopy = false } = {}) => {
     const sorted = await sortFilesToOpen(files);
     const { unsupported } = sorted;
@@ -21490,7 +21529,7 @@ function App({ shell = null, siteMenu = null }) {
       }
       if (!loaded.length) {
         if (alreadyOpen.length) {
-          setActiveDocId(alreadyOpen[0].id);
+          if (!await showDocument(alreadyOpen[0].id, { opening: true })) return false;
           showToast(changedSince === alreadyOpen[0]
             ? `${alreadyOpen[0].name} is open from the last session. The file has changed since; close the tab and open it again to see that version.`
             : `${alreadyOpen[0].name} is already open.`, 'info');
@@ -21500,7 +21539,7 @@ function App({ shell = null, siteMenu = null }) {
       setDocs(prev => [...prev, ...loaded]);
       // At once: the next request may be for the same file and come before the list is rendered.
       openDocsRef.current = [...openDocsRef.current, ...loaded];
-      setActiveDocId(projectActiveDocId || loaded[0].id);
+      if (!await showDocument(projectActiveDocId || loaded[0].id, { opening: true })) return false;
       setSelected(null);
       setActivePage(0);
       initialMobileFitRef.current = window.matchMedia?.(PDF_COMPACT_QUERY).matches
@@ -21522,7 +21561,7 @@ function App({ shell = null, siteMenu = null }) {
     } finally {
       setDocumentLoadProgress(null);
     }
-  }, [reportOpenError]);
+  }, [reportOpenError, showDocument]);
   // The list is copied at once: a drop's or an input's own list is empty by the time its turn comes.
   const openFiles = useCallback((files, options) => {
     const list = fileList(files);
@@ -21615,8 +21654,8 @@ function App({ shell = null, siteMenu = null }) {
       // The desktop app may ask for a first page (`--page N`, `file.pdf#page=N`); it is shown once the
       // document is open (see the effect after goToPage).
       const page = Number(event.detail?.page);
-      if (files.length) void openFiles(files, { showOpenCopy: true }).then(() => {
-        if (Number.isInteger(page) && page > 0) openAtPageRef.current = { page, frames: 0 };
+      if (files.length) void openFiles(files, { showOpenCopy: true }).then(shown => {
+        if (shown !== false && Number.isInteger(page) && page > 0) openAtPageRef.current = { page, frames: 0 };
         setOpenAtPageTick(tick => tick + 1);
         event.detail?.opened?.();
       });
@@ -22765,7 +22804,7 @@ function App({ shell = null, siteMenu = null }) {
         await loadFilesInTurn(() => appendFilesNow([], pending.target, [loaded]), []);
       } else {
         setDocs(previous => [...previous, loaded]);
-        setActiveDocId(loaded.id);
+        if (!await showDocument(loaded.id, { opening: true })) return;
         setSelected(null);
         setActivePage(0);
         initialMobileFitRef.current = window.matchMedia?.(PDF_COMPACT_QUERY).matches
@@ -22788,7 +22827,7 @@ function App({ shell = null, siteMenu = null }) {
     } finally {
       setDocumentLoadProgress(null);
     }
-  }, [appendFilesNow, endProtectedPdfPrompt, loadFilesInTurn, protectedPdfPrompt, reportOpenError]);
+  }, [appendFilesNow, endProtectedPdfPrompt, loadFilesInTurn, protectedPdfPrompt, reportOpenError, showDocument]);
 
   // `index` places the page (before or after the current one: Add pages dialog, a thumbnail's menu, the
   // command palette); without it the page is appended as before.
@@ -23136,7 +23175,7 @@ function App({ shell = null, siteMenu = null }) {
         // The box keeps showing the value (it is not what PDFium holds); export writes it as before.
         // Refused for good (no form directory, or a field the form filler does not know): asking again would never end.
         const withoutFont = error?.details?.code === 'character-without-font';
-        if (withoutFont) showToast(characterWithoutFontMessage(error.details.characters, 'This field is not drawn in the PDF: no font in Fernwork has', ''), 'error', 10_000);
+        if (withoutFont) showToast(characterWithoutFontMessage(error.details.characters, `This field is not drawn in the PDF: no font in ${product().appName} has`, ''), 'error', 10_000);
         if (formWriteRefused(error)) {
           formNativeStore.refused(doc.id, sessionKey, write.name, write.value);
         }
@@ -27160,13 +27199,13 @@ function App({ shell = null, siteMenu = null }) {
       const bytes = await materializeDocForUtility(activeDoc);
       const loaded = await loadPdfFromBytes(`${stripExt(activeDoc.name)}-form-design.pdf`, bytes);
       setDocs(current => [...current, { ...loaded, pagesRedacted: hasRedactionMarks(activeDoc) }]);
-      setActiveDocId(loaded.id);
+      if (!await showDocument(loaded.id, { opening: true })) return;
       setActivePage(Math.min(activePage, loaded.pages.length - 1));
       setSelected(null);
       showToast('Editable copy opened. The original and its history are in the previous tab.', 'success');
     } catch (error) { showToast(userFacingError(error, 'The editable copy could not be opened.'), 'error'); }
     finally { setPageStructureCount(count => Math.max(0, count - 1)); }
-  }, [activeDoc, activePage, materializeDocForUtility]);
+  }, [activeDoc, activePage, materializeDocForUtility, showDocument]);
 
   const designFormField = useCallback(async change => {
     const runtime = livePdfRuntimeRef.current;
@@ -27851,6 +27890,20 @@ function App({ shell = null, siteMenu = null }) {
     const timer = window.setTimeout(() => (window.requestIdleCallback ? window.requestIdleCallback(count, { timeout: 5_000 }) : count()), 1_000);
     return () => window.clearTimeout(timer);
   }, [sourcesToCount]);
+  const leftBySave = useStableCallback(async (documentId, saved) => {
+    // The document says what is saved with its next render only; asked before that, a double press would write twice.
+    const taken = () => Number(getLatestWorkspaceDocument(documentId)?.savedEditVersion || 0) >= Number(saved.editVersion || 0);
+    for (let frame = 0; frame < 300 && (frame === 0 || !taken()); frame += 1) await nextFrame();
+    const doc = getLatestWorkspaceDocument(documentId), runtime = livePdfRuntimeRef.current;
+    if (!doc || workspaceSnapshotRef.current.activeDocId !== documentId || desktopExportRef.current?.documentId !== documentId) return 'gone';
+    const coming = runtime?.documentId === documentId && (runtime.pendingInputs?.size || runtime.pendingCommits?.size);
+    return hasUnsavedPdfChanges(doc) || coming ? 'changed' : 'same';
+  });
+  const [saveAgain] = useState(() => createSaveAgain({
+    running: documentId => documentSaveCoordinator.run(documentId, 'pdf', () => undefined),
+    left: leftBySave,
+    save: options => desktopExportRef.current.exportPdf(options),
+  }));
   const performPdfExport = useCallback(async (options = {}) => {
     if (!activeDoc) return;
     const requestedOptions = options?.nativeEvent ? {} : options;
@@ -28174,6 +28227,7 @@ function App({ shell = null, siteMenu = null }) {
         : requestedOptions.suffix
           ? `pdf-export:${requestedOptions.suffix}`
           : 'pdf';
+    if (kind === 'pdf' && documentSaveCoordinator.isPending(activeDoc.id, kind)) return saveAgain(activeDoc.id, requestedOptions);
     return documentSaveCoordinator.run(activeDoc.id, kind, () => performPdfExport(options));
   }, [activeDoc, documentSaveCoordinator, performPdfExport]);
 
@@ -28568,7 +28622,7 @@ function App({ shell = null, siteMenu = null }) {
         formNativeStore.get().editing || rootRef.current?.querySelector('textarea:focus, input:focus, [contenteditable="true"]:focus'))),
     exportRef: desktopExportRef, setDocs, setActiveDocId, setActivePage, setZoom, setSelected, closeDoc, discardAndCloseDoc,
     toggleFullscreen: togglePdfFullscreen,
-    requestPage: page => { openAtPageRef.current = { page, frames: 0 }; setOpenAtPageTick(tick => tick + 1); },
+    showDocument,
   });
 
   // Registered once (stable callback) so Ctrl+S/O/P is never lost to a
@@ -33401,7 +33455,7 @@ function App({ shell = null, siteMenu = null }) {
   ) : null;
 
   const documentMenu = (
-    <DocumentMenu docs={docs} activeDocId={activeDocId} onSelect={setActiveDocId} onClose={closeDoc}
+    <DocumentMenu docs={docs} activeDocId={activeDocId} onSelect={showDocument} onClose={closeDoc}
       onOpenAnother={documentLoadProgress ? null : () => fileInputRef.current?.click()}
       isUnsaved={hasOpenWork} {...chromeMenuProps('doc')}
       // The desktop app moves a document to its own window and offers the recent files.

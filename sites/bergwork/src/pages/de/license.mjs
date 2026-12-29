@@ -1,9 +1,8 @@
 import config from '../../../site.config.mjs';
 import { escapeHtml } from '../../lib/html.mjs';
 
-// Die Lizenz in einfachen Worten (LICENSING.md, LICENSE). Bis zum Public-Tag nicht in Kopf oder Fußzeile verlinkt und
-// noindex (Entscheidung 13.11.2026, interne Notiz decision-publishing-and-websites); verlinkt aus den Apps
-// („Für Firmen“, „Über“) und den Nutzungsbedingungen. Den Volltext liest build.mjs aus der LICENSE im Repo.
+// Die Lizenz in einfachen Worten (LICENSING.md, LICENSE). Seit der Quellcode öffentlich ist, in der Fußzeile verlinkt
+// (site.config.mjs, publicSource), dazu aus den Apps („Für Firmen“, „Über“) und den Nutzungsbedingungen. Den Volltext liest build.mjs aus der LICENSE im Repo.
 export function render({ licenseText = '' } = {}) {
   const mail = escapeHtml(config.contactEmail);
   return {

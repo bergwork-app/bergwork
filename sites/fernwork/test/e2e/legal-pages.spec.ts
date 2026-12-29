@@ -16,7 +16,7 @@ const PAGES = [
 ];
 
 // Hosts in code that are links or placeholders, not connections the browser makes on its own.
-const NOT_CONNECTIONS = new Set(['fernwork.net', 'schema.org', 'example.com', 'fernwork-model-cache.invalid', 'bergwork.app', 'projects.example.invalid',
+const NOT_CONNECTIONS = new Set(['fernwork.net', 'schema.org', 'example.com', 'fernwork-model-cache.invalid', 'bergwork.app', 'projects.example.invalid', 'github.com',
   'openfreemap.org', 'openmaptiles.org', 'www.openstreetmap.org', 'versatiles.org', 'docs.versatiles.org', 'mapterhorn.com']);
 
 function runtimeHosts() {
@@ -130,4 +130,13 @@ test('the ⋯ menu links to berg:work and Projekte instead of Paper2Form', async
     await expect(link).toHaveAttribute('target', '_blank');
     await expect(link).toHaveAttribute('rel', 'noopener');
   }
+});
+
+test('the footer of the home page links to the source code', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem('oo-cookie-dismissed-v1', '1'); });
+  await page.goto('/');
+  const link = page.locator('.fw-footer').getByRole('link', { name: 'Source code' });
+  await expect(link).toHaveAttribute('href', 'https://github.com/bergwork-app/bergwork');
+  await expect(link).toHaveAttribute('rel', 'noopener');
+  await expect(page.locator('.fw-footer')).not.toContainText(/open.source/i);
 });

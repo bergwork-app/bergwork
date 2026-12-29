@@ -418,10 +418,7 @@ export function useDesktopWindow(desktop, deps) {
       },
       closeWindow,
       reload,
-      show: (id, page) => {
-        current().setActiveDocId(id);
-        if (Number.isInteger(page) && page > 0) current().requestPage(page);
-      },
+      show: (id, page) => current().showDocument(id, { opening: true, page }),
       toggleFullscreen: () => current().toggleFullscreen(),
       closeActive: () => {
         const id = snapshot().activeDocId;
@@ -432,7 +429,7 @@ export function useDesktopWindow(desktop, deps) {
         const { docs, activeDocId } = snapshot();
         if (docs.length < 2) return;
         const index = docs.findIndex(doc => doc.id === activeDocId);
-        current().setActiveDocId(docs[(index + delta + docs.length) % docs.length].id);
+        void current().showDocument(docs[(index + delta + docs.length) % docs.length].id);
       },
     });
   }, [desktop]);

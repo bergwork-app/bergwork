@@ -260,7 +260,7 @@ dependencies = [
 
 [[package]]
 name = "bergwork-pdf"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "bergwork-agent-mcp",
  "bergwork-update",
@@ -279,6 +279,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
  "tempfile",
+ "webkit2gtk",
  "windows-sys 0.61.2",
 ]
 

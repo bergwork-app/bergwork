@@ -89,3 +89,26 @@ for (const pause of [300, 900, 1_500]) test(`a Paste while the file is written (
   // The stamp of our own write: another one is taken for a change by another program.
   expect(await state(page)).toEqual({ writes: 1, stamp: 2, unsaved: true, saving: false });
 });
+
+// 100 MB on Windows and Linux: changed again and saved again while "Saving…" stood there. The second Save did nothing, the file had the first change only.
+for (const changed of [true, false]) test(`Save pressed again while one runs: ${changed ? 'the change made meanwhile is saved too' : 'nothing new, no second write'}`, async ({ page }, info) => {
+  const line = await open(page, info.outputPath('plan.pdf'));
+  await page.keyboard.press('ControlOrMeta+c');
+  await page.keyboard.press('ControlOrMeta+v');
+  await expect(line).toHaveCount(2, { timeout: 45_000 });
+  await page.evaluate(() => { const disk = (window as any).__disk; disk.gate = new Promise(resolve => { disk.finish = resolve; }); });
+  await page.keyboard.press('ControlOrMeta+s');
+  await expect.poll(() => page.evaluate(() => (window as any).__disk.writing), { timeout: 45_000 }).toBe(1);
+  if (changed) {
+    await page.keyboard.press('ControlOrMeta+v');
+    await expect(line).toHaveCount(3, { timeout: 45_000 });
+  }
+  for (let press = 0; press < 3; press++) await page.keyboard.press('ControlOrMeta+s');
+  await page.evaluate(() => (window as any).__disk.finish());
+  const writes = changed ? 2 : 1;
+  await expect.poll(async () => (await state(page)).writes, { timeout: 45_000 }).toBe(writes);
+  await page.waitForTimeout(4_000);
+  expect(await state(page)).toEqual({ writes, stamp: writes + 1, unsaved: false, saving: false });
+  const text = await extractPdfText(Buffer.from(await page.evaluate(() => (window as any).__disk.written.at(-1))));
+  expect(text.match(/Erste Zeile/gu)).toHaveLength(changed ? 3 : 2);
+});

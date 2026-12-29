@@ -4,6 +4,22 @@ Versionshinweise der Desktop-App. `scripts/release.mjs` liest den Abschnitt der 
 schreibt ihn ins Update-Manifest; die App zeigt ihn im Update-Dialog. Ältere Stände (0.1.0) waren interne Builds
 ohne Updater.
 
+## 0.1.5 – 2026-12-29
+
+### Deutsch
+
+- Linux: Wer schnell tippt und sofort danebenklickt, verliert keine Buchstaben mehr.
+- Öffnet man eine zweite PDF, während man noch in ein Textfeld schreibt, bleibt der getippte Text erhalten.
+- Strg+S während des Speicherns wird nicht mehr übergangen: Die letzte Änderung wird danach mitgespeichert.
+- Fehlt ein Zeichen in allen Schriften, nennt die Meldung berg:work PDF.
+
+### English
+
+- Linux: typing fast and clicking beside the text at once no longer loses letters.
+- Opening a second PDF while still typing in a text field keeps the typed text.
+- Ctrl+S while a save runs is no longer skipped: the last change is saved right after it.
+- When no font has a character, the message names berg:work PDF.
+
 ## 0.1.4 – 2026-12-28
 
 ### Deutsch

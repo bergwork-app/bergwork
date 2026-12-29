@@ -1260,7 +1260,7 @@ export function mountShell(opts = {}) {
   if (!wrap) { wrap = document.createElement('div'); wrap.className = 'app-container'; main.before(wrap); wrap.append(main); }
   wrap.classList.add('fw-body');
   if (opts.footer) main.insertAdjacentHTML('beforeend', `<footer class="fw-footer fw-ui"><nav class="fw-footer__links" aria-label="Legal">
-    <a href="${esc(legalHref('imprint'))}">Imprint</a><a href="${esc(legalHref('privacy'))}">Privacy</a><a href="${esc(legalHref('tos'))}">Terms</a></nav></footer>`);
+    <a href="${esc(legalHref('imprint'))}">Imprint</a><a href="${esc(legalHref('privacy'))}">Privacy</a><a href="${esc(legalHref('tos'))}">Terms</a><a href="https://github.com/bergwork-app/bergwork" target="_blank" rel="noopener">Source code</a></nav></footer>`);
   const skip = h(`<a class="fw-skip" href="#${esc(main.id)}">${state.arch === 'home' ? 'Skip to search' : 'Skip to tool'}</a>`);
   // Focus the tool without writing #main: the hash belongs to the page's sub-tool tabs.
   skip.addEventListener('click', (e) => {

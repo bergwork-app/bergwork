@@ -156,6 +156,18 @@
   ],
   "escapes": [
     {
+      "id": "ESC-2026-12-29-OPEN-WHILE-TYPING",
+      "date": "2026-12-29",
+      "foundBy": "Linux release check of 0.1.4",
+      "todo": "interne Notiz open-while-typing",
+      "what": "Opening another PDF lost the text still in the focused field",
+      "before": "The tab switch tests committed the line first and the drop test had no open field",
+      "test": "pdf-open-while-typing.spec.ts › drop keeps the edit still in the open field and its Undo",
+      "ranAt": "package check",
+      "action": "Open another file while typing and check the text, unsaved mark and Undo on return, @critical",
+      "status": "fixed with this entry"
+    },
+    {
       "id": "ESC-2026-12-28-LATE-LETTER",
       "date": "2026-12-28",
       "foundBy": "a click test of the Linux app",

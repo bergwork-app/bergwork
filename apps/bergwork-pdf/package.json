@@ -1,6 +1,6 @@
 {
   "name": "@bergwork/pdf",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
   "type": "module",
   "license": "BUSL-1.1",

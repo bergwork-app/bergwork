@@ -1,0 +1,73 @@
+<!doctype html><meta charset="utf-8"><title>input order</title>
+<style>
+  body { margin: 0 }
+  body > * { font: 20px monospace; width: 190px; height: 40px; position: absolute; box-sizing: border-box; left: 10px; top: 10px }
+  #b { left: 220px } #c { left: 430px } #list { top: 70px } #range { top: 130px } #color { top: 190px } #file { top: 250px } #full { top: 310px } #open { top: 370px }
+  #drag { top: 70px; left: 220px; background: orange } #save { top: 130px; left: 220px } #del { top: 130px; left: 430px } #number { top: 250px; left: 220px }
+  #scroll { top: 310px; left: 220px; height: 220px; overflow: scroll } #scroll div { height: 1200px } #step { top: 250px; left: 440px } #read { top: 370px; left: 440px }
+  #paper { top: 430px; left: 440px; background: #ddd } #rows { top: 470px; left: 10px; height: 80px } #rows div { height: 40px } #title { top: 550px; left: 10px; background: #bbb } #frame { top: 490px; left: 440px; height: 60px; border: 0 }
+</style>
+<input id="a"><input id="b"><input id="c"><select id="list"><option>Alpha<option>Beta</select><input id="range" type="range" value="0"><input id="color" type="color">
+<input type="file" hidden id="chooser"><button id="file">File</button><button id="full">Full</button><button id="open">Open</button><button id="read">Read</button>
+<div id="drag">Drag</div><button id="save">Save 1</button><button id="del">Delete</button><input id="number" type="number" value="4"><section id="scroll"><div></div></section>
+<button id="step">More</button><div id="paper"></div><header id="title" data-tauri-drag-region>Title</header>
+<section id="rows"></section>
+<iframe id="frame" srcdoc="<body style='margin:0'><input id=inner style='width:150px;height:40px'><script>addEventListener('keydown', () => { const t = performance.now(); while (performance.now() - t < 90); }, true); addEventListener('keyup', e => { if (e.keyCode === 135) parent.state.marks += 1; }, true)</script>"></iframe>
+<script>
+const by = id => document.getElementById(id), state = { log: [], steps: 0, marks: 0, then: null };
+const log = (...words) => state.log.push(words.join(' '));
+const said = () => { document.title = `${JSON.stringify({ a: by('a').value, b: by('b').value, c: by('c').value, inner: frame.contentDocument.getElementById('inner').value, from: by('b').selectionStart, to: by('b').selectionEnd,
+  range: +range.value, number: +number.value, scroll: by('scroll').scrollTop, focus: document.activeElement.id, ...state, then: undefined })} ${Math.random()}`; };
+// 90 ms for a letter, as the Linux app needs on a machine without a graphics card.
+addEventListener('keydown', () => { const start = performance.now(); while (performance.now() - start < (state.then === 'slow keys' ? 2600 : 90)); }, true);
+// The mark must reach nobody.
+for (const type of ['keydown', 'keypress', 'keyup']) addEventListener(type, event => { if (event.keyCode === 135) state.marks += 1; }, true);
+addEventListener('input-order-dropped', () => log('dropped'));
+// When the first press that came through was made, and when the page changed: made after it, the person saw the change.
+addEventListener('pointerdown', event => { if (event.isTrusted) state.pressed ??= event.timeStamp; }, true);
+// What the page does with the last letter, while the click waits.
+by('a').oninput = () => {
+  if (by('a').value.length !== 6) return;
+  state.changed = performance.now();
+  if (state.then === 'swap' || state.then === 'press given again') { by('save').style.left = '430px'; del.style.left = '220px'; }
+  if (state.then === 'redraw') { const again = by('save').cloneNode(true); again.onclick = by('save').onclick; by('save').replaceWith(again); }
+  if (state.then === 'other row') rows('b');
+  if (state.then === 'rows move') by('rows').prepend(rowOf('b'));
+  if (state.then === 'same row') rows('a');
+  if (state.then === 'number') by('save').textContent = 'Save 2';
+  if (state.then === 'title') by('save').title = 'Saves the file, last saved now';
+  if (state.then === 'word') by('save').textContent = 'Discard';
+  // A comment being answered: the text of its row grows with every letter. The row has no key.
+  if (state.then === 'row text') by('rows').firstChild.append(' and one more');
+  // A row used again for another object, as React does without keys.
+  if (state.then === 'row used again') by('rows').firstChild.dataset.layerKey = 'text:2';
+  if (state.then === 'frame over') frame.style.cssText = 'left:220px;top:130px;z-index:1';
+  if (state.then === 'cover') del.style.cssText = 'left:440px;top:430px;z-index:1';
+};
+// Rows with a button of the same name each, as in a list of layers.
+const rows = (...keys) => { by('rows').replaceChildren(...keys.map(rowOf)); };
+const rowOf = key => { const row = document.createElement('div'), lock = document.createElement('button'); row.dataset.layerKey = key; lock.textContent = 'Lock layer'; lock.onclick = () => log('lock', row.dataset.layerKey); row.append(lock); return row; };
+// A field that needs long to take the click (a page is read).
+by('b').onpointerdown = () => { const start = performance.now(); while (state.then === 'slow click' && performance.now() - start < 1200); };
+let wait = 0, repeat = 0;
+const stop = () => { clearTimeout(wait); clearInterval(repeat); };
+step.onpointerdown = event => { event.preventDefault(); state.steps += 1; stop(); wait = setTimeout(() => { repeat = setInterval(() => { state.steps += 1; }, 70); }, 450); };
+step.onpointerup = step.onpointercancel = step.onpointerleave = stop;
+drag.onpointerdown = event => { drag.setPointerCapture(event.pointerId); log('capture', drag.hasPointerCapture(event.pointerId)); };
+drag.onpointerup = () => log('drag end');
+by('save').onclick = () => log('save'); del.onclick = () => log('delete'); paper.onclick = () => log('paper');
+// The editor gives a press again by itself when the page under it was not read yet: that is no click of the person.
+paper.addEventListener('pointerdown', event => { if (event.isTrusted && state.then === 'press given again') for (const type of ['pointerdown', 'pointerup', 'pointerdown', 'pointerup']) paper.dispatchEvent(new PointerEvent(type, { bubbles: true })); }); by('title').onmousedown = () => log('window moves');
+file.onclick = () => chooser.click(); by('open').onclick = () => window.open('about:blank', '_blank');
+full.onclick = () => document.documentElement.requestFullscreen().then(() => { log('full'); document.exitFullscreen(); }).catch(error => log('full', error.name));
+read.onclick = () => navigator.clipboard.readText().then(() => log('read')).catch(error => log('read', error.name));
+// Later, and for all to see: Delete stands where Save was.
+const swapped = () => { frame.style.cssText = ''; by('save').style.left = '430px'; del.style.left = '220px'; };
+const reset = then => {
+  frame.style.cssText = '';
+  stop(); Object.assign(state, { log: [], steps: 0, marks: 0, then, changed: null, pressed: null }); by('save').style.left = '220px'; by('save').textContent = 'Save 1'; by('save').title = 'Saves the file'; del.style.cssText = 'left:430px;top:130px';
+  rows(then === 'row used again' ? 'text:1' : 'a');
+  if (then === 'row text') { const item = document.createElement('li'); item.append(...by('rows').firstChild.childNodes); by('rows').replaceChildren(item); }
+  by('a').value = by('c').value = frame.contentDocument.getElementById('inner').value = ''; by('b').value = '0123456789'; by('b').setSelectionRange(0, 0); range.value = 0; number.value = 4; by('scroll').scrollTop = 0; by('a').focus();
+};
+</script>

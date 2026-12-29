@@ -9,7 +9,8 @@ function apply(theme: Theme) {
 }
 
 // Design folgt dem Konto (domain/account-prefs.ts, „Nur auf diesem Gerät“ wählbar)
-const saved = (): Theme => (accountPrefs().get("theme") === "light" ? "light" : "dark");
+// Ohne eigene Wahl dunkel; nur die Demo auf der Webseite startet hell (VITE_START_THEME, sites/bergwork/build.mjs)
+const saved = (): Theme => ((accountPrefs().get("theme") ?? import.meta.env.VITE_START_THEME) === "light" ? "light" : "dark");
 let current: Theme = saved();
 
 /** Android-Gerät: Handy-Skala nach Material 3 (16/14/12, kein großer Titel) statt Apple (17/15/13, großer Titel) –

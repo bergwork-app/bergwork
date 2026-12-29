@@ -748,9 +748,7 @@
    ],
    "ueberschrift/neue_zeile": [
     "abstaende",
-    "neu_geoeffnet",
     "poppler_zeile",
-    "redo",
     "rest_der_zeile"
    ],
    "fliesstext/wort_fett": [
@@ -975,6 +973,10 @@
    ],
    "ueberschrift/wort_gleiche_buchstaben": [
     "strichstaerke"
+   ],
+   "ueberschrift/neue_zeile": [
+    "poppler_zeile",
+    "rest_der_zeile"
    ]
   },
   "pdfium/bug_1029.pdf": {
@@ -1303,10 +1305,6 @@
    ]
   },
   "pdfjs/pdfjs_wikipedia.pdf": {
-   "ueberschrift/neue_zeile": [
-    "neu_geoeffnet",
-    "redo"
-   ],
    "fliesstext/neue_zeile": [
     "poppler_zeile"
    ]
@@ -1492,12 +1490,6 @@
    ]
   },
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf": {
-   "fliesstext/anfang_mitte_ende": [
-    "redo"
-   ],
-   "fliesstext/leerzeichen": [
-    "redo"
-   ],
    "fliesstext/loeschen": [
     "redo"
    ],
@@ -1506,15 +1498,6 @@
     "redo"
    ],
    "fliesstext/wort_gleiche_buchstaben": [
-    "redo"
-   ],
-   "ueberschrift/anfang_mitte_ende": [
-    "redo"
-   ],
-   "ueberschrift/leerzeichen": [
-    "redo"
-   ],
-   "ueberschrift/loeschen": [
     "redo"
    ],
    "ueberschrift/wort_fremde_zeichen": [
@@ -1533,7 +1516,6 @@
     "abstaende",
     "neu_geoeffnet",
     "poppler_zeile",
-    "redo",
     "rest_der_zeile",
     "vorschau_gleich_ergebnis",
     "vorschau_neu"
@@ -1543,8 +1525,6 @@
     "neu_geoeffnet",
     "neue_zeile_stil",
     "poppler_zeile",
-    "redo",
-    "rest_der_zeile",
     "vorschau_neu"
    ],
    "ueberschrift/zeile_kleiner_verschoben": [
@@ -1553,10 +1533,6 @@
    ],
    "ueberschrift/zeile_farbe_kleiner": [
     "neu_geoeffnet"
-   ],
-   "fliesstext/zeile_loeschen": [
-    "redo",
-    "undo"
    ],
    "fliesstext/alles_loeschen_neu_tippen": [
     "redo"
@@ -1577,15 +1553,11 @@
    "fliesstext/zeile_kleiner_verschoben": [
     "neu_geoeffnet",
     "redo",
-    "rest_der_seite",
-    "seite_geaendert",
-    "undo",
     "vorschau_neu"
    ],
    "fliesstext/zeile_farbe_kleiner": [
     "neu_geoeffnet",
     "redo",
-    "undo",
     "vorschau_gleich_ergebnis"
    ]
   },
@@ -1826,14 +1798,17 @@
   },
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf": {
    "ueberschrift/anfang_mitte_ende": [
-    "undo"
+    "undo",
+    "redo"
    ],
    "ueberschrift/loeschen": [
     "undo",
-    "vorschau_neu"
+    "vorschau_neu",
+    "redo"
    ],
    "fliesstext/anfang_mitte_ende": [
-    "undo"
+    "undo",
+    "redo"
    ],
    "fliesstext/wort_fremde_zeichen": [
     "undo"
@@ -1853,14 +1828,16 @@
     "seite_geaendert"
    ],
    "ueberschrift/leerzeichen": [
-    "vorschau_neu"
+    "vorschau_neu",
+    "redo"
    ],
    "ueberschrift/zeile_loeschen": [
     "redo",
     "undo"
    ],
    "ueberschrift/wort_fett": [
-    "undo"
+    "undo",
+    "redo"
    ],
    "fliesstext/wort_fett": [
     "redo",
@@ -1870,9 +1847,30 @@
     "wort_anders"
    ],
    "fliesstext/wort_gleiche_buchstaben": [
-    "undo"
+    "undo",
+    "vorschau_gleich_ergebnis",
+    "vorschau_neu"
    ],
    "fliesstext/leerzeichen": [
+    "undo",
+    "redo"
+   ],
+   "ueberschrift/neue_zeile": [
+    "redo",
+    "rest_der_zeile",
+    "seite_geaendert"
+   ],
+   "fliesstext/zeile_loeschen": [
+    "redo",
+    "undo"
+   ],
+   "fliesstext/zeile_kleiner_verschoben": [
+    "rest_der_seite",
+    "seite_geaendert",
+    "undo",
+    "vorschau_gleich_ergebnis"
+   ],
+   "fliesstext/zeile_farbe_kleiner": [
     "undo"
    ]
   },
@@ -1917,6 +1915,11 @@
     "neu_geoeffnet",
     "redo",
     "vorschau_gleich_ergebnis"
+   ],
+   "ueberschrift/neue_zeile": [
+    "neu_geoeffnet",
+    "redo",
+    "vorschau_gleich_ergebnis"
    ]
   },
   "nasa-ntrs/20150023115.pdf": {
@@ -1950,6 +1953,12 @@
   "pypdf-sample-files/GeoTopo.pdf": {
    "fliesstext/neue_zeile": [
     "rest_der_seite"
+   ]
+  },
+  "pdfjs/pdfjs_wikipedia.pdf": {
+   "ueberschrift/neue_zeile": [
+    "neu_geoeffnet",
+    "redo"
    ]
   }
  },
@@ -2508,6 +2517,18 @@
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/wort_fett: seite_geaendert": "Kleinigkeit. Das Vergleichsbild zeigt noch den Stand vor der Änderung. In der gespeicherten Datei ist die Änderung enthalten.",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/wort_fett: wort_anders": "Kleinigkeit. Das Vergleichsbild zeigt noch den Stand vor der Änderung. In der gespeicherten Datei ist die Änderung enthalten.",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/wort_gleiche_buchstaben: undo": "Die große Karte war nach Rückgängig im Lauf vom 28.12. rechtzeitig gezeichnet. Zuvor wich der Bildvergleich ab.",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/leerzeichen: undo": "Die große Karte war nach Rückgängig im Lauf vom 28.12. rechtzeitig gezeichnet. Zuvor wich der Bildvergleich ab."
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/leerzeichen: undo": "Die große Karte war nach Rückgängig im Lauf vom 28.12. rechtzeitig gezeichnet. Zuvor wich der Bildvergleich ab.",
+  "ohchr-udhr/udhr-ukr.pdf · ueberschrift/neue_zeile: vorschau_gleich_ergebnis": "Schwankt seit dem 24.12.: Nach Enter steht beim Tippen, nach dem Übernehmen und nach Redo nicht immer dieselbe Ersatzschrift. Der Text ist in der Datei vollständig. Siehe enter-shows-another-substitute-font.md.",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/leerzeichen: redo": "Die große Karte wird langsam gezeichnet, das Prüfbild kommt mal davor und mal danach. Die Änderung steht in der gespeicherten Datei (Lauf vom 28.12.).",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/anfang_mitte_ende: redo": "Die große Karte wird langsam gezeichnet, das Prüfbild kommt mal davor und mal danach. Die Änderung steht in der gespeicherten Datei (Lauf vom 28.12.).",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/loeschen: redo": "Die große Karte wird langsam gezeichnet, das Prüfbild kommt mal davor und mal danach. Die Änderung steht in der gespeicherten Datei (Lauf vom 28.12.).",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/neue_zeile: seite_geaendert": "Die große Karte wird langsam gezeichnet, das Prüfbild kommt mal davor und mal danach. Die Änderung steht in der gespeicherten Datei (Lauf vom 28.12.).",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/leerzeichen: redo": "Die große Karte wird langsam gezeichnet, das Prüfbild kommt mal davor und mal danach. Die Änderung steht in der gespeicherten Datei (Lauf vom 28.12.).",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/anfang_mitte_ende: redo": "Die große Karte wird langsam gezeichnet, das Prüfbild kommt mal davor und mal danach. Die Änderung steht in der gespeicherten Datei (Lauf vom 28.12.).",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/zeile_kleiner_verschoben: vorschau_gleich_ergebnis": "Die große Karte wird langsam gezeichnet, das Prüfbild kommt mal davor und mal danach. Die Änderung steht in der gespeicherten Datei (Lauf vom 28.12.).",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/wort_gleiche_buchstaben: vorschau_gleich_ergebnis": "Die große Karte wird langsam gezeichnet, das Prüfbild kommt mal davor und mal danach. Die Änderung steht in der gespeicherten Datei (Lauf vom 28.12.).",
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/wort_gleiche_buchstaben: vorschau_neu": "Die große Karte wird langsam gezeichnet, das Prüfbild kommt mal davor und mal danach. Die Änderung steht in der gespeicherten Datei (Lauf vom 28.12.).",
+  "pdfcpu/text_annotations.pdf · ueberschrift/neue_zeile: poppler_zeile": "Kleinigkeit: Die Hervorhebung reicht seit 553565c38 wieder über die ganze Zeile (davor endete sie mitten im Wort), hat aber eckige statt runde Enden, und die Zeile steht in einer ähnlichen Schrift. Der Text ist in der Datei vollständig.",
+  "pdfcpu/text_annotations.pdf · ueberschrift/neue_zeile: rest_der_zeile": "Kleinigkeit: Die Hervorhebung reicht seit 553565c38 wieder über die ganze Zeile (davor endete sie mitten im Wort), hat aber eckige statt runde Enden, und die Zeile steht in einer ähnlichen Schrift. Der Text ist in der Datei vollständig."
  }
 }

@@ -3,6 +3,7 @@
 // form field; the screen still shows what was typed. Every way text gets into the file asks here first and then lets the
 // normal text writer set the text in the face's bundled twin (Liberation, the same widths) and the fallback faces.
 
+import { product } from '../brand.js';
 import { libraryFace, resolveLibraryFontSubstitution } from '../interaction/bundled-font-library.js';
 import { charactersOutsideWinAnsi } from './base14-range-encoding.js';
 
@@ -44,7 +45,8 @@ export function charactersWithoutFont(shapedLines) {
   return [...missing];
 }
 
-export function characterWithoutFontMessage(characters, start = 'No font in Fernwork has', consequence = 'Nothing was changed in your PDF. ') {
+/** `start` names the product of this page. A Worker does not know it: the page words its message anew (PdfEngineError). */
+export function characterWithoutFontMessage(characters, start = `No font in ${product().appName} has`, consequence = 'Nothing was changed in your PDF. ') {
   const shown = characters.slice(0, 5).map(character => `“${character}”`).join(', ');
   return `${start} the character${characters.length === 1 ? '' : 's'} ${shown}${characters.length > 5 ? ' …' : ''}. ` +
     `${consequence}Remove ${characters.length === 1 ? 'it' : 'them'} and try again.`;

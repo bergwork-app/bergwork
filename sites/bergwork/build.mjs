@@ -78,7 +78,7 @@ async function writeText(relative, text) {
 const projectsApp = path.join(root, '..', '..', 'apps', 'bergwork-projects');
 function buildProjectsDemo() {
   if (process.env.BERGWORK_SKIP_DEMO === '1') { warnings.push('BERGWORK_SKIP_DEMO=1: /demo/projects/ was not built.'); return; }
-  const run = (command, args) => execFileSync(command, args, { cwd: projectsApp, stdio: ['ignore', 'ignore', 'inherit'] });
+  const run = (command, args) => execFileSync(command, args, { cwd: projectsApp, env: { ...process.env, VITE_START_THEME: 'light' }, stdio: ['ignore', 'ignore', 'inherit'] });
   if (!existsSync(path.join(projectsApp, 'node_modules', 'vite'))) run('npm', ['ci', '--no-audit', '--no-fund', '--loglevel=error']);
   run(process.execPath, [path.join('node_modules', 'vite', 'bin', 'vite.js'), 'build', '--base', '/demo/projects/', '--outDir', path.join(dist, 'demo', 'projects'), '--emptyOutDir', '--logLevel', 'error']);
 }

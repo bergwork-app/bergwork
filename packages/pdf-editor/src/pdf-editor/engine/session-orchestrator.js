@@ -9,6 +9,7 @@ import {
 import { canonicalSerialize } from '../model/commands.js';
 import { countObjectDelta, objectDeltaEnabled, recordObjectsDelta, traceObjectLists } from '../model/object-delta.js';
 import { RenderPriority } from '../rendering/render-scheduler.js';
+import { characterWithoutFontMessage } from '../text/letters-outside-standard-faces.js';
 
 export const EngineSessionState = Object.freeze({
   CLOSED: 'closed',
@@ -25,7 +26,8 @@ export class PdfEngineError extends Error {
    * @param {unknown} [details]
    */
   constructor(code, message, details) {
-    super(message);
+    const { code: reason, characters } = /** @type {{ code?: string, characters?: string[] }} */ (details ?? {});
+    super(reason === 'character-without-font' && characters?.length ? characterWithoutFontMessage(characters) : message);
     this.name = 'PdfEngineError';
     this.code = code;
     this.details = details;

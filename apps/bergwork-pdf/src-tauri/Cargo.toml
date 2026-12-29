@@ -1,6 +1,6 @@
 [package]
 name = "bergwork-pdf"
-version = "0.1.4"
+version = "0.1.5"
 description = "berg:work PDF: native shell around the Fernwork PDF editor"
 authors = ["berg:work"]
 edition.workspace = true
@@ -41,6 +41,8 @@ rustix = { version = "1", features = ["fs"] }
 # Print (src/print.rs), in the versions Tauri uses; cairo reads the pages as PNG.
 gtk = "0.18"
 cairo-rs = { version = "0.18", features = ["png"] }
+# Keys and clicks in their order (packages/host-tauri/src/input_order.rs), in the version wry uses.
+webkit2gtk = "2.0"
 
 [target.'cfg(windows)'.dependencies]
 png = "0.18"

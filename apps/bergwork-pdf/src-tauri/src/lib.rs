@@ -26,6 +26,9 @@ mod clipboard_image;
 #[path = "../../../../packages/host-tauri/src/dialog_folder.rs"]
 mod dialog_folder;
 #[cfg(target_os = "linux")]
+#[path = "../../../../packages/host-tauri/src/input_order.rs"]
+mod input_order;
+#[cfg(target_os = "linux")]
 mod print;
 #[cfg(target_os = "linux")]
 #[path = "../../../../packages/host-tauri/src/start_folder.rs"]

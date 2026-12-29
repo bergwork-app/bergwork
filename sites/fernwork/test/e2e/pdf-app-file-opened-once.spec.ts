@@ -3,7 +3,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
-import { openPdfTools, selectAllObjects } from './util';
+import { clickDocTab, openPdfTools, selectAllObjects } from './util';
 import { nativeFilesSource, offerFiles } from './support/native-host';
 
 test.setTimeout(150_000);
@@ -145,4 +145,21 @@ test('started without a file, or with the file gone, the document is there once 
   expect(await binding(page)).toEqual([null]);
   await selectAllObjects(page);
   await expect(line(page, 'Neuer Stand')).toBeAttached({ timeout: 30_000 });
+});
+
+test('a double click on an already open file keeps the text being typed in another one', async ({ context }) => {
+  const page = await newVersion(context, { bytes: await pdf('First file'), modifiedMs: STAMP });
+  await expect.poll(() => binding(page)).toEqual([AT]);
+  await page.locator('.oo-pdf-shell input[type="file"][accept*=".pdf"]').first().setInputFiles({
+    name: 'other.pdf', mimeType: 'application/pdf', buffer: await pdf('Other file'),
+  });
+  await expect(tabs(page).last()).toContainText('other.pdf');
+  await ready(page);
+  await selectAllObjects(page);
+  await line(page, 'Other file').dblclick();
+  await page.locator('.oo-pdf-textbox textarea').fill('Still typing');
+  await doubleClick(page);
+  await expect(line(page, 'First file')).toBeVisible();
+  await clickDocTab(tabs(page).last());
+  await expect(line(page, 'Still typing')).toBeVisible();
 });

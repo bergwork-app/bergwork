@@ -8,10 +8,10 @@ export default {
   },
   // Use the same general office for the embedded demo, direct links and download fallback.
   projectsPreview: (lang) => `/demo/projects/?seed=allgemein&lang=${lang}`,
-  // One line for the day the source code is public: enter the address of the repository. That adds the GitHub link to the right
-  // of the header (Florian, 2026-12-28), the link and the licence in plain words to the footer and the download pages, and lets
-  // search engines find /license/. Who pays and who does not is on /pricing/ (Florian, 2026-12-28; before, no page said so).
-  publicSource: { repository: '', get on() { return Boolean(this.repository); } },
+  // The source code is public since 2026-12-29: source-available under BSL 1.1, so never call it Open Source. The address of the
+  // repository adds the GitHub link to the right of the header (Florian, 2026-12-28), the link and the licence in plain words to
+  // the footer and the download pages, and lets search engines find /license/. Who pays and who does not is on /pricing/.
+  publicSource: { repository: 'https://github.com/bergwork-app/bergwork', get on() { return Boolean(this.repository); } },
   products: {
     projects: 'berg:work Projects',
     pdf: 'berg:work PDF', // CONFIRM: working product name.

@@ -1,9 +1,8 @@
 import config from '../../site.config.mjs';
 import { escapeHtml } from '../lib/html.mjs';
 
-// The licence in plain words (LICENSING.md, LICENSE). Until the public day not linked from header or footer and
-// noindex (decision of 2026-11-13, interne Notiz decision-publishing-and-websites); linked from the apps
-// ("For enterprise", "About") and the terms of use. build.mjs reads the full text from the repository's LICENSE.
+// The licence in plain words (LICENSING.md, LICENSE). Linked from the footer since the source code is public
+// (site.config.mjs, publicSource), from the apps ("For enterprise", "About") and from the terms of use. build.mjs reads the full text from the repository's LICENSE.
 export function render({ licenseText = '' } = {}) {
   const mail = escapeHtml(config.contactEmail);
   return {

@@ -17,3 +17,8 @@ the symbol, so `scripts/check-clipboard-guard.mjs` runs as `beforeBundleCommand`
 Include `src/dialog_folder.rs` by path on Linux (needs `rustix` with `fs`, and `tempfile` for its tests) and start every
 file dialog in the folder it returns. GTK would otherwise start in the working directory, which in an AppImage is the
 program's own folder. Never change the working directory instead: the bundled WebKit depends on it.
+
+Include `src/input_order.rs` by path on Linux (needs `gtk` and `webkit2gtk` in the versions wry uses) and call `install(&view.inner())` in
+`with_webview` right after a window is built. Keys and clicks then reach the page in the order they were made; WebKitGTK alone lets a click overtake letters
+the page has not had yet. It works at the door of the program (`gdk_event_handler_set`), so nobody else may set that handler. `BERGWORK_INPUT_ORDER=off` switches it off.
+Test with real input: `apps/bergwork-pdf/tests/input-order/run.py`.
