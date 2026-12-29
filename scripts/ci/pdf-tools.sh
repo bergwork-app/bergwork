@@ -11,10 +11,13 @@ if [[ ${1:-} == --prepare ]]; then
   # the download. Interrupted downloads cannot leave an installed package behind.
   for attempt in 1 2 3; do
     if sudo timeout 90 apt-get -y --download-only install "${packages[@]}"; then
-      find /var/cache/apt/archives -maxdepth 1 -name '*.deb' -exec cp -t "$cache" {} +
-      exit 0
+      break
+    fi
+    if [[ $attempt == 3 ]]; then
+      echo '::warning::Incomplete PDF tool cache. Each test job will fetch any missing packages.'
     fi
   done
-  exit 1
+  find /var/cache/apt/archives -maxdepth 1 -name '*.deb' -exec cp -t "$cache" {} +
+  exit 0
 fi
 sudo apt-get -y -o "Dir::Cache::archives=$cache" install "${packages[@]}"
