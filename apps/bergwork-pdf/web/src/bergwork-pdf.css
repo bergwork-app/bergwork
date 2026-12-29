@@ -1387,3 +1387,11 @@ html[data-look='schliff'] .oo-pdf-shell .oo-pdf-doc-tab .oo-pdf-unsaved::after {
   font-weight: 400;
 }
 html[data-look='schliff'] .oo-pdf-shell .oo-pdf-doc-menu-unsaved { color: var(--app-fg-strong); }
+
+@media (pointer: coarse) {
+  html:root .bw-titlebar-actions > .bw-titlebar-button {
+    width: 44px;
+    height: 44px;
+  }
+  .bw-titlebar-actions > .bw-enterprise-button { min-height: 44px; }
+}

@@ -10,7 +10,7 @@ const css = (file: string): string => readFileSync(file, 'utf8').replace(/@impor
 
 async function app(page: Page) {
   const ui = resolve('../../packages/ui-bergwork');
-  const styles = [ui + '/src/css/index.css', ui + '/schliff/look.css', ui + '/schliff/tinte.css',
+  const styles = [ui + '/src/css/index.css', ui + '/schliff/look.css', ui + '/schliff/tinte.css', ui + '/schliff/enterprise/enterprise-button.css',
     resolve('../../apps/bergwork-pdf/web/src/bergwork-pdf.css')].map(css).join('\n');
   await page.addInitScript(() => localStorage.setItem('oo-cookie-dismissed-v1', '1'));
   await page.goto('/tools/pdf-tools#document');
@@ -57,4 +57,29 @@ test('phone document tools: the active mark runs under its own label', async ({ 
   expect(mark.left).toBeGreaterThanOrEqual(0);
   expect(mark.top).toBeGreaterThanOrEqual(mark.height);
   expect(mark.width).toBeGreaterThan(20);
+});
+
+test('the app title bar leaves separate finger-sized targets for its actions', async ({ page }) => {
+  await app(page);
+  await page.evaluate(() => {
+    const header = document.createElement('header');
+    header.className = 'bw-titlebar';
+    header.innerHTML = `<div class="bw-titlebar-brand">PDF</div><div class="bw-titlebar-document"></div>
+      <div class="bw-titlebar-actions"><button class="bw-titlebar-button">Share</button>
+      <button class="bw-enterprise-button">For enterprise</button>
+      <button class="bw-titlebar-button">Info</button><button class="bw-titlebar-button">Style</button></div>`;
+    document.body.prepend(header);
+  });
+  for (const [width, height] of [[360, 800], [430, 930], [800, 360]]) {
+    await page.setViewportSize({ width, height });
+    const boxes = await page.locator('.bw-titlebar-actions button:visible').evaluateAll(nodes =>
+      nodes.map(node => node.getBoundingClientRect().toJSON()));
+    expect(boxes).toHaveLength(width > 640 ? 4 : 3);
+    for (const [index, box] of boxes.entries()) {
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.left).toBeGreaterThanOrEqual(boxes[index - 1]?.right ?? 0);
+      expect(box.right).toBeLessThanOrEqual(width);
+    }
+  }
 });
