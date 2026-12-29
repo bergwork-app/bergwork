@@ -1,14 +1,14 @@
 # Desktop-Builds der berg:work-Apps auf GitHub Actions: macOS (ohne Apple-Konto), Windows oder Linux.
 #
-# Läuft NIE von selbst: nur von Hand (workflow_dispatch) UND nur, wenn im Repository die Variable
-# BERGWORK_CI_BUILDS = "true" gesetzt ist (Settings › Secrets and variables › Actions › Variables).
+# Läuft NIE von selbst: nur von Hand (workflow_dispatch). Beim Mac-Test test_macs bestätigen. Sonst muss
+# BERGWORK_CI_BUILDS = "true" gesetzt sein (Settings › Secrets and variables › Actions › Variables).
 #
 # Keine Geheimnisse, auch nicht als GitHub-Secrets: Die Signierschlüssel für Updates bleiben beim Herausgeber. Was hier
 # entsteht, sind Pakete zum Testen ohne Update-Signatur. Veröffentlicht wird von hier nichts.
 #
 # macOS: ohne Apple-Konto, also nicht notarisiert. Die App bekommt nur die örtliche Signatur („-“), ohne die sie auf
 # Apple-Chips als beschädigt gilt. Beim ersten Start: Systemeinstellungen › Datenschutz & Sicherheit › „Dennoch öffnen“.
-# Gebaut wird für Apple-Chips (arm64), nicht für Intel-Macs.
+# Auf beiden Architekturen wird das gebaute Programm mit seinem eigenen Fenster geprüft.
 name: desktop-builds
 
 on:
@@ -20,6 +20,10 @@ on:
         options: [macos, windows, linux]
         default: macos
         required: true
+      test_macs:
+        description: Testpakete auf beiden Standard-Macs bauen und starten
+        type: boolean
+        default: false
       apps:
         description: "Apps (Komma-getrennt): pdf, image, projects"
         default: "pdf,image"
@@ -35,13 +39,73 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
-    if: vars.BERGWORK_CI_BUILDS == 'true'
-    runs-on: ${{ fromJSON('{"macos":"macos-15","windows":"windows-2022","linux":"ubuntu-24.04"}')[inputs.platform] }}
+  mac:
+    # Larger runners cost money even for public code. Only the two native standard images.
+    if: github.repository == 'bergwork-app/bergwork' && github.event.repository.visibility == 'public' && inputs.platform == 'macos' && (inputs.test_macs || vars.BERGWORK_CI_BUILDS == 'true')
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        os: [macos-15, macos-15-intel]
+        app: [projects, pdf, image]
+    timeout-minutes: 75
     env:
-      BUNDLES: ${{ fromJSON('{"macos":"dmg,app","windows":"nsis","linux":"appimage,deb"}')[inputs.platform] }}
-      # Nur macOS liest das; „-“ ist die Signatur ohne Konto und ohne Schlüssel
-      APPLE_SIGNING_IDENTITY: "-"
+      APPLE_SIGNING_IDENTITY: '-'
+      APP: ${{ matrix.app }}
+    steps:
+      - if: contains(inputs.apps, matrix.app)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: contains(inputs.apps, matrix.app)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Native test bundle
+        if: contains(inputs.apps, matrix.app)
+        run: |
+          rustup toolchain install 1.98 --profile minimal --no-self-update
+          export RUSTUP_TOOLCHAIN=1.98
+          npm ci
+          cd "apps/bergwork-$APP"
+          config='{"bundle":{"createUpdaterArtifacts":false,"licenseFile":"../../../docs/legal/INSTALLER-LICENSE.en.txt"}}'
+          if [[ $APP == projects ]]; then
+            npm ci
+            node scripts/fetch-pdfium.mjs mac
+            config=$(node --input-type=module -e '
+              import { pdfiumResources } from "./scripts/fetch-pdfium.mjs";
+              console.log(JSON.stringify({ bundle: { createUpdaterArtifacts: false, resources: pdfiumResources("mac") } }));
+            ')
+            node scripts/tauri-build.mjs --bundles app --config "$config"
+          else
+            if [[ $APP == image ]]; then npm ci --prefix ../../packages/image-editor; fi
+            node scripts/tauri.mjs build --bundles app --config "$config"
+          fi
+          cd ../..
+          target=apps/bergwork-$APP/src-tauri/target
+          if [[ $APP == pdf ]]; then target=target; fi
+          bundle=("$target"/release/bundle/macos/*.app)
+          test "${#bundle[@]}" = 1
+          test -d "${bundle[0]}"
+          lipo "${bundle[0]}/Contents/MacOS/bergwork-$APP" -verify_arch "$(uname -m)"
+          mkdir out
+          ditto -c -k --keepParent "${bundle[0]}" "out/$APP.zip"
+          swift scripts/ci/mac-smoke.swift "${bundle[0]}" "$APP"
+      - if: always() && contains(inputs.apps, matrix.app)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.app }}-${{ matrix.os }}
+          path: out/
+          if-no-files-found: error
+          retention-days: 1
+
+  build:
+    if: github.repository == 'bergwork-app/bergwork' && github.event.repository.visibility == 'public' && inputs.platform != 'macos' && vars.BERGWORK_CI_BUILDS == 'true'
+    runs-on: ${{ fromJSON('{"windows":"windows-2022","linux":"ubuntu-24.04"}')[inputs.platform] }}
+    env:
+      BUNDLES: ${{ fromJSON('{"windows":"nsis","linux":"appimage,deb"}')[inputs.platform] }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -101,9 +165,6 @@ jobs:
 
       - name: berg:work Projects
         if: contains(inputs.apps, 'projects')
-        # Projects baut seine Releases am PC (apps/bergwork-projects/docs/RELEASE.md); hier nur Testpakete. macOS: pdfium
-        # für die Inhaltssuche gibt es dort noch nicht (scripts/fetch-pdfium.mjs kennt linux/windows).
-        continue-on-error: ${{ inputs.platform == 'macos' }}
         shell: bash
         run: |
           cd apps/bergwork-projects
