@@ -196,7 +196,8 @@ export class TileCache {
       if (!cold?.value) return;
       const value = cold.value;
       await this.persist(cold);
-      if (cold.value !== value) continue;
+      // A brush or renderer may have pinned this tile while the write was in flight.
+      if (cold.pins || cold.value !== value) continue;
       this.residentBytesValue -= value.byteLength;
       cold.value = null;
       for (const binding of cold.bindings.values()) binding.evicted();

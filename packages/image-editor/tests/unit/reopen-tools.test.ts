@@ -181,3 +181,32 @@ it('loads the full worker input for an expanded brush layer or a selection', asy
     expect(dab()).toBeUndefined(); // selection.mask crosses the tile boundary
   } finally { close(app); }
 });
+
+it('keeps already visible brush tiles until the delayed stroke finishes', async () => {
+  const app = await open({ ...OPTIONS, budget: 1 });
+  try {
+    const { editor, view } = app, { session, residency } = editor;
+    session.createNewProject(700, 420);
+    const source = picture(700, 420);
+    session.insertRaster(source, 'Photo');
+    session.selectTool('brush');
+    await editor.whenFullyResolved();
+    const pixel = { x: 350, y: 210 };
+    const visible = await residency!.ensureResident([source], { ...pixel, width: 1, height: 1 });
+    const sample = { session, pixel, modifiers: {}, pressure: null } as import('../../src/ui/canvas/tools').ToolContext;
+    const brush = view.tools.brush!;
+    brush.down(sample);
+    await editor.whenFullyResolved();
+    // The frame gives up its own lease before the worker requests its first batch.
+    visible.release();
+    await residency!.cache.trim();
+    expect(source.tileResidency(1)).toBe('resident');
+    expect(source.tileResidency(0)).toBe('swapped');
+    brush.up(sample);
+    await editor.whenFullyResolved();
+    expect(app.reportError).not.toHaveBeenCalled();
+    expect(session.activeLayer!.raster).not.toBe(source);
+    await residency!.cache.trim();
+    expect(source.tileResidency(1)).toBe('swapped');
+  } finally { close(app); }
+});

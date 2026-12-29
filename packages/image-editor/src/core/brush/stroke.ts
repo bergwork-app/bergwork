@@ -425,13 +425,7 @@ class ContinuousBrushStroke implements Stroke {
   /** RasterSnapshot-style handoff: working tiles stay owned; published tiles never mutate. */
   private publishSnapshot(): void {
     if (!this.pendingSnapshotKeys.size) return;
-    const tiles = this.raster.tiles.slice();
-    for (const key of this.pendingSnapshotKeys) {
-      const output = this.coverage.get(key)!.output;
-      tiles[key] = isZero(output) ? null : output.slice();
-    }
-    this.raster = new Raster(this.raster.width, this.raster.height, this.raster.channels, tiles,
-      { format: this.raster.format });
+    this.raster = brushSnapshot(this.raster, this.pendingSnapshotKeys, this.coverage);
     this.pendingSnapshotKeys.clear();
   }
 
@@ -1180,6 +1174,20 @@ function samePoint(a: Point | undefined, b: Point): boolean { return !!a && a.x 
 function insideCanvasXY(x: number, y: number, canvas: Size): boolean { return x >= 0 && y >= 0 && x < canvas.width && y < canvas.height; }
 function clampByte(value: number): number { return Math.min(255, Math.max(0, Math.round(value))); }
 function clampSample(value: number, maximum: number): number { return Math.min(maximum, Math.max(0, Math.round(value))); }
+/** Publish only changed pixels. A CPU replay may have no access to tiles outside the stroke. */
+export function brushSnapshot(raster: Raster, keys: ReadonlySet<number>, painted: ReadonlyMap<number, { output: PixelArray }>): Raster {
+  const snapshot = (key: number) => {
+    const output = painted.get(key)!.output;
+    return isZero(output) ? null : output.slice();
+  };
+  if (raster.hasSwappedTiles) {
+    return raster.withTileUpdates(Array.from(keys, index => ({ index, tile: snapshot(index) })));
+  }
+  const tiles = raster.tiles.slice();
+  for (const key of keys) tiles[key] = snapshot(key);
+  return new Raster(raster.width, raster.height, raster.channels, tiles, { format: raster.format });
+}
+
 function isZero(data: PixelArray): boolean { for (let i = 0; i < data.length; i++) if (data[i]) return false; return true; }
 function isOpaqueRgba(data: PixelArray, maximum: number): boolean {
   for (let i = 3; i < data.length; i += 4) if (data[i] !== maximum) return false;

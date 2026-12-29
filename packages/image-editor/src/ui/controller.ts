@@ -444,7 +444,10 @@ export class EditorController {
       if (dab) previousBounds = dab;
       const regions: { raster: Raster; rect?: import('../core/geometry').Rect }[] = rect ? context.session.rasterRegionsForCommand(kind, rect)
         : context.session.rastersForCommand(kind).map((raster) => ({ raster }));
-      if (!pendingDispatches && !regions.some((item) => item.raster.hasSwappedTilesIn(item.rect))) {
+      // A frame may have made these pixels visible, but it can release them before the
+      // brush worker reads its next batch. Keep a separate lease through the commit.
+      const pinBrush = context.session.tool === 'brush' && this.residency && regions.length > 0;
+      if (!pendingDispatches && !pinBrush && !regions.some((item) => item.raster.hasSwappedTilesIn(item.rect))) {
         try {
           const result = action();
           if (result) {
