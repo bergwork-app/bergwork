@@ -1269,9 +1269,9 @@ function MeasureScalePopover({ anchor, mode, measure, target, pageScale, calibra
   const ratio = pageScale?.ratio ? Number(pageScale.ratio.toPrecision(6)) : null;
   return <PopoverPanel anchor={anchor} align="start" title={tr("Scale")} label={tr("Scale")} onClose={onClose}>
     <FieldRow>
-      <NumberField label={tr("Scale 1 :")} labelPosition="start" width="sm" value={ratio} placeholder={tr("e.g. 500")} min={0.01}
+      <NumberField label={tr("Scale 1 :")} labelPosition="start" value={ratio} placeholder={tr("e.g. 500")} min={0.01}
         transform={ratioFromText} onCommit={value => applyRatio(value)} />
-      <Select label={tr("Unit")} labelPosition="hidden" value={unit} options={UNIT_OPTIONS}
+      <Select label={tr("Unit")} labelPosition="hidden" width="sm" value={unit} options={UNIT_OPTIONS}
         onChange={value => { if (ratio) applyRatio(ratio, value, true); else { onUnit(value); measureStore.setSettings({ unit: value }); } }} />
     </FieldRow>
     {!pageScale && !calibrated && <Note tone="warning">{tr("Without a scale the tool measures 1 : 1 in paper units.")}</Note>}
