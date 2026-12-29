@@ -8,7 +8,7 @@
 //   after a commit.
 // - Small plain helpers the shell and TextItem share with it (`clonePlain`, `firstFinite`, `selectionItemKey`,
 //   `richTextDocumentForSourceCommit`, layer keys, page geometry).
-import { t as tr } from '../i18n.js';
+import { fmt, t as tr } from '../i18n.js';
 import { showToast as showNotification } from '../../../../web-kit/src/toast.js';
 import { log } from '../../../../web-kit/src/debug-log.js';
 import { normalizeLayerPresentation } from './layer-presentation.js';
@@ -46,7 +46,7 @@ export function showToast(message, type = 'info', duration = undefined, options 
   return showNotification(tr(message), type, keep ? 0 : duration, {
     ...translated,
     dismissLabel: tr("Dismiss notification"),
-    repeatLabel: n => tr("{n} notifications", { n }),
+    repeatLabel: n => tr("{n} notifications", { n: fmt.number(n) }),
   });
 }
 
@@ -58,8 +58,13 @@ export const PDF_CANCEL_DEPENDENT_DRAG_EVENT = 'oo-pdf-cancel-dependent-drag';
 // plan's map would take about half a minute and more than 3 GB. Above it the gesture is refused before anything changes.
 export const MAX_OBJECTS_PER_CHANGE = 2000;
 export function tooManyObjectsMessage(verb, count) {
-  return `At most ${MAX_OBJECTS_PER_CHANGE.toLocaleString('en-US')} objects can be ${verb} at once; ` +
-    `${Number(count).toLocaleString('en-US')} are selected.`;
+  const values = { limit: fmt.number(MAX_OBJECTS_PER_CHANGE), count: fmt.number(count) };
+  switch (verb) {
+    case 'deleted': return tr("At most {limit} objects can be deleted at once; {count} are selected.", values);
+    case 'turned': return tr("At most {limit} objects can be turned at once; {count} are selected.", values);
+    case 'resized': return tr("At most {limit} objects can be resized at once; {count} are selected.", values);
+    default: return tr("At most {limit} objects can be moved at once; {count} are selected.", values);
+  }
 }
 
 export function describeLivePdfError(error) {

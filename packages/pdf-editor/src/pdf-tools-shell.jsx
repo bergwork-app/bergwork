@@ -34552,7 +34552,7 @@ function CarriedContentDialog({ prompt, onChoose }) {
         <p>{de ? 'Der geschwärzte Text steht auch in diesen Lesezeichen:' : 'The redacted text is also in these bookmarks:'}</p>
         <ul aria-label={de ? 'Lesezeichen' : 'Bookmarks'}>{bookmarks.map(item => <li key={item.id}>{item.title}</li>)}</ul>
       </>}
-      <p>{de ? 'Auch abgeschnittene Bildränder können in der Datei bleiben. Mit „Delete cropped areas“ entfernst du sie dauerhaft.'
+      <p>{de ? 'Auch abgeschnittene Bildränder können in der Datei bleiben. Mit „Abgeschnittene Bereiche löschen“ entfernst du sie dauerhaft.'
         : 'Even cropped edges of pictures can remain in the file. Use “Delete cropped areas” to remove them permanently.'}</p>
       {pictures.length > 0 && <p data-redact-same-picture>{de
         ? `Ein geschwärztes Bild ist unverändert auch auf Seite ${pictures.map(index => index + 1).join(', ')}. Dort bleibt es, bis du es auch dort schwärzt.`
@@ -34592,7 +34592,7 @@ function ProtectedPdfDialog({ prompt, busy, onClose, onSubmit }) {
           <strong id="oo-pdf-password-title">{tr("Password required")}</strong>
           <button className="oo-pdf-icon-button" type="button" aria-label={tr("Close")} disabled={busy} onClick={onClose}><Icon name="x" /></button>
         </div>
-        <p><strong>{prompt.file?.name || tr("Protected PDF")}</strong> {tr("is encrypted. Enter its password to open it locally in")} {product().appName}.</p>
+        <p><strong>{prompt.file?.name || tr("Protected PDF")}</strong> {tr("is encrypted. Enter its password to open it locally in {app}.", { app: product().appName })}</p>
         {prompt.mode !== 'append' && <p>{pdfLocale() === 'de'
           ? 'Gespeicherte Kopien haben kein Passwort. Beim Speichern kannst du ein neues festlegen.'
           : 'Saved copies have no password. You can set a new one when you save.'}</p>}
@@ -53143,7 +53143,7 @@ function Inspector({
       previousForCommit: clonePlain(layer.item, {}),
     })} />;
   const annotationOpacityControl = (layer, { labelPosition } = {}) => <PercentRange labelPosition={labelPosition}
-    aria-label={tr("Opacity")} title={tr("Opacity {v1} %", { v1: Math.round(100 * Number(layer.item.opacity ?? 1)) })}
+    aria-label={tr("Opacity")}
     type="range"
     min="0"
     max="1"
@@ -53154,7 +53154,7 @@ function Inspector({
     title={layer.item.imported && layer.item.sourceSubtype === 'freetext' &&
       layer.item.appearanceReconstructible === false && layer.item.appearanceOpacityPreservable !== true
       ? tr("Opacity is unavailable because this PDF engine cannot preserve the imported FreeText appearance.")
-      : undefined}
+      : tr("Opacity {v1} %", { v1: Math.round(100 * Number(layer.item.opacity ?? 1)) })}
     onPointerDown={() => beginPropertyGesture(`annotation-opacity:${layer.key}`, layer.item, { pointer: true, owner: propertyGestureOwner(layer) })}
     onChange={(event) => {
       if (cancelledPropertyGesturesRef.current.has(`annotation-opacity:${layer.key}`)) return;

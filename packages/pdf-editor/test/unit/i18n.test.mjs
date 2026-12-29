@@ -24,3 +24,16 @@ test('live locale changes and interpolation without reinterpreting file names', 
   setLocale('de');
   assert.deepEqual(changes, ['en']);
 });
+
+test('large selections keep the English warning and use German grouping on a German page', async () => {
+  const { setLocale } = await import('../../src/pdf-editor/i18n.js');
+  const { tooManyObjectsMessage } = await import('../../src/pdf-editor/model/live-commit-runtime.js');
+  assert.equal(tooManyObjectsMessage('moved', 3421), 'At most 2,000 objects can be moved at once; 3,421 are selected.');
+  setLocale('de');
+  try {
+    assert.equal(tooManyObjectsMessage('moved', 3421), 'Du hast 3.421 Objekte ausgewählt. Du kannst höchstens 2.000 auf einmal verschieben.');
+    assert.match(tooManyObjectsMessage('turned', 2400), /drehen\.$/);
+    assert.match(tooManyObjectsMessage('resized', 2400), /Größe ändern\.$/);
+    assert.match(tooManyObjectsMessage('deleted', 2400), /löschen\.$/);
+  } finally { setLocale('en'); }
+});
