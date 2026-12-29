@@ -138,8 +138,11 @@ test('Save keeps the selection and typing during the write belongs to the next S
   await expect.poll(() => state(page)).toMatchObject({ writes: 2, unsaved: false, saving: false });
   expect(await read(1)).toContain('Erste Zeile ABD');
   await expect(field).toBeFocused();
+  const canLeave = () => page.evaluate(() => window.dispatchEvent(new Event('beforeunload', { cancelable: true })));
+  await expect.poll(canLeave).toBe(true);
   await page.keyboard.type('E');
   await expect(field).toHaveValue('Erste Zeile ABDE');
+  expect(await canLeave()).toBe(false);
   const mark = page.locator('.oo-pdf-doc-tab').getByLabel('Unsaved changes');
   await expect(mark).toBeAttached();
   await field.press('Control+z');
