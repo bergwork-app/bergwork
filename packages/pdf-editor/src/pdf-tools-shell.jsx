@@ -21458,9 +21458,9 @@ function App({ shell = null, siteMenu = null }) {
 
   // A drop, Ctrl+O or a request from the desktop need not move focus. Do this at activation:
   // a field may have opened while the file was being read. Unmounting it loses its draft.
-  const showDocument = useStableCallback(async (id, { opening = false, page } = {}) => {
+  const showDocument = useStableCallback(async (id, { opening = false, fresh = false, page } = {}) => {
     const editing = editingTextRef.current;
-    if (activeDocId && activeDocId !== id && (editing || opening)) {
+    if (activeDocId && activeDocId !== id && (editing || opening || fresh)) {
       const runtime = inputRuntimeRef.current;
       if (editing && !finishShapeWriting()) {
         if (heldEditorArea()) {
@@ -21487,6 +21487,8 @@ function App({ shell = null, siteMenu = null }) {
       }
     }
     setActiveDocId(id);
+    // Keep the tool when switching tabs, but let the first tap in a new file reach its form fields.
+    if (fresh) setTool('pan');
     if (Number.isInteger(page) && page > 0) {
       openAtPageRef.current = { page, frames: 0 };
       setOpenAtPageTick(tick => tick + 1);
@@ -21579,7 +21581,7 @@ function App({ shell = null, siteMenu = null }) {
       setDocs(prev => [...prev, ...loaded]);
       // At once: the next request may be for the same file and come before the list is rendered.
       openDocsRef.current = [...openDocsRef.current, ...loaded];
-      if (!await showDocument(projectActiveDocId || loaded[0].id, { opening: true })) return false;
+      if (!await showDocument(projectActiveDocId || loaded[0].id, { fresh: true })) return false;
       setSelected(null);
       setActivePage(0);
       initialMobileFitRef.current = window.matchMedia?.(PDF_COMPACT_QUERY).matches
@@ -22848,7 +22850,7 @@ function App({ shell = null, siteMenu = null }) {
         await loadFilesInTurn(() => appendFilesNow([], pending.target, [loaded]), []);
       } else {
         setDocs(previous => [...previous, loaded]);
-        if (!await showDocument(loaded.id, { opening: true })) return;
+        if (!await showDocument(loaded.id, { fresh: true })) return;
         setSelected(null);
         setActivePage(0);
         initialMobileFitRef.current = window.matchMedia?.(PDF_COMPACT_QUERY).matches
@@ -27187,7 +27189,7 @@ function App({ shell = null, siteMenu = null }) {
       const bytes = await materializeDocForUtility(activeDoc);
       const loaded = await loadPdfFromBytes(`${stripExt(activeDoc.name)}-form-design.pdf`, bytes);
       setDocs(current => [...current, { ...loaded, pagesRedacted: hasRedactionMarks(activeDoc) }]);
-      if (!await showDocument(loaded.id, { opening: true })) return;
+      if (!await showDocument(loaded.id, { fresh: true })) return;
       setActivePage(Math.min(activePage, loaded.pages.length - 1));
       setSelected(null);
       showToast('Editable copy opened. The original and its history are in the previous tab.', 'success');

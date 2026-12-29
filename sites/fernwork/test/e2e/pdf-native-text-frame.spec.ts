@@ -162,6 +162,7 @@ test.describe('Native PDF text frames', () => {
       writeFileSync(reopenedPath, await exportPdf(page, `native-frame-redo-${turns}`));
       await page.locator('.oo-pdf-shell input[type="file"][accept*=".pdf"]').first().setInputFiles(reopenedPath);
       await expect(page.locator('.oo-pdf-doc-tab')).toHaveCount(2);
+      await selectAllObjects(page);
       await openLayers(page, 'Layers');
       await page.getByRole('searchbox', { name: 'Find a layer' }).fill('SECOND LINE');
       await expect(page.locator('.oo-pdf-layer-row')).toHaveCount(1);
@@ -220,6 +221,7 @@ test.describe('Native PDF text frames', () => {
         writeFileSync(emptyPath, await exportPdf(page, 'native-frame-empty'));
         await page.locator('.oo-pdf-shell input[type="file"][accept*=".pdf"]').first().setInputFiles(emptyPath);
         await expect(page.locator('.oo-pdf-doc-tab')).toHaveCount(3);
+        await selectAllObjects(page);
         await openLayers(page, 'Layers');
         const search = page.getByRole('searchbox', { name: 'Find a layer' });
         await search.fill('');
@@ -316,6 +318,7 @@ test.describe('Native PDF text frames', () => {
     writeFileSync(reopenedPath, await exportPdf(page, 'native-frame-twins'));
     await page.locator('.oo-pdf-shell input[type="file"][accept*=".pdf"]').first().setInputFiles(reopenedPath);
     await expect(page.locator('.oo-pdf-doc-tab')).toHaveCount(2);
+    await selectAllObjects(page);
     await expect(page.locator('.oo-pdf-textbox[data-current-text="TWIN FRAME"]')).toHaveCount(2);
     const lowerLayer = await selectTwin('bottom');
     const x = lowerLayer.getByRole('group', { name: 'Position and size' }).getByLabel('X', { exact: true });
