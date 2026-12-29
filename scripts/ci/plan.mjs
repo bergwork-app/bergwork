@@ -27,8 +27,12 @@ const image = shared || changed.some(file => ['apps/bergwork-image/', 'packages/
 const projects = shared || touches(/^apps\/bergwork-projects\//);
 const site = shared || image || touches(/^(sites\/|apps\/bergwork-pdf\/|packages\/(pdf-editor|office-editor|ocr-tesseract)\/)/);
 if (site || harness || touches(/^packages\/desktop-release\//)) add('packages');
-if (image) { add('image-unit'); add('image', all ? 4 : 2, { all }); }
-if (projects) { add('projects-unit'); add('projects', 4, { all }); }
+if (image) {
+  add('image-unit');
+  add('image', 2);
+  if (all) { add('image-firefox', 3); add('image-webkit', 5); }
+}
+if (projects) { add('projects-unit', 2); add('projects', 4, { all }); }
 else add('projects-critical');
 for (const app of ['pdf', 'image', 'projects']) {
   if ((harness && app === 'pdf') || touches(/^(crates\/|Cargo\.|packages\/host-tauri\/)/) || changed.some(f => f.startsWith('apps/bergwork-' + app + '/src-tauri/')))

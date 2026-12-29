@@ -26,7 +26,7 @@ const ci = cwd => run(cwd, 'npm', 'ci', '--no-audit', '--no-fund');
 const npm = (cwd, ...tasks) => tasks.forEach(task => run(cwd, 'npm', 'run', task));
 function browser(cwd, browsers, ...args) {
   if (!run(cwd, 'npx', '--no-install', 'playwright', 'install', '--with-deps', ...browsers)) return;
-  run(cwd, 'npx', '--no-install', 'playwright', 'test', '--trace=off', '--retries=1',
+  run(cwd, 'npx', '--no-install', 'playwright', 'test', '--trace=off', '--retries=1', '--global-timeout=1740000',
     '--shard=' + shard, '--reporter=dot,' + resolve('scripts/ci/report.mjs'), ...args);
   if (!existsSync(report)) return stats.failed.push('No browser report');
   const data = JSON.parse(readFileSync(report));
@@ -50,8 +50,12 @@ function check() {
   if (kind.startsWith('projects')) {
     if (!ci(projects)) return;
     if (kind === 'projects-unit') {
-      run(projects, 'npx', '--no-install', 'tsc', '--noEmit');
-      npm(projects, 'test');
+      if (name === 'projects-unit-1') {
+        run(projects, 'npx', '--no-install', 'tsc', '--noEmit');
+        run(projects, 'node', '--test', 'scripts/*.test.mjs');
+        npm(projects, 'test:ui-sources');
+      }
+      run(projects, 'npx', '--no-install', 'vitest', 'run', '--shard=' + shard);
     } else {
       if (all) env.BUERO_TAG = '1';
       browser(projects, ['chromium'], '--workers=2', ...(kind === 'projects-critical' ? ['--grep', '@critical'] : []));
@@ -60,11 +64,14 @@ function check() {
   }
   if (!ci(image)) return;
   if (kind === 'image-unit') {
+    const python = resolve('ci-python');
+    if (!run('.', 'python3', '-m', 'pip', 'install', '--only-binary=:all:', '--target', python, 'Pillow==11.3.0')) return;
+    env.PYTHONPATH = python;
     for (const cwd of [image, 'apps/bergwork-image']) npm(cwd, 'typecheck', 'test:unit');
-  } else if (kind === 'image') {
-    if (all) env.E2E_ALL_BROWSERS = '1';
-    const browsers = all ? ['chromium', 'firefox', 'webkit'] : ['chromium'];
-    browser(image, browsers, '--workers=2', ...browsers.map(b => '--project=' + b));
+  } else if (kind.startsWith('image')) {
+    const engine = kind.split('-')[1] ?? 'chromium';
+    if (engine !== 'chromium') env.E2E_ALL_BROWSERS = '1';
+    browser(image, [engine], '--workers=2', '--project=' + engine);
     if (name === 'image-1') stats.local.push('image/performance.spec.ts (perf-gpu)');
   } else if (kind === 'packages') {
     run('.', 'node', '--test', 'scripts/ci/report.test.mjs');
@@ -75,7 +82,7 @@ function check() {
     for (const pkg of ['hardware-profile', 'office-editor', 'pdf-editor', 'test-tempo']) npm('packages/' + pkg, 'test');
   } else {
     if (!run('.', 'sudo', 'apt-get', 'update') || !run('.', 'sudo', 'apt-get', 'install', '-y',
-      'qpdf', 'poppler-utils', 'mupdf-tools', 'fonts-liberation', 'fonts-dejavu-core')) return;
+      'qpdf', 'poppler-utils', 'mupdf-tools', 'ghostscript', 'fonts-liberation', 'fonts-dejavu-core')) return;
     if (!run(site, 'node', 'test/fixtures/fetch-mandatory-pdf-corpus.mjs')) return;
     if (kind === 'site-unit') {
       npm(site, 'prepare:shared', 'fixtures');
