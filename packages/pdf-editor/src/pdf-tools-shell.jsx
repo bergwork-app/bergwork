@@ -27978,6 +27978,11 @@ function App({ shell = null, siteMenu = null }) {
       if (activeDoc.protectionRemoved?.kind === 'password' && !await confirmPasswordSave(activeDoc)) {
         return { saved: false, downloaded: false, cancelled: true, documentId };
       }
+      // An app that knows the free memory asks before the bytes are built: later it is too late.
+      if (!requestedOptions.roomAsked && shell?.desktop?.confirmRoomToSave && !await shell.desktop.confirmRoomToSave(activeDoc.name,
+        (activeDoc.sources || []).reduce((sum, source) => sum + (source?.bytes?.byteLength || 0), 0))) {
+        return { saved: false, downloaded: false, cancelled: true, documentId, editVersion: Number(activeDoc.editVersion || 0) };
+      }
       // In the desktop app a document writes to the file it came from, unless Save as asks.
       const knownTarget = !nativeSaveEligible || requestedOptions.pdfa || requestedOptions.chooseTarget ? null
         : nativeSaveHandlesRef.current.get(nativeSaveKey) || shell?.desktop?.saveHandle?.(activeDoc.nativeFile) || null;
@@ -28147,7 +28152,7 @@ function App({ shell = null, siteMenu = null }) {
         if (!still) return { saved: false, downloaded: false, cancelled: true, documentId, editVersion: Number(exportDoc.editVersion || 0) };
         if (getLatestWorkspaceDocument(documentId) !== exportDoc) {
           if (nativeSaveHandle && !requestedOptions.pdfa) nativeSaveHandlesRef.current.set(nativeSaveKey, nativeSaveHandle);
-          return performPdfExport({ ...requestedOptions, chooseTarget: false });
+          return performPdfExport({ ...requestedOptions, chooseTarget: false, roomAsked: true });
         }
       }
       const committedExportCommands = exported

@@ -12,7 +12,9 @@ import { windowCall } from './desktopWindow';
 // @ts-expect-error plain ES module without types
 import { withSentFile } from './blocks.js';
 // @ts-expect-error plain ES module without types
-import { editorReady, fileHandle, filesForDrop, nativeFileOf, openPaths, readFile, sameStamp, setDocumentPath, setDocumentShower, setOverwritePrompt, setReadOnlyPrompt, setUnknownStampNotice } from './native-files.js';
+import { inGigabytes, roomToSave, roomToWork } from './memory.js';
+// @ts-expect-error plain ES module without types
+import { editorReady, fileHandle, filesForDrop, nativeFileOf, openPaths, readFile, sameStamp, setDocumentPath, setDocumentShower, setOverwritePrompt, setReadOnlyPrompt, setSizeNotice, setUnknownStampNotice } from './native-files.js';
 
 interface FileStamp { readonly modifiedMs: number; readonly size: number; readonly revision?: string }
 interface NativeFile { readonly path: string; readonly stamp: FileStamp | null }
@@ -47,6 +49,7 @@ const label: string = appWindow?.label ?? 'main';
 const WATCH_INTERVAL_MS = 3000;
 const SETTLE_RECHECK_MS = 700;
 const NOTICE_MS = 5000;
+const LONG_NOTICE_MS = 12_000;
 
 const STRINGS = {
   de: {
@@ -70,6 +73,11 @@ const STRINGS = {
     readOnlyBody: (name: string) => `„${name}“ kann hier nicht ersetzt werden. Speichere eine Kopie.`,
     folderLocked: 'In diesem Ordner kann nicht gespeichert werden',
     folderLockedBody: (name: string) => `„${name}“ wurde noch nicht gespeichert. Wähle einen anderen Ordner.`,
+    memoryTitle: 'Wenig Arbeitsspeicher frei', memoryAgain: 'Noch einmal prüfen', memoryAnyway: 'Trotzdem speichern',
+    memoryBody: (name: string, needed: string, free: string) =>
+      `Zum Speichern von „${name}“ brauchst du voraussichtlich ${needed} GB Arbeitsspeicher. Frei sind ${free} GB. Schließe andere Programme und prüfe noch einmal.`,
+    memoryOpen: (name: string, needed: string, free: string) =>
+      `Zum Bearbeiten und Speichern von „${name}“ brauchst du voraussichtlich ${needed} GB Arbeitsspeicher. Frei sind ${free} GB. Schließe andere Programme.`,
     changed: (name: string) => `„${name}“ wurde außerhalb geändert.`,
     missing: (name: string) => `„${name}“ ist am Speicherort nicht mehr vorhanden.`,
     reloaded: (name: string) => `„${name}“ wurde neu geladen.`,
@@ -99,6 +107,11 @@ const STRINGS = {
     readOnlyBody: (name: string) => `“${name}” cannot be replaced here. Save a copy instead.`,
     folderLocked: 'Cannot save in this folder',
     folderLockedBody: (name: string) => `“${name}” is not saved yet. Choose another folder.`,
+    memoryTitle: 'Little free memory', memoryAgain: 'Check again', memoryAnyway: 'Save anyway',
+    memoryBody: (name: string, needed: string, free: string) =>
+      `Saving “${name}” may need ${needed} GB of memory. You have ${free} GB available. Close other programs and check again.`,
+    memoryOpen: (name: string, needed: string, free: string) =>
+      `Editing and saving “${name}” may need ${needed} GB of memory. You have ${free} GB available. Close other apps to free up memory.`,
     changed: (name: string) => `“${name}” changed outside the app.`,
     missing: (name: string) => `“${name}” is no longer where it was.`,
     reloaded: (name: string) => `“${name}” was reloaded.`,
@@ -109,6 +122,7 @@ const STRINGS = {
   },
 };
 const strings = STRINGS[navigator.language.startsWith('de') ? 'de' : 'en'];
+const availableMemory = () => invoke!<number | null>('available_memory_bytes');
 
 export const openDialogDescription = strings.openDialog;
 
@@ -159,6 +173,26 @@ export function reportDownloadError(name: string, reason: string): void {
   showNotice({ key: `download:${name}`, error: true, text: `${strings.downloadFailed(name)} ${reason}` });
 }
 
+interface Shortage { readonly needed: number; readonly free: number }
+
+/** Asks before a save the computer may have no room for; `false`: not now. */
+async function confirmRoomToSave(name: string, bytes: number): Promise<boolean> {
+  return roomToSave(bytes, availableMemory, (shortage: Shortage) => {
+    const { needed, free } = inGigabytes(shortage, navigator.language);
+    return ask(strings.memoryTitle, strings.memoryBody(name, needed, free), [
+      { id: 'cancel', label: strings.cancel }, { id: 'anyway', label: strings.memoryAnyway }, { id: 'again', label: strings.memoryAgain, primary: true },
+    ]);
+  });
+}
+
+async function noteLargeFile(name: string, bytes: number): Promise<void> {
+  const shortage: Shortage | null = await roomToWork(bytes, availableMemory);
+  if (!shortage) return;
+  const { needed, free } = inGigabytes(shortage, navigator.language), key = `memory:${name}`;
+  showNotice({ key, text: strings.memoryOpen(name, needed, free) });
+  setTimeout(() => dropNotice(key), LONG_NOTICE_MS);
+}
+
 let reportedPaths = '';
 
 /** The capability handed to the editor; undefined in a browser. */
@@ -182,7 +216,7 @@ export const desktop = invoke ? {
   recentFiles: async () => (await invoke<string[]>('recent_files')).map((path) => ({ path, name: path.split(/[\\/]/).pop() ?? path })),
   openRecent: (path: string) => invoke('open_recent', { path }),
   saveHandle: (nativeFile?: NativeFile | null) => (nativeFile ? fileHandle(nativeFile.path, nativeFile.stamp, true) : null),
-  nativeFileOf, filesForDrop, fileActionsBlocked,
+  nativeFileOf, filesForDrop, fileActionsBlocked, confirmRoomToSave,
   readClipboardImage: /Linux|Windows/u.test(navigator.userAgent) ? () => clipboardImage(invoke) : undefined,
   // The web view of the Linux app cannot print (src-tauri/src/print.rs): it takes the pages as images, one after the other.
   ...(/Linux/u.test(navigator.userAgent) && !/Android/u.test(navigator.userAgent) ? { printer: {
@@ -468,6 +502,7 @@ function onContextMenu(event: MouseEvent): void {
 /** Call once the editor is mounted. */
 export function installDesktopDocuments(): void {
   if (!invoke) return;
+  setSizeNotice((name: string, bytes: number) => void noteLargeFile(name, bytes));
   setUnknownStampNotice((name: string) => showNotice({
     key: 'unknown-stamp', text: strings.unknownStamp(name), keep: () => dropNotice('unknown-stamp'),
   }));

@@ -83,6 +83,12 @@ export function setUnknownStampNotice(notice) {
 const saveFailed = (name, reason) => (navigator.language?.startsWith('de')
   ? `„${name}“ konnte nicht gespeichert werden. ${reason}` : `“${name}” could not be saved. ${reason}`);
 
+let noteSize = () => {};
+/** Told the name and size of each PDF as it is opened. */
+export function setSizeNotice(notice) {
+  noteSize = notice;
+}
+
 let confirmOverwrite = async () => false;
 let confirmSaveAs = async () => false;
 
@@ -225,9 +231,10 @@ export function filesForDrop(event) {
 /** Reads a file the app may read; the stamp comes first, so a change during the read shows as a change. */
 export async function readFile(path) {
   const stamp = await invoke('file_stamp', { path });
-  const blocks = await receiveFile(invoke, await invoke('read_file', { path }));
   const name = basename(path);
   const extension = extensionOf(name);
+  if (extension === 'pdf' && stamp) noteSize(name, stamp.size);
+  const blocks = await receiveFile(invoke, await invoke('read_file', { path }));
   // No type for the rest: the editor knows an image by its content and answers anything else with a message.
   const file = new File(blocks, name, { type: FILE_TYPES[extension] ?? '' });
   if (extension === 'pdf') nativeFiles.set(file, { path, stamp, bindingVersion: 1 });

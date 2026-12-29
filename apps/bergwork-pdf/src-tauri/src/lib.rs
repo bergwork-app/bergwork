@@ -28,6 +28,8 @@ mod dialog_folder;
 #[cfg(target_os = "linux")]
 #[path = "../../../../packages/host-tauri/src/input_order.rs"]
 mod input_order;
+#[path = "../../../../packages/host-tauri/src/memory.rs"]
+mod memory;
 #[cfg(target_os = "linux")]
 mod print;
 #[cfg(target_os = "linux")]
@@ -504,6 +506,7 @@ pub fn run() {
             transfer::receive_block,
             transfer::end_transfer,
             transfer::transfer_busy,
+            memory::available_memory_bytes,
             #[cfg(target_os = "linux")]
             print::print_sheet,
             #[cfg(target_os = "linux")]
