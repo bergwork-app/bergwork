@@ -155,3 +155,42 @@ describe('project save transaction', () => {
     expect(controller.ui.getState().dialog).toMatchObject({ kind: 'alert', message: expect.stringContaining('abgebrochen') });
   });
 });
+
+it.each(['write', 'verify'])('cancels the %s and queued shortcuts before replacing the old project', async (phase) => {
+  const { controller, host, sink } = editor();
+  const staged = host.readSaveTarget.getMockImplementation()!;
+  const stop = vi.fn(() => controller.session.saveProgress?.cancel?.());
+  if (phase === 'write') sink.write.mockImplementationOnce(async () => { stop(); });
+  else Object.assign(sink, { readPending: async () => { stop(); return staged(); } });
+  const first = controller.save();
+  await Promise.all([first, controller.save()]);
+  expect(stop).toHaveBeenCalledOnce();
+  expect(sink.abort).toHaveBeenCalledOnce();
+  expect(sink.close).not.toHaveBeenCalled();
+  expect(host.reportError).not.toHaveBeenCalled();
+  expect(controller.session.isModified).toBe(true);
+  expect(controller.session.projectName).toBe('original');
+  expect(controller.session.saveProgress).toBeNull();
+});
+
+it('leaves a later transform untouched when a cancelled save finishes opening its stream', async () => {
+  const { controller, host, sink } = editor();
+  const session = controller.session;
+  session.insertRaster(Raster.fromPixels(1, 1, 4, Uint8Array.of(255, 0, 0, 255)), 'Red');
+  let resume!: () => void;
+  host.openFileSink.mockImplementationOnce(() => new Promise(resolve => { resume = () => resolve(sink); }));
+  const saving = controller.save();
+  await vi.waitFor(() => expect(host.openFileSink).toHaveBeenCalledOnce());
+  session.saveProgress!.cancel!();
+  const steps = session.history.undoCount;
+  session.beginTransform();
+  session.previewTransform({ ...session.activeLayer!.transform, origin: { x: 2, y: 2 } });
+  resume();
+  await saving;
+  expect(sink.abort).toHaveBeenCalledOnce();
+  expect(sink.write).not.toHaveBeenCalled();
+  expect(sink.close).not.toHaveBeenCalled();
+  expect(session.transformEdit).toBeTruthy();
+  expect(session.history.undoCount).toBe(steps);
+  controller.destroy();
+});

@@ -193,9 +193,12 @@ export class EditorSession {
   maskPaintWhite = false;
   /** Blocks overlapping edits (import, merge, export). */
   isProjectBusy = false;
+  projectPreview: Blob | null = null;
   isImporting = false;
   /** Set while a save takes noticeably long (EditorController.save); editing goes on meanwhile. */
   isSaving = false;
+  saveProgress: { phase: 'Saving…' | 'Checking project…' | 'Finishing save…' | 'Checking saved file…';
+    mb: number; cancel?: () => void } | null = null;
   errorMessage: string | null = null;
   /** Last structured refusal; command surfaces may translate `code` and fall back to `message`. */
   lastEditBlocker: LayerLockBlocker | null = null;

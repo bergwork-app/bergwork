@@ -7,8 +7,8 @@
 import { useState } from 'react';
 import styles from '../ui/editor.module.css';
 import type { EditorController } from '../ui/controller';
-import { useSession } from '../ui/hooks';
-import { NumberField } from '../ui/ContextBar';
+import { useSession, useUi } from '../ui/hooks';
+import { MoreOptions, NumberField } from '../ui/ContextBar';
 import type { Locale } from '../ui/i18n';
 import { decimal } from '../ui/numbers';
 import {
@@ -196,13 +196,25 @@ function paintCrop(context: CanvasRenderingContext2D, session: EditorSession): v
   }
 }
 
+// Immediately after dragging on the canvas Chromium can deliver the button's touchend
+// without synthesizing a click. Keep the button's normal activation and cancel a release outside.
+function activateCropButton(event: React.TouchEvent<HTMLButtonElement>) {
+  if (event.touches.length || event.changedTouches.length !== 1) return;
+  const button = event.currentTarget;
+  const touch = event.changedTouches[0]!;
+  const target = button.ownerDocument.elementFromPoint(touch.clientX, touch.clientY);
+  if (!button.contains(target)) return;
+  event.preventDefault();
+  button.click();
+}
+
 function CropBar({ controller, session }: { controller: EditorController; session: EditorSession }) {
   useSession(session);
   const t = controller.t;
   const rect = session.cropRect;
-  return (
+  const compact = useUi(controller, state => state.compact);
+  const options = (
     <>
-      <span className={styles.headerTitle}>{t('Crop')}</span>
       <select className={styles.select} value={session.cropRatioChoice} aria-label={t('Ratio')} disabled={session.isProjectBusy || !session.document}
         onChange={(event) => {
           session.cropRatioChoice = event.target.value;
@@ -216,10 +228,17 @@ function CropBar({ controller, session }: { controller: EditorController; sessio
       {rect ? <span className={styles.secondary} style={{ fontVariantNumeric: 'tabular-nums' }}>{Math.round(rect.width)} × {Math.round(rect.height)} px</span> : null}
       <label className={styles.check}><input type="checkbox" checked={session.cropDeletePixels} data-testid="delete-cropped-pixels"
         onChange={(event) => { session.cropDeletePixels = event.target.checked; session.notify('ui'); }} />{t('Delete Cropped Pixels')}</label>
+    </>
+  );
+  return (
+    <>
+      <span className={styles.headerTitle}>{t('Crop')}</span>
+      {compact ? <MoreOptions controller={controller}>{options}</MoreOptions> : options}
       <span className={styles.spacer} />
-      <button type="button" className={styles.pill} disabled={!rect || session.isProjectBusy} onClick={() => session.cancelCrop()}>{t('Cancel')}</button>
-      <button type="button" className={`${styles.pill} ${styles.pillPrimary}`} disabled={!rect || session.isProjectBusy} data-testid="applyCrop"
-        onClick={() => void commitCrop(controller, session)}>{t('Apply Crop')}</button>
+      <button type="button" className={`${styles.pill} ${styles.cropAction}`} disabled={!rect || session.isProjectBusy}
+        onTouchEnd={activateCropButton} onClick={() => session.cancelCrop()}>{t('Cancel')}</button>
+      <button type="button" className={`${styles.pill} ${styles.pillPrimary} ${styles.cropAction}`} disabled={!rect || session.isProjectBusy} data-testid="applyCrop"
+        aria-label={t('Apply Crop')} onTouchEnd={activateCropButton} onClick={() => void commitCrop(controller, session)}>{t(compact ? 'Apply' : 'Apply Crop')}</button>
     </>
   );
 }

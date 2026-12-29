@@ -192,3 +192,30 @@ test('reading a tile during save leaves its still swapped neighbour visible', as
   const opaque = { before: 255, during: 255 };
   expect(result).toEqual({ picture: opaque, mask: opaque, rotated: opaque, deep: opaque });
 });
+
+test('a loaded tile samples the preview across a still loading edge', async ({ page }) => {
+  await page.goto('/?harness=gpu');
+  const results = await page.evaluate(async () => {
+    const load = (path: string): Promise<any> => import(/* @vite-ignore */ path);
+    const [{ GpuCompositor }, { Raster }, { newLayer }, { makeTransform }] = await Promise.all([
+      load('/src/render/gpuCompositor.ts'), load('/src/core/raster.ts'), load('/src/core/document.ts'), load('/src/core/geometry.ts'),
+    ]);
+    const width = 512, height = 256;
+    const raster = Raster.fromPixels(width, height, 4, new Uint8Array(width * height * 4).fill(255));
+    raster.makeReducedCopy();
+    raster.adoptTileStorage({ tiles: [raster.tiles[0], null], residency: (i: number) => i ? 'swapped' : 'resident' });
+    const gpu = await GpuCompositor.create(document.createElement('canvas'));
+    const layer = newLayer({ id: 'plain', name: 'White', raster,
+      transform: makeTransform({ x: 0, y: 0 }, { width, height }, { sampling: 'Smooth' }) });
+    const doc = { id: 'white', width, height, resolution: 72, layers: [layer], selection: null };
+    const alpha = [];
+    for (const zoom of [1.5, 0.37, 2.25]) {
+      const view = { a: 1 / zoom, b: 0, c: 0, d: 1 / zoom, tx: 255.9 - 8.5 / zoom, ty: 90 };
+      const pixels = gpu.readView(doc, 16, 8, view, zoom);
+      alpha.push(Math.min(...pixels.filter((_: number, i: number) => i % 4 === 3)));
+    }
+    gpu.destroy();
+    return alpha;
+  });
+  expect(results).toEqual([255, 255, 255]);
+});
