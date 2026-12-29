@@ -39,8 +39,9 @@ jobs:
       - id: web
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with: &web-cache
-          key: web-v1-${{ inputs.sha }}
+          key: web-v2-${{ inputs.sha }}
           path: |
+            ~/.cache/bergwork-debs
             ~/.npm/_cacache
             ~/.cache/ms-playwright
             sites/fernwork/tools/vendor/.prepare-stamp
@@ -53,6 +54,7 @@ jobs:
             sites/fernwork/tools/js/converters/heic-decode-worker.js
       - if: steps.web.outputs.cache-hit != 'true'
         run: |
+          bash scripts/ci/pdf-tools.sh --prepare
           npm ci --no-fund --no-audit
           npm run prepare:shared -w fernwork
           npx --no-install playwright install chromium
