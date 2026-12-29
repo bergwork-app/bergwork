@@ -1150,6 +1150,9 @@ html[data-look='schliff'] .oo-pdf-shell {
   --pdf-accent-contrast: var(--app-ink-fg);
 }
 
+/* The note is portaled to body over the document. Its transparent field needs an opaque surface. */
+html[data-look='schliff'] .oo-pdf-comment-popover { background: var(--pdf-floating); }
+
 html[data-look='schliff'] .oo-pdf-shell {
   /* Surfaces: islands, rail, drawer and Properties are the bars' colour, separated by a hairline */
   :is(.oo-pdf-island, .oo-pdf-contextbar, .oo-pdf-searchbox),
