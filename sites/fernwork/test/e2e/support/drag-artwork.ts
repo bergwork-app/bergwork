@@ -15,6 +15,9 @@ export async function staticPagePixels(page: Page, file: string) {
     await openPdfTools(reference, 'document');
     await uploadPdf(reference, file);
     const surface = reference.locator('.oo-pdf-page-surface').first();
+    // A provisional PDF.js picture already has a render scale. Match the session raster
+    // of the drag, so a change of rasterizer cannot look like shifted artwork.
+    await expect(surface.locator('.oo-pdf-page-canvas').first()).toHaveAttribute('data-render-engine', 'pdfium-session');
     await expect(surface.locator('.oo-pdf-page-canvas').first()).toHaveAttribute('data-render-scale', /[0-9]/);
     await reference.mouse.move(0, 0);
     return await surface.screenshot();

@@ -906,7 +906,8 @@ const shortcutGroups = () => [
 
 function ShortcutsDialog({ onClose }) {
   const dialogRef = useRef(null);
-  useEffect(() => {
+  // Escape must work from the first visible frame, even when the palette opened this dialog.
+  useLayoutEffect(() => {
     dialogRef.current?.focus({ preventScroll: true });
     const key = event => {
       if (event.key !== 'Escape' && event.key !== '?') return;
