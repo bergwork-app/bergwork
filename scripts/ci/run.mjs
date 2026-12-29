@@ -8,7 +8,7 @@ const { kind, name, shard, files, units, all } = JSON.parse(process.env.PART);
 const site = 'sites/fernwork', image = 'packages/image-editor', projects = 'apps/bergwork-projects';
 const report = resolve('browser.json');
 const stats = { name, failed: [], known: [], local: [] };
-const env = { ...process.env, CI_REPORT: report, CARGO_PROFILE_TEST_DEBUG: '0' };
+const env = { ...process.env, TZ: 'Europe/Berlin', CI_REPORT: report, CARGO_PROFILE_TEST_DEBUG: '0' };
 function run(cwd, command, ...args) {
   console.log('::group::' + cwd + ' ' + command + ' ' + args[0]);
   const p = spawnSync(command, args, { cwd, env, encoding: 'utf8', maxBuffer: 64 << 20 });
@@ -37,6 +37,8 @@ function check() {
     if (!run('.', 'sudo', 'apt-get', 'update') || !run('.', 'sudo', 'apt-get', 'install', '-y',
       'libwebkit2gtk-4.1-dev', 'libayatana-appindicator3-dev', 'librsvg2-dev', 'libxdo-dev')) return;
     const cwd = kind === 'rust-pdf' ? '.' : 'apps/bergwork-' + kind.slice(5) + '/src-tauri';
+    // PDF embeds its built frontend even in a debug test build (no devUrl).
+    if (kind === 'rust-pdf' && (!ci('.') || !run('apps/bergwork-pdf', 'node', 'scripts/build-frontend.mjs'))) return;
     if (kind === 'rust-projects') {
       if (!run(projects, 'node', 'scripts/fetch-pdfium.mjs', 'linux')) return;
       env.BERGWORK_PDFIUM = resolve(cwd, 'pdfium/linux');
@@ -52,7 +54,7 @@ function check() {
       npm(projects, 'test');
     } else {
       if (all) env.BUERO_TAG = '1';
-      browser(projects, ['chromium'], '--workers=2');
+      browser(projects, ['chromium'], '--workers=2', ...(kind === 'projects-critical' ? ['--grep', '@critical'] : []));
     }
     return;
   }
@@ -68,7 +70,7 @@ function check() {
     run('.', 'node', '--test', 'scripts/ci/report.test.mjs');
     npm('.', 'check:boundaries', 'check:ui', 'hardware:quirks:check', 'test:release');
     npm(site, 'prepare:shared', 'typecheck');
-    npm('apps/bergwork-pdf', 'test:unit');
+    run('apps/bergwork-pdf', 'node', '--test', 'tests/unit/*.test.mjs');
     npm('packages/ui-bergwork', 'typecheck', 'test');
     for (const pkg of ['hardware-profile', 'office-editor', 'pdf-editor', 'test-tempo']) npm('packages/' + pkg, 'test');
   } else {

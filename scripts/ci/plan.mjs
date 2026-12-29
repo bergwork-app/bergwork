@@ -21,15 +21,17 @@ function add(kind, count = 1, extra = {}) {
   for (let i = 1; i <= count; i++) jobs.push({ name: kind + '-' + i, kind, shard: i + '/' + count, ...extra });
 }
 
-const shared = touches(/^(scripts\/ci\/|\.github\/workflows\/tests\.yml|package(-lock)?\.json|packages\/(ui-bergwork|hardware-profile|web-kit|test-tempo)\/)/);
+const harness = touches(/^(scripts\/ci\/|\.github\/workflows\/tests\.yml)/);
+const shared = touches(/^(package(-lock)?\.json|packages\/(ui-bergwork|hardware-profile|web-kit|test-tempo)\/)/);
 const image = shared || changed.some(file => ['apps/bergwork-image/', 'packages/image-editor/'].some(dir => file.startsWith(dir)));
 const projects = shared || touches(/^apps\/bergwork-projects\//);
 const site = shared || image || touches(/^(sites\/|apps\/bergwork-pdf\/|packages\/(pdf-editor|office-editor|ocr-tesseract)\/)/);
-if (site) add('packages');
+if (site || harness || touches(/^packages\/desktop-release\//)) add('packages');
 if (image) { add('image-unit'); add('image', all ? 4 : 2, { all }); }
 if (projects) { add('projects-unit'); add('projects', 4, { all }); }
+else add('projects-critical');
 for (const app of ['pdf', 'image', 'projects']) {
-  if (touches(/^(crates\/|Cargo\.|packages\/host-tauri\/)/) || changed.some(f => f.startsWith('apps/bergwork-' + app + '/src-tauri/')))
+  if ((harness && app === 'pdf') || touches(/^(crates\/|Cargo\.|packages\/host-tauri\/)/) || changed.some(f => f.startsWith('apps/bergwork-' + app + '/src-tauri/')))
     add('rust-' + app);
 }
 // The full suite includes the critical tests. Preserve the one-worker sets in both modes.
