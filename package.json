@@ -11,9 +11,10 @@
   "scripts": {
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "check:ui": "node scripts/check-ui-controls.mjs",
+    "check:i18n:pdf": "node scripts/check-pdf-i18n.mjs",
     "hardware:quirks": "node packages/hardware-profile/scripts/generate-hardware-quirks.mjs",
     "hardware:quirks:check": "node packages/hardware-profile/scripts/generate-hardware-quirks.mjs --check",
-    "verify": "npm run check:boundaries && npm run check:ui && npm run hardware:quirks:check && npm run verify -w fernwork",
+    "verify": "npm run check:boundaries && npm run check:ui && npm run check:i18n:pdf && npm run hardware:quirks:check && npm run verify -w fernwork",
     "test:release": "node --test sites/postal.test.mjs packages/desktop-release/test/*.test.mjs apps/bergwork-pdf/scripts/release.test.mjs apps/bergwork-pdf/scripts/e2e-update.test.mjs apps/bergwork-image/scripts/release.test.mjs",
     "landen": "git config --get fernwork.intern >/dev/null && node \"$(git config --path fernwork.intern)/scripts/landen.mjs\"",
     "hooks:install": "git config --get fernwork.maintainer >/dev/null || git config core.hooksPath .githooks",
