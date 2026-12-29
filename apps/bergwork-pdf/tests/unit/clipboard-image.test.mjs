@@ -1,3 +1,4 @@
+import { t as tr } from '../../../../packages/pdf-editor/src/pdf-editor/i18n.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -44,7 +45,7 @@ test('only an empty trusted paste on the same writable page requests the desktop
 test('picture replacement never reads on selection, only on the explicit menu action', async () => {
   const calls = [], target = {}, file = new File(['image'], 'image.png');
   const scope = {
-    shell: { desktop: { readClipboardImage: async () => { calls.push('read'); return file; } } },
+    tr, shell: { desktop: { readClipboardImage: async () => { calls.push('read'); return file; } } },
     navigator: { clipboard: { read: async () => { throw Error('web read'); } },
       permissions: { query: async () => ({ state: 'denied' }) } },
     selectedPictureId: 'selected', disposed: false, setClipboardPicture: value => calls.push(value),
@@ -54,7 +55,7 @@ test('picture replacement never reads on selection, only on the explicit menu ac
   const checkAt = shell.indexOf('const check = async', shell.indexOf('const selectedPictureId ='));
   await make(shell.slice(checkAt, shell.indexOf('void check();', checkAt)) + 'return check()');
   assert.deepEqual(calls, [true]);
-  const item = shell.indexOf("{ label: 'From clipboard'");
+  const item = shell.indexOf("{ id: 'paste-clipboard-image'");
   const menu = make('return ' + shell.slice(item, shell.indexOf('] : []),', item)));
   assert.deepEqual(calls, [true]);
   await menu.run();

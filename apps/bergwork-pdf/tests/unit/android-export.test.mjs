@@ -1,3 +1,4 @@
+import { t as tr, locale as pdfLocale, fmt } from '../../../../packages/pdf-editor/src/pdf-editor/i18n.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -13,6 +14,7 @@ for (const tool of ['batch', 'pageImages']) {
       const activeDoc = { id: 'a', name: 'a.pdf', pages: [{}], editVersion: 2, savedEditVersion: 1 };
       const download = (blob, name) => { opened.resolve(name); return dialog.promise; };
       const scope = {
+        tr, pdfLocale, fmt,
         shell: { download }, downloadBlob: download, activeDoc, activeDocId: 'a', docs: [activeDoc],
         useCallback: f => f, confirmCarriedContent: async () => true, materializeDocForUtility: async () => new Uint8Array([42]),
         getPdfZipConstructor: async () => class { file() {} async generateAsync() { return new Blob(['zip']); } },

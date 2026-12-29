@@ -1,3 +1,4 @@
+import { t as tr, locale as pdfLocale, fmt } from '../../../../packages/pdf-editor/src/pdf-editor/i18n.js';
 import test from 'node:test';
 import { stripTypeScriptTypes } from 'node:module';
 import assert from 'node:assert/strict';
@@ -18,6 +19,7 @@ export function exportActions({ pick, settle, handles, host = {}, share, ask, ma
   const activeDoc = { id: 'a', name: 'a.pdf', editVersion: 1, pages: pictures ? [{ id: 'p1' }, { id: 'p2' }] : [], ...(bookmarks ? { bookmarks } : {}), ...(nativeFile ? { nativeFile } : {}) };
   const errors = [];
   const env = {
+    tr, pdfLocale, fmt,
     activeDoc, useCallback: f => f, liveRuntimeSafetyState: () => ({}), livePdfRuntimeRef: { current: null },
     nativeSaveHandlesRef: { current: handles }, documentSaveCoordinator: new DocumentSaveCoordinator(),
     document: { documentElement: { lang: 'en' } }, window: { showSaveFilePicker: pick, setTimeout, clearTimeout },

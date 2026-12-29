@@ -5,6 +5,8 @@
  * viewport, pan/zoom, editable overlays, drawer tools, inspector and export.
  */
 
+import { t as tr, fmt, locale as pdfLocale, setLocale, subscribe as subscribeLocale } from './pdf-editor/i18n.js';
+import { UiLocale } from './pdf-editor/ui/locale.jsx';
 import React, {
   memo,
   useCallback,
@@ -22,7 +24,6 @@ import { log, registerDebugSnapshot, summarizePayload } from '../../web-kit/src/
 import {
   copyToClipboard,
   downloadBlob,
-  formatFileSize,
   loadScript,
   readFileAsDataURL,
   uid,
@@ -555,21 +556,21 @@ const PDF_EDIT_ENGINE_REQUIRED_METHODS = Object.freeze([
   'diagnostics',
 ]);
 const PDF_NATIVE_OBJECT_TYPES = Object.freeze({
-  text: 'Text',
-  path: 'Path',
-  image: 'Image',
-  shading: 'Shading',
-  form: 'Group',
-  unknown: 'Unknown',
+  get text() { return tr("Text"); },
+  get path() { return tr("Path"); },
+  get image() { return tr("Image"); },
+  get shading() { return tr("Shading"); },
+  get form() { return tr("Group"); },
+  get unknown() { return tr("Unknown"); },
 });
 const PDF_NATIVE_OBJECT_EDITABLE_TYPES = new Set(['text', 'path', 'image', 'shading', 'form', 'unknown']);
 const PDF_QPDF_WASM_URL = '/tools/vendor/pdf-tools/qpdf.wasm';
 const PDF_OBJECT_HANDLE_FILTERS = Object.freeze([
-  { id: 'text', label: 'Text', icon: 'type' },
-  { id: 'images', label: 'Images', icon: 'image' },
-  { id: 'paths', label: 'Paths', icon: 'pencil' },
-  { id: 'forms', label: 'Forms', icon: 'form-input' },
-  { id: 'markup', label: 'Markup', icon: 'highlighter' },
+  { id: 'text', get label() { return tr("Text"); }, icon: 'type' },
+  { id: 'images', get label() { return tr("Images"); }, icon: 'image' },
+  { id: 'paths', get label() { return tr("Paths"); }, icon: 'pencil' },
+  { id: 'forms', get label() { return tr("Forms"); }, icon: 'form-input' },
+  { id: 'markup', get label() { return tr("Markup"); }, icon: 'highlighter' },
 ]);
 const DEFAULT_OBJECT_HANDLE_FILTERS = Object.freeze({
   text: true,
@@ -580,11 +581,11 @@ const DEFAULT_OBJECT_HANDLE_FILTERS = Object.freeze({
 });
 
 const PDF_OPT_PROFILES = {
-  vector: { label: 'Lossless', dpi: 0, quality: 1, stripMeta: false, keepVector: true },
-  images: { label: 'Compress images', dpi: 150, quality: 0.78, stripMeta: false, keepVector: true, imageOnly: true },
-  quality: { label: 'Raster copy · 220 dpi', dpi: 220, quality: 0.9, stripMeta: false, keepVector: false },
-  balanced: { label: 'Raster copy · 150 dpi', dpi: 150, quality: 0.74, stripMeta: true, keepVector: false },
-  small: { label: 'Raster copy · 105 dpi', dpi: 105, quality: 0.56, stripMeta: true, keepVector: false },
+  vector: { get label() { return tr("Lossless"); }, dpi: 0, quality: 1, stripMeta: false, keepVector: true },
+  images: { get label() { return tr("Compress images"); }, dpi: 150, quality: 0.78, stripMeta: false, keepVector: true, imageOnly: true },
+  quality: { get label() { return tr("Raster copy · 220 dpi"); }, dpi: 220, quality: 0.9, stripMeta: false, keepVector: false },
+  balanced: { get label() { return tr("Raster copy · 150 dpi"); }, dpi: 150, quality: 0.74, stripMeta: true, keepVector: false },
+  small: { get label() { return tr("Raster copy · 105 dpi"); }, dpi: 105, quality: 0.56, stripMeta: true, keepVector: false },
 };
 
 // Download names say which profile produced a file, so comparing profiles
@@ -596,28 +597,28 @@ function optimizedPdfSuffix(profileId, imageOptions = {}) {
 }
 
 const POPULAR_PAGE_SIZES = [
-  { id: 'a4', label: 'A4 portrait', width: 595.28, height: 841.89 },
-  { id: 'a4-landscape', label: 'A4 landscape', width: 841.89, height: 595.28 },
-  { id: 'letter', label: 'Letter portrait', width: 612, height: 792 },
-  { id: 'letter-landscape', label: 'Letter landscape', width: 792, height: 612 },
-  { id: 'legal', label: 'Legal portrait', width: 612, height: 1008 },
+  { id: 'a4', get label() { return tr("A4 portrait"); }, width: 595.28, height: 841.89 },
+  { id: 'a4-landscape', get label() { return tr("A4 landscape"); }, width: 841.89, height: 595.28 },
+  { id: 'letter', get label() { return tr("Letter portrait"); }, width: 612, height: 792 },
+  { id: 'letter-landscape', get label() { return tr("Letter landscape"); }, width: 792, height: 612 },
+  { id: 'legal', get label() { return tr("Legal portrait"); }, width: 612, height: 1008 },
 ];
 
 const TOOLBAR_TOOLS = [
-  { id: 'select', label: 'Select', icon: 'mouse-pointer-2' },
-  { id: 'pan', label: 'Pan', icon: 'hand' },
-  { id: 'text', label: 'Text', icon: 'type' },
-  { id: 'image', label: 'Image', icon: 'image' },
-  { id: 'highlight', label: 'Highlight', icon: 'highlighter' },
-  { id: 'underline', label: 'Underline', icon: 'underline', compact: true },
-  { id: 'strikeout', label: 'Strikethrough', icon: 'strikethrough', compact: true },
-  { id: 'rect', label: 'Rect', icon: 'square' },
-  { id: 'ellipse', label: 'Ellipse', icon: 'circle' },
-  { id: 'arrow', label: 'Arrow', icon: 'arrow-right' },
-  { id: 'draw', label: 'Draw', icon: 'pencil' },
-  { id: 'comment', label: 'Comment', icon: 'sticky-note' },
-  { id: 'redact', label: 'Redact', icon: 'scissors' },
-  { id: 'sign', label: 'Visual signature', icon: 'stamp' },
+  { id: 'select', get label() { return tr("Select"); }, icon: 'mouse-pointer-2' },
+  { id: 'pan', get label() { return tr("Pan"); }, icon: 'hand' },
+  { id: 'text', get label() { return tr("Text"); }, icon: 'type' },
+  { id: 'image', get label() { return tr("Image"); }, icon: 'image' },
+  { id: 'highlight', get label() { return tr("Highlight"); }, icon: 'highlighter' },
+  { id: 'underline', get label() { return tr("Underline"); }, icon: 'underline', compact: true },
+  { id: 'strikeout', get label() { return tr("Strikethrough"); }, icon: 'strikethrough', compact: true },
+  { id: 'rect', get label() { return tr("Rect"); }, icon: 'square' },
+  { id: 'ellipse', get label() { return tr("Ellipse"); }, icon: 'circle' },
+  { id: 'arrow', get label() { return tr("Arrow"); }, icon: 'arrow-right' },
+  { id: 'draw', get label() { return tr("Draw"); }, icon: 'pencil' },
+  { id: 'comment', get label() { return tr("Comment"); }, icon: 'sticky-note' },
+  { id: 'redact', get label() { return tr("Redact"); }, icon: 'scissors' },
+  { id: 'sign', get label() { return tr("Visual signature"); }, icon: 'stamp' },
   // Comment and measure tools, listed under Markup › Comment and Markup › Measure.
   ...COMMENT_TOOLBAR_TOOLS,
   ...MEASURE_TOOLBAR_TOOLS,
@@ -706,31 +707,31 @@ function textMarkupColor(annotation = {}, subtype = annotation.type) {
 
 const DRAWER_TOOLS = [
   // Grouped in the rail: pages, content, file, tools.
-  { id: 'document', label: 'Pages', icon: 'files', group: 'pages' },
-  { id: 'outline', label: 'Bookmarks', icon: 'bookmark', group: 'pages' },
-  { id: 'pageNumbers', label: 'Page numbers', icon: 'list-ordered', group: 'pages' },
-  { id: 'watermark', label: 'Watermark', icon: 'stamp', group: 'pages' },
+  { id: 'document', get label() { return tr("Pages"); }, icon: 'files', group: 'pages' },
+  { id: 'outline', get label() { return tr("Bookmarks"); }, icon: 'bookmark', group: 'pages' },
+  { id: 'pageNumbers', get label() { return tr("Page numbers"); }, icon: 'list-ordered', group: 'pages' },
+  { id: 'watermark', get label() { return tr("Watermark"); }, icon: 'stamp', group: 'pages' },
   // CropBox / MediaBox of the current, selected or all pages.
-  { id: 'pageBoxes', label: 'Crop & resize pages', icon: 'crop', group: 'pages' },
-  { id: 'forms', label: 'Forms', icon: 'form-input', group: 'content' },
+  { id: 'pageBoxes', get label() { return tr("Crop & resize pages"); }, icon: 'crop', group: 'pages' },
+  { id: 'forms', get label() { return tr("Forms"); }, icon: 'form-input', group: 'content' },
   // Every comment with replies, review status and XFDF (comment-list.jsx).
-  { id: 'comments', label: 'Comments', icon: 'message-square', group: 'content' },
+  { id: 'comments', get label() { return tr("Comments"); }, icon: 'message-square', group: 'content' },
   // One "Sign" entry: visual signature (draw/type/image) and the
   // cryptographic certificate signature live in the same panel.
-  { id: 'certificateSignature', label: 'Sign', icon: 'signature', group: 'content' },
+  { id: 'certificateSignature', get label() { return tr("Sign"); }, icon: 'signature', group: 'content' },
   { id: 'ocr', label: 'OCR', icon: 'type', group: 'content' },
-  { id: 'metadata', label: 'Metadata', icon: 'file-text', group: 'file' },
-  { id: 'optimize', label: 'Optimize', icon: 'gauge', group: 'file' },
+  { id: 'metadata', get label() { return tr("Metadata"); }, icon: 'file-text', group: 'file' },
+  { id: 'optimize', get label() { return tr("Optimize"); }, icon: 'gauge', group: 'file' },
   // PDF to images: PNG or JPG per page (page-image-export.jsx).
-  { id: 'pageImages', label: 'Export images', icon: 'image', group: 'file' },
-  { id: 'security', label: 'Security', icon: 'shield', group: 'file' },
+  { id: 'pageImages', get label() { return tr("Export images"); }, icon: 'image', group: 'file' },
+  { id: 'security', get label() { return tr("Security"); }, icon: 'shield', group: 'file' },
   // 'find' is the top bar search (Ctrl+F) / "Find in PDF" on phones; a second
   // entry point in the drawer only duplicated it.
-  { id: 'compare', label: 'Compare', icon: 'split', group: 'tools' },
-  { id: 'batch', label: 'Batch', icon: 'boxes', group: 'tools' },
+  { id: 'compare', get label() { return tr("Compare"); }, icon: 'split', group: 'tools' },
+  { id: 'batch', get label() { return tr("Batch"); }, icon: 'boxes', group: 'tools' },
   // Ruler units and exact guide positions; the Guides / Rulers / Snap toggles
   // themselves float above the bottom toolbar while Select is active.
-  { id: 'guides', label: 'Guides & rulers', icon: 'ruler', group: 'tools' },
+  { id: 'guides', get label() { return tr("Guides & rulers"); }, icon: 'ruler', group: 'tools' },
 ];
 
 const PANEL_ALIASES = {
@@ -838,7 +839,7 @@ function BodyClass({ name, active }) {
   return null;
 }
 
-function FileButton({ accept, label = 'Choose file', icon: iconName = 'file', onFile, disabled = false, className = '', inputAriaLabel = '' }) {
+function FileButton({ accept, label = tr("Choose file"), icon: iconName = 'file', onFile, disabled = false, className = '', inputAriaLabel = '' }) {
   const inputRef = useRef(null);
   const [name, setName] = useState('');
   return (
@@ -864,43 +865,43 @@ function FileButton({ accept, label = 'Choose file', icon: iconName = 'file', on
 // The floating home of the mini toolbar. Over the pointer for a right-click (the context menu opens below
 // it), above the text for a selection; kept inside the window. A selection shows it faintly until the pointer is near.
 // The keyboard shortcut overview (? or right-click on the page › Keyboard shortcuts).
-const SHORTCUT_MOD = /Mac|iPhone|iPad/u.test(globalThis.navigator?.platform || '') ? '⌘' : 'Ctrl';
+const shortcutModifier = () => /Mac|iPhone|iPad/u.test(globalThis.navigator?.platform || '') ? '⌘' : tr('Ctrl');
 // The command palette's key: Ctrl/⌘+Shift+K on fernwork.net (Ctrl/⌘+K is the site's command bar), Ctrl/⌘+K where the
 // host says so (shell.commandPaletteKey). Set by mount().
 let commandPaletteShift = true;
 const shortcutGroups = () => [
-  ['Document', [
-    ['Open', `${SHORTCUT_MOD}+O`], ['Save', `${SHORTCUT_MOD}+S`], ['Save as', `${SHORTCUT_MOD}+Shift+S`], ['Print', `${SHORTCUT_MOD}+P`],
-    ['Find text', `${SHORTCUT_MOD}+F`], ['Undo', `${SHORTCUT_MOD}+Z`], ['Redo', `${SHORTCUT_MOD}+Shift+Z`],
-    ['Search commands', `${SHORTCUT_MOD}+${commandPaletteShift ? 'Shift+' : ''}K`], ['This overview', '?'],
+  [tr("Document"), [
+    [tr("Open"), `${shortcutModifier()}+O`], [tr("Save"), `${shortcutModifier()}+S`], [tr("Save as"), `${shortcutModifier()}+${tr("Shift")}+S`], [tr("Print"), `${shortcutModifier()}+P`],
+    [tr("Find text"), `${shortcutModifier()}+F`], [tr("Undo"), `${shortcutModifier()}+Z`], [tr("Redo"), `${shortcutModifier()}+${tr("Shift")}+Z`],
+    [tr("Search commands"), `${shortcutModifier()}+${commandPaletteShift ? tr("Shift+") : ''}K`], [tr("This overview"), '?'],
   ]],
-  ['Objects', [
-    ['Format and actions', 'Right-click'], ['Add to the selection', 'Shift+click'], ['Select all on the page', `${SHORTCUT_MOD}+A`],
-    ['Nudge', 'Arrow keys'], ['Nudge further', 'Shift+arrow keys'], ['Duplicate', `${SHORTCUT_MOD}+D`],
-    ['Write in a selected rectangle or ellipse', 'Type, or double-click'], ['Group drawn shapes', `${SHORTCUT_MOD}+G`], ['Ungroup', `${SHORTCUT_MOD}+Shift+G`],
-    ['Cut / copy / paste', `${SHORTCUT_MOD}+X / C / V`], ['Delete', 'Del'], ['Deselect', 'Esc'],
-    ['Duplicate by dragging', `${SHORTCUT_MOD}+drag`], ['Move without snapping', 'Alt+drag'],
-    ['Square, circle, straight line; keep proportions', 'Shift+drag'], ['Draw or resize from the centre', `${SHORTCUT_MOD}+drag a handle`],
-    ['Distances to the selection', 'Alt (hover)'],
-    ['Object below / above at this point', 'Alt+click / Alt+Shift+click'], ['Next / previous object at this point', 'N / Shift+N'],
+  [tr("Objects"), [
+    [tr("Format and actions"), tr("Right-click")], [tr("Add to the selection"), tr("Shift+click")], [tr("Select all on the page"), `${shortcutModifier()}+A`],
+    [tr("Nudge"), tr("Arrow keys")], [tr("Nudge further"), tr("Shift+arrow keys")], [tr("Duplicate"), `${shortcutModifier()}+D`],
+    [tr("Write in a selected rectangle or ellipse"), tr("Type, or double-click")], [tr("Group drawn shapes"), `${shortcutModifier()}+G`], [tr("Ungroup"), `${shortcutModifier()}+${tr("Shift")}+G`],
+    [tr("Cut / copy / paste"), `${shortcutModifier()}+X / C / V`], [tr('Delete'), tr("Del")], [tr("Deselect"), 'Esc'],
+    [tr("Duplicate by dragging"), `${shortcutModifier()}+${tr("Drag")}`], [tr("Move without snapping"), tr("Alt+drag")],
+    [tr("Square, circle, straight line; keep proportions"), tr("Shift+drag")], [tr("Draw or resize from the centre"), tr("{SHORTCUT_MOD}+drag a handle", { SHORTCUT_MOD: shortcutModifier() })],
+    [tr("Distances to the selection"), tr("Alt (hover)")],
+    [tr("Object below / above at this point"), tr("Alt+click / Alt+Shift+click")], [tr("Next / previous object at this point"), 'N / Shift+N'],
   ]],
-  ['View', [
-    ['Zoom in / out', `${SHORTCUT_MOD}++ / ${SHORTCUT_MOD}+−`], ['Zoom with the wheel', `${SHORTCUT_MOD}+scroll`],
-    ['Fit the page', `Shift+1 / ${SHORTCUT_MOD}+0`], ['Actual size (100 %)', `Shift+0 / ${SHORTCUT_MOD}+1`],
-    ['Move the view', 'Space+drag / middle button'],
+  [tr("View"), [
+    [tr("Zoom in / out"), `${shortcutModifier()}++ / ${shortcutModifier()}+−`], [tr("Zoom with the wheel"), `${shortcutModifier()}+${tr("Scroll")}`],
+    [tr("Fit the page"), tr("Shift+1 / {SHORTCUT_MOD}+0", { SHORTCUT_MOD: shortcutModifier() })], [tr("Actual size (100 %)"), tr("Shift+0 / {SHORTCUT_MOD}+1", { SHORTCUT_MOD: shortcutModifier() })],
+    [tr("Move the view"), tr("Space+drag / middle button")],
   ]],
-  ['Text', [
-    ['Edit text', 'Double-click / F2'], ['Bold, italic, underline', `${SHORTCUT_MOD}+B / I / U`],
-    ['Format a selection', 'Select text'], ['Finish editing', 'Esc'],
+  [tr("Text"), [
+    [tr("Edit text"), tr("Double-click / F2")], [tr("Bold, italic, underline"), `${shortcutModifier()}+B / I / U`],
+    [tr("Format a selection"), tr("Select text")], [tr("Finish editing"), 'Esc'],
   ]],
-  ['Tools', [
-    ['Pan / Edit PDF', 'H / V'], ['Text / Image', 'T / I'], ['Rectangle / Ellipse / Arrow', 'R / E / A'],
-    ['Draw / Comment / Highlight', 'D / C / M'],
+  [tr("Tools"), [
+    [tr("Pan / Edit PDF"), 'H / V'], [tr("Text / Image"), 'T / I'], [tr("Rectangle / Ellipse / Arrow"), 'R / E / A'],
+    [tr("Draw / Comment / Highlight"), 'D / C / M'],
   ]],
   // Markup › Measure.
-  ['Measure', [
-    ['Finish a perimeter or area', 'Enter / double-click'], ['Take back the last corner', 'Backspace'],
-    ['Steps of 45°', 'Shift'], ['Without snapping', 'Alt'], ['Cancel the measurement', 'Esc'],
+  [tr("Measure"), [
+    [tr("Finish a perimeter or area"), tr("Enter / double-click")], [tr("Take back the last corner"), tr('Backspace')],
+    [tr("Steps of 45°"), tr('Shift')], [tr("Without snapping"), 'Alt'], [tr("Cancel the measurement"), 'Esc'],
   ]],
 ];
 
@@ -919,10 +920,10 @@ function ShortcutsDialog({ onClose }) {
   }, [onClose]);
   return createPortal(
     <div className="oo-pdf-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-      <section ref={dialogRef} className="oo-pdf-shortcuts-modal" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" tabIndex={-1}>
+      <section ref={dialogRef} className="oo-pdf-shortcuts-modal" role="dialog" aria-modal="true" aria-label={tr("Keyboard shortcuts")} tabIndex={-1}>
         <div className="oo-pdf-drawer-head">
-          <strong>Keyboard shortcuts</strong>
-          <button className="oo-pdf-icon-button" type="button" aria-label="Close" onClick={onClose}><Icon name="x" /></button>
+          <strong>{tr("Keyboard shortcuts")}</strong>
+          <button className="oo-pdf-icon-button" type="button" aria-label={tr("Close")} onClick={onClose}><Icon name="x" /></button>
         </div>
         <div className="oo-pdf-shortcuts-groups">
           {shortcutGroups().map(([title, rows]) => (
@@ -993,7 +994,7 @@ function GestureReadout({ zoom, tool }) {
         const h = Math.abs(end.y - start.y) / scale;
         if (w < 2 && h < 2) return;
         text = line
-          ? `${Math.round(Math.hypot(w, h))} pt · ${Math.round((Math.atan2(start.y - end.y, end.x - start.x) * 180 / Math.PI + 360) % 360)}°`
+          ? tr("{v1} pt · {v2}°", { v1: Math.round(Math.hypot(w, h)), v2: Math.round((Math.atan2(start.y - end.y, end.x - start.x) * 180 / Math.PI + 360) % 360) })
           : `${Math.round(w)} × ${Math.round(h)} pt`;
       } else {
         const frame = gesture.frame?.isConnected ? gesture.frame : document.querySelector('.oo-pdf-viewport .is-selected');
@@ -1163,8 +1164,8 @@ function CommandPalette({ commands, onClose }) {
   return createPortal(
     <div className="oo-pdf-modal-backdrop oo-pdf-command-backdrop" role="presentation"
       onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className="oo-pdf-command-palette" role="dialog" aria-modal="true" aria-label="Commands">
-        <input ref={inputRef} className="oo-pdf-command-input" type="text" placeholder="Search commands…"
+      <section className="oo-pdf-command-palette" role="dialog" aria-modal="true" aria-label={tr("Commands")}>
+        <input ref={inputRef} className="oo-pdf-command-input" type="text" placeholder={tr("Search commands…")}
           role="combobox" aria-expanded="true" aria-controls="oo-pdf-command-list" aria-autocomplete="list"
           value={query} spellCheck={false} autoComplete="off"
           onChange={event => setQuery(event.target.value)}
@@ -1175,7 +1176,7 @@ function CommandPalette({ commands, onClose }) {
             else if (event.key === 'ArrowUp') { event.preventDefault(); setActive(index => Math.max(0, index - 1)); }
             else if (event.key === 'Enter') { event.preventDefault(); run(matches[active]); }
           }} />
-        <ul ref={listRef} id="oo-pdf-command-list" className="oo-pdf-command-list" role="listbox" aria-label="Commands">
+        <ul ref={listRef} id="oo-pdf-command-list" className="oo-pdf-command-list" role="listbox" aria-label={tr("Commands")}>
           {matches.map((command, index) => (
             <li key={command.id} role="option" aria-selected={index === active}
               className={index === active ? 'is-active' : ''}
@@ -1185,7 +1186,7 @@ function CommandPalette({ commands, onClose }) {
               {command.shortcut && <kbd>{command.shortcut}</kbd>}
             </li>
           ))}
-          {!matches.length && <li className="oo-pdf-command-empty" role="presentation">No command matches “{query}”.</li>}
+          {!matches.length && <li className="oo-pdf-command-empty" role="presentation">{tr("No command matches “")}{query}”.</li>}
         </ul>
       </section>
     </div>,
@@ -1446,7 +1447,7 @@ function MiniToolbarHost({ toolbar, onHost, extras = null, hidden = false, ready
   // the stack switcher) join them in one bar next to the selection.
   return (
     <div ref={ref}
-      className={`oo-pdf-mini-toolbar ${toolbar.reason === 'path' ? 'oo-pdf-path-bar' : ''}`} role="toolbar" aria-label={toolbar.label || 'Format'}
+      className={`oo-pdf-mini-toolbar ${toolbar.reason === 'path' ? 'oo-pdf-path-bar' : ''}`} role="toolbar" aria-label={toolbar.label || tr("Format")}
       data-reason={toolbar.reason} data-touch={toolbar.touch ? 'true' : undefined}
       data-docked={position?.docked ? 'true' : undefined} data-hidden={hidden ? 'true' : undefined}
       data-narrow={position?.maxWidth ? 'true' : undefined} data-above-text={position?.above ? 'true' : undefined}
@@ -1459,7 +1460,7 @@ function MiniToolbarHost({ toolbar, onHost, extras = null, hidden = false, ready
   );
 }
 
-function PdfContextMenu({ x, y, items, onClose, label = 'Object actions', scrollCloses = null }) {
+function PdfContextMenu({ x, y, items, onClose, label = tr("Object actions"), scrollCloses = null }) {
   const menuRef = useRef(null);
   const [position, setPosition] = useState({ left: x, top: y });
   useLayoutEffect(() => {
@@ -1545,9 +1546,9 @@ function isPdfPasswordError(error) {
 function friendlyPdfOpenError(error, name = '') {
   const message = String(error?.message || '');
   if (isDamagedPdfStructureError(error)) {
-    return 'This PDF appears damaged or incomplete. Try opening a repaired copy or exporting it again from the source app.';
+    return tr("This PDF appears damaged or incomplete. Try opening a repaired copy or exporting it again from the source app.");
   }
-  return fileNoLongerThere(error, name) || message || 'Document could not be opened.';
+  return fileNoLongerThere(error, name) || message || tr("Document could not be opened.");
 }
 
 function pageOverviewRenderScale(width, height, zoom) {
@@ -6631,19 +6632,19 @@ const brokenLinePatch = (text, pageId, previous) => (/[\r\n]/u.test(text)
 function explicitFontChoiceFailure(error) {
   const details = error?.details;
   if (details?.requiresExplicitFontChoice !== true) return null;
-  const fontName = String(details.fontName || 'the original PDF font');
+  const fontName = String(details.fontName || tr("the original PDF font"));
   const missing = Array.isArray(details.missingCharacters) ? details.missingCharacters : [];
   const missingList = missing.map(character => `\u201c${character}\u201d`).join(', ');
   const reason = missing.length
-    ? `The ${details.fontEmbedded === false ? '' : 'embedded '}${fontName} font has no glyph for ${missingList}.`
-    : `This font cannot be used for this change: ${fontName}.`; // No product name in the message.
+    ? tr("The {v1}{fontName} font has no glyph for {missingList}.", { v1: details.fontEmbedded === false ? '' : tr('embedded '), fontName, missingList })
+    : tr("This font cannot be used for this change: {fontName}.", { fontName }); // No product name in the message.
   return {
     code: String(details.code || 'text-exact-font-required'),
     fontName,
     fontTraits: details.fontTraits && typeof details.fontTraits === 'object' ? details.fontTraits : null,
     missingCharacters: missing,
     reason,
-    message: `${reason} Nothing was changed in your PDF yet. Pick a font that has ${missing.length === 1 ? 'this character' : 'these characters'} and the text is applied.`,
+    message: tr("{reason} Nothing was changed in your PDF yet. Pick a font that has {v2} and the text is applied.", { reason, v2: missing.length === 1 ? tr("this character") : tr("these characters") }),
   };
 }
 
@@ -6789,18 +6790,18 @@ function PausedPdfSessionNotice({ runtime, reason, keptText = '', onReopen }) {
   };
   return (
     <div className="oo-pdf-session-notice is-actionable" role="alert" data-pdf-paused-session="true">
-      <strong>Editing and export paused</strong>
+      <strong>{tr("Editing and export paused")}</strong>
       <span>{reason}</span>
       {cause && (
         <span className="oo-pdf-session-notice-detail" data-pdf-paused-cause={cause.code}>
-          Technical detail: {cause.code}{cause.message ? ` \u2013 ${cause.message}` : ''}
+          {tr("Technical detail:")} {cause.code}{cause.message ? ` \u2013 ${cause.message}` : ''}
         </span>
       )}
-      <span>Reopening continues from your last safely saved change; the failed change is not applied.</span>
-      {keptText && <span>Your text “{shortKeptText(keptText)}” is kept and offered again after reopening.</span>}
+      <span>{tr("Reopening continues from your last safely saved change; the failed change is not applied.")}</span>
+      {keptText && <span>{tr("Your text “")}{shortKeptText(keptText)}{tr("” is kept and offered again after reopening.")}</span>}
       <div className="oo-pdf-session-notice-actions">
         <button className="oo-pdf-ghost-button" type="button" onClick={copyDiagnostics}>
-          {copyState === 'copied' ? 'Diagnostics copied' : copyState === 'failed' ? 'Copy failed' : 'Copy diagnostics'}
+          {copyState === 'copied' ? tr("Diagnostics copied") : copyState === 'failed' ? tr("Copy failed") : tr("Copy diagnostics")}
         </button>
         <button
           className="oo-pdf-primary"
@@ -6810,7 +6811,7 @@ function PausedPdfSessionNotice({ runtime, reason, keptText = '', onReopen }) {
             setReopening(true);
             try { await onReopen(); } finally { setReopening(false); }
           }}
-        >{reopening ? 'Reopening\u2026' : 'Reopen PDF'}</button>
+        >{reopening ? tr("Reopening…") : tr("Reopen PDF")}</button>
       </div>
     </div>
   );
@@ -6819,19 +6820,19 @@ function PausedPdfSessionNotice({ runtime, reason, keptText = '', onReopen }) {
 // "Reopen PDF" without a saved state of the last change (a PDF over 64 MB).
 function ReopenPausedDialog({ ask, keptText, onClose, onOpenOriginal }) {
   const [copied, setCopied] = useState('');
-  const copy = () => navigator.clipboard.writeText(keptText).then(() => setCopied('Text copied'), () => setCopied('Copy failed'));
+  const copy = () => navigator.clipboard.writeText(keptText).then(() => setCopied(tr("Text copied")), () => setCopied(tr("Copy failed")));
   return (
-    <Dialog title={ask.canReload ? 'Reload to get your changes back' : 'Your changes cannot be recovered'} size="sm" onClose={onClose}
+    <Dialog title={ask.canReload ? tr("Reload to get your changes back") : tr("Your changes cannot be recovered")} size="sm" onClose={onClose}
       description={ask.canReload
-        ? `Your changes to “${ask.name}” are saved on this device. Reload to get them back; only the change that failed is missing.`
-        : `The last saved state of “${ask.name}” is not available. Only the original file can be opened, without the changes you made since. The paused PDF stays open, so you can still look at it and copy from it.`}
+        ? tr("Your changes to “{v1}” are saved on this device. Reload to get them back; only the change that failed is missing.", { v1: ask.name })
+        : tr("The last saved state of “{v1}” is not available. Only the original file can be opened, without the changes you made since. The paused PDF stays open, so you can still look at it and copy from it.", { v1: ask.name })}
       actions={<>
-        <Button onClick={onClose}>Cancel</Button>
-        {keptText && <Button onClick={copy}>{copied || 'Copy text'}</Button>}
-        <Button variant={ask.canReload ? 'secondary' : 'primary'} onClick={onOpenOriginal}>Open original too</Button>
-        {ask.canReload && <Button variant="primary" onClick={() => window.location.reload()}>Reload</Button>}
+        <Button onClick={onClose}>{tr("Cancel")}</Button>
+        {keptText && <Button onClick={copy}>{copied || tr("Copy text")}</Button>}
+        <Button variant={ask.canReload ? 'secondary' : 'primary'} onClick={onOpenOriginal}>{tr("Open original too")}</Button>
+        {ask.canReload && <Button variant="primary" onClick={() => window.location.reload()}>{tr("Reload")}</Button>}
       </>}>
-      {keptText && ask.canReload ? <p>Your text “{shortKeptText(keptText)}” was not applied and is not recorded. Copy it before you reload.</p> : null}
+      {keptText && ask.canReload ? <p>{tr("Your text “")}{shortKeptText(keptText)}{tr("” was not applied and is not recorded. Copy it before you reload.")}</p> : null}
     </Dialog>
   );
 }
@@ -6856,17 +6857,17 @@ function RefusedTextNotice({ entries, onRetry, onDiscard }) {
     } catch { setCopied('failed'); }
   };
   return (
-    <div className="oo-pdf-session-notice is-actionable" role="alert" aria-label="Text not applied">
-      <strong>Your text was not applied</strong>
+    <div className="oo-pdf-session-notice is-actionable" role="alert" aria-label={tr("Text not applied")}>
+      <strong>{tr("Your text was not applied")}</strong>
       {entry.reason && <span>{entry.reason}</span>}
-      <span>“{entry.placeUnsure ? entry.draftText : shortKeptText(entry.draftText)}” is kept. Until you decide, the PDF is not saved.</span>
-      {entry.placeUnsure && <span>Its place in the reopened PDF is not certain. Copy it and put it where it belongs.</span>}
-      {entries.length > 1 && <span>{entries.length - 1} more after this one.</span>}
+      <span>“{entry.placeUnsure ? entry.draftText : shortKeptText(entry.draftText)}{tr("” is kept. Until you decide, the PDF is not saved.")}</span>
+      {entry.placeUnsure && <span>{tr("Its place in the reopened PDF is not certain. Copy it and put it where it belongs.")}</span>}
+      {entries.length > 1 && <span>{entries.length - 1} {tr("more after this one.")}</span>}
       <div className="oo-pdf-session-notice-actions">
-        <Button onPointerDown={event => event.preventDefault()} onClick={() => onDiscard?.(entry)}>Discard</Button>
+        <Button onPointerDown={event => event.preventDefault()} onClick={() => onDiscard?.(entry)}>{tr("Discard")}</Button>
         {entry.placeUnsure
-          ? <Button variant="primary" onClick={copy}>{copied === entry.key ? 'Text copied' : copied === 'failed' ? 'Copy failed' : 'Copy text'}</Button>
-          : <Button variant="primary" onPointerDown={event => event.preventDefault()} onClick={() => onRetry?.(entry)}>Try again</Button>}
+          ? <Button variant="primary" onClick={copy}>{copied === entry.key ? tr("Text copied") : copied === 'failed' ? tr("Copy failed") : tr("Copy text")}</Button>
+          : <Button variant="primary" onPointerDown={event => event.preventDefault()} onClick={() => onRetry?.(entry)}>{tr("Try again")}</Button>}
       </div>
     </div>
   );
@@ -8869,7 +8870,7 @@ function usePdfiumSessionRuntime(doc, initialPageIndex = 0, getLatestDocument = 
     runtime: null,
     status: 'opening',
     error: null,
-    progress: { value: 0.04, label: 'Starting PDF editing engine' },
+    progress: { value: 0.04, label: tr("Starting PDF editing engine") },
     inspectionVersion: 0,
   });
   const [replayLimit, setReplayLimit] = useState(null);
@@ -9414,7 +9415,7 @@ function usePdfiumSessionRuntime(doc, initialPageIndex = 0, getLatestDocument = 
       runtime: null,
       status: 'opening',
       error: null,
-      progress: { value: 0.04, label: 'Starting PDF editing engine' },
+      progress: { value: 0.04, label: tr("Starting PDF editing engine") },
       inspectionVersion: 0,
     });
     let recoveryDoc = doc;
@@ -9455,7 +9456,7 @@ function usePdfiumSessionRuntime(doc, initialPageIndex = 0, getLatestDocument = 
             runtime: null,
             status: 'opening',
             error: null,
-            progress: { value: 0.16, label: 'Opening the PDF safely' },
+            progress: { value: 0.16, label: tr("Opening the PDF safely") },
             inspectionVersion: 0,
           });
         }
@@ -9484,7 +9485,7 @@ function usePdfiumSessionRuntime(doc, initialPageIndex = 0, getLatestDocument = 
       if (!recoveryRecord?.entries?.length && !checkpointBytes.byteLength && !hasUnsavedPdfChanges(recoveryDoc)) {
         const tooLarge = tooLargeToEdit(asUint8Array(recoverySource.bytes).byteLength, {
           limit: Number(window.__fernworkPdfEditLimitBytes) || undefined, // set by tests
-          german: document.documentElement.lang.startsWith('de'),
+          german: pdfLocale() === 'de',
         });
         if (tooLarge) throw Object.assign(new Error(tooLarge), { tooLargeToEdit: true });
       }
@@ -9524,7 +9525,7 @@ function usePdfiumSessionRuntime(doc, initialPageIndex = 0, getLatestDocument = 
         runtime,
         status: 'opening',
         error: null,
-        progress: { value: 0.68, label: 'Preparing the visible page' },
+        progress: { value: 0.68, label: tr("Preparing the visible page") },
         inspectionVersion: runtime.inspectionVersion,
       });
       const firstEditableIndex = clamp(initialPageIndex, 0, Math.max(0, recoveryDoc.pages.length - 1));
@@ -9558,7 +9559,7 @@ function usePdfiumSessionRuntime(doc, initialPageIndex = 0, getLatestDocument = 
           if (recoveryState.editingBlocked) {
             runtime.readOnly = true;
             runtime.mutationBlockedReason =
-              'Editing is paused because the recovery state could not be updated. Export the updated PDF and reopen it to continue editing.';
+              tr("Editing is paused because the recovery state could not be updated. Export the updated PDF and reopen it to continue editing.");
             return;
           }
           if (!recoveryState.durable) {
@@ -9669,7 +9670,7 @@ function usePdfiumSessionRuntime(doc, initialPageIndex = 0, getLatestDocument = 
         runtime,
         status: 'opening',
         error: null,
-        progress: { value: 0.88, label: restoresChanges ? 'Restoring unsaved changes' : 'Preparing the editor' },
+        progress: { value: 0.88, label: restoresChanges ? tr("Restoring unsaved changes") : tr("Preparing the editor") },
         inspectionVersion: runtime.inspectionVersion,
       });
       markPdfOpen('kernel');
@@ -9743,8 +9744,8 @@ function usePdfiumSessionRuntime(doc, initialPageIndex = 0, getLatestDocument = 
       }
       const review = recovery.review || [];
       runtime.recoveryWarning = [
-        review.length ? 'Check the following changes before saving. Only part of a line may have changed. ' +
-          review.slice(0, 3).join('. ') + (review.length > 3 ? ` and ${review.length - 3} more.` : '.') : '',
+        review.length ? tr("Check the following changes before saving. Only part of a line may have changed. ") +
+          review.slice(0, 3).join('. ') + (review.length > 3 ? tr(" and {v1} more.", { v1: review.length - 3 }) : '.') : '',
         recoveryFallbackWarning(recoveryUiFallbacks),
       ].filter(Boolean).join(' ');
       runtime.recoveredUiBaselineDocument = runtime.recoveredUiDocument ? recoveryDoc : null;
@@ -9809,7 +9810,7 @@ function usePdfiumSessionRuntime(doc, initialPageIndex = 0, getLatestDocument = 
       runtime.tooLargeToEdit = error?.tooLargeToEdit === true;
       runtime.exportBlocked = true;
       runtime.mutationBlockedReason = error?.tooLargeToEdit ? error.message
-        : 'The PDF editing session could not be restored safely. Reopen the PDF before editing or exporting.';
+        : tr("The PDF editing session could not be restored safely. Reopen the PDF before editing or exporting.");
       resolveRuntimeReady(false);
       transport.close();
       if (disposed) return;
@@ -10027,22 +10028,22 @@ function textLinesRetryPageIdFor(runtime, pageId, item = {}) {
   return !ownId && pageTextLinesFailed(runtime, pageId) ? pageId : '';
 }
 
-const TEXT_LINES_UNAVAILABLE_REASON = 'The text of this page could not be read, so its lines are locked. ' +
-  'Choose Load again to read it once more.';
+const textLinesUnavailableReason = () => tr("The text of this page could not be read, so its lines are locked. ") +
+  tr("Choose Load again to read it once more.");
 // Review U1d4 (Leitstand): the notice the page itself shows, once, with Load again. Session U1d4 A: it stands in the job
 // dock under the top bar, with the pages' object banners, so it names its page.
 function textLinesUnavailablePageNotice(pageNumber) {
-  return `The text of page ${pageNumber} could not be read, so its lines are locked.`;
+  return tr("The text of page {pageNumber} could not be read, so its lines are locked.", { pageNumber });
 }
 
 // Review U1d4 finding 2: Load again failed again (`pageNumbers`, 1-based).
 function textLinesStillUnreadableReason(pageNumbers = []) {
   const numbers = [...new Set(pageNumbers.filter(number => number > 0))].sort((a, b) => a - b);
-  const which = !numbers.length ? 'this page'
-    : numbers.length === 1 ? `page ${numbers[0]}`
-      : `pages ${numbers.slice(0, -1).join(', ')} and ${numbers.at(-1)}`;
-  return `The text of ${which} still could not be read, so ${numbers.length > 1 ? 'their' : 'its'} lines stay locked. ` +
-    'Choose Load again to try once more.';
+  const which = !numbers.length ? tr("this page")
+    : numbers.length === 1 ? tr("page {v1}", { v1: numbers[0] })
+      : tr("pages {v1} and {v2}", { v1: numbers.slice(0, -1).join(', '), v2: numbers.at(-1) });
+  return tr.plural('The text of {which} still could not be read, so its lines stay locked. ', 'The text of {which} still could not be read, so their lines stay locked. ', numbers.length || 1, { which }) +
+    tr("Choose Load again to try once more.");
 }
 
 // U1c: a page's batches with the text objects and lines of a `textOnly` inspection at the same revision and page epoch.
@@ -12107,8 +12108,8 @@ async function renderVisualComparePage(leftPdf, rightPdf, pageIndex, signal, max
     sizeChanged,
     leftMissing: !leftPage,
     rightMissing: !rightPage,
-    leftSize: leftPage ? `${Math.round(leftBase.width)} × ${Math.round(leftBase.height)} pt` : 'Missing',
-    rightSize: rightPage ? `${Math.round(rightBase.width)} × ${Math.round(rightBase.height)} pt` : 'Missing',
+    leftSize: leftPage ? `${Math.round(leftBase.width)} × ${Math.round(leftBase.height)} pt` : tr("Missing"),
+    rightSize: rightPage ? `${Math.round(rightBase.width)} × ${Math.round(rightBase.height)} pt` : tr("Missing"),
     preview: changed ? {
       left: leftCanvas.toDataURL('image/png'),
       right: rightCanvas.toDataURL('image/png'),
@@ -12941,7 +12942,7 @@ async function loadPdfPageDescriptors(pdf, sourceId, firstPage, onProgress, stru
         onProgress,
         'pages',
         0.28 + (completed / Math.max(1, pdf.numPages)) * 0.68,
-        `Reading page layout ${completed} of ${pdf.numPages}`,
+        tr("Reading page layout {completed} of {v2}", { completed, v2: pdf.numPages }),
         { completed, total: pdf.numPages },
       );
     }
@@ -12959,7 +12960,7 @@ async function loadPdfPageDescriptors(pdf, sourceId, firstPage, onProgress, stru
 const unjournaledPdfDocumentIds = new Set();
 
 async function loadPdfFromBytes(name, bytes, size = bytes.byteLength, onProgress = null, options = {}) {
-  reportPdfLoadProgress(onProgress, 'parsing', 0.02, 'Parsing PDF structure');
+  reportPdfLoadProgress(onProgress, 'parsing', 0.02, tr("Parsing PDF structure"));
   const password = String(options.password || '');
   const pdf = await openPdfJsDocument(bytes, password ? { password } : {}, progress => {
     if (!progress?.total) return;
@@ -12967,11 +12968,11 @@ async function loadPdfFromBytes(name, bytes, size = bytes.byteLength, onProgress
       onProgress,
       'parsing',
       0.02 + (progress.loaded / progress.total) * 0.16,
-      'Parsing PDF structure',
+      tr("Parsing PDF structure"),
       { loaded: progress.loaded, total: progress.total },
     );
   });
-  reportPdfLoadProgress(onProgress, 'metadata', 0.2, 'Reading document information');
+  reportPdfLoadProgress(onProgress, 'metadata', 0.2, tr("Reading document information"));
   const firstPage = await pdf.getPage(1);
   const firstViewport = firstPage.getViewport({ scale: 1, rotation: 0 });
   const pdfMetadataPromise = readPdfJsMetadata(pdf);
@@ -13019,7 +13020,7 @@ async function loadPdfFromBytes(name, bytes, size = bytes.byteLength, onProgress
   };
   unjournaledPdfDocumentIds.add(doc.id);
   markPdfOpen('parsed');
-  reportPdfLoadProgress(onProgress, 'ready', 1, `Ready - ${pdf.numPages} page${pdf.numPages === 1 ? '' : 's'}`);
+  reportPdfLoadProgress(onProgress, 'ready', 1, tr.plural("Ready - {n} page", "Ready - {n} pages", pdf.numPages));
   return doc;
 }
 
@@ -13098,7 +13099,7 @@ function readPdfFileBytes(file, onProgress = null) {
     reader.onprogress = event => {
       const total = event.lengthComputable ? event.total : file.size;
       const value = total > 0 ? event.loaded / total : 0;
-      reportPdfLoadProgress(onProgress, 'reading', value * 0.22, `Reading ${file.name || 'PDF'}`, {
+      reportPdfLoadProgress(onProgress, 'reading', value * 0.22, tr("Reading {v1}", { v1: file.name || 'PDF' }), {
         loaded: event.loaded,
         total,
       });
@@ -13112,7 +13113,7 @@ function readPdfFileBytes(file, onProgress = null) {
     };
     reader.onerror = () => reject(reader.error || new Error('The PDF file could not be read.'));
     reader.onabort = () => reject(new Error('Reading the PDF was cancelled.'));
-    reportPdfLoadProgress(onProgress, 'reading', 0, `Reading ${file.name || 'PDF'}`, {
+    reportPdfLoadProgress(onProgress, 'reading', 0, tr("Reading {v1}", { v1: file.name || 'PDF' }), {
       loaded: 0,
       total: file.size || 0,
     });
@@ -13178,7 +13179,7 @@ async function loadPdfFile(file, onProgress = null, password = '') {
   let readableBytes = bytes;
   let protectionRemoved = null;
   if (password) {
-    reportPdfLoadProgress(onProgress, 'parsing', 0.24, 'Unlocking protected PDF');
+    reportPdfLoadProgress(onProgress, 'parsing', 0.24, tr("Unlocking protected PDF"));
     const toolkit = await getPdfToolkit();
     readableBytes = asUint8Array(await toolkit.unlock(bytes, { password: String(password) }));
     if (!readableBytes.byteLength || await toolkit.isEncrypted(readableBytes)) {
@@ -13188,14 +13189,14 @@ async function loadPdfFile(file, onProgress = null, password = '') {
     }
     protectionRemoved = { kind: 'password' };
   } else if (pdfBytesMayBeEncrypted(bytes)) {
-    reportPdfLoadProgress(onProgress, 'parsing', 0.22, 'Reading PDF permissions');
+    reportPdfLoadProgress(onProgress, 'parsing', 0.22, tr("Reading PDF permissions"));
     const unlocked = await unlockPermissionOnlyPdf(bytes).catch(() => null);
     if (unlocked) {
       readableBytes = unlocked.bytes;
       protectionRemoved = unlocked.protection;
     }
   }
-  reportPdfLoadProgress(onProgress, 'parsing', 0.22, 'Preparing PDF parser');
+  reportPdfLoadProgress(onProgress, 'parsing', 0.22, tr("Preparing PDF parser"));
   await waitForPdfLoadFeedbackTestHook();
   const loadBytes = bytesToLoad => loadPdfFromBytes(file.name || 'document.pdf', bytesToLoad, bytesToLoad.byteLength, progress => {
     reportPdfLoadProgress(
@@ -13216,7 +13217,7 @@ async function loadPdfFile(file, onProgress = null, password = '') {
       throw new Error('This file is not a PDF: it does not start with a PDF header. Check that you chose the right file.');
     }
     if (!isDamagedPdfStructureError(error)) throw error;
-    reportPdfLoadProgress(onProgress, 'parsing', 0.22, 'Trying to recover the damaged PDF');
+    reportPdfLoadProgress(onProgress, 'parsing', 0.22, tr("Trying to recover the damaged PDF"));
     for await (const recovered of damagedPdfRecoveries(readableBytes)) {
       const doc = await loadBytes(recovered.bytes).catch(() => null);
       if (!doc?.pages?.length) continue;
@@ -13486,7 +13487,7 @@ async function loadImagesAsPdf(files, onProgress = null) {
   for (const [index, file] of files.entries()) {
     reportPdfLoadProgress(
       onProgress, 'reading', 0.2 * index / files.length,
-      files.length > 1 ? `Converting image ${index + 1} of ${files.length}` : 'Converting image to a PDF page',
+      files.length > 1 ? tr("Converting image {v1} of {v2}", { v1: index + 1, v2: files.length }) : tr("Converting image to a PDF page"),
     );
     try {
       await addImagePage(pdf, file);
@@ -13524,9 +13525,9 @@ async function blankPdfPageBytes(width = 595.28, height = 841.89) {
 async function loadFileAsPdfSource(file, onProgress = null) {
   if (acceptsPdf(file)) return loadPdfFile(file, onProgress);
   if (await isImageFile(file)) {
-    reportPdfLoadProgress(onProgress, 'reading', 0.04, `Reading ${file.name || 'image'}`);
+    reportPdfLoadProgress(onProgress, 'reading', 0.04, tr("Reading {v1}", { v1: file.name || 'image' }));
     const bytes = await imageFileToPdfBytes(file);
-    reportPdfLoadProgress(onProgress, 'parsing', 0.2, 'Converting image to a PDF page');
+    reportPdfLoadProgress(onProgress, 'parsing', 0.2, tr("Converting image to a PDF page"));
     return loadPdfFromBytes(
       `${stripExt(file.name || 'image')}.pdf`,
       bytes,
@@ -13564,8 +13565,8 @@ async function sortFilesToOpen(files) {
 
 function unsupportedFilesMessage(files, kinds) {
   return files.length === 1
-    ? `${files[0].name || 'This file'} is not ${kinds}.`
-    : `${files.length} files are not ${kinds}.`;
+    ? tr("{v1} is not {kinds}.", { v1: files[0].name || tr("This file"), kinds })
+    : tr("{v1} files are not {kinds}.", { v1: files.length, kinds });
 }
 
 function mergeDocuments(baseDoc, incomingDocs) {
@@ -13771,8 +13772,8 @@ function pdfSearchCountLabel({ query, matches, active, loading, failed }) {
     const total = matches.length >= MAX_PDF_SEARCH_MATCHES ? `${MAX_PDF_SEARCH_MATCHES}+` : matches.length;
     return `${Math.min(active, matches.length - 1) + 1}/${total}`;
   }
-  if (loading) return 'Searching…';
-  return failed ? 'Search failed' : 'No matches';
+  if (loading) return tr("Searching…");
+  return failed ? tr("Search failed") : tr("No matches");
 }
 
 // One page of the Find-in-PDF index from the live PDFium session: exact
@@ -15802,9 +15803,9 @@ function nativeObjectLabel(object = {}) {
     const box = object.bbox || object.rect || object;
     const w = Math.abs(Number(box?.w ?? box?.width ?? 0));
     const h = Math.abs(Number(box?.h ?? box?.height ?? 0));
-    return (w || h) && Math.min(w, h) <= 2 ? 'Line' : 'Shape';
+    return (w || h) && Math.min(w, h) <= 2 ? tr("Line") : tr("Shape");
   }
-  return PDF_NATIVE_OBJECT_TYPES[object.typeName] || object.typeName || 'PDF object';
+  return PDF_NATIVE_OBJECT_TYPES[object.typeName] || object.typeName || tr("PDF object");
 }
 
 // "AAAAAA+Arial-BoldMT" → "Arial Bold": no subset tag, no PostScript suffixes, words spaced.
@@ -15888,17 +15889,17 @@ function paddedLineObject(object) {
 
 function pathPointEditingBlockReason(object = {}) {
   const segments = object?.path?.sampledSegments || [];
-  if (object?.nested) return 'This shape belongs to a group in the PDF. Its points can’t be moved.';
+  if (object?.nested) return tr("This shape belongs to a group in the PDF. Its points can’t be moved.");
   if (Number(object?.clipPathCount || 0) > 0) {
-    return 'Part of this shape is cut off in the PDF. Its points can’t be moved.';
+    return tr("Part of this shape is cut off in the PDF. Its points can’t be moved.");
   }
   if (Number(object?.markCount || 0) > 0) {
-    return 'This shape is part of the document’s accessibility tags. Its points can’t be moved.';
+    return tr("This shape is part of the document’s accessibility tags. Its points can’t be moved.");
   }
   if (object?.path?.truncated) {
-    return 'This shape has too many points to move them one by one.';
+    return tr("This shape has too many points to move them one by one.");
   }
-  if (segments.length < 2) return 'This shape has no points to move.';
+  if (segments.length < 2) return tr("This shape has no points to move.");
   return '';
 }
 
@@ -16326,7 +16327,7 @@ function pdfjsRowsUntilLineList(doc, page, sourceItems = [], objects = [], { lin
   const inserted = insertedNativeTextItems(doc, page, objects);
   const rows = sourceItems.filter(item => textRunIsNotDeleted(textEditClaimForRun(doc, page, item)))
     .map(item => (linesFailed
-      ? { ...item, textRowLocked: true, identityLocked: true, identityLockedReason: TEXT_LINES_UNAVAILABLE_REASON,
+      ? { ...item, textRowLocked: true, identityLocked: true, identityLockedReason: textLinesUnavailableReason(),
         textLinesRetryPageId: page.id }
       : { ...item, textRowLocked: true }));
   return [...inserted.filter(item => item.textFrame === true), ...rows, ...inserted.filter(item => item.textFrame !== true)];
@@ -16679,31 +16680,31 @@ function matchingVisualPdfImages(target, items = []) {
 }
 
 function annotationLabel(ann) {
-  if (ann.type === 'comment') return `Comment: ${ann.text || ann.title || 'Note'}`.trim();
-  if (ann.type === 'text') return `Text: ${ann.text || ''}`.trim();
-  if (ann.type === 'signature') return `Signature: ${ann.text || ''}`.trim();
-  if (ann.type === 'draw' && ann.purpose === 'signature') return 'Signature';
-  if (ann.type === 'image' && ann.purpose === 'signature') return 'Signature';
-  if (ann.type === 'image') return ann.name || 'Image';
-  if (ann.type === 'redact') return 'Redaction';
-  if (ann.type === 'arrow') return 'Arrow';
-  if (ann.type === 'draw') return 'Drawing';
-  return ann.type[0].toUpperCase() + ann.type.slice(1);
+  if (ann.type === 'comment') return tr("Comment: {v1}", { v1: ann.text || ann.title || tr("Note") }).trim();
+  if (ann.type === 'text') return tr("Text: {v1}", { v1: ann.text || '' }).trim();
+  if (ann.type === 'signature') return tr("Signature: {v1}", { v1: ann.text || '' }).trim();
+  if (ann.type === 'draw' && ann.purpose === 'signature') return tr("Signature");
+  if (ann.type === 'image' && ann.purpose === 'signature') return tr("Signature");
+  if (ann.type === 'image') return ann.name || tr("Image");
+  if (ann.type === 'redact') return tr("Redaction");
+  if (ann.type === 'arrow') return tr("Arrow");
+  if (ann.type === 'draw') return tr("Drawing");
+  return tr(ann.type[0].toUpperCase() + ann.type.slice(1));
 }
 
 function selectionDisplayLabel(item = {}) {
   // Callers pass the current selection, which is null when nothing is
   // selected; default parameters only cover undefined.
-  if (!item) return 'PDF object';
+  if (!item) return tr("PDF object");
   if (item.type === 'annotation') return annotationLabel(item.ann || item.item || item);
-  if (item.type === 'text') return `Text: ${item.item?.str || item.edit?.text || 'text object'}`;
+  if (item.type === 'text') return tr("Text: {v1}", { v1: item.item?.str || item.edit?.text || tr("text object") });
   if (item.type === 'imageRegion') {
     const image = item.item || item.edit || {};
     const name = readableImageName(image.name);
-    return name ? `Image: ${name}` : 'Image';
+    return name ? tr("Image: {name}", { name }) : tr("Image");
   }
   if (item.type === 'nativeObject') return nativeObjectLabel(item.item || item.edit || {});
-  return 'PDF object';
+  return tr("PDF object");
 }
 
 function pageContainsSelection(page, selected) {
@@ -17256,7 +17257,7 @@ function makePageLayers(doc, pageId) {
         type: 'imageRegion',
         pageId,
         item: { ...edit, ...imagePreferencePatch(doc.imagePreferences?.[edit.sourceId]) },
-        label: 'Image region',
+        label: tr("Image region"),
         opacity: edit.opacity ?? 1,
       })),
     ...Object.values(doc.textEdits || {})
@@ -17266,7 +17267,7 @@ function makePageLayers(doc, pageId) {
         type: 'text',
         pageId,
         item: edit,
-        label: `Text: ${edit.text || edit.sourceText || ''}`.trim(),
+        label: tr("Text: {v1}", { v1: edit.text || edit.sourceText || '' }).trim(),
         opacity: edit.opacity ?? 1,
       })),
     ...Object.values(doc.objectEdits || {})
@@ -17866,7 +17867,7 @@ function makeOriginalPdfObjectLayers(doc, pageId) {
       type: 'text',
       pageId,
       item,
-      label: `Text: ${item.text || item.sourceText || ''}`.trim(),
+      label: tr("Text: {v1}", { v1: item.text || item.sourceText || '' }).trim(),
       opacity: edit?.deleted ? 0.35 : (item.opacity ?? 1),
       original: true,
       deleted: !!edit?.deleted,
@@ -17899,7 +17900,7 @@ function makeOriginalPdfObjectLayers(doc, pageId) {
       type: 'imageRegion',
       pageId,
       item,
-      label: readableImageName(region.name) ? `Image: ${readableImageName(region.name)}` : 'Image',
+      label: readableImageName(region.name) ? tr("Image: {v1}", { v1: readableImageName(region.name) }) : tr("Image"),
       opacity: edit?.deleted ? 0.35 : nativeImageOpacityControlValue(edit, region),
       original: true,
       deleted: !!edit?.deleted,
@@ -18392,6 +18393,11 @@ function afterSelectionOutlinePaint(callback) {
   };
 }
 
+function LocalizedEditor(props) {
+  const lang = useSyncExternalStore(subscribeLocale, pdfLocale);
+  return <UiLocale decimalSeparator={lang === 'de' ? ',' : '.'}><App {...props} /></UiLocale>;
+}
+
 function App({ shell = null, siteMenu = null }) {
   const [docs, setDocs] = useState([]);
   // Umbau U2c1: the one place where the stores take over `doc.textEdits`, after every change of it (commits, Undo and
@@ -18526,7 +18532,7 @@ function App({ shell = null, siteMenu = null }) {
   // what is typed meanwhile is the text's (interaction/waiting-text-field.js, with the table of every event).
   const waitingTextRef = useRef(null);
   const barStyleButton = letter => document.querySelector(
-    `.oo-pdf-mini-toolbar button[aria-label="${{ b: 'Bold', i: 'Italic', u: 'Underline' }[letter]}"]:not(:disabled)`);
+    `.oo-pdf-mini-toolbar button[data-pdf-action="${{ b: 'Bold', i: 'Italic', u: 'Underline' }[letter]}"]:not(:disabled)`);
   // The Inspector's row takes a style of marked characters without its button: (editing, range, step, closed) => taken.
   const takeMarkedStyleRef = useRef(null);
   // The Inspector, closed with the bar, opens while a step waits in a row (`open` below).
@@ -18549,8 +18555,8 @@ function App({ shell = null, siteMenu = null }) {
       const button = barStyleButton(letter);
       if (button) button.click();
       // Off while the style before it is written (a new text box has no row its steps wait in).
-      else if (left > 0 && document.querySelector(`.oo-pdf-mini-toolbar button[aria-label="${label}"]`)) window.setTimeout(press, 50, left - 1);
-      else showToast(`${label} was not applied: mark the text again, then ${label}.`, 'info');
+      else if (left > 0 && document.querySelector(`.oo-pdf-mini-toolbar button[data-pdf-action="${label}"]`)) window.setTimeout(press, 50, left - 1);
+      else showToast(tr("{label} was not applied: mark the text again, then {v2}.", { label: tr(label), v2: tr(label) }), 'info');
     };
     press();
   };
@@ -18602,7 +18608,7 @@ function App({ shell = null, siteMenu = null }) {
       if (editor && editor.value.slice(edit.start, edit.end) === session.text.slice(typedEdit.start, typedEdit.end)) {
         const at = edit.start + edit.text.length;
         takeOver(editor, editor.value, { value: editor.value.slice(0, edit.start) + edit.text + editor.value.slice(edit.end), start: at, end: at });
-      } else showToast(`The text changed meanwhile, so what you typed is not in it: “${edit.text}”`, 'warning', 20_000);
+      } else showToast(tr("The text changed meanwhile, so what you typed is not in it: “{v1}”", { v1: edit.text }), 'warning', 20_000);
     }
     if (!editor) return true;
     // Ctrl+I pressed after typing: on the text as it is now. The first closes the editor again and the rest waits with it.
@@ -18672,11 +18678,11 @@ function App({ shell = null, siteMenu = null }) {
     };
     const area = document.activeElement;
     if (!(area instanceof HTMLTextAreaElement) || !area.closest('.oo-pdf-textbox, .oo-pdf-object')) {
-      refuse('no-editor', `${label} was not applied: the text is no longer being edited. Select the text, then ${label}.`);
+      refuse('no-editor', tr("{label} was not applied: the text is no longer being edited. Select the text, then {v2}.", { label: tr(label), v2: tr(label) }));
       return;
     }
     if (!area.value.length) {
-      refuse('empty', `${label} was not applied: there is no text yet. Type first, then ${label}.`);
+      refuse('empty', tr("{label} was not applied: there is no text yet. Type first, then {v2}.", { label: tr(label), v2: tr(label) }));
       return;
     }
     // U3a review 3 S-4: a press refused after the marking puts the caret back where it was (the whole text stayed
@@ -18695,16 +18701,16 @@ function App({ shell = null, siteMenu = null }) {
     // The keys typed from here on are the text's: closed now, not when the bar's button is pressed.
     void endCanvasTextEditing();
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      const button = document.querySelector(`.oo-pdf-mini-toolbar button[aria-label="${label}"]`);
+      const button = document.querySelector(`.oo-pdf-mini-toolbar button[data-pdf-action="${label}"]`);
       if (!button) {
         unmark();
-        refuse('no-button', `${label} was not applied: the bar for the marked text did not come. Try ${label} again.`);
+        refuse('no-button', tr("{label} was not applied: the bar for the marked text did not come. Try {v2} again.", { label: tr(label), v2: tr(label) }));
         return;
       }
       if (button.disabled || button.getAttribute('aria-disabled') === 'true') {
         // The range editor says why on its container (typed text not applied yet); else the button's own title.
         const why = button.closest('.oo-rich-text-inspector[title]')?.getAttribute('title') ||
-          button.getAttribute('title') || `${label} is not available for this text.`;
+          button.getAttribute('title') || tr("{label} is not available for this text.", { label: tr(label) });
         unmark();
         refuse('refused', why);
         return;
@@ -19106,7 +19112,7 @@ function App({ shell = null, siteMenu = null }) {
       pressing = true;
       // The bar's buttons carry the name as their label, the phone's "…" menu and a toast as their text.
       const button = event.target?.closest?.('button');
-      pressedHistory = /^(Undo|Redo)$/.test((button?.getAttribute('aria-label') || button?.textContent || '').trim());
+      pressedHistory = /^(Undo|Redo)$/.test(button?.dataset.pdfAction || '');
       if (phoneWritingRef.current && viewportRef.current?.contains(event.target)) {
         const own = document.activeElement?.closest?.('.oo-pdf-form-field, .oo-pdf-textbox, .oo-pdf-object') || document.activeElement;
         if (!own?.contains(event.target)) writingPannedRef.current = true;
@@ -19701,7 +19707,7 @@ function App({ shell = null, siteMenu = null }) {
             status: 'error',
             docId: activeDoc.id,
             signature: exportPreviewSignature,
-            error: error?.message || 'Export preview failed.',
+            error: error?.message || tr("Export preview failed."),
           });
           return {
             status: 'error',
@@ -19709,7 +19715,7 @@ function App({ shell = null, siteMenu = null }) {
             signature: exportPreviewSignature,
             pdf: null,
             report: null,
-            error: error?.message || 'Export preview failed.',
+            error: error?.message || tr("Export preview failed."),
           };
         });
       });
@@ -20177,7 +20183,7 @@ function App({ shell = null, siteMenu = null }) {
         if (Date.now() > deadline) throw new Error('The PDF took too long to open. Nothing was changed; try again.');
         const { label, value } = livePdfSessionRef.current.progress || {};
         setSessionWaitProgress(current => current?.label === label && current?.value === value ? current : {
-          label: label || 'Opening the PDF editing session',
+          label: label || tr("Opening the PDF editing session"),
           value: value || 0,
           fileName: doc.name,
           fileIndex: 0,
@@ -20535,7 +20541,7 @@ function App({ shell = null, siteMenu = null }) {
       }));
       return binding;
     }).catch(error => {
-      const message = error?.message || 'This visual text line could not be matched unambiguously.';
+      const message = error?.message || tr("This visual text line could not be matched unambiguously.");
       runtime.semanticTextBindingFailures.set(target.sourceId, message);
       if (runtime.stableBySemanticSourceId?.get(target.sourceId) === item.liveStableId) {
         runtime.stableBySemanticSourceId.delete(target.sourceId);
@@ -20666,7 +20672,7 @@ function App({ shell = null, siteMenu = null }) {
       uiSettled = true;
       // The pages are shown changed before the file is: `committed` settles once it is written, or refused.
       resolveUiReady?.({ projected, pending: true, committed: topologyBarrier });
-      const slow = window.setTimeout(() => showToast(`${label || 'Page change'}: checking and writing the file…`, 'info', 8000, { scope: docId }), 1500);
+      const slow = window.setTimeout(() => showToast(tr("{v1}: checking and writing the file…", { v1: label || 'Page change' }), 'info', 8000, { scope: docId }), 1500);
       const ended = () => window.clearTimeout(slow);
       topologyBarrier.then(ended, ended);
 
@@ -20864,7 +20870,7 @@ function App({ shell = null, siteMenu = null }) {
           setWaitingHistory(waiting => [...waiting, { direction, editingAtRequest, docId, selected: owner.selected, pageId: owner.pageId }]);
           return;
         }
-        if (stillShown()) showToast(`${name} was not done: the PDF is not ready for changes yet. Try again in a moment.`, 'warning');
+        if (stillShown()) showToast(tr("{name} was not done: the PDF is not ready for changes yet. Try again in a moment.", { name: tr(name) }), 'warning');
       };
       if (!initialRuntime) { notReady(); return; }
       return waitForLiveRuntimeReady(initialRuntime, docId).then(ready => ready ? resume() : notReady(), notReady);
@@ -21338,7 +21344,7 @@ function App({ shell = null, siteMenu = null }) {
           setHistoryBlocked({ documentId: docId, direction, error,
             change: refused ? kernel.blockedEntry.description : '', way: refused ? kernel.wayPastBlockedStep : null });
         }
-        else showToast(userFacingError(error, `Live PDF ${direction} refresh failed.`), 'error');
+        else showToast(userFacingError(error, tr("Live PDF {direction} refresh failed.", { direction: tr(direction) })), 'error');
       })
       .finally(() => {
         dropPageTurnViewLater(turnView);
@@ -21409,10 +21415,10 @@ function App({ shell = null, siteMenu = null }) {
     try {
       const toolkit = await getPdfToolkit();
       const merged = await mergePdfFiles(entries, async parts => mergePdfBytes(toolkit, parts));
-      showToast(`Merged ${entries.length} PDFs into one. Reorder or remove pages in Pages, then save.`, 'success');
+      showToast(tr("Merged {v1} PDFs into one. Reorder or remove pages in Pages, then save.", { v1: entries.length }), 'success');
       return [merged];
     } catch (error) {
-      showToast(`The PDFs could not be merged, so they open one by one: ${userFacingError(error, 'one of them could not be read.')}`, 'warning');
+      showToast(tr("The PDFs could not be merged, so they open one by one: {v1}", { v1: userFacingError(error, 'one of them could not be read.') }), 'warning');
       return entries;
     }
   };
@@ -21460,11 +21466,11 @@ function App({ shell = null, siteMenu = null }) {
     const { unsupported } = sorted;
     const incoming = await mergeForLanding(sorted.entries);
     if (!incoming.length) {
-      if (unsupported.length) reportOpenError(unsupportedFilesMessage(unsupported, 'a PDF, image or project'));
+      if (unsupported.length) reportOpenError(unsupportedFilesMessage(unsupported, tr("a PDF, image or project")));
       return;
     }
     setOpenError('');
-    if (unsupported.length) showToast(unsupportedFilesMessage(unsupported, 'a PDF, image or project'), 'warning');
+    if (unsupported.length) showToast(unsupportedFilesMessage(unsupported, tr("a PDF, image or project")), 'warning');
     let opening = '';
     try {
       const loaded = [];
@@ -21486,13 +21492,13 @@ function App({ shell = null, siteMenu = null }) {
         if (entry.images) {
           const { doc, unreadable } = await loadImagesAsPdf(entry.images, reportFileProgress);
           loaded.push(doc);
-          if (unreadable.length) showToast(`Could not read ${unreadable.map(item => item.name).join(', ')}.`, 'warning');
+          if (unreadable.length) showToast(tr("Could not read {v1}.", { v1: unreadable.map(item => item.name).join(', ') }), 'warning');
         } else if (acceptsProject(file)) {
-          reportFileProgress({ phase: 'project', value: 0.08, label: 'Restoring PDF project' });
+          reportFileProgress({ phase: 'project', value: 0.08, label: tr("Restoring PDF project") });
           const project = await loadFernworkPdfProjectFile(file);
           loaded.push(...project.docs);
           projectActiveDocId ||= project.activeDocId;
-          reportFileProgress({ phase: 'project', value: 1, label: 'PDF project restored' });
+          reportFileProgress({ phase: 'project', value: 1, label: tr("PDF project restored") });
         } else {
           const nativeFile = shell?.desktop?.nativeFileOf?.(file);
           const openCopy = showOpenCopy || nativeFile
@@ -21532,8 +21538,8 @@ function App({ shell = null, siteMenu = null }) {
         if (alreadyOpen.length) {
           if (!await showDocument(alreadyOpen[0].id, { opening: true })) return false;
           showToast(changedSince === alreadyOpen[0]
-            ? `${alreadyOpen[0].name} is open from the last session. The file has changed since; close the tab and open it again to see that version.`
-            : `${alreadyOpen[0].name} is already open.`, 'info');
+            ? tr("{v1} is open from the last session. The file has changed since; close the tab and open it again to see that version.", { v1: alreadyOpen[0].name })
+            : tr("{v1} is already open.", { v1: alreadyOpen[0].name }), 'info');
         }
         return;
       }
@@ -21997,7 +22003,7 @@ function App({ shell = null, siteMenu = null }) {
       const layerKey = textLayerKey(warning.sourceId);
       const row = [...document.querySelectorAll('.oo-pdf-layer-item[data-layer-key]')]
         .find(node => node.getAttribute('data-layer-key') === layerKey);
-      const fontControl = row?.querySelector('select[aria-label="Font"]');
+      const fontControl = row?.querySelector('select[data-pdf-action="Font"]');
       (fontControl || row?.querySelector('.oo-pdf-layer-row'))?.focus?.({ preventScroll: true });
     }));
   }, [activeDoc, openInspector]);
@@ -22622,7 +22628,7 @@ function App({ shell = null, siteMenu = null }) {
     const unsupported = [];
     for (const file of files) (acceptsPdf(file) || await isImageFile(file) ? incoming : unsupported).push(file);
     if (unsupported.length) {
-      const message = unsupportedFilesMessage(unsupported, 'a PDF or image');
+      const message = unsupportedFilesMessage(unsupported, tr("a PDF or image"));
       if (incoming.length) showToast(message, 'warning');
       else reportOpenError(message);
     }
@@ -22746,7 +22752,7 @@ function App({ shell = null, siteMenu = null }) {
         }
       }
       if (firstNewIndex < 0 || workspaceSnapshotRef.current.activeDocId !== target.documentId) return;
-      const verb = target.pageId ? 'Inserted' : 'Appended';
+      const verb = target.pageId ? tr("Inserted") : tr("Appended");
       if (target.pageId && insertedPageIds.length && !keepNewerChoice(target.documentId, asked)) {
         // The inserted pages become the selection, the first of them current.
         setPageSelectionIds(insertedPageIds.length > 1 ? insertedPageIds : []);
@@ -22755,9 +22761,13 @@ function App({ shell = null, siteMenu = null }) {
         scrollSheetIntoViewSoon(viewportRef.current, firstNewIndex);
       }
       if (loaded.some(doc => doc.damageRecovery)) {
-        showToast(`${verb} ${pageTotal} page${pageTotal === 1 ? '' : 's'} recovered from a damaged PDF. Check them before relying on them.`, 'warning');
+        showToast(tr.plural("{verb} {n} page recovered from a damaged PDF. Check them before relying on them.", "{verb} {n} pages recovered from a damaged PDF. Check them before relying on them.", pageTotal, { verb }), 'warning');
       } else {
-        showToast(`${verb} ${pageTotal} page${pageTotal === 1 ? '' : 's'}${loaded.length > 1 ? ` from ${loaded.length} files` : ''}${target.pageId ? ` as page${pageTotal === 1 ? '' : 's'} ${firstNewIndex + 1}${pageTotal > 1 ? `–${firstNewIndex + pageTotal}` : ''}` : ''}.`, 'success');
+        const files = loaded.length > 1 ? tr(" from {n} files", { n: fmt.number(loaded.length) }) : '';
+        const range = pageTotal === 1 ? String(firstNewIndex + 1) : `${firstNewIndex + 1}–${firstNewIndex + pageTotal}`;
+        const position = target.pageId ? tr.plural(" as page {range}", " as pages {range}", pageTotal, { range }) : '';
+        showToast(tr.plural("{verb} {n} page{files}{position}.", "{verb} {n} pages{files}{position}.", pageTotal,
+          { verb, files, position }), 'success');
       }
     } catch (error) {
       reportOpenError(friendlyPdfOpenError(error, opening), target.documentId);
@@ -22789,7 +22799,7 @@ function App({ shell = null, siteMenu = null }) {
       setDocumentLoadProgress({
         phase: 'parsing',
         value: 0.02,
-        label: 'Unlocking protected PDF',
+        label: tr("Unlocking protected PDF"),
         fileName: file.name || 'PDF',
         fileIndex: 0,
         fileCount: 1,
@@ -22819,7 +22829,7 @@ function App({ shell = null, siteMenu = null }) {
       if (isPdfPasswordError(error)) {
         setProtectedPdfPrompts(waiting => waiting.map(prompt => prompt.file === file ? {
           ...prompt,
-          error: 'That password did not unlock the PDF. Check it and try again.',
+          error: tr("That password did not unlock the PDF. Check it and try again."),
         } : prompt));
       } else {
         endProtectedPdfPrompt(file);
@@ -22888,7 +22898,7 @@ function App({ shell = null, siteMenu = null }) {
         setPageSelectionIds([]);
         scrollSheetIntoViewSoon(viewportRef.current, nextIndex);
       }
-      showToast(Number.isSafeInteger(index) ? `Blank page inserted as page ${nextIndex + 1}.` : 'Blank page appended.', 'success');
+      showToast(Number.isSafeInteger(index) ? tr("Blank page inserted as page {v1}.", { v1: nextIndex + 1 }) : 'Blank page appended.', 'success');
     } catch (error) {
       showToast(userFacingError(error, 'Blank page could not be inserted.'), 'error', undefined, { scope: activeDoc.id });
     }
@@ -23176,7 +23186,7 @@ function App({ shell = null, siteMenu = null }) {
         // The box keeps showing the value (it is not what PDFium holds); export writes it as before.
         // Refused for good (no form directory, or a field the form filler does not know): asking again would never end.
         const withoutFont = error?.details?.code === 'character-without-font';
-        if (withoutFont) showToast(characterWithoutFontMessage(error.details.characters, `This field is not drawn in the PDF: no font in ${product().appName} has`, ''), 'error', 10_000);
+        if (withoutFont) showToast(characterWithoutFontMessage(error.details.characters, tr("This field is not drawn in the PDF: no font in {v1} has", { v1: product().appName }), ''), 'error', 10_000);
         if (formWriteRefused(error)) {
           formNativeStore.refused(doc.id, sessionKey, write.name, write.value);
         }
@@ -23442,7 +23452,7 @@ function App({ shell = null, siteMenu = null }) {
 
   // Marks changed from a reading selection (removed from a range, or a range
   // added to an existing mark): one native transaction and one Undo step.
-  const changeTextMarkup = useCallback((pageId, plan, label = 'Markup') => {
+  const changeTextMarkup = useCallback((pageId, plan, label = tr("Markup")) => {
     if (!activeDoc || !plan || (!plan.updates?.size && !plan.inserts?.length)) return false;
     const ids = textMarkupPlanIds(plan);
     if (ids.some(id => layerPresentationFor(activeDoc.layerPresentation, annotationLayerKey(id)).locked)) {
@@ -23705,7 +23715,7 @@ function App({ shell = null, siteMenu = null }) {
     // A locked object stays; the others go and the notice names what was kept (PDF-F52). Nothing is silent.
     const lockedCount = allTargets.filter(item => layerPresentationFor(activeDoc.layerPresentation, selectionLayerKey(item)).locked).length;
     if (lockedCount === allTargets.length) {
-      showToast(lockedCount === 1 ? 'Unlock the selected layer before deleting it.' : `All ${lockedCount} selected objects are locked. Unlock them to delete.`, 'info');
+      showToast(lockedCount === 1 ? 'Unlock the selected layer before deleting it.' : tr("All {lockedCount} selected objects are locked. Unlock them to delete.", { lockedCount }), 'info');
       return;
     }
     const targets = lockedCount
@@ -23790,7 +23800,7 @@ function App({ shell = null, siteMenu = null }) {
     );
     if (!updated) return;
     if (!keepSelection) setSelected(null);
-    if (lockedCount) showToast(lockedCount === 1 ? '1 locked object was kept.' : `${lockedCount} locked objects were kept.`, 'info');
+    if (lockedCount) showToast(lockedCount === 1 ? '1 locked object was kept.' : tr("{lockedCount} locked objects were kept.", { lockedCount }), 'info');
     if (!kernelBacked) {
       if (sourceTargets.length) requestSourceEditAutoApply('source-delete');
       return;
@@ -24144,13 +24154,13 @@ function App({ shell = null, siteMenu = null }) {
       if (!keyIsForChosenText(event)) return;
       event.preventDefault();
       event.stopPropagation();
-      const button = () => document.querySelector(`.oo-pdf-mini-toolbar button[aria-label="${command}"]`);
+      const button = () => document.querySelector(`.oo-pdf-mini-toolbar button[data-pdf-action="${command}"]`);
       forChosenText(() => {
         const node = button();
         if (!node || node.disabled || node.getAttribute('aria-disabled') === 'true') return false;
         node.click();
         return true;
-      }, () => showToast(button()?.getAttribute('title') || `${command} is not available for this text.`, 'info'));
+      }, () => showToast(button()?.getAttribute('title') || tr("{command} is not available for this text.", { command: tr(command) }), 'info'));
     };
     const onOpenKey = event => {
       if ((event.key !== 'Enter' && event.key !== 'F2') || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.repeat ||
@@ -24198,11 +24208,11 @@ function App({ shell = null, siteMenu = null }) {
         event.preventDefault();
         event.stopPropagation();
         const press = (left = 40) => {
-          const button = document.querySelector(`.oo-pdf-mini-toolbar button[aria-label="${command}"]`);
+          const button = document.querySelector(`.oo-pdf-mini-toolbar button[data-pdf-action="${command}"]`);
           if (button && !button.disabled) button.click();
           // Off while the style before it is written: Ctrl+U, Ctrl+I in a new text box.
           else if (button && left > 0) window.setTimeout(press, 50, left - 1);
-          else showToast(`${command} was not applied: mark the text, then ${command}.`, 'info');
+          else showToast(tr("{command} was not applied: mark the text, then {v2}.", { command: tr(command), v2: tr(command) }), 'info');
         };
         press();
         return;
@@ -24210,7 +24220,7 @@ function App({ shell = null, siteMenu = null }) {
       event.preventDefault();
       event.stopPropagation();
       follow();
-      const barButtons = () => [...document.querySelectorAll(`.oo-pdf-mini-toolbar button[aria-label="${command}"]`)];
+      const barButtons = () => [...document.querySelectorAll(`.oo-pdf-mini-toolbar button[data-pdf-action="${command}"]`)];
       const usable = node => !node.disabled && node.getAttribute('aria-disabled') !== 'true';
       // What is typed from here on is the text's, after the style: closed now, not when the button is pressed. Not when the
       // bar refuses anyway (below): then the editor just stays open.
@@ -24236,8 +24246,8 @@ function App({ shell = null, siteMenu = null }) {
         // Never a key that does nothing and says nothing: in a text frame the range editor refuses characters marked
         // while typing until the typed text is applied (as the bar's B, I, U, S refuse while typing there, review H1).
         const why = buttons[0]?.closest('.oo-rich-text-inspector[title]')
-          ? `${command} does not work on text marked while typing in this text frame: press Escape, mark the text again, then ${command}.`
-          : buttons[0]?.getAttribute('title') || `${command} was not applied: the bar for the marked text did not come. Mark the text again, then ${command}.`;
+          ? tr("{command} does not work on text marked while typing in this text frame: press Escape, mark the text again, then {v2}.", { command: tr(command), v2: tr(command) })
+          : buttons[0]?.getAttribute('title') || tr("{command} was not applied: the bar for the marked text did not come. Mark the text again, then {v2}.", { command: tr(command), v2: tr(command) });
         traceStyleStep('typing-style-refused', { label: command, why });
         showToast(why, 'info');
       }));
@@ -24276,7 +24286,7 @@ function App({ shell = null, siteMenu = null }) {
       // so the bar stays too: since PDF-F42 S1 (2026-11-30) it sits above the text, below it only without room and then
       // clear of the next line, so it no longer takes the next click meant for the lines under the text (A16). The
       // Properties button itself still takes the bar away when it opens the panel (BW-UI-7 brings it back on close).
-      if (objectBar && target?.closest?.('.oo-pdf-inspector, button[aria-label="Undo"], button[aria-label="Redo"]')) return;
+      if (objectBar && target?.closest?.('.oo-pdf-inspector, button[data-pdf-action="Undo"], button[data-pdf-action="Redo"]')) return;
       // u4a1-leftovers-suspected-and-session: zooming (the zoom level, its steps and presets) looks at the same object
       // closer; its bar stays and is placed again at the zoomed frame. It went away until the next click (session U4a1).
       if (objectBar && target?.closest?.('.oo-pdf-zoom-host')) return;
@@ -24474,7 +24484,7 @@ function App({ shell = null, siteMenu = null }) {
       const noticeKey = `${activeDoc.id}:${substitute.entry.id}`;
       if (!librarySubstituteNoticesRef.current.has(noticeKey)) {
         librarySubstituteNoticesRef.current.add(noticeKey);
-        const sourceFontLabel = String(fontFailure.fontName || 'The embedded font')
+        const sourceFontLabel = String(fontFailure.fontName || tr("The embedded font"))
           .replace(/^[A-Z]{6}\+/u, '');
         showToast(librarySubstitutionNotice(substitute, sourceFontLabel), 'info', 6000, { scope: activeDoc.id });
       }
@@ -24657,7 +24667,7 @@ function App({ shell = null, siteMenu = null }) {
         const stillShown = workspaceSnapshotRef.current.activeDocId === activeDoc.id &&
           livePdfRuntimeRef.current === runtime;
         if (stillShown) void undoDoc();
-        showToast(`This paragraph's font cannot be laid out with its original spacing (${plan.lineCount} lines became ${laidOutLines}), so it stays as separate lines.`, 'warning', 8000);
+        showToast(tr("This paragraph's font cannot be laid out with its original spacing ({v1} lines became {laidOutLines}), so it stays as separate lines.", { v1: plan.lineCount, laidOutLines }), 'warning', 8000);
         return false;
       }
       const merged = applySelectionDeletion(activeDoc, others, pageId);
@@ -24774,7 +24784,7 @@ function App({ shell = null, siteMenu = null }) {
       if (!face?.family || !/^(?:[1-9]00)$/u.test(String(face.weight)) || !['normal', 'italic', 'oblique'].includes(String(face.style))) {
         throw new Error('The font program did not provide a usable face identity.');
       }
-      if (!feedback.silent) showToast(`Embedded font face: ${face.family} ${face.weight} ${face.style}`, 'success');
+      if (!feedback.silent) showToast(tr("Embedded font face: {v1} {v2} {v3}", { v1: face.family, v2: face.weight, v3: face.style }), 'success');
       return { resourceId: hash, kind: 'embedded', family: face.family, weight: String(face.weight), style: String(face.style) };
     }
     // The inspector also exposes untouched source objects. Seed the first edit
@@ -24883,7 +24893,7 @@ function App({ shell = null, siteMenu = null }) {
       const noticeKey = `${activeDoc.id}:${feedback.librarySubstitute.entryId}`;
       if (!librarySubstituteNoticesRef.current.has(noticeKey)) {
         librarySubstituteNoticesRef.current.add(noticeKey);
-        const sourceFontLabel = String(feedback.librarySubstitute.sourceFontName || 'The embedded font')
+        const sourceFontLabel = String(feedback.librarySubstitute.sourceFontName || tr("The embedded font"))
           .replace(/^[A-Z]{6}\+/u, '');
         showToast(librarySubstitutionNotice({
           tier:feedback.librarySubstitute.tier,
@@ -24892,7 +24902,7 @@ function App({ shell = null, siteMenu = null }) {
         }, sourceFontLabel), 'info', 6000, { scope: activeDoc.id });
       }
     } else if (!feedback.silent) {
-      showToast(`Embedded font: ${file.name}`, 'success', undefined, { scope: activeDoc.id });
+      showToast(tr("Embedded font: {v1}", { v1: file.name }), 'success', undefined, { scope: activeDoc.id });
     }
   }, [activeDoc, updateDoc, updateTextEdit]);
 
@@ -24982,8 +24992,8 @@ function App({ shell = null, siteMenu = null }) {
     }), { resetMerge: true, kernelBacked: false, ...(importOptions.silent ? { history: false } : {}) });
     if (importOptions.silent) return;
     showToast(extracted.subset
-      ? `Imported subset font: ${family}. Missing characters will use a visible fallback.`
-      : `Imported PDF font: ${family}`, extracted.subset ? 'warning' : 'success');
+      ? tr("Imported subset font: {family}. Missing characters will use a visible fallback.", { family })
+      : tr("Imported PDF font: {family}", { family }), extracted.subset ? 'warning' : 'success');
   }, [activeDoc, updateDoc]);
 
   // Starting to edit a text that uses an embedded PDF font imports that font
@@ -25097,7 +25107,7 @@ function App({ shell = null, siteMenu = null }) {
             refreshBeforePrepare,
           }), uiBaseline).catch(error => {
           rejectOptimisticUiCommit(runtime, setDocs, activeDoc.id, rollbackContext, error);
-          reportLivePdfEditFailure(runtime, error, 'Live image edit failed.');
+          reportLivePdfEditFailure(runtime, error, tr("Live image edit failed."));
           return false;
         }).finally(() => releaseOptimisticTargets(runtime, rollbackContext));
       } else {
@@ -25186,7 +25196,7 @@ function App({ shell = null, siteMenu = null }) {
           }), uiBaseline)
           .catch(error => {
             rejectOptimisticUiCommit(runtime, setDocs, activeDoc.id, rollbackContext, error);
-            reportLivePdfEditFailure(runtime, error, 'Live object edit failed.');
+            reportLivePdfEditFailure(runtime, error, tr("Live object edit failed."));
             return false;
           })
           .finally(() => releaseOptimisticTargets(runtime, rollbackContext));
@@ -25412,7 +25422,7 @@ function App({ shell = null, siteMenu = null }) {
       })
       .catch(error => {
         rejectOptimisticUiCommit(runtime, setDocs, activeDoc.id, rollbackContext, error);
-        reportLivePdfEditFailure(runtime, error, 'The selected objects could not be moved atomically.');
+        reportLivePdfEditFailure(runtime, error, tr("The selected objects could not be moved atomically."));
         return false;
       })
       .finally(() => {
@@ -25570,7 +25580,7 @@ function App({ shell = null, siteMenu = null }) {
           mutationMode: 'pdfium-detach-native-subpath',
         })),
       };
-      showToast(`Subpath ${subpathIndex + 1} is now an independent native PDF object.`, 'success');
+      showToast(tr("Subpath {v1} is now an independent native PDF object.", { v1: subpathIndex + 1 }), 'success');
       return { sourceId: detachedSourceId };
     } catch (error) {
       window.__fernworkLastLivePdfError = describeLivePdfError(error);
@@ -27703,7 +27713,7 @@ function App({ shell = null, siteMenu = null }) {
     const documentId = activeDoc.id;
     const pageIds = selectedPageIndices.map(index => activeDoc.pages[index].id);
     const firstIndex = selectedPageIndices[0];
-    const message = pageIds.length === 1 ? `Page ${firstIndex + 1} deleted.` : `${pageIds.length} pages deleted.`;
+    const message = pageIds.length === 1 ? tr("Page {v1} deleted.", { v1: firstIndex + 1 }) : tr("{v1} pages deleted.", { v1: pageIds.length });
     const remaining = activeDoc.pages.filter(page => !pageIds.includes(page.id));
     const nextCurrentId = remaining[Math.min(remaining.length - 1, Math.max(0, firstIndex - 1))]?.id;
     const asked = viewChoice.count;
@@ -27941,7 +27951,7 @@ function App({ shell = null, siteMenu = null }) {
               nativeFile: agreed === 'copy' || requestedOptions.pdfa ? null : activeDoc.nativeFile,
               suggestedName: requestedOptions.pdfa ? `${stripExt(activeDoc.name)}-PDFA.pdf` : `${stripExt(activeDoc.name)}${agreed === 'copy' ? '-redacted' : ''}.pdf`,
               types: [{
-                description: 'PDF document',
+                description: tr("PDF document"),
                 accept: { 'application/pdf': ['.pdf'] },
               }],
             },
@@ -27971,7 +27981,7 @@ function App({ shell = null, siteMenu = null }) {
       // A slow journal must not look like a lost Save. Both records of a change still precede the file.
       let dismiss;
       const waiting = window.setTimeout(() => {
-        dismiss = showToast(document.documentElement.lang.startsWith('de')
+        dismiss = showToast(pdfLocale() === 'de'
           ? 'Speichern wartet, bis die letzten Änderungen und die Daten zur Wiederherstellung gesichert sind.'
           : 'Waiting for the latest changes and recovery data before saving…', 'info', 0, { scope: documentId });
       }, 1500);
@@ -28132,7 +28142,7 @@ function App({ shell = null, siteMenu = null }) {
       const blob = new Blob([bytes], { type: 'application/pdf' });
       if (requestedOptions.share) {
         await shell.share.send(`${stripExt(exportDoc.name)}.pdf`, blob);
-        nameChangesLeftOut(documentId, 'PDF shared');
+        nameChangesLeftOut(documentId, tr("PDF shared"));
         return { shared: true, saved: false, downloaded: false, documentId, editVersion: exportVersion };
       }
       let saved = false;
@@ -28146,12 +28156,12 @@ function App({ shell = null, siteMenu = null }) {
         if (!await downloadWithHost(shell, blob, downloadName)) return { saved: false, downloaded: false, cancelled: true, documentId, editVersion: exportVersion };
         downloaded = true;
       }
-      const leftOut = nameChangesLeftOut(documentId, saved ? 'PDF saved' : 'Download started',
+      const leftOut = nameChangesLeftOut(documentId, saved ? tr("PDF saved") : tr("Download started"),
         saved ? nativeSaveHandle.name || exportDoc.name : downloadName);
       if (pdfa) {
         const fonts = pdfa.report.fontsEmbedded.length;
-        showToast(`${saved ? 'Saved' : 'Downloaded'} as PDF/A-${pdfa.part}b${pdfa.part === 3 ? ' (it has attachments)' : ''}.` +
-          `${fonts ? ` ${fonts} missing ${fonts === 1 ? 'font was' : 'fonts were'} embedded.` : ''}`, 'success', undefined, { scope: documentId });
+        showToast(tr("{v1} as PDF/A-{v2}b{v3}.", { v1: saved ? tr("Saved") : tr("Downloaded"), v2: pdfa.part, v3: pdfa.part === 3 ? tr(' (it has attachments)') : '' }) +
+          `${fonts ? tr.plural(" {n} missing font was embedded.", " {n} missing fonts were embedded.", fonts) : ''}`, 'success', undefined, { scope: documentId });
       } else if (report?.summary?.appearanceFallbacks || report?.summary?.regionRasterFallbacks || report?.summary?.unsupported) {
         showToast(saved
           ? 'PDF saved with fidelity warnings. Check the export report for details.'
@@ -28172,7 +28182,7 @@ function App({ shell = null, siteMenu = null }) {
         void carriedContentOfDocument({ ...exportDoc, pages: pagesToExport }).then(({ attachments }) => {
           if (invoiceNoticeShown.current.has(documentId) || !attachments.some(isInvoiceData)) return;
           invoiceNoticeShown.current.add(documentId);
-          showToast(document.documentElement.lang.startsWith('de')
+          showToast(pdfLocale() === 'de'
             ? 'Der Text im PDF wurde geändert. Die eingebettete XML-Datei der E-Rechnung bleibt unverändert.'
             : 'The PDF text changed. The embedded invoice XML is unchanged.', 'info', 8000, { scope: documentId });
         });
@@ -28245,7 +28255,7 @@ function App({ shell = null, siteMenu = null }) {
       return;
     }
     await printTurns.run(async handedOver => { try {
-      setUtilityStatus('print', 'Preparing to print…');
+      setUtilityStatus('print', tr("Preparing to print…"));
       const returnTo = document.activeElement;
       returnTo?.blur?.();
       await nextFrame();
@@ -28270,7 +28280,7 @@ function App({ shell = null, siteMenu = null }) {
         await printPdfBytesNatively(bytes, { returnTo });
       } else {
         const pdf = await openPdfJsDocument(bytes.slice());
-        const onProgress = progress => setUtilityStatus('print', `Preparing to print… ${Math.round(progress * 100)}%`);
+        const onProgress = progress => setUtilityStatus('print', tr("Preparing to print… {v1}%", { v1: Math.round(progress * 100) }));
         try {
           if (printer) {
             const controller = new AbortController();
@@ -28361,9 +28371,9 @@ function App({ shell = null, siteMenu = null }) {
       new Blob([result.bytes], { type: 'application/pdf' }),
       `${stripExt(signingDoc.name)}-signed.pdf`,
     )) return setUtilityStatus('certificateSignature', '');
-    setUtilityStatus('certificateSignature', `Cryptographically signed by ${result.certificate.commonName}. Certificate trust was not evaluated.`);
+    setUtilityStatus('certificateSignature', tr("Cryptographically signed by {v1}. Certificate trust was not evaluated.", { v1: result.certificate.commonName }));
     showToast('Cryptographically signed PDF exported. Certificate trust was not evaluated.', 'success', undefined, { scope: signingDoc.id });
-    nameChangesLeftOut(signingDoc.id, 'Signed PDF exported');
+    nameChangesLeftOut(signingDoc.id, tr("Signed PDF exported"));
     return result;
   }, [activeDoc, activePage, materializeDocForUtility, setUtilityStatus, shell]);
 
@@ -28420,7 +28430,7 @@ function App({ shell = null, siteMenu = null }) {
             {
               suggestedName,
               types: [{
-                description: `${product().pdfName} project`,
+                description: tr("{v1} project", { v1: product().pdfName }),
                 accept: { [FERNWORK_PDF_PROJECT_MIME]: [`.${FERNWORK_PDF_PROJECT_EXT}`] },
               }],
             },
@@ -28520,7 +28530,7 @@ function App({ shell = null, siteMenu = null }) {
           : { ...doc, lastDownloadedEditVersion: savedVersions.get(doc.id) }
         : doc));
       showToast(saved ? 'Workspace saved.' : 'Workspace download started.', 'success');
-      for (const id of savedVersions.keys()) nameChangesLeftOut(id, saved ? 'Workspace saved' : 'Workspace download started');
+      for (const id of savedVersions.keys()) nameChangesLeftOut(id, saved ? tr("Workspace saved") : tr("Workspace download started"));
       return { saved, downloaded, cancelled: false, documentId, editVersion: savedVersions.get(documentId) };
     } catch (error) {
       if (nativeSaveWasCancelled(error)) {
@@ -28666,7 +28676,7 @@ function App({ shell = null, siteMenu = null }) {
     const outside = pageNumbersOutside(rangeText, activeDoc.pages.length);
     if (outside.length) {
       const total = activeDoc.pages.length;
-      showToast(`This PDF has ${total === 1 ? 'one page' : `pages 1–${total}`}: there is no page ${outside[0]}.`, 'warning');
+      showToast(tr("This PDF has {v1}: there is no page {v2}.", { v1: total === 1 ? tr('one page') : tr('pages 1–{total}', { total }), v2: outside[0] }), 'warning');
       return;
     }
     void exportPdf({
@@ -28686,16 +28696,16 @@ function App({ shell = null, siteMenu = null }) {
       try {
         await waitForLiveRuntimeCommits(runtime);
       } catch (error) {
-        if (panelId) setOperationNotice(panelId, { tone: 'error', title: `${label} failed`, message: error?.message || `${label} failed.` });
-        else showToast(userFacingError(error, `${label} failed.`), 'warning');
+        if (panelId) setOperationNotice(panelId, { tone: 'error', title: tr("{label} failed", { label: tr(label) }), message: tr(error?.message) || tr("{label} failed.", { label: tr(label) }) });
+        else showToast(userFacingError(error, tr("{label} failed.", { label: tr(label) })), 'warning');
         return false;
       }
     }
     const workingDoc = workspaceSnapshotRef.current.docs.find(doc => doc.id === activeDoc.id) || activeDoc;
     const safety = liveRuntimeSafetyState(runtime, workingDoc.id);
     if (!runtime?.kernel || runtime.documentId !== workingDoc.id || safety.mutationBlocked) {
-      const reason = safety.reason || 'Open a writable PDF editing session before adding document content.';
-      if (panelId) setOperationNotice(panelId, { tone: 'error', title: `${label} failed`, message: reason });
+      const reason = safety.reason || tr("Open a writable PDF editing session before adding document content.");
+      if (panelId) setOperationNotice(panelId, { tone: 'error', title: tr("{label} failed", { label: tr(label) }), message: reason });
       else showToast(reason, 'warning');
       return false;
     }
@@ -28775,10 +28785,10 @@ function App({ shell = null, siteMenu = null }) {
         ...finalizeOptimisticUiHistory(doc, rollback),
         annotations: doc.annotations.map(annotation => ({ ...annotation, ...(effectPatches.get(annotation.id) || {}) })),
       }));
-      showToast(({ 'Add page numbers': 'Page numbers added.', 'Add watermark': 'Watermark added.' })[label] || `${label}: done.`, 'success', undefined, { scope: activeDocId });
+      showToast(({ 'Add page numbers': tr("Page numbers added."), 'Add watermark': tr("Watermark added.") })[label] || tr("{label}: done.", { label: tr(label) }), 'success', undefined, { scope: activeDocId });
       if (panelId) {
-        setOperationNotice(panelId, { tone: 'success', title: `${label}: done`,
-          message: `Applied to ${workingDoc.pages.length} of ${workingDoc.pages.length} page${workingDoc.pages.length === 1 ? '' : 's'}.` });
+        setOperationNotice(panelId, { tone: 'success', title: tr("{label}: done", { label: tr(label) }),
+          message: tr.plural("Applied to {n} of {v2} page.", "Applied to {n} of {v2} pages.", workingDoc.pages.length, { v2: workingDoc.pages.length }) });
       }
       return result;
     }, uiBaseline).catch(error => {
@@ -28786,9 +28796,9 @@ function App({ shell = null, siteMenu = null }) {
       if (panelId) {
         // One transaction: a rejected page rejects every page.
         const failedPage = Number.isSafeInteger(error?.details?.pageIndex) ? [error.details.pageIndex + 1] : [];
-        setOperationNotice(panelId, { tone: 'error', title: `${label} failed`,
-          message: `${error?.message || `${label} failed.`} No page was changed.`, pages: failedPage });
-      } else reportLivePdfEditFailure(runtime, error, `${label} failed.`);
+        setOperationNotice(panelId, { tone: 'error', title: tr("{label} failed", { label: tr(label) }),
+          message: tr("{v1} No page was changed.", { v1: tr(error?.message) || tr("{label} failed.", { label: tr(label) }) }), pages: failedPage });
+      } else reportLivePdfEditFailure(runtime, error, tr("{label} failed.", { label: tr(label) }));
       return false;
     }).finally(() => {
       runtime.pendingCommits.delete(pending);
@@ -28819,18 +28829,18 @@ function App({ shell = null, siteMenu = null }) {
   // stamped or none is, and Undo restores the exact previous snapshot.
   const commitPageStamp = useCallback((panelId, label, stamp) => {
     const failure = (message, pages = []) => {
-      setOperationNotice(panelId, { tone: 'error', title: `${label} failed`, message, pages });
+      setOperationNotice(panelId, { tone: 'error', title: tr("{label} failed", { label: tr(label) }), message, pages });
       return { ok: false, message, pages };
     };
-    if (!activeDoc) return Promise.resolve(failure('Open a PDF first.'));
+    if (!activeDoc) return Promise.resolve(failure(tr("Open a PDF first.")));
     const runtime = livePdfRuntimeRef.current;
     const workingDoc = workspaceSnapshotRef.current.docs.find(doc => doc.id === activeDoc.id) || activeDoc;
     const safety = liveRuntimeSafetyState(runtime, workingDoc.id);
     if (!runtime?.kernel || !runtime.ready || runtime.readOnly || runtime.documentId !== workingDoc.id || safety.mutationBlocked) {
-      return Promise.resolve(failure(safety.reason || 'Open a writable PDF editing session before adding document content.'));
+      return Promise.resolve(failure(safety.reason || tr("Open a writable PDF editing session before adding document content.")));
     }
     if (!sourceForLivePdfiumSession(workingDoc)) {
-      return Promise.resolve(failure('Export or reopen the PDF after changing its page structure, then add the stamp again.'));
+      return Promise.resolve(failure(tr("Export or reopen the PDF after changing its page structure, then add the stamp again.")));
     }
     setOperationNotice(panelId, null);
     setLiveCommitCount(count => count + 1);
@@ -28895,15 +28905,15 @@ function App({ shell = null, siteMenu = null }) {
       // The stamp reads the current document when it runs: a rejected edit
       // queued before it must not cancel it.
     }, null, { independent: true }).then(outcome => {
-      const pagesText = `${outcome.applied} of ${outcome.total} page${outcome.total === 1 ? '' : 's'}`;
-      setOperationNotice(panelId, { tone: 'success', title: `${label}: done`, message: `Applied to ${pagesText}.` });
+      const pagesText = tr.plural("{v1} of {n} page", "{v1} of {n} pages", outcome.total, { v1: outcome.applied });
+      setOperationNotice(panelId, { tone: 'success', title: tr("{label}: done", { label: tr(label) }), message: tr("Applied to {pagesText}.", { pagesText }) });
       showToast(stamp.kind === PAGE_STAMP_KINDS.watermark ? 'Watermark added.' : 'Page numbers added.', 'success', undefined, { scope: activeDocId });
       return outcome;
     }).catch(error => {
       window.__fernworkLastLivePdfError = describeLivePdfError(error);
       const pages = Array.isArray(error?.pageIndexes) ? error.pageIndexes.map(index => index + 1) : [];
-      const message = error?.message || `${label} failed.`;
-      return failure(/(Nothing|not) (was )?changed|was preserved/iu.test(message) ? message : `${message} The document was not changed.`, pages);
+      const message = error?.message || tr("{label} failed.", { label: tr(label) });
+      return failure(/(Nothing|not) (was )?changed|was preserved/iu.test(message) ? message : tr("{message} The document was not changed.", { message }), pages);
     }).finally(() => {
       setLiveCommitCount(count => Math.max(0, count - 1));
     });
@@ -28925,7 +28935,7 @@ function App({ shell = null, siteMenu = null }) {
       .replace(/\{date\}/gu, date)
       .replace(/\{file\}/gu, file);
     const refused = message => {
-      setOperationNotice('pageNumbers', { tone: 'error', title: 'Add page numbers failed', message });
+      setOperationNotice('pageNumbers', { tone: 'error', title: tr("Add page numbers failed"), message });
       return undefined;
     };
     const sample = pageText(0, activeDoc?.pages?.length || 1);
@@ -28937,7 +28947,7 @@ function App({ shell = null, siteMenu = null }) {
         return refused(error.message);
       }
       const missing = lettersMissingIn(faceBytes, sample);
-      if (missing.length) return refused(characterWithoutFontMessage(missing, 'The font for headers and footers does not have'));
+      if (missing.length) return refused(characterWithoutFontMessage(missing, tr("The font for headers and footers does not have")));
     }
     return commitPageStamp('pageNumbers', 'Add page numbers', {
       kind: position.startsWith('top') ? PAGE_STAMP_KINDS.pageHeader : PAGE_STAMP_KINDS.pageNumber,
@@ -28963,12 +28973,12 @@ function App({ shell = null, siteMenu = null }) {
       showToast(message, 'error');
       return Promise.reject(new Error(message));
     };
-    if (!activeDoc) return fail('Open a PDF first.');
+    if (!activeDoc) return fail(tr("Open a PDF first."));
     const runtime = livePdfRuntimeRef.current;
     const workingDoc = workspaceSnapshotRef.current.docs.find(doc => doc.id === activeDoc.id) || activeDoc;
     const safety = liveRuntimeSafetyState(runtime, workingDoc.id);
     if (!runtime?.kernel || !runtime.ready || runtime.readOnly || runtime.documentId !== workingDoc.id || safety.mutationBlocked) {
-      return fail(safety.reason || 'Open a writable PDF editing session before measuring.');
+      return fail(safety.reason || tr("Open a writable PDF editing session before measuring."));
     }
     setLiveCommitCount(count => count + 1);
     const timing = { requested: performance.now() };
@@ -29039,7 +29049,7 @@ function App({ shell = null, siteMenu = null }) {
     }, null, { independent: true }).catch(error => {
       rollbackMeasureStore?.();
       window.__fernworkLastLivePdfError = describeLivePdfError(error);
-      showToast(userFacingError(error, `${label} failed. The document was not changed.`), 'error');
+      showToast(userFacingError(error, tr("{label} failed. The document was not changed.", { label: tr(label) })), 'error');
       throw error;
     }).finally(() => {
       setLiveCommitCount(count => Math.max(0, count - 1));
@@ -29684,7 +29694,7 @@ function App({ shell = null, siteMenu = null }) {
     try {
       stamp = await watermarkStampFor(payload);
     } catch (error) { // the face with its letters did not load
-      setOperationNotice('watermark', { tone: 'error', title: 'Add watermark failed', message: error.message });
+      setOperationNotice('watermark', { tone: 'error', title: tr("Add watermark failed"), message: error.message });
       return undefined;
     }
     if (stamp) return commitPageStamp('watermark', 'Add watermark', stamp);
@@ -29720,20 +29730,20 @@ function App({ shell = null, siteMenu = null }) {
   // re-read from the committed document as after a page move (and on Undo, see runDocHistoryAction).
   const commitPageBoxes = useCallback(({ pageIds, crop = null, cropByPageId = null, resize = null }) => {
     const panelId = 'pageBoxes';
-    const label = resize ? 'Resize pages' : 'Crop pages';
+    const label = resize ? tr("Resize pages") : tr("Crop pages");
     const failure = (message) => {
-      setOperationNotice(panelId, { tone: 'error', title: `${label} failed`, message });
+      setOperationNotice(panelId, { tone: 'error', title: tr("{label} failed", { label: tr(label) }), message });
       return { ok: false, message };
     };
-    if (!activeDoc) return Promise.resolve(failure('Open a PDF first.'));
+    if (!activeDoc) return Promise.resolve(failure(tr("Open a PDF first.")));
     const runtime = livePdfRuntimeRef.current;
     const workingDoc = workspaceSnapshotRef.current.docs.find(doc => doc.id === activeDoc.id) || activeDoc;
     const safety = liveRuntimeSafetyState(runtime, workingDoc.id);
     if (!runtime?.kernel || !runtime.ready || runtime.readOnly || runtime.documentId !== workingDoc.id || safety.mutationBlocked) {
-      return Promise.resolve(failure(safety.reason || 'Open a writable PDF editing session before changing page sizes.'));
+      return Promise.resolve(failure(safety.reason || tr("Open a writable PDF editing session before changing page sizes.")));
     }
     if (!sourceForLivePdfiumSession(workingDoc)) {
-      return Promise.resolve(failure('Export or reopen the PDF after changing its page structure, then try again.'));
+      return Promise.resolve(failure(tr("Export or reopen the PDF after changing its page structure, then try again.")));
     }
     setOperationNotice(panelId, null);
     setLiveCommitCount(count => count + 1);
@@ -29810,18 +29820,18 @@ function App({ shell = null, siteMenu = null }) {
       }
       return { ok: true, applied: boxed.changed.length, skipped: boxed.skipped.length };
     }, null, { independent: true }).then(outcome => {
-      const pagesText = `${outcome.applied} page${outcome.applied === 1 ? '' : 's'}`;
+      const pagesText = tr.plural("{n} page", "{n} pages", outcome.applied);
       setOperationNotice(panelId, {
         tone: outcome.skipped ? 'warning' : 'success',
-        title: `${label}: done`,
-        message: `Changed ${pagesText}.${outcome.skipped ? ` ${outcome.skipped} would have been too small and stayed as they were.` : ''}`,
+        title: tr("{label}: done", { label: tr(label) }),
+        message: tr("Changed {pagesText}.{v2}", { pagesText, v2: outcome.skipped ? tr(" {v1} would have been too small and stayed as they were.", { v1: outcome.skipped }) : '' }),
       });
-      showToast(resize ? `Resized ${pagesText}.` : `Cropped ${pagesText}.`, 'success', undefined, { scope: activeDocId });
+      showToast(resize ? tr("Resized {pagesText}.", { pagesText }) : tr("Cropped {pagesText}.", { pagesText }), 'success', undefined, { scope: activeDocId });
       return outcome;
     }).catch(error => {
       window.__fernworkLastLivePdfError = describeLivePdfError(error);
-      const message = error?.message || `${label} failed.`;
-      return failure(/(Nothing|not) (was )?changed|was preserved/iu.test(message) ? message : `${message} The document was not changed.`);
+      const message = error?.message || tr("{label} failed.", { label: tr(label) });
+      return failure(/(Nothing|not) (was )?changed|was preserved/iu.test(message) ? message : tr("{message} The document was not changed.", { message }));
     }).finally(() => {
       setLiveCommitCount(count => Math.max(0, count - 1));
     });
@@ -29834,7 +29844,7 @@ function App({ shell = null, siteMenu = null }) {
     const doc = activeDoc;
     const pageCount = doc.pages.length;
     try {
-      setUtilityStatus('document', 'Preparing the split…');
+      setUtilityStatus('document', tr("Preparing the split…"));
       let parts = [];
       if (mode === 'count') {
         parts = splitEveryN(pageCount, Number(value));
@@ -29861,7 +29871,7 @@ function App({ shell = null, siteMenu = null }) {
       if (mode === 'size') {
         const maxBytes = Number(value) * 1024 * 1024;
         if (!(maxBytes > 0)) { showToast('Enter the largest file size in MB.', 'info'); return; }
-        setUtilityStatus('document', 'Measuring the parts…');
+        setUtilityStatus('document', tr("Measuring the parts…"));
         parts = await splitBySize(pageCount, maxBytes, async (from, to) => (await extract(from, to)).byteLength);
       }
       if (parts.length < 2) {
@@ -29872,13 +29882,13 @@ function App({ shell = null, siteMenu = null }) {
       const JSZip = await getPdfZipConstructor();
       const zip = new JSZip();
       for (const [index, part] of parts.entries()) {
-        setUtilityStatus('document', `Writing file ${index + 1} of ${parts.length}…`);
+        setUtilityStatus('document', tr("Writing file {v1} of {v2}…", { v1: index + 1, v2: parts.length }));
         zip.file(names[index], await extract(part.from, part.to));
       }
       const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' });
       if (!await downloadWithHost(shell, blob, `${stripExt(doc.name)} - split.zip`)) return;
       const oversize = parts.filter(part => part.oversize).length;
-      showToast(`Split into ${parts.length} PDFs (one zip).${oversize ? ` ${oversize} single page${oversize === 1 ? ' is' : 's are'} larger than the limit.` : ''}`, oversize ? 'warning' : 'success', undefined, { scope: activeDocId });
+      showToast(tr("Split into {v1} PDFs (one zip).{v2}", { v1: parts.length, v2: oversize ? tr.plural(" {n} single page is larger than the limit.", " {n} single pages are larger than the limit.", oversize) : '' }), oversize ? 'warning' : 'success', undefined, { scope: activeDocId });
     } catch (error) {
       showToast(userFacingError(error, 'The PDF could not be split.'), 'error');
     } finally {
@@ -29897,14 +29907,14 @@ function App({ shell = null, siteMenu = null }) {
     if (!doc || runtime !== livePdfRuntimeRef.current || runtime.documentId !== doc.id) throw new Error('Find again in the current document.');
     // Unlocking on open carries its own notice and save confirmation, just like typing in a line.
     const safety = liveRuntimeSafetyState(runtime, doc.id);
-    let protectedReason = safety.mutationBlocked ? safety.reason || 'This PDF is read-only.' : '';
+    let protectedReason = safety.mutationBlocked ? safety.reason || tr("This PDF is read-only.") : '';
     for (const source of doc.sources || []) {
       if (protectedReason || !source.bytes?.byteLength) continue;
       if (!signatureChecks.current.has(source.bytes)) {
         signatureChecks.current.set(source.bytes, pdfBytesContainCryptographicSignature(source.bytes));
       }
       if (await signatureChecks.current.get(source.bytes)) {
-        protectedReason = 'Signed PDF. Replacing text would invalidate the signature.';
+        protectedReason = tr("Signed PDF. Replacing text would invalidate the signature.");
       }
     }
     return searchReplacements({ doc: withCommittedPageIndexes(doc, runtime.pageOrder), engine: runtime.engine, query, options, signal, progress, protectedReason,
@@ -29915,7 +29925,7 @@ function App({ shell = null, siteMenu = null }) {
   };
 
   const applyReplacement = async (search, hits, replacement, signal, progress) => {
-    const label = hits.length > 1 ? 'Replace all' : 'Replace';
+    const label = hits.length > 1 ? tr("Replace all") : tr("Replace");
     const value = await commitNativeAnnotationChange(label, async (doc, live) => {
       const current = () => {
         signal.throwIfAborted();
@@ -29946,7 +29956,7 @@ function App({ shell = null, siteMenu = null }) {
       plan.beforeCommit = () => {
         if (signal.aborted) return false;
         current();
-        progress('Finishing', hits.length, hits.length);
+        progress(tr("Finishing"), hits.length, hits.length);
       };
       plan.after = async (result, runtime) => {
         setSelected(null);
@@ -29996,7 +30006,7 @@ function App({ shell = null, siteMenu = null }) {
     const filled = workspaceSnapshotRef.current.docs.find(item => item.id === doc.id) || doc;
     const widgets = await formWidgetsForDocument(filled);
     for (const { widget, name, text } of formFieldsHolding(widgets, normalizeFormValues(filled.formValues), value => textContainsQuery(value, query, options))) {
-      matches.push({ id: uid(), pageId: widget.pageId, pageIndex: widget.pageIndex, place: `form field ${name}`, text, before: '', after: '',
+      matches.push({ id: uid(), pageId: widget.pageId, pageIndex: widget.pageIndex, place: tr("form field {name}", { name }), text, before: '', after: '',
         rects: [{ x: widget.x, y: widget.y, w: widget.w, h: widget.h }] });
     }
     // Text a comment shows on the page (a text box from a file, the text in a shape) is marked as a whole, like a stamp. The others, notes
@@ -30060,7 +30070,7 @@ function App({ shell = null, siteMenu = null }) {
         strokeWidth: 0,
         opacity: 1,
       }))));
-      if (!committed) return { ok: false, message: 'The redaction marks were not added. The document was not changed.' };
+      if (!committed) return { ok: false, message: tr("The redaction marks were not added. The document was not changed.") };
       marked = places.length;
     }
     if (replies.length) {
@@ -30077,7 +30087,7 @@ function App({ shell = null, siteMenu = null }) {
           return { commands: plans.flatMap(plan => plan.commands), inverseCommands: plans.reverse().flatMap(plan => plan.inverseCommands) };
         });
       } catch {
-        return { ok: false, message: `The ${replies.length === 1 ? 'reply still has' : 'replies still have'} the text and could not be deleted.${marked ? ' The other matches are marked.' : ''} Search again before you save.` };
+        return { ok: false, message: tr("The {v1} the text and could not be deleted.{v2} Search again before you save.", { v1: replies.length === 1 ? tr("reply still has") : tr("replies still have"), v2: marked ? tr(" The other matches are marked.") : '' }) };
       }
     }
     const removed = [], leftOut = [];
@@ -30103,8 +30113,8 @@ function App({ shell = null, siteMenu = null }) {
             stripMetadataOnExport: false,
           } : {}),
         }), { resetMerge: true, kernelBacked: false });
-        if (bookmarkIds.size) removed.push(`${bookmarkIds.size} bookmark${bookmarkIds.size === 1 ? '' : 's'}`);
-        if (metadataKeys.size) removed.push(`document properties (${[...metadataKeys].join(', ')})`);
+        if (bookmarkIds.size) removed.push(tr.plural("{n} bookmark", "{n} bookmarks", bookmarkIds.size));
+        if (metadataKeys.size) removed.push(tr("document properties ({v1})", { v1: [...metadataKeys].join(', ') }));
       }
       const annotationIds = new Set(elsewhere.annotations || []);
       for (const annotation of doc.annotations.filter(item => annotationIds.has(item.id))) {
@@ -30138,13 +30148,13 @@ function App({ shell = null, siteMenu = null }) {
           const left = await wordsLeft();
           if (left.length) {
             const on = [...new Set(left.map(item => item.pageIndex + 1))].join(', '), one = left.length === 1;
-            return { ok: false, message: `${one ? 'A comment' : `${left.length} comments`} on page ${on} still ${one ? 'has' : 'have'} the text. Delete ${one ? 'it' : 'them'} before you save.` };
+            return { ok: false, message: tr.plural("A comment on page {on} still has the text. Delete it before you save.", "{n} comments on page {on} still have the text. Delete them before you save.", left.length, { on }) };
           }
         } catch (error) {
           console.warn('[pdf] the comments could not be read after the words were taken out', error);
-          return { ok: false, message: 'It could not be checked whether the comments still have the text. Look at them yourself before you save.' };
+          return { ok: false, message: tr("It could not be checked whether the comments still have the text. Look at them yourself before you save.") };
         }
-        if (annotationIds.size > whole.size) removed.push(`${annotationIds.size - whole.size} comment${annotationIds.size - whole.size === 1 ? '' : 's'}`);
+        if (annotationIds.size > whole.size) removed.push(tr.plural("{n} comment", "{n} comments", annotationIds.size - whole.size));
         if (whole.size) deleted = whole.size;
       }
       const files = [...(elsewhere.attachments?.found || []), ...(elsewhere.attachments?.unsearchable || [])];
@@ -30155,12 +30165,12 @@ function App({ shell = null, siteMenu = null }) {
       }
     }
     const parts = [];
-    if (marked) parts.push(`${marked} match${marked === 1 ? '' : 'es'} marked; Export removes them from the pages.`);
-    if (replies.length) parts.push(`${replies.length} repl${replies.length === 1 ? 'y' : 'ies'} deleted.`);
-    if (removed.length) parts.push(`Removed from ${removed.join(', ')}.`);
-    if (deleted) parts.push(`${deleted} comment${deleted === 1 ? '' : 's'} could not be rewritten and ${deleted === 1 ? 'was' : 'were'} deleted.`);
-    if (leftOut.length) parts.push(`The saved file leaves out the attached file${leftOut.length === 1 ? '' : 's'} ${leftOut.join(', ')}.`);
-    if (elsewhere?.xmp) parts.push(`It is also in the file information. ${marked ? 'Saving asks whether to leave that out.' : 'Metadata > Strip metadata removes it.'}`);
+    if (marked) parts.push(tr.plural("{n} match marked; Export removes them from the pages.", "{n} matches marked; Export removes them from the pages.", marked));
+    if (replies.length) parts.push(tr.plural("{n} reply deleted.", "{n} replies deleted.", replies.length));
+    if (removed.length) parts.push(tr("Removed from {v1}.", { v1: removed.join(', ') }));
+    if (deleted) parts.push(tr.plural("{n} comment could not be rewritten and was deleted.", "{n} comments could not be rewritten and were deleted.", deleted));
+    if (leftOut.length) parts.push(tr.plural("The saved file leaves out the attached file {files}.", "The saved file leaves out the attached files {files}.", leftOut.length, { files: leftOut.join(', ') }));
+    if (elsewhere?.xmp) parts.push(tr("It is also in the file information. {v1}", { v1: marked ? tr("Saving asks whether to leave that out.") : tr("Metadata > Strip metadata removes it.") }));
     return { ok: true, message: parts.join(' ') };
   }, [activeDoc, commitGeneratedAnnotations, commitNativeAnnotationChange, updateAnnotation, updateDoc]);
 
@@ -30170,7 +30180,7 @@ function App({ shell = null, siteMenu = null }) {
     if (!doc || !indices?.length) return;
     const raster = { bytes: null, engine: null, pageIds: [] };
     try {
-      setUtilityStatus('pageImages', 'Preparing the pages…');
+      setUtilityStatus('pageImages', tr("Preparing the pages…"));
       raster.bytes = await materializeDocForUtility(doc);
       const files = await renderPageImages({
         indices, format, dpi, docName: doc.name, pageCount: doc.pages.length,
@@ -30181,7 +30191,7 @@ function App({ shell = null, siteMenu = null }) {
           return drawPdfiumRasterFallbackPage(raster, index, scale,
             Math.max(1, Math.ceil(size.width * scale - 1e-6)), Math.max(1, Math.ceil(size.height * scale - 1e-6)));
         },
-        onProgress: value => setUtilityStatus('pageImages', `Drawing page images… ${Math.round(value * 100)}%`),
+        onProgress: value => setUtilityStatus('pageImages', tr("Drawing page images… {v1}%", { v1: Math.round(value * 100) })),
       });
       if (files.length === 1) {
         if (!await downloadWithHost(shell, files[0].blob, files[0].name)) return;
@@ -30193,8 +30203,8 @@ function App({ shell = null, siteMenu = null }) {
           `${stripExt(doc.name)}-${format === 'jpg' ? 'jpg' : 'png'}.zip`)) return;
       }
       const reduced = files.filter(file => file.reduced).length;
-      showToast(`${files.length === 1 ? `Page ${indices[0] + 1}` : `${files.length} pages`} exported as ${format === 'jpg' ? 'JPG' : 'PNG'}${files.length > 1 ? ' (one zip)' : ''}.` +
-        (reduced ? ` ${reduced} very large page${reduced === 1 ? ' was' : 's were'} drawn below ${dpi} dpi to stay within the browser's image size.` : ''),
+      showToast(tr("{v1} exported as {v2}{v3}.", { v1: files.length === 1 ? tr("Page {v1}", { v1: indices[0] + 1 }) : tr("{v1} pages", { v1: files.length }), v2: format === 'jpg' ? 'JPG' : 'PNG', v3: files.length > 1 ? ' (one zip)' : '' }) +
+        (reduced ? tr.plural(" {n} very large page was drawn below {dpi} dpi to stay within the browser's image size.", " {n} very large pages were drawn below {dpi} dpi to stay within the browser's image size.", reduced, { dpi }) : ''),
       reduced ? 'warning' : 'success', undefined, { scope: activeDocId });
     } catch (error) {
       showToast(userFacingError(error, 'The page images could not be exported.'), 'error');
@@ -30223,12 +30233,12 @@ function App({ shell = null, siteMenu = null }) {
     if (!activeDoc || !await confirmCarriedContent(activeDoc.id)) return;
     setRasterChoice(null);
     try {
-      setUtilityStatus('optimize', 'Compressing... 0%');
+      setUtilityStatus('optimize', tr("Compressing... 0%"));
       // Typed form values settle into the document first, so a cached estimate of an older state is not handed out.
       await settleQueuedFormValues(workspaceSnapshotRef, activeDoc.id);
       const currentDoc = workspaceSnapshotRef.current.docs.find(doc => doc.id === activeDoc.id) || activeDoc;
       const blob = await compressedBlobFor(currentDoc, profileId, imageOptions, progress => {
-        setUtilityStatus('optimize', `Compressing... ${Math.round(progress * 100)}%`);
+        setUtilityStatus('optimize', tr("Compressing... {v1}%", { v1: Math.round(progress * 100) }));
       });
       const info = blob.fernworkOptimization || {};
       const originalSize = info.inputSize || activeDoc.size || activeDoc.sources?.reduce((sum, source) => sum + (source.bytes?.byteLength || 0), 0) || 0;
@@ -30250,9 +30260,9 @@ function App({ shell = null, siteMenu = null }) {
       const delta = originalSize ? Math.round((1 - blob.size / originalSize) * 100) : 0;
       if (!await downloadWithHost(shell, blob, `${stripExt(activeDoc.name)}-${suffix}.pdf`)) return setUtilityStatus('optimize', '');
       const detail = info.imageOnly
-        ? ` ${info.optimized || 0} image${info.optimized === 1 ? '' : 's'} recompressed; ${(info.skippedTransparency || 0) + (info.skippedUnsupported || 0)} unsupported or transparent skipped; ${info.skippedOversized ? `${info.skippedOversized} too large to recompress left as they are; ` : ''}${info.skippedBilevel ? `${info.skippedBilevel} black-and-white scan${info.skippedBilevel === 1 ? '' : 's'} kept as ${info.skippedBilevel === 1 ? 'it is' : 'they are'}; ` : ''}${info.skippedNotSmaller ? `${info.skippedNotSmaller} kept because JPEG would not be smaller; ` : ''}${info.skippedAlreadySmall || 0} already at target resolution. Images inside nested form content were left unchanged.${info.sizeRejected ? ' The result was not smaller, so the original bytes were kept.' : ''} Text, vectors, links, forms and bookmarks were preserved.`
-        : `${blob.size >= originalSize ? ' Repacking did not make it smaller, so the original bytes were kept.' : ''} Text, links, forms and vector objects were preserved.`;
-      setUtilityStatus('optimize', `Optimized: ${formatFileSize(blob.size)} (${delta >= 0 ? '-' : '+'}${Math.abs(delta)}%).${detail}`);
+        ? tr(" {images} recompressed; {v3} unsupported or transparent skipped; {v4}{v5}{v6}{v7} already at target resolution. Images inside nested form content were left unchanged.{v8} Text, vectors, links, forms and bookmarks were preserved.", { images: tr.plural('{n} image', '{n} images', info.optimized || 0), v3: (info.skippedTransparency || 0) + (info.skippedUnsupported || 0), v4: info.skippedOversized ? tr("{v1} too large to recompress left as they are; ", { v1: info.skippedOversized }) : '', v5: info.skippedBilevel ? tr.plural("{n} black-and-white scan kept as it is; ", "{n} black-and-white scans kept as they are; ", info.skippedBilevel) : '', v6: info.skippedNotSmaller ? tr("{v1} kept because JPEG would not be smaller; ", { v1: info.skippedNotSmaller }) : '', v7: info.skippedAlreadySmall || 0, v8: info.sizeRejected ? tr(" The result was not smaller, so the original bytes were kept.") : '' })
+        : tr("{v1} Text, links, forms and vector objects were preserved.", { v1: blob.size >= originalSize ? tr(" Repacking did not make it smaller, so the original bytes were kept.") : '' });
+      setUtilityStatus('optimize', tr("Optimized: {v1} ({v2}{v3}%).{detail}", { v1: fmt.bytes(blob.size), v2: delta >= 0 ? '-' : '+', v3: Math.abs(delta), detail }));
       showToast(info.imageOnly ? 'Image-optimized PDF exported.' : 'Lossless PDF exported.', 'success', undefined, { scope: activeDocId });
     } catch (error) {
       setUtilityStatus('optimize', '');
@@ -30267,9 +30277,9 @@ function App({ shell = null, siteMenu = null }) {
     const blob = choice === 'raster' ? pending.raster : pending.lossless;
     const delta = pending.originalSize ? Math.round((1 - blob.size / pending.originalSize) * 100) : 0;
     if (!await downloadWithHost(shell, blob, `${stripExt(pending.name)}-${choice === 'raster' ? pending.suffix : 'lossless'}.pdf`)) return;
-    setUtilityStatus('optimize', `Optimized: ${formatFileSize(blob.size)} (${delta >= 0 ? '-' : '+'}${Math.abs(delta)}%). ${choice === 'raster'
-      ? `Rasterized at ${pending.dpi} dpi; text is no longer selectable or searchable and interactive PDF content is flattened.`
-      : 'Text, links, forms and vector objects were preserved.'}`);
+    setUtilityStatus('optimize', tr("Optimized: {v1} ({v2}{v3}%). {v4}", { v1: fmt.bytes(blob.size), v2: delta >= 0 ? '-' : '+', v3: Math.abs(delta), v4: choice === 'raster'
+      ? tr("Rasterized at {v1} dpi; text is no longer selectable or searchable and interactive PDF content is flattened.", { v1: pending.dpi })
+      : tr("Text, links, forms and vector objects were preserved.") }));
     showToast(choice === 'raster' ? 'Raster copy exported.' : 'Lossless PDF exported.', 'success', undefined, { scope: activeDocId });
   }, [rasterChoice, setUtilityStatus, shell]);
 
@@ -30283,11 +30293,11 @@ function App({ shell = null, siteMenu = null }) {
       if (String(userPassword || '') !== String(userPasswordConfirmation || '')) {
         throw new Error('The opening passwords do not match.');
       }
-      setUtilityStatus('protect', 'Encrypting with AES-256...');
+      setUtilityStatus('protect', tr("Encrypting with AES-256..."));
       const bytes = await materializeDocForUtility(activeDoc);
       const restricted = await restrictPdfBytes(bytes, flags, ownerPassword, userPassword);
       if (!await downloadWithHost(shell, new Blob([restricted], { type: 'application/pdf' }), `${stripExt(activeDoc.name)}-restricted.pdf`)) return setUtilityStatus('protect', '');
-      setUtilityStatus('protect', 'AES-256 permissions exported.');
+      setUtilityStatus('protect', tr("AES-256 permissions exported."));
       showToast('Restricted PDF exported.', 'success', undefined, { scope: activeDocId });
     } catch (error) {
       setUtilityStatus('protect', '');
@@ -30301,7 +30311,7 @@ function App({ shell = null, siteMenu = null }) {
       return '';
     }
     try {
-      setUtilityStatus('unlock', 'Unlocking without changing PDF content...');
+      setUtilityStatus('unlock', tr("Unlocking without changing PDF content..."));
       const bytes = new Uint8Array(await file.arrayBuffer());
       const toolkit = await getPdfToolkit();
       const unlocked = asUint8Array(await toolkit.unlock(bytes, { password: String(password || '') }));
@@ -30314,7 +30324,7 @@ function App({ shell = null, siteMenu = null }) {
       }
       // Only the protection was taken off. Redactions nobody applied yet are still only marks.
       const { total } = await redactionMarksOfSource(unlocked);
-      const message = `Unlocked PDF exported.${total ? ` It has ${total === 1 ? 'one redaction that is' : `${total} redactions that are`} not applied yet: open it and save it to remove the content under ${total === 1 ? 'it' : 'them'}.` : ''}`;
+      const message = tr("Unlocked PDF exported.{v1}", { v1: total ? tr(" It has {v1} not applied yet: open it and save it to remove the content under {v2}.", { v1: total === 1 ? tr("one redaction that is") : tr("{total} redactions that are", { total }), v2: total === 1 ? 'it' : 'them' }) : '' });
       setUtilityStatus('unlock', message);
       showToast(message, total ? 'info' : 'success', undefined, { scope: activeDocId });
       return message;
@@ -30367,15 +30377,15 @@ function App({ shell = null, siteMenu = null }) {
           throw new Error(safety.reason || 'Open a writable PDF with its original page structure before making it searchable.');
         }
       }
-      setUtilityStatus('ocr', 'Loading OCR...');
+      setUtilityStatus('ocr', tr("Loading OCR..."));
       // A language that does not ship with the app is downloaded once (verified, then kept).
       if (isExtraOcrLanguage(lang)) {
-        const label = OCR_EXTRA_LANGUAGES.find(entry => entry.code === lang)?.label || lang;
+        const label = tr(OCR_EXTRA_LANGUAGES.find(entry => entry.code === lang)?.label || lang);
         const { downloaded } = await ensureExtraOcrLanguage(lang, {
           signal: controller.signal,
-          onProgress: fraction => setUtilityStatus('ocr', `Downloading ${label} for OCR… ${Math.round(fraction * 100)}%`),
+          onProgress: fraction => setUtilityStatus('ocr', tr("Downloading {label} for OCR… {v2}%", { label, v2: Math.round(fraction * 100) })),
         });
-        if (downloaded) setUtilityStatus('ocr', 'Loading OCR...');
+        if (downloaded) setUtilityStatus('ocr', tr("Loading OCR..."));
       }
       const recognitionBytes = await materializeDocForUtility(requestedDoc);
       controller.signal.throwIfAborted?.();
@@ -30402,7 +30412,7 @@ function App({ shell = null, siteMenu = null }) {
       }
       // Progress keeps naming the page, so a multi-page run does not read as
       // one anonymous percentage restarting on every page.
-      let ocrPageLabel = 'OCR...';
+      let ocrPageLabel = tr("OCR...");
       return await withOcrWorker(lang || 'eng', {
         signal: controller.signal,
         logger: message => {
@@ -30451,7 +30461,7 @@ function App({ shell = null, siteMenu = null }) {
           toViewport = point => { const [x, y] = turned.toSource(point); return [x + cropX, y + cropY]; };
           straightened.push(skew);
         }
-        ocrPageLabel = `OCR page ${order + 1} / ${indices.length}`;
+        ocrPageLabel = tr("OCR page {v1} / {v2}", { v1: order + 1, v2: indices.length });
         setUtilityStatus('ocr', ocrPageLabel);
         // Test hook: holds recognition open so specs can change the document
         // while OCR runs, like the other __fernworkPdf*DelayMs hooks.
@@ -30548,16 +30558,16 @@ function App({ shell = null, siteMenu = null }) {
       const trimmed = text.trim();
       const wordCount = ocrPages.reduce((sum, item) => sum + item.words.length, 0);
       const straightNote = straightened.length
-        ? ` ${straightened.length === 1 ? `Read straightened by ${Math.abs(straightened[0]).toLocaleString(undefined, { maximumFractionDigits: 1 })}°` : `${straightened.length} skewed pages read straightened`}.`
+        ? ` ${straightened.length === 1 ? tr("Read straightened by {v1}°", { v1: Math.abs(straightened[0]).toLocaleString(pdfLocale(), { maximumFractionDigits: 1 }) }) : tr("{v1} skewed pages read straightened", { v1: straightened.length })}.`
         : '';
-      setUtilityStatus('ocr', `${addLayer ? `Searchable text added: ${wordCount} words.` : 'OCR done.'}${straightNote}`);
+      setUtilityStatus('ocr', `${addLayer ? tr.plural("Searchable text added: {n} word.", "Searchable text added: {n} words.", wordCount) : tr("OCR done.")}${straightNote}`);
       setOcrText(trimmed);
       showToast('OCR complete.', 'success', undefined, { scope: activeDocId });
       return trimmed;
       });
     } catch (error) {
       const cancelled = !nativeCommitted && (controller.signal.aborted || error?.name === 'AbortError');
-      setUtilityStatus('ocr', cancelled ? 'OCR cancelled.' : '');
+      setUtilityStatus('ocr', cancelled ? tr("OCR cancelled.") : '');
       showToast(cancelled ? 'OCR cancelled.' : userFacingError(error, 'OCR failed.'), cancelled ? 'info' : 'error');
       return '';
     } finally {
@@ -30577,7 +30587,7 @@ function App({ shell = null, siteMenu = null }) {
       return null;
     }
     try {
-      setUtilityStatus('compare', 'Comparing PDFs...');
+      setUtilityStatus('compare', tr("Comparing PDFs..."));
       const [leftBytes, rightBytes] = await Promise.all([
         materializeDocForUtility(left),
         materializeDocForUtility(right),
@@ -30594,17 +30604,17 @@ function App({ shell = null, siteMenu = null }) {
       const visual = mode === 'text'
         ? null
         : await comparePdfVisuals(leftBytes, rightBytes, signal, (done, total) => {
-            setUtilityStatus('compare', `Comparing page ${done} of ${total}...`);
+            setUtilityStatus('compare', tr("Comparing page {done} of {total}...", { done, total }));
           });
       throwIfCompareCancelled(signal);
       const changedPageCount = visual?.changedPages.length || 0;
       const pageLabel = visual
-        ? `${changedPageCount} visual page${changedPageCount === 1 ? '' : 's'} changed`
-        : 'Text only';
-      setUtilityStatus('compare', `Compare done: ${pageLabel}; +${added} / -${removed} text chars.`);
+        ? tr.plural("{n} visual page changed", "{n} visual pages changed", changedPageCount)
+        : tr("Text only");
+      setUtilityStatus('compare', tr("Compare done: {pageLabel}; +{added} / -{removed} text chars.", { pageLabel, added, removed }));
       return {
-        stats: `${pageLabel}; +${added} / -${removed} text chars`,
-        text: diffText || 'No text differences found.',
+        stats: tr("{pageLabel}; +{added} / -{removed} text chars", { pageLabel, added, removed }),
+        text: diffText || tr("No text differences found."),
         visual,
         loadPreview: visual
           ? previewPage => visualComparePreview(leftBytes, rightBytes, previewPage, signal)
@@ -30621,7 +30631,7 @@ function App({ shell = null, siteMenu = null }) {
   const exportFilledForm = useCallback(async ({ flatten }) => {
     if (!activeDoc || !await confirmCarriedContent(activeDoc.id)) return;
     try {
-      setUtilityStatus('forms', 'Saving form...');
+      setUtilityStatus('forms', tr("Saving form..."));
       document.activeElement?.blur?.();
       await nextFrame();
       requireValidPdfPropertyInputs(rootRef.current);
@@ -30647,9 +30657,9 @@ function App({ shell = null, siteMenu = null }) {
       const xfaNotice = Object.keys(values).length && await documentHasXfaForm(currentDoc)
         ? ` ${pdfXfaRemovedNotice()}`
         : '';
-      setUtilityStatus('forms', `${flatten ? 'Flattened form exported.' : 'Filled form exported.'}${xfaNotice}`);
+      setUtilityStatus('forms', `${flatten ? tr("Flattened form exported.") : tr("Filled form exported.")}${xfaNotice}`);
       showToast('Form PDF exported.', 'success', undefined, { scope: activeDocId });
-      nameChangesLeftOut(currentDoc.id, 'Form PDF exported');
+      nameChangesLeftOut(currentDoc.id, tr("Form PDF exported"));
     } catch (error) {
       setUtilityStatus('forms', '');
       showToast(userFacingError(error, 'Form export failed.'), 'error');
@@ -30664,13 +30674,13 @@ function App({ shell = null, siteMenu = null }) {
     }
     for (const doc of selectedDocs) if (!await confirmCarriedContent(doc.id)) return;
     try {
-      setUtilityStatus('batch', 'Preparing batch...');
+      setUtilityStatus('batch', tr("Preparing batch..."));
       const JSZip = await getPdfZipConstructor();
       const zip = new JSZip();
       let losslessInsteadOfRaster = 0;
       for (let index = 0; index < selectedDocs.length; index += 1) {
         const doc = selectedDocs[index];
-        setUtilityStatus('batch', `Batch ${index + 1} / ${selectedDocs.length}`);
+        setUtilityStatus('batch', tr("Batch {v1} / {v2}", { v1: index + 1, v2: selectedDocs.length }));
         let outBytes;
         if (operation === 'strip-meta') outBytes = await materializeDocForUtility(doc, { stripMetadata: true });
         else if (operation === 'flatten') outBytes = await materializeDocForUtility(doc, { flatten: true });
@@ -30713,9 +30723,10 @@ function App({ shell = null, siteMenu = null }) {
       }
       const blob = await zip.generateAsync({ type: 'blob' });
       if (!await downloadWithHost(shell, blob, 'pdf-batch.zip')) return setUtilityStatus('batch', '');
-      setUtilityStatus('batch', `Batch exported ${selectedDocs.length} file(s).${losslessInsteadOfRaster
-        ? ` ${losslessInsteadOfRaster} raster cop${losslessInsteadOfRaster === 1 ? 'y was' : 'ies were'} larger than the searchable lossless version, so the lossless file was included instead.`
-        : ''}`);
+      setUtilityStatus('batch', tr.plural("Batch exported {n} file.{detail}", "Batch exported {n} files.{detail}", selectedDocs.length, { detail: losslessInsteadOfRaster
+        ? tr.plural(" {n} raster copy was larger than the searchable lossless version, so the lossless file was included instead.",
+          " {n} raster copies were larger than the searchable lossless version, so the lossless file was included instead.", losslessInsteadOfRaster)
+        : '' }));
       showToast('Batch exported.', 'success', undefined, { scope: activeDocId });
     } catch (error) {
       setUtilityStatus('batch', '');
@@ -32216,24 +32227,24 @@ function App({ shell = null, siteMenu = null }) {
     if (!target) return [];
     const live = currentPicture(target);
     const disabled = !live || activeSafety.mutationBlocked || pageStructureBusy;
-    const title = disabled ? 'Select an unlocked, editable picture.' : undefined;
+    const title = disabled ? tr("Select an unlocked, editable picture.") : undefined;
     const frameReason = live?.object.pictureFrameBlocked;
     const reason = live?.object.pictureCropBlocked;
     const size = live?.object.image?.pixelSize;
     const trimReason = reason || title || (live?.object.pictureCrop && trimPictureReason(live.object.pictureCrop, size));
     return [
       ...(reason ? [{ note: reason }] : []),
-      { label: 'Crop', icon: 'crop', id: 'crop', disabled: disabled || !!reason, title: reason || title, run: () => startPictureCrop(target) },
-      ...(live?.object.pictureCrop ? [{ label: 'Reset crop', icon: 'rotate-ccw', disabled: disabled || !!reason,
+      { label: tr("Crop"), icon: 'crop', id: 'crop', disabled: disabled || !!reason, title: reason || title, run: () => startPictureCrop(target) },
+      ...(live?.object.pictureCrop ? [{ label: tr("Reset crop"), icon: 'rotate-ccw', disabled: disabled || !!reason,
         title: reason || title, run: () => changePictureCrop(target, { crop: wholePicture, pan: { x: 0, y: 0 } }) },
-        { label: 'Delete cropped areas', icon: 'trash-2', disabled: !!trimReason,
-          title: trimReason || 'Remove hidden pixels from this picture. Other copies keep their pixels.',
+        { label: tr("Delete cropped areas"), icon: 'trash-2', disabled: !!trimReason,
+          title: trimReason || tr("Remove hidden pixels from this picture. Other copies keep their pixels."),
           run: () => changePictureCrop(target, { crop: live.object.pictureCrop, pan: { x: 0, y: 0 }, discard: true }) }] : []),
-      { label: 'Replace picture…', icon: 'image', disabled: disabled || !!frameReason, title: frameReason || title, run: () => {
+      { label: tr("Replace picture…"), icon: 'image', disabled: disabled || !!frameReason, title: frameReason || title, run: () => {
         replacementPickerRef.current = file => replaceImageFromFile(target, file);
         imageInputRef.current?.click();
       } },
-      ...(clipboardPicture ? [{ label: 'From clipboard', icon: 'clipboard', disabled: disabled || !!frameReason, title: frameReason || title, run: async () => {
+      ...(clipboardPicture ? [{ id: 'paste-clipboard-image', label: tr("From clipboard"), icon: 'clipboard', disabled: disabled || !!frameReason, title: frameReason || title, run: async () => {
         try {
           if (shell?.desktop?.readClipboardImage) {
             const file = await shell.desktop.readClipboardImage();
@@ -32651,7 +32662,7 @@ function App({ shell = null, siteMenu = null }) {
       const direction = fontSizeShortcutDirection(event);
       if (!direction || event.defaultPrevented) return;
       const target = event.target;
-      if (target?.closest?.('input, select') || (target?.closest?.('textarea') && target.getAttribute('aria-label') !== 'Rich text')) return;
+      if (target?.closest?.('input, select') || (target?.closest?.('textarea') && target.dataset.pdfAction !== 'Rich text')) return;
       if (requestFontSizeStep(direction)) event.preventDefault();
     };
     window.addEventListener('keydown', sizeKeys);
@@ -32942,12 +32953,12 @@ function App({ shell = null, siteMenu = null }) {
     if (!selected) { setPhoneCardEntry(null); setSelectedPathEditable(false); return undefined; }
     const frame = requestAnimationFrame(() => {
       if (selected.type === 'multi') {
-        setPhoneCardEntry({ key: 'multi', label: `${selected.items?.length || 0} objects`, icon: 'boxes' });
+        setPhoneCardEntry({ key: 'multi', label: tr("{v1} objects", { v1: selected.items?.length || 0 }), icon: 'boxes' });
         setSelectedPathEditable(false);
         return;
       }
       const node = selectionStackKey && viewportRef.current?.querySelector(`[data-selection-key="${CSS.escape(selectionStackKey)}"]`);
-      setPhoneCardEntry(node ? stackEntry(node) : { key: selectionStackKey, label: 'Object', icon: 'shapes' });
+      setPhoneCardEntry(node ? stackEntry(node) : { key: selectionStackKey, label: tr("Object"), icon: 'shapes' });
       setSelectedPathEditable(Boolean(node && node.getAttribute('data-object-type') === 'path' &&
         node.getAttribute('data-path-editable') === 'true' && !node.classList.contains('is-simple-line')));
     });
@@ -32972,7 +32983,7 @@ function App({ shell = null, siteMenu = null }) {
   const miniToolbarFilled = !miniToolbarHidden || styleRowsWaiting();
   const miniToolbarExtras = miniToolbarJoinsStack && (selectedPathEditable || selectionStack) ? <>
     {selectedPathEditable && <Button variant="quiet" icon="pen-tool" className="oo-pdf-mini-edit-points"
-      onClick={editSelectedPathPoints}>Edit points</Button>}
+      onClick={editSelectedPathPoints}>{tr("Edit points")}</Button>}
     {selectionStack && <StackSwitcher items={selectionStack.entries} index={selectionStack.index} onPick={pickSelectionStack}
       onPreview={previewSelectionStack} />}
   </> : null;
@@ -33332,14 +33343,14 @@ function App({ shell = null, siteMenu = null }) {
     const current = toolIds.includes(tool) ? toolbarTool(tool) : null;
     return (
       <ChromePopoverButton id={id} label={label} title={title} iconName={current?.icon || fallbackIcon}
-        text={phoneLayout ? '' : (current && tool === 'measure-calibrate' ? 'Calibrate' : current?.label) || label} active={Boolean(current)} placement={toolMenuPlacement} {...chromeMenuProps(id)}
+        text={phoneLayout ? '' : (current && tool === 'measure-calibrate' ? tr("Calibrate") : current?.label) || label} active={Boolean(current)} placement={toolMenuPlacement} {...chromeMenuProps(id)}
         disabled={Boolean(!activeDoc || applyingEdits || normalizingRotation || documentLoadProgress)} className={`oo-pdf-tool-group-${id}`}>
         {toolIds.map(toolId => {
           const item = toolbarTool(toolId);
           // The measure tools get their own heading inside Markup.
           return <React.Fragment key={toolId}>
-            {toolId === COMMENT_TOOL_IDS[0] && <div className="oo-pdf-chrome-popover-title oo-pdf-menu-section">Comment</div>}
-            {toolId === MEASURE_TOOL_IDS[0] && <div className="oo-pdf-chrome-popover-title oo-pdf-menu-section">Measure</div>}
+            {toolId === COMMENT_TOOL_IDS[0] && <div className="oo-pdf-chrome-popover-title oo-pdf-menu-section">{tr("Comment")}</div>}
+            {toolId === MEASURE_TOOL_IDS[0] && <div className="oo-pdf-chrome-popover-title oo-pdf-menu-section">{tr("Measure")}</div>}
             <ChromeMenuItem label={item.label} title={viewOnlyReason || withShortcut(item.label, toolId)} iconName={item.icon} pressed={tool === toolId}
               disabled={toolDisabled(toolId)} onClick={() => chooseTool(toolId)} />
           </React.Fragment>;
@@ -33350,10 +33361,10 @@ function App({ shell = null, siteMenu = null }) {
 
   const historyButtons = (
     <>
-      <button className="oo-pdf-chrome-button" type="button" aria-label="Undo" title="Undo (Ctrl/⌘+Z)" onClick={undoDoc} aria-disabled={!canUndo}>
+      <button className="oo-pdf-chrome-button" type="button" data-pdf-action="Undo" aria-label={tr("Undo")} title={tr("Undo (Ctrl/⌘+Z)")} onClick={undoDoc} aria-disabled={!canUndo}>
         <Icon name="undo-2" />
       </button>
-      <button className="oo-pdf-chrome-button" type="button" aria-label="Redo" title="Redo (Ctrl/⌘+Shift+Z)" onClick={redoDoc} aria-disabled={!canRedo}>
+      <button className="oo-pdf-chrome-button" type="button" data-pdf-action="Redo" aria-label={tr("Redo")} title={tr("Redo (Ctrl/⌘+Shift+Z)")} onClick={redoDoc} aria-disabled={!canRedo}>
         <Icon name="redo-2" />
       </button>
     </>
@@ -33361,45 +33372,45 @@ function App({ shell = null, siteMenu = null }) {
   const toolButtons = (
     <>
         <button type="button" className={`oo-pdf-chrome-button ${phoneLayout ? '' : 'has-text'} ${tool === 'pan' ? 'is-active' : ''}`}
-          aria-label="Pan" title="Pan: move the page (H)" aria-pressed={tool === 'pan'} disabled={toolDisabled('pan')} onClick={() => chooseTool('pan')}>
-          <Icon name="hand" />{!phoneLayout && <span className="oo-pdf-chrome-button-text">Pan</span>}
+          data-pdf-tool="pan" aria-label={tr("Pan")} title={tr("Pan: move the page (H)")} aria-pressed={tool === 'pan'} disabled={toolDisabled('pan')} onClick={() => chooseTool('pan')}>
+          <Icon name="hand" />{!phoneLayout && <span className="oo-pdf-chrome-button-text">{tr("Pan")}</span>}
         </button>
-        <ChromePopoverButton id="select" label="Editable objects" title={viewOnlyReason || 'Choose which kinds of objects Edit PDF can change'}
-          iconName="pen-tool" text={phoneLayout ? '' : 'Edit PDF'} active={tool === 'select'} placement={toolMenuPlacement} {...chromeMenuProps('select')}
-          disabled={toolDisabled('select')} panelLabel="Editable objects" className="oo-pdf-tool-group-select"
+        <ChromePopoverButton id="select" label={tr("Editable objects")} title={viewOnlyReason || tr("Choose which kinds of objects Edit PDF can change")}
+          iconName="pen-tool" text={phoneLayout ? '' : tr("Edit PDF")} active={tool === 'select'} placement={toolMenuPlacement} {...chromeMenuProps('select')}
+          disabled={toolDisabled('select')} panelLabel={tr("Editable objects")} className="oo-pdf-tool-group-select"
           primary={{
-            label: 'Edit PDF',
+            label: tr("Edit PDF"),
             compact: phoneLayout,
             onActiveClick: () => { closeChromeMenu(); selectTool('pan'); },
             // A mode button switches off with a second click (PDF-F8): back to Pan.
-            title: viewOnlyReason ? viewOnlyReason : tool !== 'select' ? 'Edit PDF content: select and change text, images and shapes (V)'
-              : 'Editing: select and change text, images and shapes (click again to stop editing)',
+            title: viewOnlyReason ? viewOnlyReason : tool !== 'select' ? tr("Edit PDF content: select and change text, images and shapes (V)")
+              : tr("Editing: select and change text, images and shapes (click again to stop editing)"),
             onClick: () => { closeChromeMenu(); if (tool !== 'select') setAllSelectableTypes(true); else selectTool('pan'); },
           }}>
-          <div className="oo-pdf-chrome-popover-title">Editable objects</div>
-          <ChromeMenuItem label="All" iconName="check" pressed={allSelectable} className="oo-pdf-select-all"
-            title={allSelectable ? 'Make nothing selectable (back to Pan)' : 'Make every kind of object selectable'}
+          <div className="oo-pdf-chrome-popover-title">{tr("Editable objects")}</div>
+          <ChromeMenuItem label={tr("All")} iconName="check" pressed={allSelectable} className="oo-pdf-select-all"
+            title={allSelectable ? tr("Make nothing selectable (back to Pan)") : tr("Make every kind of object selectable")}
             onClick={() => setAllSelectableTypes(!allSelectable)} />
-          <div className="oo-pdf-object-filter-bar" role="group" aria-label="Selectable PDF object types">
+          <div className="oo-pdf-object-filter-bar" role="group" aria-label={tr("Selectable PDF object types")}>
             {PDF_OBJECT_HANDLE_FILTERS.map(item => (
               <ChromeMenuItem key={item.id} label={item.label} iconName={item.icon} pressed={selectableTypes[item.id]}
-                title={selectableTypes[item.id] ? `${item.label} can be selected (click to exclude)` : `Make ${item.label.toLowerCase()} selectable`}
+                title={selectableTypes[item.id] ? tr("{v1} can be selected (click to exclude)", { v1: item.label }) : tr("Make {v1} selectable", { v1: item.label.toLowerCase() })}
                 onClick={() => toggleSelectableType(item.id)} />
             ))}
           </div>
         </ChromePopoverButton>
-        {toolGroupButton('add', 'Insert', ADD_TOOL_IDS, 'plus', 'Insert text, images, shapes, comments or a signature')}
-        {toolGroupButton('markup', 'Markup', [...MARKUP_TOOL_IDS, ...COMMENT_TOOL_IDS, ...MEASURE_TOOL_IDS], 'square-pen', 'Highlight, underline, strike through, redact, comment or measure')}
+        {toolGroupButton('add', tr("Insert"), ADD_TOOL_IDS, 'plus', tr("Insert text, images, shapes, comments or a signature"))}
+        {toolGroupButton('markup', tr("Markup"), [...MARKUP_TOOL_IDS, ...COMMENT_TOOL_IDS, ...MEASURE_TOOL_IDS], 'square-pen', tr("Highlight, underline, strike through, redact, comment or measure"))}
         {!narrowPhone && (
-          <ChromePopoverButton id="guides" label="Guides" title="Guides, rulers and snapping" iconName="ruler"
-            text={phoneLayout ? '' : 'Guides'} on={guidesVisible || rulersVisible /* Snap is on by default */} placement={toolMenuPlacement} {...chromeMenuProps('guides')}
-            disabled={!activeDoc} panelLabel="Guides, rulers and snapping" className="oo-pdf-tool-group-guides">
-            <ChromeMenuItem label="Drawing guides" iconName="guides" pressed={guidesVisible}
-              title={guidesVisible ? 'Hide drawing guides' : 'Show drawing guides (drag from a ruler to add one)'} onClick={() => setGuidesVisible(value => !value)} />
-            <ChromeMenuItem label="Rulers" iconName="ruler" pressed={rulersVisible} onClick={() => setRulersVisible(value => !value)} />
-            <ChromeMenuItem label="Snap" iconName="magnet" pressed={snapEnabled}
-              title={`Snap to edges and centers (hold ${SHORTCUT_MOD} to move freely)`} onClick={() => setSnapEnabled(value => !value)} />
-            <ChromeMenuItem label="Guide settings…" iconName="settings" className="oo-pdf-chrome-menu-link"
+          <ChromePopoverButton id="guides" label={tr("Guides")} title={tr("Guides, rulers and snapping")} iconName="ruler"
+            text={phoneLayout ? '' : tr("Guides")} on={guidesVisible || rulersVisible /* Snap is on by default */} placement={toolMenuPlacement} {...chromeMenuProps('guides')}
+            disabled={!activeDoc} panelLabel={tr("Guides, rulers and snapping")} className="oo-pdf-tool-group-guides">
+            <ChromeMenuItem label={tr("Drawing guides")} iconName="guides" pressed={guidesVisible}
+              title={guidesVisible ? tr("Hide drawing guides") : tr("Show drawing guides (drag from a ruler to add one)")} onClick={() => setGuidesVisible(value => !value)} />
+            <ChromeMenuItem label={tr("Rulers")} iconName="ruler" pressed={rulersVisible} onClick={() => setRulersVisible(value => !value)} />
+            <ChromeMenuItem label={tr("Snap")} iconName="magnet" pressed={snapEnabled}
+              title={tr("Snap to edges and centers (hold {SHORTCUT_MOD} to move freely)", { SHORTCUT_MOD: shortcutModifier() })} onClick={() => setSnapEnabled(value => !value)} />
+            <ChromeMenuItem label={tr("Guide settings…")} iconName="settings" className="oo-pdf-chrome-menu-link"
               onClick={() => { closeChromeMenu(); setPanel('guides'); setDrawerOpen(true); }} />
           </ChromePopoverButton>
         )}
@@ -33430,7 +33441,7 @@ function App({ shell = null, siteMenu = null }) {
     </>
   );
   const canvasToolbar = (
-    <div ref={toolbarRef} className="oo-pdf-toolbar is-floating" role="toolbar" aria-label="PDF canvas tools">
+    <div ref={toolbarRef} className="oo-pdf-toolbar is-floating" role="toolbar" aria-label={tr("PDF canvas tools")}>
       <div className="oo-pdf-tool-strip">
         {/* Phones keep Undo in the top bar: the bottom strip has no room. */}
         {!phoneLayout && <>
@@ -33439,7 +33450,7 @@ function App({ shell = null, siteMenu = null }) {
         </>}
         {toolButtons}
       </div>
-      <div className="oo-pdf-view-controls" aria-label="View controls">
+      <div className="oo-pdf-view-controls" aria-label={tr("View controls")}>
         {viewControls}
       </div>
     </div>
@@ -33465,26 +33476,26 @@ function App({ shell = null, siteMenu = null }) {
       onOpenRecent={shell?.desktop ? path => void shell.desktop.openRecent(path) : null} />
   );
   const saveControl = phoneLayout ? (
-    <button className="oo-pdf-chrome-button oo-pdf-topbar-save" type="button" aria-label="Save PDF"
-      title={activeSafety.exportBlocked ? activeSafety.reason : 'Save the PDF'} aria-busy={isDocumentSavePending(activeDocId, 'pdf')}
+    <button className="oo-pdf-chrome-button oo-pdf-topbar-save" type="button" aria-label={tr("Save PDF")}
+      title={activeSafety.exportBlocked ? activeSafety.reason : tr("Save the PDF")} aria-busy={isDocumentSavePending(activeDocId, 'pdf')}
       disabled={fileActionsDisabled('pdf')} onClick={() => { closeChromeMenu(); void exportPdf(); }}>
       <Icon name="save" />
     </button>
   ) : (
-    <ChromePopoverButton id="save" label="More save options" title="Save as…"
-      iconName="save" text="Save" placement="down" {...chromeMenuProps('save')} disabled={fileActionsDisabled('pdf')}
-      panelLabel="Save options" className="oo-pdf-topbar-save"
+    <ChromePopoverButton id="save" label={tr("More save options")} title={tr("Save as…")}
+      iconName="save" text={tr("Save")} placement="down" {...chromeMenuProps('save')} disabled={fileActionsDisabled('pdf')}
+      panelLabel={tr("Save options")} className="oo-pdf-topbar-save"
       primary={{
-        label: 'Save PDF',
+        label: tr("Save PDF"),
         pressed: false,
         busy: isDocumentSavePending(activeDocId, 'pdf'),
-        title: activeSafety.exportBlocked ? activeSafety.reason : 'Save the PDF; the first time you choose where (Ctrl/⌘+S)',
+        title: activeSafety.exportBlocked ? activeSafety.reason : tr("Save the PDF; the first time you choose where (Ctrl/⌘+S)"),
         onClick: () => { closeChromeMenu(); void exportPdf(); },
       }}>
-      <ChromeMenuItem label="Save as…" iconName="save-as" title="Save the PDF under a new name or in another folder (Ctrl/⌘+Shift+S)"
+      <ChromeMenuItem label={tr("Save as…")} iconName="save-as" title={tr("Save the PDF under a new name or in another folder (Ctrl/⌘+Shift+S)")}
         disabled={fileActionsDisabled('pdf')} onClick={() => { closeChromeMenu(); void savePdfAs(); }} />
       {/* Archival copy (PDF/A-2b, fonts embedded, sRGB, XMP). */}
-      <ChromeMenuItem label="Save as PDF/A…" iconName="library" title="Save an archival copy (PDF/A-2b): fonts embedded, colour profile and metadata added"
+      <ChromeMenuItem label={tr("Save as PDF/A…")} iconName="library" title={tr("Save an archival copy (PDF/A-2b): fonts embedded, colour profile and metadata added")}
         disabled={fileActionsDisabled('pdf')} onClick={() => { closeChromeMenu(); void savePdfAsPdfA(); }} />
     </ChromePopoverButton>
   );
@@ -33492,52 +33503,52 @@ function App({ shell = null, siteMenu = null }) {
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   // The desktop app's window commands.
   const desktopCommands = shell?.desktop ? [
-    { id: 'new-window', label: 'New window', group: 'File', shortcut: `${SHORTCUT_MOD}+Shift+N`, run: () => void shell.desktop.newWindow() },
-    ...(activeDoc ? [{ id: 'detach', label: 'Open document in new window', group: 'File', run: () => void shell.desktop.detach(activeDoc.id) }] : []),
+    { id: 'new-window', label: tr("New window"), group: tr("File"), shortcut: `${shortcutModifier()}+${tr("Shift")}+N`, run: () => void shell.desktop.newWindow() },
+    ...(activeDoc ? [{ id: 'detach', label: tr("Open document in new window"), group: tr("File"), run: () => void shell.desktop.detach(activeDoc.id) }] : []),
   ] : [];
   const paletteCommands = !activeDoc ? [
-    { id: 'open', label: 'Open PDF or project…', group: 'File', shortcut: `${SHORTCUT_MOD}+O`, run: () => fileInputRef.current?.click() },
-    { id: 'shortcuts', label: 'Keyboard shortcuts', group: 'Help', shortcut: '?', run: () => setShortcutsOpen(true) },
+    { id: 'open', label: tr("Open PDF or project…"), group: tr("File"), shortcut: `${shortcutModifier()}+O`, run: () => fileInputRef.current?.click() },
+    { id: 'shortcuts', label: tr("Keyboard shortcuts"), group: tr("Help"), shortcut: '?', run: () => setShortcutsOpen(true) },
   ] : [
-    { id: 'open', label: 'Open PDF or project…', group: 'File', shortcut: `${SHORTCUT_MOD}+O`, run: () => fileInputRef.current?.click() },
-    { id: 'save', label: 'Save', group: 'File', shortcut: `${SHORTCUT_MOD}+S`, disabled: fileActionsDisabled('pdf'), run: () => void exportPdf() },
-    { id: 'save-as', label: 'Save as…', group: 'File', shortcut: `${SHORTCUT_MOD}+Shift+S`, disabled: fileActionsDisabled('pdf'), run: () => void savePdfAs() },
-    { id: 'save-pdfa', label: 'Save as PDF/A…', group: 'File', keywords: 'archive pdfa archival', disabled: fileActionsDisabled('pdf'), run: () => void savePdfAsPdfA() },
-    { id: 'print', label: 'Print', group: 'File', shortcut: `${SHORTCUT_MOD}+P`, disabled: activeSessionOpening || activeSafety.exportBlocked, run: () => printPdf() },
-    { id: 'undo', label: 'Undo', group: 'Edit', shortcut: `${SHORTCUT_MOD}+Z`, run: () => undoDoc() },
-    { id: 'redo', label: 'Redo', group: 'Edit', shortcut: `${SHORTCUT_MOD}+Shift+Z`, run: () => redoDoc() },
-    { id: 'replace', label: 'Find and replace', group: 'Edit', shortcut: `${SHORTCUT_MOD}+H`, keywords: 'search', run: openReplace },
-    { id: 'find', label: 'Find text', group: 'Edit', shortcut: `${SHORTCUT_MOD}+F`, keywords: 'search', run: () => setSearchOpen(true) },
-    ...[['pan', 'Pan'], ['select', 'Edit PDF']].map(([id, label]) => ({
-      id: `tool-${id}`, label, group: 'Tools', shortcut: TOOL_SHORTCUT_LABEL[id], disabled: toolDisabled(id), run: () => selectTool(id),
+    { id: 'open', label: tr("Open PDF or project…"), group: tr("File"), shortcut: `${shortcutModifier()}+O`, run: () => fileInputRef.current?.click() },
+    { id: 'save', label: tr("Save"), group: tr("File"), shortcut: `${shortcutModifier()}+S`, disabled: fileActionsDisabled('pdf'), run: () => void exportPdf() },
+    { id: 'save-as', label: tr("Save as…"), group: tr("File"), shortcut: `${shortcutModifier()}+${tr("Shift")}+S`, disabled: fileActionsDisabled('pdf'), run: () => void savePdfAs() },
+    { id: 'save-pdfa', label: tr("Save as PDF/A…"), group: tr("File"), keywords: 'archive pdfa archival', disabled: fileActionsDisabled('pdf'), run: () => void savePdfAsPdfA() },
+    { id: 'print', label: tr("Print"), group: tr("File"), shortcut: `${shortcutModifier()}+P`, disabled: activeSessionOpening || activeSafety.exportBlocked, run: () => printPdf() },
+    { id: 'undo', label: tr("Undo"), group: tr("Edit"), shortcut: `${shortcutModifier()}+Z`, run: () => undoDoc() },
+    { id: 'redo', label: tr("Redo"), group: tr("Edit"), shortcut: `${shortcutModifier()}+${tr("Shift")}+Z`, run: () => redoDoc() },
+    { id: 'replace', label: tr("Find and replace"), group: tr("Edit"), shortcut: `${shortcutModifier()}+H`, keywords: 'search', run: openReplace },
+    { id: 'find', label: tr("Find text"), group: tr("Edit"), shortcut: `${shortcutModifier()}+F`, keywords: 'search', run: () => setSearchOpen(true) },
+    ...[['pan', tr("Pan")], ['select', tr("Edit PDF")]].map(([id, label]) => ({
+      id: `tool-${id}`, label, group: tr("Tools"), shortcut: TOOL_SHORTCUT_LABEL[id], disabled: toolDisabled(id), run: () => selectTool(id),
     })),
     ...TOOLBAR_TOOLS.filter(item => ADD_TOOL_IDS.includes(item.id) || MARKUP_TOOL_IDS.includes(item.id)).map(item => ({
-      id: `tool-${item.id}`, label: item.id === 'rect' ? 'Rectangle' : item.label,
-      group: MARKUP_TOOL_IDS.includes(item.id) ? 'Markup' : 'Insert', shortcut: TOOL_SHORTCUT_LABEL[item.id],
+      id: `tool-${item.id}`, label: item.id === 'rect' ? tr("Rectangle") : item.label,
+      group: MARKUP_TOOL_IDS.includes(item.id) ? tr("Markup") : tr("Insert"), shortcut: TOOL_SHORTCUT_LABEL[item.id],
       disabled: toolDisabled(item.id), run: () => selectTool(item.id),
     })),
-    { id: 'pages', label: 'Pages', group: 'Panels', run: () => openDrawerPanel('document') },
+    { id: 'pages', label: tr("Pages"), group: tr("Panels"), run: () => openDrawerPanel('document') },
     ...DRAWER_TOOLS.filter(item => item.id !== 'document').map(item => ({
-      id: `panel-${item.id}`, label: item.label, group: 'Document tools', run: () => openDrawerPanel(item.id),
+      id: `panel-${item.id}`, label: item.label, group: tr("Document tools"), run: () => openDrawerPanel(item.id),
     })),
-    { id: 'properties', label: 'Properties and layers', group: 'Panels', run: () => { setInspectorTab(selected ? 'properties' : 'layers'); setDrawerOpen(false); setInspectorOpen(true); } },
-    { id: 'zoom-fit', label: 'Fit the page', group: 'View', shortcut: 'Shift+1', run: () => { zoomAt(fitPageZoomForViewport(viewportRef.current, activeDoc.pages?.[activePage])); requestAnimationFrame(() => { goToPage(activePage); requestAnimationFrame(() => requestAnimationFrame(() => centerPageInFreeArea(viewportRef.current, activePage))); }); } },
-    { id: 'zoom-width', label: 'Fit width', group: 'View', run: () => fitWidthAndCenter(zoomAt, viewportRef.current, activeDoc.pages?.[activePage], activePage) },
-    { id: 'zoom-100', label: 'Actual size (100 %)', group: 'View', shortcut: 'Shift+0', run: () => zoomAt(1) },
-    { id: 'zoom-in', label: 'Zoom in', group: 'View', shortcut: `${SHORTCUT_MOD}++`, run: () => zoomAt(zoomRef.current * ZOOM_BUTTON_FACTOR) },
-    { id: 'zoom-out', label: 'Zoom out', group: 'View', shortcut: `${SHORTCUT_MOD}+−`, run: () => zoomAt(zoomRef.current / ZOOM_BUTTON_FACTOR) },
-    { id: 'snap', label: snapEnabled ? 'Turn snapping off' : 'Turn snapping on', group: 'View', keywords: 'snap guides magnet', run: () => setSnapEnabled(value => !value) },
-    { id: 'rulers', label: rulersVisible ? 'Hide rulers' : 'Show rulers', group: 'View', run: () => setRulersVisible(value => !value) },
-    { id: 'guides', label: guidesVisible ? 'Hide drawing guides' : 'Show drawing guides', group: 'View', run: () => setGuidesVisible(value => !value) },
-    { id: 'rotate-left', label: 'Rotate page left', group: 'Pages', disabled: pageStructureBusy, run: () => rotateActivePage(-90) },
-    { id: 'rotate-right', label: 'Rotate page right', group: 'Pages', disabled: pageStructureBusy, run: () => rotateActivePage(90) },
-    { id: 'duplicate-page', label: 'Duplicate page', group: 'Pages', disabled: pageStructureBusy, run: () => duplicateActivePage() },
+    { id: 'properties', label: tr("Properties and layers"), group: tr("Panels"), run: () => { setInspectorTab(selected ? 'properties' : 'layers'); setDrawerOpen(false); setInspectorOpen(true); } },
+    { id: 'zoom-fit', label: tr("Fit the page"), group: tr("View"), shortcut: tr("Shift+1"), run: () => { zoomAt(fitPageZoomForViewport(viewportRef.current, activeDoc.pages?.[activePage])); requestAnimationFrame(() => { goToPage(activePage); requestAnimationFrame(() => requestAnimationFrame(() => centerPageInFreeArea(viewportRef.current, activePage))); }); } },
+    { id: 'zoom-width', label: tr("Fit width"), group: tr("View"), run: () => fitWidthAndCenter(zoomAt, viewportRef.current, activeDoc.pages?.[activePage], activePage) },
+    { id: 'zoom-100', label: tr("Actual size (100 %)"), group: tr("View"), shortcut: tr("Shift+0"), run: () => zoomAt(1) },
+    { id: 'zoom-in', label: tr("Zoom in"), group: tr("View"), shortcut: `${shortcutModifier()}++`, run: () => zoomAt(zoomRef.current * ZOOM_BUTTON_FACTOR) },
+    { id: 'zoom-out', label: tr("Zoom out"), group: tr("View"), shortcut: `${shortcutModifier()}+−`, run: () => zoomAt(zoomRef.current / ZOOM_BUTTON_FACTOR) },
+    { id: 'snap', label: snapEnabled ? tr("Turn snapping off") : tr("Turn snapping on"), group: tr("View"), keywords: 'snap guides magnet', run: () => setSnapEnabled(value => !value) },
+    { id: 'rulers', label: rulersVisible ? tr("Hide rulers") : tr("Show rulers"), group: tr("View"), run: () => setRulersVisible(value => !value) },
+    { id: 'guides', label: guidesVisible ? tr("Hide drawing guides") : tr("Show drawing guides"), group: tr("View"), run: () => setGuidesVisible(value => !value) },
+    { id: 'rotate-left', label: tr("Rotate page left"), group: tr("Pages"), disabled: pageStructureBusy, run: () => rotateActivePage(-90) },
+    { id: 'rotate-right', label: tr("Rotate page right"), group: tr("Pages"), disabled: pageStructureBusy, run: () => rotateActivePage(90) },
+    { id: 'duplicate-page', label: tr("Duplicate page"), group: tr("Pages"), disabled: pageStructureBusy, run: () => duplicateActivePage() },
     // Page tools (Crop & resize pages comes with the document tools below).
-    { id: 'insert-blank-after', label: 'Insert blank page after this one', group: 'Pages', keywords: 'add new empty', disabled: pageStructureBusy, run: () => insertBlankPageAt(activePage + 1) },
-    { id: 'insert-blank-before', label: 'Insert blank page before this one', group: 'Pages', keywords: 'add new empty', disabled: pageStructureBusy, run: () => insertBlankPageAt(activePage) },
-    { id: 'insert-pages', label: 'Insert pages from a file…', group: 'Pages', keywords: 'merge combine append import add pdf image', disabled: pageStructureBusy, run: () => openInsertPagesDialog('after') },
-    { id: 'split-pdf', label: 'Split PDF into files…', group: 'Pages', keywords: 'split separate extract bookmarks size zip', run: () => { setPagesExportRequest({ mode: 'count', at: Date.now() }); openDrawerPanel('document'); } },
-    { id: 'shortcuts', label: 'Keyboard shortcuts', group: 'Help', shortcut: '?', run: () => setShortcutsOpen(true) },
+    { id: 'insert-blank-after', label: tr("Insert blank page after this one"), group: tr("Pages"), keywords: 'add new empty', disabled: pageStructureBusy, run: () => insertBlankPageAt(activePage + 1) },
+    { id: 'insert-blank-before', label: tr("Insert blank page before this one"), group: tr("Pages"), keywords: 'add new empty', disabled: pageStructureBusy, run: () => insertBlankPageAt(activePage) },
+    { id: 'insert-pages', label: tr("Insert pages from a file…"), group: tr("Pages"), keywords: 'merge combine append import add pdf image', disabled: pageStructureBusy, run: () => openInsertPagesDialog('after') },
+    { id: 'split-pdf', label: tr("Split PDF into files…"), group: tr("Pages"), keywords: 'split separate extract bookmarks size zip', run: () => { setPagesExportRequest({ mode: 'count', at: Date.now() }); openDrawerPanel('document'); } },
+    { id: 'shortcuts', label: tr("Keyboard shortcuts"), group: tr("Help"), shortcut: '?', run: () => setShortcutsOpen(true) },
   ];
   useEffect(() => {
     const open = event => {
@@ -33554,19 +33565,19 @@ function App({ shell = null, siteMenu = null }) {
   }, []);
   // Phones have no room for a separate Pages button: Pages leads this menu there.
   const toolsMenu = (
-    <ChromePopoverButton id="tools" label={phoneLayout ? 'Document tools' : 'More document tools'} title={phoneLayout ? 'Pages and document tools' : 'Document tools: bookmarks, forms, sign, OCR, security and more'}
-      iconName="wrench" text={phoneLayout ? '' : 'Document tools'} on={phoneLayout ? drawerOpen : toolsPanelOpen} showChevron={!phoneLayout} placement="down"
-      {...chromeMenuProps('tools')} panelLabel="Document tools" className="oo-pdf-topbar-tools"
+    <ChromePopoverButton id="tools" label={phoneLayout ? tr("Document tools") : tr("More document tools")} title={phoneLayout ? tr("Pages and document tools") : tr("Document tools: bookmarks, forms, sign, OCR, security and more")}
+      iconName="wrench" text={phoneLayout ? '' : tr("Document tools")} on={phoneLayout ? drawerOpen : toolsPanelOpen} showChevron={!phoneLayout} placement="down"
+      {...chromeMenuProps('tools')} panelLabel={tr("Document tools")} className="oo-pdf-topbar-tools"
       active={phoneLayout ? false : toolsPanelOpen}
       primary={phoneLayout ? null : {
-        label: 'Document tools',
+        label: tr("Document tools"),
         // The button opens the left sidebar with the document tools (its rail lists them); the arrow opens the menu (PDF-A21).
-        title: toolsPanelOpen ? 'Close the document tools sidebar' : 'Document tools: open the sidebar with bookmarks, forms, sign, OCR, security and more',
+        title: toolsPanelOpen ? tr("Close the document tools sidebar") : tr("Document tools: open the sidebar with bookmarks, forms, sign, OCR, security and more"),
         onClick: () => { closeChromeMenu(); if (toolsPanelOpen) setDrawerOpen(false); else openDrawerPanel(lastToolsPanelRef.current); },
       }}>
       {/* The same list and groups as the sidebar's rail, on every screen. */}
       {['pages', 'content', 'file', 'tools'].map(group => (
-        <div key={group} className="oo-pdf-menu-group" role="group" aria-label={`${group} tools`}>
+        <div key={group} className="oo-pdf-menu-group" role="group" aria-label={({ pages: tr("Page tools"), content: tr("Content tools"), file: tr("File tools"), tools: tr("Other tools") })[group]}>
           {DRAWER_TOOLS.filter(item => item.group === group).map(item => (
             <ChromeMenuItem key={item.id} label={item.label} iconName={item.icon}
               className={drawerOpen && drawerPanel === item.id ? 'is-active' : ''} onClick={() => openDrawerPanel(item.id)} />
@@ -33578,17 +33589,17 @@ function App({ shell = null, siteMenu = null }) {
 
   const pageButtons = (
     <>
-    <button className={`oo-pdf-chrome-button oo-pdf-topbar-pages-control has-text ${pagesPanelOpen ? 'is-on' : ''}`} type="button" aria-label="Pages" title="Pages: reorder, add, rotate, duplicate or delete pages" aria-pressed={pagesPanelOpen} onClick={togglePagesPanel}>
-      <Icon name="files" /><span className="oo-pdf-chrome-button-text">Pages</span>
+    <button className={`oo-pdf-chrome-button oo-pdf-topbar-pages-control has-text ${pagesPanelOpen ? 'is-on' : ''}`} type="button" data-pdf-action="Pages" aria-label={tr("Pages")} title={tr("Pages: reorder, add, rotate, duplicate or delete pages")} aria-pressed={pagesPanelOpen} onClick={togglePagesPanel}>
+      <Icon name="files" /><span className="oo-pdf-chrome-button-text">{tr("Pages")}</span>
     </button>
     {/* Not disabled by pending native commits: rotatePages drains the edit
         queue itself (also after a rejected edit). A button that turns
         disabled when a queued commit starts can flip between a click's
         pointerdown and pointerup and silently drop the rotation. */}
-    <button className="oo-pdf-chrome-button oo-pdf-rotate-control" type="button" aria-label="Rotate page left" title={selectedPageIndices.length > 1 ? `Rotate ${selectedPageIndices.length} pages left` : "Rotate page left"} onClick={() => rotateActivePage(-90)} disabled={pageActionsDisabled}>
+    <button className="oo-pdf-chrome-button oo-pdf-rotate-control" type="button" aria-label={tr("Rotate page left")} title={selectedPageIndices.length > 1 ? tr("Rotate {v1} pages left", { v1: selectedPageIndices.length }) : tr("Rotate page left")} onClick={() => rotateActivePage(-90)} disabled={pageActionsDisabled}>
       <Icon name="rotate-ccw-square" />
     </button>
-    <button className="oo-pdf-chrome-button oo-pdf-rotate-control" type="button" aria-label="Rotate page right" title={selectedPageIndices.length > 1 ? `Rotate ${selectedPageIndices.length} pages right` : "Rotate page right"} onClick={() => rotateActivePage(90)} disabled={pageActionsDisabled}>
+    <button className="oo-pdf-chrome-button oo-pdf-rotate-control" type="button" aria-label={tr("Rotate page right")} title={selectedPageIndices.length > 1 ? tr("Rotate {v1} pages right", { v1: selectedPageIndices.length }) : tr("Rotate page right")} onClick={() => rotateActivePage(90)} disabled={pageActionsDisabled}>
       <Icon name="rotate-cw-square" />
     </button>
     </>
@@ -33600,8 +33611,8 @@ function App({ shell = null, siteMenu = null }) {
         ref={searchInputRef}
         value={searchQuery}
         type="search"
-        aria-label="Find in PDF"
-        placeholder="Find in PDF"
+        aria-label={tr("Find in PDF")}
+        placeholder={tr("Find in PDF")}
         onChange={(event) => setSearchQuery(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === 'Enter') {
@@ -33619,60 +33630,60 @@ function App({ shell = null, siteMenu = null }) {
         }}
       />
       <span className={`oo-pdf-search-count ${searchPending ? 'is-searching' : ''}`} role="status" aria-live="polite" aria-busy={searchPending}
-        title={searchPending ? 'Still searching the remaining pages' : undefined}>
+        title={searchPending ? tr("Still searching the remaining pages") : undefined}>
         {pdfSearchCountLabel({ query: searchQuery, matches: searchMatches, active: searchActive, loading: searchPending, failed: searchFailed })}
       </span>
-      <button className="oo-pdf-icon-button small" type="button" aria-label="Previous match" onClick={() => stepSearch(-1)} disabled={!searchMatches.length}>
+      <button className="oo-pdf-icon-button small" type="button" aria-label={tr("Previous match")} onClick={() => stepSearch(-1)} disabled={!searchMatches.length}>
         <Icon name="chevron-up" />
       </button>
-      <button className="oo-pdf-icon-button small" type="button" aria-label="Next match" onClick={() => stepSearch(1)} disabled={!searchMatches.length}>
+      <button className="oo-pdf-icon-button small" type="button" aria-label={tr("Next match")} onClick={() => stepSearch(1)} disabled={!searchMatches.length}>
         <Icon name="chevron-down" />
       </button>
-      <Button variant="quiet" size="sm" title={`Find and replace (${SHORTCUT_MOD}+H)`} onClick={openReplace}>Replace</Button>
-      <button className="oo-pdf-icon-button small" type="button" aria-label="Close search" onClick={() => setSearchOpen(false)}>
+      <Button variant="quiet" size="sm" title={tr("Find and replace ({SHORTCUT_MOD}+H)", { SHORTCUT_MOD: shortcutModifier() })} onClick={openReplace}>{tr("Replace")}</Button>
+      <button className="oo-pdf-icon-button small" type="button" aria-label={tr("Close search")} onClick={() => setSearchOpen(false)}>
         <Icon name="x" />
       </button>
     </div>
   ) : null;
   const viewToggles = (
     <>
-    <button className={`oo-pdf-chrome-button oo-pdf-topbar-find-control ${searchOpen ? 'is-on' : ''}`} type="button" aria-label="Find in PDF" aria-pressed={searchOpen} title="Find in PDF (Ctrl/⌘+F)" onClick={() => setSearchOpen(open => !open)} disabled={!activeDoc}>
+    <button className={`oo-pdf-chrome-button oo-pdf-topbar-find-control ${searchOpen ? 'is-on' : ''}`} type="button" aria-label={tr("Find in PDF")} aria-pressed={searchOpen} title={tr("Find in PDF (Ctrl/⌘+F)")} onClick={() => setSearchOpen(open => !open)} disabled={!activeDoc}>
       <Icon name="search" />
     </button>
     <button className={`oo-pdf-chrome-button ${commentsVisible ? 'is-on' : ''}`} type="button"
-      aria-label={commentsVisible ? 'Hide comments' : 'Show comments'} aria-pressed={commentsVisible}
-      title={commentsVisible ? 'Hide comments' : 'Show comments'} onClick={() => setCommentsVisible(visible => !visible)} disabled={!activeDoc}>
+      aria-label={commentsVisible ? tr("Hide comments") : tr("Show comments")} aria-pressed={commentsVisible}
+      title={commentsVisible ? tr("Hide comments") : tr("Show comments")} onClick={() => setCommentsVisible(visible => !visible)} disabled={!activeDoc}>
       <Icon name="message-square" />
     </button>
     <button className={`oo-pdf-chrome-button ${linksVisible ? 'is-on' : ''}`} type="button"
-      aria-label={linksVisible ? 'Hide link outlines' : 'Show link outlines'} aria-pressed={linksVisible}
-      title={linksVisible ? 'Hide link outlines' : 'Show link outlines (links stay clickable with Pan, or Ctrl+click)'} onClick={() => setLinksVisible(visible => !visible)} disabled={!activeDoc}>
+      aria-label={linksVisible ? tr("Hide link outlines") : tr("Show link outlines")} aria-pressed={linksVisible}
+      title={linksVisible ? tr("Hide link outlines") : tr("Show link outlines (links stay clickable with Pan, or Ctrl+click)")} onClick={() => setLinksVisible(visible => !visible)} disabled={!activeDoc}>
       <Icon name="link" />
     </button>
     </>
   );
   const fullscreenButton = fullscreenAvailable ? (
     <button className={`oo-pdf-chrome-button oo-pdf-fullscreen-control ${pdfFullscreen ? 'is-on' : ''}`} type="button"
-      aria-label={pdfFullscreen ? 'Exit fullscreen' : 'Fullscreen'} aria-pressed={pdfFullscreen}
-      title={pdfFullscreen ? 'Exit fullscreen' : 'Fullscreen'} onClick={togglePdfFullscreen} disabled={!activeDoc}>
+      aria-label={pdfFullscreen ? tr("Exit fullscreen") : tr("Fullscreen")} aria-pressed={pdfFullscreen}
+      title={pdfFullscreen ? tr("Exit fullscreen") : tr("Fullscreen")} onClick={togglePdfFullscreen} disabled={!activeDoc}>
       <Icon name={pdfFullscreen ? 'minimize' : 'maximize'} />
     </button>
   ) : null;
   const printButton = (
-  <button className="oo-pdf-chrome-button oo-pdf-topbar-print-control" type="button" aria-label="Print" title={activeSafety.exportBlocked ? activeSafety.reason : 'Print (Ctrl/⌘+P)'} aria-keyshortcuts="Control+p Meta+p" onClick={printPdf} disabled={!activeDoc || activeSessionOpening || activeSafety.exportBlocked}>
+  <button className="oo-pdf-chrome-button oo-pdf-topbar-print-control" type="button" aria-label={tr("Print")} title={activeSafety.exportBlocked ? activeSafety.reason : tr("Print (Ctrl/⌘+P)")} aria-keyshortcuts="Control+p Meta+p" onClick={printPdf} disabled={!activeDoc || activeSessionOpening || activeSafety.exportBlocked}>
     <Icon name="printer" />
   </button>
   );
   const layersButton = (
   <button data-pdf-layers-trigger="true" className={`oo-pdf-chrome-button oo-pdf-desktop-layers-control ${phoneLayout ? '' : 'has-text'} ${inspectorOpen ? 'is-on' : ''}`} type="button"
-    aria-label={manualInspector ? 'Properties' : 'Layers'} aria-pressed={inspectorOpen} title="Properties and layers"
+    aria-label={manualInspector ? tr("Properties") : tr("Layers")} aria-pressed={inspectorOpen} title={tr("Properties and layers")}
     onClick={() => {
       // The button is Properties first; it opens on the selection's properties, Layers is the second tab.
       if (manualInspector && !inspectorOpen) setInspectorTab(selectedRef.current ? 'properties' : 'layers');
       toggleInspector();
     }}>
     <Icon name={manualInspector ? 'panel-right' : 'layers'} />
-    {!phoneLayout && <span className="oo-pdf-chrome-button-text">{manualInspector ? 'Properties' : 'Layers'}</span>}
+    {!phoneLayout && <span className="oo-pdf-chrome-button-text">{manualInspector ? tr("Properties") : tr("Layers")}</span>}
   </button>
   );
 
@@ -33681,13 +33692,13 @@ function App({ shell = null, siteMenu = null }) {
   // same controls as the phone layout, laid out differently.
   const islandTopbar = (
     <header className="oo-pdf-topbar is-floating is-islands" onMouseDown={hostTitleBar ? handleTitleBarMouseDown : undefined}>
-      <div className="oo-pdf-island is-start" role="toolbar" aria-label="Document and tools">
+      <div className="oo-pdf-island is-start" role="toolbar" aria-label={tr("Document and tools")}>
         {documentMenu}
         <span className="oo-pdf-chrome-divider" aria-hidden="true" />
         {toolButtons}
       </div>
       {searchBox}
-      <div className="oo-pdf-island is-end" role="group" aria-label="File and panels">
+      <div className="oo-pdf-island is-end" role="group" aria-label={tr("File and panels")}>
         {saveControl}
         {historyButtons}
         {printButton}
@@ -33698,10 +33709,10 @@ function App({ shell = null, siteMenu = null }) {
     </header>
   );
   const islandStatusbar = (
-    <div ref={toolbarRef} className="oo-pdf-toolbar is-floating is-statusbar" role="toolbar" aria-label="View and pages">
-      <div className="oo-pdf-island oo-pdf-view-controls" aria-label="Zoom and page">{viewControls}</div>
-      <div className="oo-pdf-island" role="group" aria-label="Pages">{pageButtons}</div>
-      <div className="oo-pdf-island" role="group" aria-label="View">{viewToggles}{fullscreenButton}</div>
+    <div ref={toolbarRef} className="oo-pdf-toolbar is-floating is-statusbar" role="toolbar" aria-label={tr("View and pages")}>
+      <div className="oo-pdf-island oo-pdf-view-controls" aria-label={tr("Zoom and page")}>{viewControls}</div>
+      <div className="oo-pdf-island" role="group" data-pdf-action="Pages" aria-label={tr("Pages")}>{pageButtons}</div>
+      <div className="oo-pdf-island" role="group" aria-label={tr("View")}>{viewToggles}{fullscreenButton}</div>
     </div>
   );
 
@@ -33735,7 +33746,7 @@ function App({ shell = null, siteMenu = null }) {
       <ZoomCommitSnapshot zoom={zoom} onBeforeZoomCommit={beforeZoomCommit} />
       <BodyClass name="oo-pdf-overlay-open" active={drawerOpen || Boolean(inspectorOpen && activeDoc)} />
       {activeDoc && documentDropActive && (
-        <div className="oo-pdf-document-drop-overlay" role="status">Drop to open</div>
+        <div className="oo-pdf-document-drop-overlay" role="status">{tr("Drop to open")}</div>
       )}
       {/* On a phone the object's quick tools live in the selection card (or in the open Properties sheet), never in a
           second bar over them (PDF-F14). */}
@@ -33770,16 +33781,16 @@ function App({ shell = null, siteMenu = null }) {
           onPreview={previewSelectionStack} getAnchor={selectionStackAnchor} />
       )}
       {stackListAt && (
-        <AnchoredPopover anchor={stackListAt.anchor} role="menu" label="Objects here" className="is-menu oo-ui-stack-list"
+        <AnchoredPopover anchor={stackListAt.anchor} role="menu" label={tr("Objects here")} className="is-menu oo-ui-stack-list"
           onClose={() => { stackPreviewClearRef.current(); setStackListAt(null); }}>
-          <StackList items={stackListAt.entries} index={stackListAt.index} title={`Objects here (${stackListAt.entries.length})`}
-            hint={phoneLayout ? '' : 'Alt+click'} autoFocus
+          <StackList items={stackListAt.entries} index={stackListAt.index} title={tr("Objects here ({v1})", { v1: stackListAt.entries.length })}
+            hint={phoneLayout ? '' : tr("Alt+click")} autoFocus
             onPreview={index => previewStackKey(index == null ? '' : stackListAt.entries[index]?.key)}
             onPick={index => { const key = stackListAt.entries[index]?.key; setStackListAt(null); pickStackKey(key); }} />
         </AnchoredPopover>
       )}
       {altPreview && <PointerChip x={altPreview.x} y={altPreview.y} side="above"
-        avoid=".oo-pdf-stack-chip, .oo-pdf-mini-toolbar, .oo-ui-stack-list">Alt+click: {altPreview.label}</PointerChip>}
+        avoid=".oo-pdf-stack-chip, .oo-pdf-mini-toolbar, .oo-ui-stack-list">{tr("Alt+click:")} {altPreview.label}</PointerChip>}
       {shortcutsOpen && <ShortcutsDialog onClose={() => setShortcutsOpen(false)} />}
       {reopenAsk && (
         <ReopenPausedDialog ask={reopenAsk} keptText={refusedTexts.find(entry => entry.documentId === reopenAsk.id)?.draftText || ''}
@@ -33787,12 +33798,12 @@ function App({ shell = null, siteMenu = null }) {
           onOpenOriginal={() => { const { id } = reopenAsk; setReopenAsk(null); void reopenPausedDocument(id, { besideOriginal: true }); }} />
       )}
       {backLeaveAsk && (
-        <Dialog title="Unsaved changes" size="sm"
-          description={`${activeDoc?.name || 'This PDF'} has changes that are not saved in a file yet.`}
+        <Dialog title={tr("Unsaved changes")} size="sm"
+          description={tr("{v1} has changes that are not saved in a file yet.", { v1: activeDoc?.name || tr("This PDF") })}
           onClose={() => { setBackLeaveAsk(false); backGuardRef.current?.rearm(); }}
           actions={<>
-            <Button onClick={() => { setBackLeaveAsk(false); backGuardRef.current?.rearm(); }}>Keep editing</Button>
-            <Button onClick={() => { setBackLeaveAsk(false); backGuardRef.current?.leave(); }}>Don't save</Button>
+            <Button onClick={() => { setBackLeaveAsk(false); backGuardRef.current?.rearm(); }}>{tr("Keep editing")}</Button>
+            <Button onClick={() => { setBackLeaveAsk(false); backGuardRef.current?.leave(); }}>{tr("Don't save")}</Button>
             <Button variant="primary" onClick={() => {
               setBackLeaveAsk(false);
               // Leaves once the file is saved; a cancelled or refused save stays in the editor.
@@ -33800,7 +33811,7 @@ function App({ shell = null, siteMenu = null }) {
                 const doc = backStateRef.current?.activeDoc;
                 if (doc && !hasOpenWork(doc)) backGuardRef.current?.leave();
               }, 250), () => {});
-            }}>Save</Button>
+            }}>{tr("Save")}</Button>
           </>} />
       )}
       {pictureCrop && <PictureCrop session={pictureCrop} zoom={zoom} viewport={viewportRef.current}
@@ -33816,49 +33827,49 @@ function App({ shell = null, siteMenu = null }) {
         }} items={[
           ...(contextPicture ? [...pictureActions(contextPicture), 'separator'] : []),
           ...(selected && selected.type !== 'multi' && contextMenu.objectKind === 'text' ? [{
-            label: 'Edit text', icon: 'pencil', shortcut: 'Dbl-click',
+            label: tr("Edit text"), icon: 'pencil', shortcut: tr("Dbl-click"),
             run: () => contextMenu.objectElement?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true })),
           }] : []),
           // Offered on a line of a detected multi-line paragraph; a refusal says why when chosen.
           ...(selected?.type === 'text' && contextMenu.objectKind === 'text' &&
               paragraphActionOffered(paragraphMergePlan(selected)) ? [{
-            label: 'Edit as paragraph', icon: 'pilcrow',
+            label: tr("Edit as paragraph"), icon: 'pilcrow',
             run: () => void editTextAsParagraph(selected),
           }] : []),
           ...(selected && selected.type !== 'multi' && contextMenu.objectKind === 'path' ? [{
-            label: 'Edit points', icon: 'pen-tool',
+            label: tr("Edit points"), icon: 'pen-tool',
             run: () => document.querySelector('.oo-pdf-path-edit-trigger')?.click(),
           }] : []),
           ...(selected ? [
-            { label: 'Cut', icon: 'scissors', shortcut: 'Ctrl+X', run: () => document.execCommand('cut') },
-            { label: 'Copy', icon: 'copy', shortcut: 'Ctrl+C', run: () => document.execCommand('copy') },
+            { label: tr("Cut"), icon: 'scissors', shortcut: tr("Ctrl+X"), run: () => document.execCommand('cut') },
+            { label: tr("Copy"), icon: 'copy', shortcut: tr("Ctrl+C"), run: () => document.execCommand('copy') },
           ] : []),
-          { label: 'Paste', icon: 'clipboard', shortcut: 'Ctrl+V', disabled: !clipboardRef.current, run: () => void pasteClipboard() },
+          { label: tr("Paste"), icon: 'clipboard', shortcut: tr("Ctrl+V"), disabled: !clipboardRef.current, run: () => void pasteClipboard() },
           // Paste with the copied objects' top left at the point that was right-clicked (Figma).
           ...(clipboardRef.current && sheetPointAt(contextMenu.x, contextMenu.y) ? [{
-            label: 'Paste here', icon: 'clipboard',
+            label: tr("Paste here"), icon: 'clipboard',
             run: () => void pasteClipboard(null, sheetPointAt(contextMenu.x, contextMenu.y)),
           }] : []),
-          ...(!selected ? ['separator', { label: 'Keyboard shortcuts', icon: 'keyboard', shortcut: '?', run: () => setShortcutsOpen(true) }] : []),
+          ...(!selected ? ['separator', { label: tr("Keyboard shortcuts"), icon: 'keyboard', shortcut: '?', run: () => setShortcutsOpen(true) }] : []),
           ...(selected ? [
-            { label: 'Duplicate', icon: 'copy', shortcut: 'Ctrl+D', run: () => duplicateSelection() },
+            { label: tr("Duplicate"), icon: 'copy', shortcut: tr("Ctrl+D"), run: () => duplicateSelection() },
             ...(selected.type !== 'multi' && contextMenu.objectKind !== 'text' ? [
-              { label: 'Copy style', icon: 'pipette', shortcut: `${SHORTCUT_MOD}+Alt+C`, run: () => copyStyle() },
-              ...(styleClipboardRef.current ? [{ label: 'Paste style', icon: 'palette', shortcut: `${SHORTCUT_MOD}+Alt+V`, run: () => pasteStyle() }] : []),
+              { label: tr("Copy style"), icon: 'pipette', shortcut: `${shortcutModifier()}+Alt+C`, run: () => copyStyle() },
+              ...(styleClipboardRef.current ? [{ label: tr("Paste style"), icon: 'palette', shortcut: `${shortcutModifier()}+Alt+V`, run: () => pasteStyle() }] : []),
             ] : []),
             // The menu is grouped: clipboard, arrange, properties, delete.
             'separator',
             // A group and other shapes chosen together count as one (B6 of the click test, 2026-12-26: only the shape under the pointer moved).
             ...(orderKeysOf(selected) ? [
               // One step at a time as well (Figma ⌘] / ⌘[, PowerPoint).
-              { label: 'Bring forward', icon: 'arrow-up', shortcut: `${SHORTCUT_MOD}+]`, run: () => moveLayer(selected.pageId, orderKeysOf(selected), -1) },
-              { label: 'Send backward', icon: 'arrow-down', shortcut: `${SHORTCUT_MOD}+[`, run: () => moveLayer(selected.pageId, orderKeysOf(selected), 1) },
-              { label: 'Bring to front', icon: 'arrow-up', shortcut: `${SHORTCUT_MOD}+Shift+]`, run: () => moveLayer(selected.pageId, orderKeysOf(selected), 'front') },
-              { label: 'Send to back', icon: 'arrow-down', shortcut: `${SHORTCUT_MOD}+Shift+[`, run: () => moveLayer(selected.pageId, orderKeysOf(selected), 'back') },
+              { label: tr("Bring forward"), icon: 'arrow-up', shortcut: `${shortcutModifier()}+]`, run: () => moveLayer(selected.pageId, orderKeysOf(selected), -1) },
+              { label: tr("Send backward"), icon: 'arrow-down', shortcut: `${shortcutModifier()}+[`, run: () => moveLayer(selected.pageId, orderKeysOf(selected), 1) },
+              { label: tr("Bring to front"), icon: 'arrow-up', shortcut: `${shortcutModifier()}+${tr("Shift")}+]`, run: () => moveLayer(selected.pageId, orderKeysOf(selected), 'front') },
+              { label: tr("Send to back"), icon: 'arrow-down', shortcut: `${shortcutModifier()}+${tr("Shift")}+[`, run: () => moveLayer(selected.pageId, orderKeysOf(selected), 'back') },
               // Lock in place (the object stays selectable from Layers and this menu, as in Figma).
               ...(activeDoc ? [[orderKeysOf(selected)].flat().every(key => layerPresentationFor(activeDoc.layerPresentation, key).locked)
-                ? { label: 'Unlock', icon: 'unlock', run: () => void updateLayerPresentation(orderKeysOf(selected), { locked: false }) }
-                : { label: 'Lock', icon: 'lock', run: () => void updateLayerPresentation(orderKeysOf(selected), { locked: true }) }] : []),
+                ? { label: tr("Unlock"), icon: 'unlock', run: () => void updateLayerPresentation(orderKeysOf(selected), { locked: false }) }
+                : { label: tr("Lock"), icon: 'lock', run: () => void updateLayerPresentation(orderKeysOf(selected), { locked: true }) }] : []),
             ] : []),
             // Stacked objects (PDF-A17): the list of every object at the pointer, the same list as the stack chip.
             ...((() => {
@@ -33867,7 +33878,7 @@ function App({ shell = null, siteMenu = null }) {
               if (ranked.length < 2) return [];
               const currentKey = selectionItemKey(selected);
               return [{
-                label: `Objects here (${ranked.length})`,
+                label: tr("Objects here ({v1})", { v1: ranked.length }),
                 icon: 'layers',
                 // After the menu has closed and restored focus; otherwise that restore would re-select the object.
                 run: () => {
@@ -33880,8 +33891,8 @@ function App({ shell = null, siteMenu = null }) {
             'separator',
             // Opens the Layers drawer; the current selection is already the
             // highlighted layer there, so the object's properties come up.
-            { label: 'Show properties', icon: 'layers', run: () => { setInspectorTab('properties'); setDrawerOpen(false); setInspectorOpen(true); } },
-            { label: 'Delete', icon: 'trash-2', shortcut: 'Del', danger: true, run: () => deleteSelection() },
+            { label: tr("Show properties"), icon: 'layers', run: () => { setInspectorTab('properties'); setDrawerOpen(false); setInspectorOpen(true); } },
+            { label: tr("Delete"), icon: 'trash-2', shortcut: tr("Del"), danger: true, run: () => deleteSelection() },
           ] : []),
         ]} />
       )}
@@ -33919,9 +33930,9 @@ function App({ shell = null, siteMenu = null }) {
           <span className="oo-pdf-topbar-spacer" />
         </>}
         {searchBox}
-        <div className="oo-pdf-topbar-actions" role="group" aria-label="Edit and view">
+        <div className="oo-pdf-topbar-actions" role="group" aria-label={tr("Edit and view")}>
           {phoneLayout && (
-            <button className="oo-pdf-chrome-button" type="button" aria-label="Undo" title="Undo (Ctrl/⌘+Z)" onClick={undoDoc} aria-disabled={!canUndo}>
+            <button className="oo-pdf-chrome-button" type="button" data-pdf-action="Undo" aria-label={tr("Undo")} title={tr("Undo (Ctrl/⌘+Z)")} onClick={undoDoc} aria-disabled={!canUndo}>
               <Icon name="undo-2" />
             </button>
           )}
@@ -33933,25 +33944,25 @@ function App({ shell = null, siteMenu = null }) {
           </>}
           {layersButton}
           {phoneLayout && (
-            <ChromePopoverButton id="more" label="More document actions" iconName="ellipsis" showChevron={false}
-              placement="down" {...chromeMenuProps('more')} panelLabel="More document actions" className="oo-pdf-topbar-more">
+            <ChromePopoverButton id="more" label={tr("More document actions")} iconName="ellipsis" showChevron={false}
+              placement="down" {...chromeMenuProps('more')} panelLabel={tr("More document actions")} className="oo-pdf-topbar-more">
               {/* Phones: Save sits in the top bar; Redo makes room for it. */}
-              <ChromeMenuItem label="Redo" iconName="redo-2" disabled={!canRedo} onClick={() => redoDoc()} />
-              <ChromeMenuItem label="Save as…" iconName="save-as" disabled={fileActionsDisabled('pdf')} onClick={() => { closeChromeMenu(); void savePdfAs(); }} />
-              <ChromeMenuItem label="Print" iconName="printer" disabled={!activeDoc || activeSessionOpening || activeSafety.exportBlocked} onClick={() => { closeChromeMenu(); void printPdf(); }} />
-              <ChromeMenuItem label="Find and replace" iconName="search" disabled={!activeDoc} onClick={() => { closeChromeMenu(); openReplace(); }} />
-              <ChromeMenuItem label="Find in PDF" iconName="search" disabled={!activeDoc} onClick={() => { closeChromeMenu(); setSearchOpen(true); }} />
-              <ChromeMenuItem label="Comments" iconName="message-square" pressed={commentsVisible} disabled={!activeDoc} onClick={() => setCommentsVisible(value => !value)} />
-              <ChromeMenuItem label="Link outlines" iconName="link" pressed={linksVisible} disabled={!activeDoc} onClick={() => setLinksVisible(value => !value)} />
+              <ChromeMenuItem label={tr("Redo")} iconName="redo-2" disabled={!canRedo} onClick={() => redoDoc()} />
+              <ChromeMenuItem label={tr("Save as…")} iconName="save-as" disabled={fileActionsDisabled('pdf')} onClick={() => { closeChromeMenu(); void savePdfAs(); }} />
+              <ChromeMenuItem label={tr("Print")} iconName="printer" disabled={!activeDoc || activeSessionOpening || activeSafety.exportBlocked} onClick={() => { closeChromeMenu(); void printPdf(); }} />
+              <ChromeMenuItem label={tr("Find and replace")} iconName="search" disabled={!activeDoc} onClick={() => { closeChromeMenu(); openReplace(); }} />
+              <ChromeMenuItem label={tr("Find in PDF")} iconName="search" disabled={!activeDoc} onClick={() => { closeChromeMenu(); setSearchOpen(true); }} />
+              <ChromeMenuItem label={tr("Comments")} iconName="message-square" pressed={commentsVisible} disabled={!activeDoc} onClick={() => setCommentsVisible(value => !value)} />
+              <ChromeMenuItem label={tr("Link outlines")} iconName="link" pressed={linksVisible} disabled={!activeDoc} onClick={() => setLinksVisible(value => !value)} />
               {narrowPhone && <>
-                <ChromeMenuItem label="Drawing guides" iconName="guides" pressed={guidesVisible} disabled={!activeDoc} onClick={() => setGuidesVisible(value => !value)} />
-                <ChromeMenuItem label="Rulers" iconName="ruler" pressed={rulersVisible} disabled={!activeDoc} onClick={() => setRulersVisible(value => !value)} />
-                <ChromeMenuItem label="Snap" iconName="magnet" pressed={snapEnabled} disabled={!activeDoc} onClick={() => setSnapEnabled(value => !value)} />
-                <ChromeMenuItem label="Guide settings…" iconName="settings" disabled={!activeDoc} onClick={() => { closeChromeMenu(); setPanel('guides'); setDrawerOpen(true); }} />
+                <ChromeMenuItem label={tr("Drawing guides")} iconName="guides" pressed={guidesVisible} disabled={!activeDoc} onClick={() => setGuidesVisible(value => !value)} />
+                <ChromeMenuItem label={tr("Rulers")} iconName="ruler" pressed={rulersVisible} disabled={!activeDoc} onClick={() => setRulersVisible(value => !value)} />
+                <ChromeMenuItem label={tr("Snap")} iconName="magnet" pressed={snapEnabled} disabled={!activeDoc} onClick={() => setSnapEnabled(value => !value)} />
+                <ChromeMenuItem label={tr("Guide settings…")} iconName="settings" disabled={!activeDoc} onClick={() => { closeChromeMenu(); setPanel('guides'); setDrawerOpen(true); }} />
               </>}
-              <ChromeMenuItem label="Rotate page left" iconName="rotate-ccw-square" disabled={pageActionsDisabled} onClick={() => rotateActivePage(-90)} />
-              <ChromeMenuItem label="Rotate page right" iconName="rotate-cw-square" disabled={pageActionsDisabled} onClick={() => rotateActivePage(90)} />
-              {fullscreenAvailable && <ChromeMenuItem label="Fullscreen" iconName="maximize" pressed={pdfFullscreen} onClick={() => { closeChromeMenu(); togglePdfFullscreen(); }} />}
+              <ChromeMenuItem label={tr("Rotate page left")} iconName="rotate-ccw-square" disabled={pageActionsDisabled} onClick={() => rotateActivePage(-90)} />
+              <ChromeMenuItem label={tr("Rotate page right")} iconName="rotate-cw-square" disabled={pageActionsDisabled} onClick={() => rotateActivePage(90)} />
+              {fullscreenAvailable && <ChromeMenuItem label={tr("Fullscreen")} iconName="maximize" pressed={pdfFullscreen} onClick={() => { closeChromeMenu(); togglePdfFullscreen(); }} />}
               {siteMenu && <ChromeMenuItem label={siteMenu.label} iconName="menu" onClick={() => { closeChromeMenu(); siteMenu.open(); }} />}
             </ChromePopoverButton>
           )}
@@ -33965,11 +33976,11 @@ function App({ shell = null, siteMenu = null }) {
         {!workspaceReady ? (
           <section className="oo-pdf-empty">
             <Icon name="file-text" />
-            <h1>Restoring PDF session</h1>
-            <p>Opening the files you had open last time.</p>
+            <h1>{tr("Restoring PDF session")}</h1>
+            <p>{tr("Opening the files you had open last time.")}</p>
             {filesWaiting.length > 0 && <p role="status">{filesWaiting.length === 1
-              ? `“${filesWaiting[0]}” opens right after.` : `${filesWaiting.length} files open right after.`}</p>}
-            <progress className="oo-pdf-restore-progress" aria-label="Restoring PDF session" />
+              ? tr("“{v1}” opens right after.", { v1: filesWaiting[0] }) : tr("{v1} files open right after.", { v1: filesWaiting.length })}</p>}
+            <progress className="oo-pdf-restore-progress" aria-label={tr("Restoring PDF session")} />
           </section>
         ) : !activeDoc ? (
           <EmptyDropzone filesForDrop={filesForDrop} onFiles={openFiles} error={openError} onDismissError={() => setOpenError('')} sample={shell?.sample} />
@@ -34050,17 +34061,17 @@ function App({ shell = null, siteMenu = null }) {
         )}
         <ApplyStatus
           label={normalizingRotation
-            ? 'Rotating page'
+            ? tr("Rotating page")
             : pageStructureBusy
-              ? 'Updating pages'
+              ? tr("Updating pages")
               : applyingEdits
-                ? 'Applying edits'
+                ? tr("Applying edits")
                 : activeDocumentSaving && nativeMutationPending
-                  ? `Saving… (applying ${pendingNativeChangeCount === 1 ? '1 change' : `${pendingNativeChangeCount} changes`})`
+                  ? tr("Saving… (applying {v1})", { v1: pendingNativeChangeCount === 1 ? tr("1 change") : tr("{pendingNativeChangeCount} changes", { pendingNativeChangeCount }) })
                   : activeDocumentSaving
-                    ? 'Saving…'
+                    ? tr("Saving…")
                     : nativeMutationPending
-                      ? `Applying ${liveCommitCount <= 1 ? 'change' : `${liveCommitCount} changes`} - you can keep editing`
+                      ? tr("Applying {v1} - you can keep editing", { v1: liveCommitCount <= 1 ? tr("change") : tr("{liveCommitCount} changes", { liveCommitCount }) })
                       : null}
           live={(nativeMutationPending || activeDocumentSaving) && !applyingEdits && !normalizingRotation}
           step={historyStepRef}
@@ -34069,35 +34080,35 @@ function App({ shell = null, siteMenu = null }) {
           rootRef={rootRef}
         />
         {printJob && <JobDock>
-          <ProgressBanner label="Preparing to print…" value={printJob.value} controller={printJob.controller} />
+          <ProgressBanner label={tr("Preparing to print…")} value={printJob.value} controller={printJob.controller} />
         </JobDock>}
         {exportPreviewBusy && (
           <div className="oo-pdf-preview-status" role="status" aria-live="polite">
             <span className="oo-pdf-spinner" aria-hidden="true" />
-            <span>Rendering export preview</span>
+            <span>{tr("Rendering export preview")}</span>
           </div>
         )}
         {exportPreviewError && (
           <div className="oo-pdf-preview-status is-error" role="status" aria-live="polite">
-            <span>Preview failed. Showing source PDF.</span>
+            <span>{tr("Preview failed. Showing source PDF.")}</span>
           </div>
         )}
         {historyBlocked?.documentId === activeDocId && (
           <div className={`oo-pdf-history-blocked${historyBlocked.way ? ' has-way' : ''}`} role="alert">
             <span>{historyBlockedMessage(historyBlocked)}</span>
             <div className="oo-pdf-session-notice-actions">
-              <Button variant="ghost" onClick={() => setHistoryBlocked(null)}>Dismiss</Button>
+              <Button variant="ghost" onClick={() => setHistoryBlocked(null)}>{tr("Dismiss")}</Button>
               <Button variant={historyBlocked.way ? 'secondary' : 'primary'} disabled={liveCommitCount > 0 || activeSafety.mutationBlocked}
-                onClick={() => runDocHistoryActionRef.current(historyBlocked.direction)}>Retry {historyBlocked.direction === 'redo' ? 'Redo' : 'Undo'}</Button>
+                onClick={() => runDocHistoryActionRef.current(historyBlocked.direction)}>{tr("Retry")} {historyBlocked.direction === 'redo' ? tr("Redo") : tr("Undo")}</Button>
               {historyBlocked.way && <Button variant="primary" disabled={liveCommitCount > 0 || activeSafety.mutationBlocked}
                 onClick={() => runDocHistoryActionRef.current('undo', editingTextRef.current, null, historyBlocked.way.together)}>
-                {historyBlocked.way.together > 1 ? `Undo the last ${historyBlocked.way.together} changes` : 'Go back to the opened file'}</Button>}
+                {historyBlocked.way.together > 1 ? tr("Undo the last {v1} changes", { v1: historyBlocked.way.together }) : tr("Go back to the opened file")}</Button>}
             </div>
           </div>
         )}
       </main>
 
-      {drawerOpen && phoneLayout && <button type="button" className="oo-pdf-drawer-backdrop" aria-label="Close tools" onClick={() => setDrawerOpen(false)} />}
+      {drawerOpen && phoneLayout && <button type="button" className="oo-pdf-drawer-backdrop" aria-label={tr("Close tools")} onClick={() => setDrawerOpen(false)} />}
       {/* The panel's transient inputs, including passwords, files and previews, must not follow a tab switch. */}
       <ToolDrawer
         key={activeDocId}
@@ -34217,15 +34228,15 @@ function App({ shell = null, siteMenu = null }) {
       {formFieldNav && (
         // Kept out of the focus order: pressing a button must not take focus
         // from the field, or the on-screen keyboard would close.
-        <div className="oo-pdf-form-accessory" role="toolbar" aria-label="Form field navigation"
+        <div className="oo-pdf-form-accessory" role="toolbar" aria-label={tr("Form field navigation")}
           onPointerDown={event => event.preventDefault()} onMouseDown={event => event.preventDefault()}>
-          <button type="button" tabIndex={-1} aria-label="Previous field" disabled={!formFieldNav.hasPrevious} onClick={() => stepFormField(-1)}>
-            <Icon name="chevron-up" /><span>Previous</span>
+          <button type="button" tabIndex={-1} aria-label={tr("Previous field")} disabled={!formFieldNav.hasPrevious} onClick={() => stepFormField(-1)}>
+            <Icon name="chevron-up" /><span>{tr("Previous")}</span>
           </button>
-          <button type="button" tabIndex={-1} aria-label="Next field" disabled={!formFieldNav.hasNext} onClick={() => stepFormField(1)}>
-            <Icon name="chevron-down" /><span>Next</span>
+          <button type="button" tabIndex={-1} aria-label={tr("Next field")} disabled={!formFieldNav.hasNext} onClick={() => stepFormField(1)}>
+            <Icon name="chevron-down" /><span>{tr("Next")}</span>
           </button>
-          <button type="button" tabIndex={-1} className="is-primary" aria-label="Done filling in" onClick={finishFormFilling}>Done</button>
+          <button type="button" tabIndex={-1} className="is-primary" aria-label={tr("Done filling in")} onClick={finishFormFilling}>{tr("Done")}</button>
         </div>
       )}
 
@@ -34243,30 +34254,30 @@ function App({ shell = null, siteMenu = null }) {
         }
       }}>
         <section className="oo-pdf-add-page-modal" role="dialog" aria-modal="true" aria-labelledby="pdf-close-title">
-          <h2 id="pdf-close-title">{closeDownloadVersion ? 'Was the file saved?' : 'Keep your changes?'}</h2>
+          <h2 id="pdf-close-title">{closeDownloadVersion ? tr("Was the file saved?") : tr("Keep your changes?")}</h2>
           <p>{closeDownloadVersion
-            ? 'Your browser started a download. Check that the file was saved before closing. Your recovery copy stays available until you confirm.'
-            : `${docs.find(doc => doc.id === closingDocId)?.name} has changes that have not been saved.`}</p>
+            ? tr("Your browser started a download. Check that the file was saved before closing. Your recovery copy stays available until you confirm.")
+            : tr("{v1} has changes that have not been saved.", { v1: docs.find(doc => doc.id === closingDocId)?.name })}</p>
           {/* A disabled primary action says why (PDF-F50): saving needs the opened session of this document. */}
           {!closeDownloadVersion && (activeSessionOpening || activeSafety.exportBlocked) && <p className="oo-pdf-close-status" role="status">
-            {activeSessionOpening ? 'The document is still opening. Save PDF & close is available as soon as it has opened; Don\'t save works now.' : activeSafety.reason}
+            {activeSessionOpening ? tr("The document is still opening. Save PDF & close is available as soon as it has opened; Don't save works now.") : activeSafety.reason}
           </p>}
           <div className="oo-pdf-action-grid is-dialog-actions">
-            <button type="button" autoFocus disabled={closeSaving} onClick={() => setClosingDocId(null)}>Cancel</button>
+            <button type="button" autoFocus disabled={closeSaving} onClick={() => setClosingDocId(null)}>{tr("Cancel")}</button>
             {/* Discarding must always be possible: discardAndCloseDoc waits for
                 in-flight native commits itself before closing the session. */}
             {!closeDownloadVersion && <button type="button" disabled={closeSaving} onClick={async () => {
               setCloseSaving(true);
               try { await discardAndCloseDoc(closingDocId); }
               finally { setCloseSaving(false); }
-            }}>Don't save</button>}
+            }}>{tr("Don't save")}</button>}
             {closeDownloadVersion && <button type="button" disabled={closeSaving || activeSafety.exportBlocked}
-              onClick={() => saveAndCloseDocument()}>Save again</button>}
+              onClick={() => saveAndCloseDocument()}>{tr("Save again")}</button>}
             {/* Saving needs the opened session; entries made meanwhile are queued. */}
             <button className="oo-pdf-primary" type="button" disabled={closeSaving || activeSafety.exportBlocked || (!closeDownloadVersion && activeSessionOpening)}
-              title={!closeDownloadVersion && activeSessionOpening ? 'Available once the PDF has finished opening' : undefined}
+              title={!closeDownloadVersion && activeSessionOpening ? tr("Available once the PDF has finished opening") : undefined}
               onClick={closeDownloadVersion ? confirmDownloadedDocumentClose : () => saveAndCloseDocument()}>
-              {closeSaving ? 'Saving…' : closeDownloadVersion ? 'File saved — close' : 'Save PDF & close'}
+              {closeSaving ? tr("Saving…") : closeDownloadVersion ? tr("File saved — close") : tr("Save PDF & close")}
             </button>
           </div>
         </section>
@@ -34379,20 +34390,20 @@ function App({ shell = null, siteMenu = null }) {
         onSaveSignature={saveAnnotationSignature}
       />
       {visibleLoadProgress && (
-        <div className="oo-pdf-load-overlay" role="dialog" aria-modal="true" aria-label="Opening PDF">
+        <div className="oo-pdf-load-overlay" role="dialog" aria-modal="true" aria-label={tr("Opening PDF")}>
           <section className="oo-pdf-load-card">
             <Icon name="file-text" />
             <div className="oo-pdf-load-copy">
-              <strong>{visibleLoadProgress.label || 'Opening PDF'}</strong>
+              <strong>{visibleLoadProgress.label || tr("Opening PDF")}</strong>
               <span>
                 {visibleLoadProgress.fileName}
                 {visibleLoadProgress.fileCount > 1
-                  ? ` (${visibleLoadProgress.fileIndex + 1} of ${visibleLoadProgress.fileCount})`
+                  ? tr(" ({index} of {total})", { index: visibleLoadProgress.fileIndex + 1, total: visibleLoadProgress.fileCount })
                   : ''}
               </span>
             </div>
             <progress
-              aria-label="PDF loading progress"
+              aria-label={tr("PDF loading progress")}
               max="1"
               value={clamp(Number(visibleLoadProgress.value) || 0, 0, 1)}
             />
@@ -34410,8 +34421,8 @@ function App({ shell = null, siteMenu = null }) {
 // `onChange` still gets an event-like { target: { value } } with the 0..1 value; pointer, key and blur handlers go to
 // the range input as before.
 // `labelPosition="start"` shows the label before the slider (Properties, PDF-F51); the mini toolbar keeps it hidden.
-function PercentRange({ label = 'Opacity', labelPosition = 'hidden', mixed = false, onChange, value, min = 0, max = 1, step = 0.01, disabled, className, ...rest }) {
-  return <Slider label={mixed ? `${label} (mixed)` : label} labelPosition={mixed ? 'top' : labelPosition} aria-label={label} className={className}
+function PercentRange({ label = tr("Opacity"), labelPosition = 'hidden', mixed = false, onChange, value, min = 0, max = 1, step = 0.01, disabled, className, ...rest }) {
+  return <Slider label={mixed ? tr("{label} (mixed)", { label }) : label} labelPosition={mixed ? 'top' : labelPosition} aria-label={label} className={className}
     value={Number(value)} min={Number(min)} max={Number(max)} step={Number(step)} disabled={disabled} unit="%" valueScale={100}
     {...rest}
     onChange={next => onChange?.({ target: { value: String(next) }, currentTarget: { value: String(next) } })} />;
@@ -34445,21 +34456,21 @@ function EmptyDropzone({ filesForDrop, onFiles, error = '', onDismissError, samp
       }}
     >
       <Icon name="file-text" />
-      <h1>Open a PDF</h1>
+      <h1>{tr("Open a PDF")}</h1>
       <div className="oo-pdf-empty-actions">
-        <button type="button" className="oo-pdf-primary" title={`PDFs, images and ${product().pdfName} projects (.bwpdf). You can also drop them here.`} onClick={() => document.querySelector('.oo-pdf-shell input[type="file"]')?.click()}>
-          Choose PDF, image or project
+        <button type="button" className="oo-pdf-primary" title={tr("PDFs, images and {v1} projects (.bwpdf). You can also drop them here.", { v1: product().pdfName })} onClick={() => document.querySelector('.oo-pdf-shell input[type="file"]')?.click()}>
+          {tr("Choose PDF, image or project")}
         </button>
         {/* The host may offer a sample document next to the file picker (shell.sample). */}
         {sample && (
-          <button type="button" className="oo-pdf-ghost-button" onClick={sample.open}>{sample.label}</button>
+          <button type="button" className="oo-pdf-ghost-button" onClick={sample.open}>{tr(sample.label)}</button>
         )}
       </div>
       {error && (
-        <div className="oo-pdf-warning oo-pdf-choice-card oo-pdf-open-error" role="alert" aria-label="PDF could not be opened">
-          <strong>The file could not be opened</strong>
+        <div className="oo-pdf-warning oo-pdf-choice-card oo-pdf-open-error" role="alert" aria-label={tr("PDF could not be opened")}>
+          <strong>{tr("The file could not be opened")}</strong>
           <span>{error}</span>
-          <button className="oo-pdf-ghost-button" type="button" onClick={onDismissError}>Dismiss</button>
+          <button className="oo-pdf-ghost-button" type="button" onClick={onDismissError}>{tr("Dismiss")}</button>
         </div>
       )}
     </section>
@@ -34467,7 +34478,7 @@ function EmptyDropzone({ filesForDrop, onFiles, error = '', onDismissError, samp
 }
 
 function PasswordSaveDialog({ name, onChoose }) {
-  const de = document.documentElement.lang.startsWith('de');
+  const de = pdfLocale() === 'de';
   return (
     <Dialog title={de ? 'Geschützte PDF speichern' : 'Save protected PDF'} size="lg" className="oo-pdf-password-save"
       onClose={() => onChoose('cancel')} closeLabel={de ? 'Schließen' : 'Close'} actions={<>
@@ -34486,7 +34497,7 @@ function PasswordSaveDialog({ name, onChoose }) {
 // Before a file is written from a redacted document: what else in it can hold the redacted text.
 // Marks another program left in the file: applying them takes the content under them away for good.
 function WaitingMarksDialog({ prompt, onChoose }) {
-  const de = document.documentElement.lang.startsWith('de');
+  const de = pdfLocale() === 'de';
   const { name, marks, inPlace } = prompt, one = marks === 1;
   const actions = useRef(null);
   useEffect(() => { actions.current?.querySelector('.is-primary, button:last-of-type')?.focus({ preventScroll: true }); }, []);
@@ -34506,7 +34517,7 @@ function WaitingMarksDialog({ prompt, onChoose }) {
 }
 
 function CarriedContentDialog({ prompt, onChoose }) {
-  const de = document.documentElement.lang.startsWith('de');
+  const de = pdfLocale() === 'de';
   const { name, attachments, properties, bookmarks, pictures = [], unread } = prompt;
   const removable = attachments.length > 0 || properties.length > 0 || bookmarks.length > 0 || unread;
   const primary = useRef(null);
@@ -34578,14 +34589,14 @@ function ProtectedPdfDialog({ prompt, busy, onClose, onSubmit }) {
         }}
       >
         <div className="oo-pdf-drawer-head">
-          <strong id="oo-pdf-password-title">Password required</strong>
-          <button className="oo-pdf-icon-button" type="button" aria-label="Close" disabled={busy} onClick={onClose}><Icon name="x" /></button>
+          <strong id="oo-pdf-password-title">{tr("Password required")}</strong>
+          <button className="oo-pdf-icon-button" type="button" aria-label={tr("Close")} disabled={busy} onClick={onClose}><Icon name="x" /></button>
         </div>
-        <p><strong>{prompt.file?.name || 'Protected PDF'}</strong> is encrypted. Enter its password to open it locally in {product().appName}.</p>
-        {prompt.mode !== 'append' && <p>{document.documentElement.lang.startsWith('de')
+        <p><strong>{prompt.file?.name || tr("Protected PDF")}</strong> {tr("is encrypted. Enter its password to open it locally in")} {product().appName}.</p>
+        {prompt.mode !== 'append' && <p>{pdfLocale() === 'de'
           ? 'Gespeicherte Kopien haben kein Passwort. Beim Speichern kannst du ein neues festlegen.'
           : 'Saved copies have no password. You can set a new one when you save.'}</p>}
-        <label>Password
+        <label>{tr("Password")}
           <input
             ref={inputRef}
             type="password"
@@ -34597,10 +34608,10 @@ function ProtectedPdfDialog({ prompt, busy, onClose, onSubmit }) {
         </label>
         {prompt.error && <div className="oo-pdf-warning" role="alert">{prompt.error}</div>}
         <div className="oo-pdf-action-grid two">
-          <button type="button" disabled={busy} onClick={onClose}>Cancel</button>
-          <button type="submit" className="oo-pdf-primary" disabled={busy || !password}>{busy ? 'Opening…' : 'Open PDF'}</button>
+          <button type="button" disabled={busy} onClick={onClose}>{tr("Cancel")}</button>
+          <button type="submit" className="oo-pdf-primary" disabled={busy || !password}>{busy ? tr("Opening…") : tr("Open PDF")}</button>
         </div>
-        <div className="oo-pdf-mini-stat">The password is used only for this import and is not saved in the workspace.</div>
+        <div className="oo-pdf-mini-stat">{tr("The password is used only for this import and is not saved in the workspace.")}</div>
       </form>
     </div>
   );
@@ -34638,40 +34649,40 @@ function AddPageDialog({ open, doc, activePage, placement: requestedPlacement = 
     <div className="oo-pdf-modal-backdrop" role="presentation" onMouseDown={(event) => {
       if (event.target === event.currentTarget) onClose?.();
     }}>
-      <section ref={dialogRef} className="oo-pdf-add-page-modal" role="dialog" aria-modal="true" aria-label="Add pages" tabIndex={-1}>
+      <section ref={dialogRef} className="oo-pdf-add-page-modal" role="dialog" aria-modal="true" aria-label={tr("Add pages")} tabIndex={-1}>
         <div className="oo-pdf-drawer-head">
-          <strong>Add pages</strong>
-          <button className="oo-pdf-icon-button" type="button" aria-label="Close" onClick={onClose}><Icon name="x" /></button>
+          <strong>{tr("Add pages")}</strong>
+          <button className="oo-pdf-icon-button" type="button" aria-label={tr("Close")} onClick={onClose}><Icon name="x" /></button>
         </div>
-        <label className="oo-pdf-add-page-placement">Insert
+        <label className="oo-pdf-add-page-placement">{tr("Insert")}
           <select value={placement} onChange={(event) => setPlacement(event.target.value)}>
-            <option value="after">After page {currentIndex + 1}</option>
-            <option value="before">Before page {currentIndex + 1}</option>
-            <option value="end">At the end</option>
+            <option value="after">{tr("After page")} {currentIndex + 1}</option>
+            <option value="before">{tr("Before page")} {currentIndex + 1}</option>
+            <option value="end">{tr("At the end")}</option>
           </select>
         </label>
         <div className="oo-pdf-add-page-actions">
           <button type="button" className="oo-pdf-primary" onClick={() => onOpenFiles?.(insertIndex)}>
             <Icon name="folder-open" />
-            <span>Open PDF or image</span>
+            <span>{tr("Open PDF or image")}</span>
           </button>
         </div>
         <ControlGroup>
-          <div className="oo-pdf-section-title">Blank page</div>
-          <Checkbox checked={sameSize} onChange={setSameSize} label="Same size as current page" />
+          <div className="oo-pdf-section-title">{tr("Blank page")}</div>
+          <Checkbox checked={sameSize} onChange={setSameSize} label={tr("Same size as current page")} />
           {!sameSize && (
             <>
-              <label>Format
+              <label>{tr("Format")}
                 <select value={formatId} onChange={(event) => setFormatId(event.target.value)}>
                   {POPULAR_PAGE_SIZES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-                  <option value="custom">Custom</option>
+                  <option value="custom">{tr("Custom")}</option>
                 </select>
               </label>
               {useCustom && (
                 <div className="oo-pdf-prop-row two">
-                  <label>Width <Input label="Width" numeric inputMode="decimal" value={String(customWidth)} onChange={(event) => setCustomWidth(event.target.value)}
+                  <label>{tr("Width")} <Input label={tr("Width")} numeric inputMode="decimal" value={String(customWidth)} onChange={(event) => setCustomWidth(event.target.value)}
                     onStep={(direction, modifiers) => setCustomWidth(stepNumberText(String(customWidth), direction, { ...modifiers, min: 24, fallback: 24 }))} /></label>
-                  <label>Height <Input label="Height" numeric inputMode="decimal" value={String(customHeight)} onChange={(event) => setCustomHeight(event.target.value)}
+                  <label>{tr("Height")} <Input label={tr("Height")} numeric inputMode="decimal" value={String(customHeight)} onChange={(event) => setCustomHeight(event.target.value)}
                     onStep={(direction, modifiers) => setCustomHeight(stepNumberText(String(customHeight), direction, { ...modifiers, min: 24, fallback: 24 }))} /></label>
                 </div>
               )}
@@ -34679,7 +34690,7 @@ function AddPageDialog({ open, doc, activePage, placement: requestedPlacement = 
           )}
           <div className="oo-pdf-mini-stat">{Math.round(width || 0)} x {Math.round(height || 0)} pt</div>
           <button type="button" disabled={!doc || !Number.isFinite(width) || !Number.isFinite(height) || width < 24 || height < 24} onClick={() => onAppendBlank?.({ width, height, index: insertIndex, after: placement === 'after' })}>
-            {insertIndex === undefined ? 'Append blank page' : 'Insert blank page'}
+            {insertIndex === undefined ? tr("Append blank page") : tr("Insert blank page")}
           </button>
         </ControlGroup>
       </section>
@@ -35232,71 +35243,71 @@ function PdfViewport(props) {
         <RefusedTextNotice entries={refusedHere} onRetry={onRetryRefusedText} onDiscard={onDiscardRefusedText} />
       )}
       {fontActionWarning?.documentId === doc.id && !viewportSafety.tainted && (
-        <div className="oo-pdf-session-notice is-actionable" role="alert" aria-label="Font choice required">
-          <strong>Choose a font to continue</strong>
+        <div className="oo-pdf-session-notice is-actionable" role="alert" aria-label={tr("Font choice required")}>
+          <strong>{tr("Choose a font to continue")}</strong>
           <span>{fontActionWarning.message}</span>
           {typeof fontActionWarning.draftText === 'string' && (
-            <span>Your text is kept and is applied with the font you choose.</span>
+            <span>{tr("Your text is kept and is applied with the font you choose.")}</span>
           )}
-          {!fontOffer && <span>No standard font has all letters of this text. Choose or upload one that has them, or change the text.</span>}
+          {!fontOffer && <span>{tr("No standard font has all letters of this text. Choose or upload one that has them, or change the text.")}</span>}
           <div className="oo-pdf-session-notice-actions">
             {!fontOffer && holdsTypedText(fontActionWarning) && (
-              <Button onPointerDown={event => event.preventDefault()} onClick={() => onDiscardFontQuestion?.()}>Discard my text</Button>
+              <Button onPointerDown={event => event.preventDefault()} onClick={() => onDiscardFontQuestion?.()}>{tr("Discard my text")}</Button>
             )}
             <Button variant={fontOffer ? 'secondary' : 'primary'} onPointerDown={event => event.preventDefault()}
-              onClick={() => onResolveFontActionWarning?.(fontActionWarning)}>Choose another font</Button>
+              onClick={() => onResolveFontActionWarning?.(fontActionWarning)}>{tr("Choose another font")}</Button>
             {fontOffer && <Button variant="primary" onPointerDown={event => event.preventDefault()}
               onClick={() => onUseOfferedFontForWarning?.(fontActionWarning)}
-              title="The closest font to the original that has every letter of this text">Use {fontOffer.label}</Button>}
+              title={tr("The closest font to the original that has every letter of this text")}>{tr("Use")} {fontOffer.label}</Button>}
           </div>
         </div>
       )}
       </NoticesBelowEachOther>
       {doc.damageRecovery && !doc.damageRecovery.dismissed && (pdfDamageRecoveryWasRepair(doc.damageRecovery) ? (
-        <div className="oo-pdf-session-notice is-actionable is-info is-about-file" role="status" aria-label="PDF repaired">
-          <strong>This PDF was repaired</strong>
-          <span>Its file structure had errors, so it was rebuilt when it was opened. Check the pages before relying on this copy.</span>
+        <div className="oo-pdf-session-notice is-actionable is-info is-about-file" role="status" aria-label={tr("PDF repaired")}>
+          <strong>{tr("This PDF was repaired")}</strong>
+          <span>{tr("Its file structure had errors, so it was rebuilt when it was opened. Check the pages before relying on this copy.")}</span>
           <div className="oo-pdf-session-notice-actions">
-            <button className="oo-pdf-ghost-button" type="button" onClick={() => onDismissDamageRecovery?.(doc.id)}>Dismiss</button>
+            <button className="oo-pdf-ghost-button" type="button" onClick={() => onDismissDamageRecovery?.(doc.id)}>{tr("Dismiss")}</button>
           </div>
         </div>
       ) : (
-        <div className="oo-pdf-session-notice is-actionable is-about-file" role="alert" aria-label="Damaged PDF recovered">
-          <strong>This PDF was damaged</strong>
+        <div className="oo-pdf-session-notice is-actionable is-about-file" role="alert" aria-label={tr("Damaged PDF recovered")}>
+          <strong>{tr("This PDF was damaged")}</strong>
           <span>
             {doc.damageRecovery.method === 'blank-pages'
-              ? `It has no readable page, so it opens as ${doc.damageRecovery.blankPages === 1 ? 'a blank page' : `${doc.damageRecovery.blankPages} blank pages`}.`
+              ? tr("It has no readable page, so it opens as {v1}.", { v1: doc.damageRecovery.blankPages === 1 ? tr("a blank page") : tr("{v1} blank pages", { v1: doc.damageRecovery.blankPages }) })
               : doc.damageRecovery.expectedPages
-                ? `${doc.damageRecovery.recoveredPages} of ${doc.damageRecovery.expectedPages} pages could be recovered.`
-                : `${doc.damageRecovery.recoveredPages} page${doc.damageRecovery.recoveredPages === 1 ? '' : 's'} could be recovered.`}
+                ? tr("{v1} of {v2} pages could be recovered.", { v1: doc.damageRecovery.recoveredPages, v2: doc.damageRecovery.expectedPages })
+                : tr.plural("{n} page could be recovered.", "{n} pages could be recovered.", doc.damageRecovery.recoveredPages)}
             {' '}{doc.damageRecovery.method === 'blank-pages'
-              ? 'Nothing else of the file could be shown.'
-              : 'Text, fonts or images may be missing. Check every page before relying on this copy.'}
+              ? tr("Nothing else of the file could be shown.")
+              : tr("Text, fonts or images may be missing. Check every page before relying on this copy.")}
           </span>
           <div className="oo-pdf-session-notice-actions">
-            <button className="oo-pdf-ghost-button" type="button" onClick={() => onDismissDamageRecovery?.(doc.id)}>Dismiss</button>
+            <button className="oo-pdf-ghost-button" type="button" onClick={() => onDismissDamageRecovery?.(doc.id)}>{tr("Dismiss")}</button>
           </div>
         </div>
       ))}
       {protectionNotice && !doc.protectionRemoved?.dismissed && (
-        <div className="oo-pdf-session-notice is-actionable is-info is-about-file" role="status" aria-label="PDF protection removed">
+        <div className="oo-pdf-session-notice is-actionable is-info is-about-file" role="status" aria-label={tr("PDF protection removed")}>
           <strong>{protectionNotice.title}</strong>
           <span>{protectionNotice.text}</span>
           <div className="oo-pdf-session-notice-actions">
-            <button className="oo-pdf-ghost-button" type="button" onClick={() => onDismissProtectionRemoved?.(doc.id)}>Dismiss</button>
+            <button className="oo-pdf-ghost-button" type="button" onClick={() => onDismissProtectionRemoved?.(doc.id)}>{tr("Dismiss")}</button>
           </div>
         </div>
       )}
       {editedElsewhere && pdfiumSession.status !== 'opening' && (
-        <SessionNotice row title="Open in another tab" data-testid="edited-elsewhere"
+        <SessionNotice row title={tr("Open in another tab")} data-testid="edited-elsewhere"
           actions={<Button variant="primary" size="sm" busy={editedElsewhere.phase === 'waiting'}
-            onClick={() => onContinueHere?.(doc.id)}>Continue here</Button>}>
+            onClick={() => onContinueHere?.(doc.id)}>{tr("Continue here")}</Button>}>
           {editedElsewhereText(editedElsewhere)}
         </SessionNotice>
       )}
       {pdfiumSession.status === 'read-only' && !editedElsewhere && (
         <div className="oo-pdf-session-notice is-actionable" role="status">
-          {pdfiumSession.runtime?.mutationBlockedReason || 'This PDF can only be read here.'}
+          {pdfiumSession.runtime?.mutationBlockedReason || tr("This PDF can only be read here.")}
         </div>
       )}
       {pdfiumSession.status === 'opening' && pdfiumSession.recoveryChoice && (
@@ -35304,9 +35315,9 @@ function PdfViewport(props) {
       )}
       {pdfiumSession.status === 'opening' && !pdfiumSession.recoveryChoice && (
         <div className="oo-pdf-session-notice" role="status">
-          <span>{pdfiumSession.progress?.label || 'Opening the PDF editing session'}</span>
+          <span>{pdfiumSession.progress?.label || tr("Opening the PDF editing session")}</span>
           <progress
-            aria-label="PDF editing session progress"
+            aria-label={tr("PDF editing session progress")}
             max="1"
             value={pdfiumSession.progress?.value || 0}
           />
@@ -35314,11 +35325,11 @@ function PdfViewport(props) {
       )}
       {pdfiumSession.status !== 'failed' && pdfiumSession.runtime?.recoveryWarning &&
         dismissedRecoveryWarning !== pdfiumSession.runtime && (
-        <div className="oo-pdf-session-notice is-actionable" role="alert" aria-label="Restored with differences">
-          <strong>Unsaved changes restored with differences</strong>
+        <div className="oo-pdf-session-notice is-actionable" role="alert" aria-label={tr("Restored with differences")}>
+          <strong>{tr("Unsaved changes restored with differences")}</strong>
           <span>{pdfiumSession.runtime.recoveryWarning}</span>
           <div className="oo-pdf-session-notice-actions">
-            <Button size="sm" onClick={() => setDismissedRecoveryWarning(pdfiumSession.runtime)}>Dismiss</Button>
+            <Button size="sm" onClick={() => setDismissedRecoveryWarning(pdfiumSession.runtime)}>{tr("Dismiss")}</Button>
           </div>
         </div>
       )}
@@ -35327,14 +35338,14 @@ function PdfViewport(props) {
       )}
       {pdfiumSession.status === 'failed' && !pdfiumSession.error?.tooLargeToEdit && (
         <div className="oo-pdf-session-notice is-actionable" role="alert">
-          <strong>The PDF editing session could not be opened</strong>
-          <span>Your saved changes could not be reapplied to this PDF. Reload to try again, or discard them to open the PDF as saved.</span>
+          <strong>{tr("The PDF editing session could not be opened")}</strong>
+          <span>{tr("Your saved changes could not be reapplied to this PDF. Reload to try again, or discard them to open the PDF as saved.")}</span>
           {pdfiumSession.error?.message && (
-            <span className="oo-pdf-session-notice-detail">Technical detail: {pdfiumSession.error.message}</span>
+            <span className="oo-pdf-session-notice-detail">{tr("Technical detail:")} {pdfiumSession.error.message}</span>
           )}
           <div className="oo-pdf-session-notice-actions">
-            <button className="oo-pdf-ghost-button" type="button" onClick={() => onDiscardFailedDocument?.(doc.id)}>Discard saved changes</button>
-            <button className="oo-pdf-primary" type="button" onClick={() => window.location.reload()}>Reload PDF editor</button>
+            <button className="oo-pdf-ghost-button" type="button" onClick={() => onDiscardFailedDocument?.(doc.id)}>{tr("Discard saved changes")}</button>
+            <button className="oo-pdf-primary" type="button" onClick={() => window.location.reload()}>{tr("Reload PDF editor")}</button>
           </div>
         </div>
       )}
@@ -35342,20 +35353,20 @@ function PdfViewport(props) {
         <div
           className={`oo-pdf-session-notice is-actionable ${consolidationRisks.length ? 'is-consolidation-decision' : ''} ${toldPagesFirst ? 'is-asked-first' : ''}`}
           role="status"
-          aria-label={consolidationRisks.length ? 'Page order needs a choice' : undefined}
+          aria-label={consolidationRisks.length ? tr("Page order needs a choice") : undefined}
         >
           {toldPagesFirst && (
             <span className="oo-pdf-asked-first">
-              {consolidationRisks.length > 0 ? 'Answer the question about the pages first.' : 'Prepare the pages first.'} Then you can edit again.
+              {consolidationRisks.length > 0 ? tr("Answer the question about the pages first.") : tr("Prepare the pages first.")} {tr("Then you can edit again.")}
             </span>
           )}
           {consolidationRisks.length > 0 ? (
             <>
-              <strong>Page order needs a choice</strong>
+              <strong>{tr("Page order needs a choice")}</strong>
               <span>
-                This PDF has {consolidationRisks.join(', ')} that cannot follow the changed pages. {onUndoPageChange
-                  ? 'Undo the page change, or keep the pages in a fresh PDF without those features.'
-                  : 'Keep the pages in a fresh PDF without those features, or step back with Undo.'} Until you choose, all pages stay as shown.
+                {tr("This PDF has")} {consolidationRisks.join(', ')} {tr("that cannot follow the changed pages.")} {onUndoPageChange
+                  ? tr("Undo the page change, or keep the pages in a fresh PDF without those features.")
+                  : tr("Keep the pages in a fresh PDF without those features, or step back with Undo.")} {tr("Until you choose, all pages stay as shown.")}
               </span>
               <div className="oo-pdf-session-notice-actions">
                 {onUndoPageChange && (
@@ -35365,7 +35376,7 @@ function PdfViewport(props) {
                     disabled={consolidatingPages}
                     onClick={() => onUndoPageChange()}
                   >
-                    Undo the page change
+                    {tr("Undo the page change")}
                   </button>
                 )}
                 <button
@@ -35374,14 +35385,14 @@ function PdfViewport(props) {
                   disabled={consolidatingPages}
                   onClick={() => onConsolidatePages?.({ allowFidelityLoss: true })}
                 >
-                  Keep the pages & remove listed features
+                  {tr("Keep the pages & remove listed features")}
                 </button>
               </div>
             </>
           ) : (
             <>
               <span>
-                PDF Tools needs to prepare the reordered pages for editing. This keeps the visible pages and edits, starts a fresh editing session, and clears earlier undo history.
+                {tr("PDF Tools needs to prepare the reordered pages for editing. This keeps the visible pages and edits, starts a fresh editing session, and clears earlier undo history.")}
               </span>
               <div className="oo-pdf-session-notice-actions">
                 <button
@@ -35390,7 +35401,7 @@ function PdfViewport(props) {
                   disabled={consolidatingPages}
                   onClick={() => onConsolidatePages?.()}
                 >
-                  {consolidatingPages ? 'Preparing pages…' : 'Prepare pages & continue editing'}
+                  {consolidatingPages ? tr("Preparing pages…") : tr("Prepare pages & continue editing")}
                 </button>
               </div>
             </>
@@ -35475,7 +35486,7 @@ function PdfPagePlaceholder({ page, pageIndex, zoom }) {
       data-page-index={pageIndex}
       data-page-width={size.width}
       style={{ width: size.width * zoom, minHeight: size.height * zoom }}
-      aria-label={`Page ${pageIndex + 1}`}
+      aria-label={tr("Page {v1}", { v1: pageIndex + 1 })}
     >
       <div className="oo-pdf-page-number">{pageIndex + 1}</div>
     </section>
@@ -35630,7 +35641,7 @@ function PdfPageLinks({ doc, page, pageIndex, zoom, tool, runtime = null, revisi
           role="link"
           tabIndex={tool === 'pan' ? 0 : -1}
           draggable="false"
-          title={`${link.url || 'Go to the linked place in this document'}${tool === 'pan' ? '' : '  (Ctrl+click to follow)'}`}
+          title={`${link.url || tr("Go to the linked place in this document")}${tool === 'pan' ? '' : tr("  (Ctrl+click to follow)")}`}
           style={{ left: link.x * zoom, top: link.y * zoom, width: Math.max(4, link.w * zoom), height: Math.max(4, link.h * zoom) }}
           onPointerDown={event => { pressRef.current = { x: event.clientX, y: event.clientY }; }}
           onClick={event => {
@@ -35768,17 +35779,17 @@ async function formWidgetsForPage(doc, page) {
 // An Undo or Redo that was refused changed nothing and stays next in line. A reason written for the user is shown; the
 // engine's own wording (Stable IDs, bindings) goes to the log only. `change`: what could not be undone, `way`: wayPastBlockedStep.
 function historyBlockedMessage({ direction, error, change = '', way = null }) {
-  const action = `${direction === 'redo' ? 'Redo' : 'Undo'} did not work${change ? ` for: ${change}` : ''}.`;
+  const action = tr("{v1} did not work{v2}.", { v1: direction === 'redo' ? tr("Redo") : tr("Undo"), v2: change ? ` for: ${change}` : '' });
   const reason = String(error?.message || '');
   const internal = !reason || /rebound|bound to|binding|PDF object|command target|stable (id|binding)|page epoch|pdf-object-|fingerprint/iu.test(reason);
   // A write that failed and was taken back: said of an Undo, "it was taken back" sounds as if it had worked.
-  const said = `${action} ${internal ? 'The object it belongs to was not found. Nothing was changed.' : /taken back/u.test(reason) ? 'Nothing was changed.' : reason}`;
+  const said = `${action} ${internal ? tr("The object it belongs to was not found. Nothing was changed.") : /taken back/u.test(reason) ? tr("Nothing was changed.") : reason}`;
   if (way) return `${said} ${way.together > 1
-    ? `You can undo the last ${way.together} changes together; Redo then brings the earlier ones back.` : 'It is the only change: you can go back to the opened file.'}`;
-  return internal ? `${said} Save your work, then open the file again.` : said;
+    ? tr("You can undo the last {v1} changes together; Redo then brings the earlier ones back.", { v1: way.together }) : tr("It is the only change: you can go back to the opened file.")}`;
+  return internal ? tr("{said} Save your work, then open the file again.", { said }) : said;
 }
 
-const pdfXfaRemovedNotice = () => `The source form also contained XFA data. ${product().appName} filled the standard AcroForm fields; the exported PDF does not contain the XFA layer.`;
+const pdfXfaRemovedNotice = () => tr("The source form also contained XFA data. {v1} filled the standard AcroForm fields; the exported PDF does not contain the XFA layer.", { v1: product().appName });
 
 // Whether a page source is a hybrid XFA form (PDF.js reports it with the
 // document information).
@@ -36666,7 +36677,7 @@ function PdfPageFormFields({ doc, page, zoom, tool, onUpdateFormValue }) {
   const interactive = tool === 'pan' || tool === 'select';
   const formValues = formValuesWithQueue(doc.formValues, doc.pendingFormValues);
   return (
-    <div ref={layerRef} className={`oo-pdf-form-layer ${interactive ? 'is-fillable' : ''}`} aria-label="Form fields">
+    <div ref={layerRef} className={`oo-pdf-form-layer ${interactive ? 'is-fillable' : ''}`} aria-label={tr("Form fields")}>
       {widgets.map(widget => {
         const value = formValueFor(formValues, widget);
         const style = { ...formFieldBox(widget, zoom), ...formFieldLookStyle(widget) };
@@ -36926,7 +36937,7 @@ function ReadingSelectionMenu({ layerRef, lines, zoom, children }) {
       ref={ref}
       className="oo-pdf-selection-menu"
       role="toolbar"
-      aria-label="Selected text"
+      aria-label={tr("Selected text")}
       data-narrow={position?.maxWidth ? 'true' : undefined}
       style={position ? { left: position.left, top: position.top, ...(position.maxWidth ? { maxWidth: position.maxWidth } : null) }
         : { left: -10000, top: -10000 }}
@@ -37289,7 +37300,7 @@ function PdfPageReadingText({ page, pageIndex, items, zoom, tool, markupStyle = 
       className={`oo-pdf-reading-layer ${markupTool ? `is-markup is-${markupTool}` : ''}`}
       // The text selection previews the colour the mark will get.
       style={markupTool ? { '--oo-pdf-markup-color': markupStyle?.markupColors?.[markupTool] || TEXT_MARKUP_DEFAULT_COLOR[markupTool] } : undefined}
-      aria-label={`Selectable text page ${pageIndex + 1}`}
+      aria-label={tr("Selectable text page {v1}", { v1: pageIndex + 1 })}
       onPointerUp={event => {
         const touch = event.pointerType === 'touch';
         const tap = tapRef.current;
@@ -37338,17 +37349,17 @@ function PdfPageReadingText({ page, pageIndex, items, zoom, tool, markupStyle = 
       })}
       {menu && (
         <ReadingSelectionMenu layerRef={layerRef} lines={menu.lines} zoom={zoom}>
-          <button type="button" title="Copy (Ctrl+C)" aria-label="Copy" onClick={copySelection}><Icon name="copy" /><span>Copy</span></button>
+          <button type="button" title={tr("Copy (Ctrl+C)")} aria-label={tr("Copy")} onClick={copySelection}><Icon name="copy" /><span>{tr("Copy")}</span></button>
           {[['highlight', 'highlighter'], ['underline', 'underline'], ['strikeout', 'strikethrough']].map(([type, icon]) => {
             const state = menu.states?.[type] || 'none';
-            const label = TEXT_MARKUP_LABEL[type];
+            const label = tr(TEXT_MARKUP_LABEL[type]);
             return (
               <button
                 key={type}
                 type="button"
                 className={state === 'full' ? 'is-pressed' : state === 'mixed' ? 'is-mixed' : undefined}
                 aria-pressed={state === 'full' ? 'true' : state === 'mixed' ? 'mixed' : 'false'}
-                title={state === 'full' ? `Remove ${label.toLowerCase()}` : state === 'mixed' ? `${label} all of the selection` : label}
+                title={state === 'full' ? tr("Remove {v1}", { v1: pdfLocale() === "de" ? label : label.toLowerCase() }) : state === 'mixed' ? tr("{label} all of the selection", { label }) : label}
                 aria-label={label}
                 onClick={() => applyMarkup(type)}
               ><Icon name={icon} /></button>
@@ -38351,10 +38362,10 @@ const REDACTION_LABEL_CHAR_WIDTH = 5.8;
 // A hint, not a warning: what the mark does, then how much.
 function redactionLabelText(count, marks, annotations = 0, fields = 0) {
   // On a scan there are no characters to count; "0 characters" read as "nothing is redacted".
-  const parts = count ? [count === 1 ? '1 character' : `${count} characters`] : [];
-  if (annotations) parts.push(annotations === 1 ? '1 annotation' : `${annotations} annotations`);
-  if (fields) parts.push(fields === 1 ? '1 form field' : `${fields} form fields`);
-  return [marks > 1 ? `${marks} marks redacted on export` : 'Redacted on export', parts.join(', ')].filter(Boolean).join(' · ');
+  const parts = count ? [count === 1 ? tr("1 character") : tr("{count} characters", { count })] : [];
+  if (annotations) parts.push(annotations === 1 ? tr("1 annotation") : tr("{annotations} annotations", { annotations }));
+  if (fields) parts.push(fields === 1 ? tr("1 form field") : tr("{fields} form fields", { fields }));
+  return [marks > 1 ? tr("{marks} marks redacted on export", { marks }) : tr("Redacted on export"), parts.join(', ')].filter(Boolean).join(' · ');
 }
 
 // One label per mark sits above it, so marks on neighbouring lines
@@ -38410,9 +38421,9 @@ function redactionMarkCoversAnnotation(mark, ann) {
 function redactionPreviewLabel(characters, annotations, fields = 0) {
   const parts = [`${characters} ${characters === 1 ? 'character' : 'characters'}`];
   if (annotations) parts.push(`${annotations} ${annotations === 1 ? 'annotation' : 'annotations'}`);
-  if (fields) parts.push(`${fields} ${fields === 1 ? 'form field' : 'form fields'}`);
-  const list = parts.length > 2 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts.join(' and ');
-  return `${list} removed on export`;
+  if (fields) parts.push(`${fields} ${fields === 1 ? tr("form field") : tr("form fields")}`);
+  const list = parts.length > 2 ? tr("{v1} and {v2}", { v1: parts.slice(0, -1).join(', '), v2: parts.at(-1) }) : parts.join(' and ');
+  return tr("{list} removed on export", { list });
 }
 
 function PdfPageRedactionPreview({ doc, page, marks, zoom, pdfiumRuntime, pdfiumRevision }) {
@@ -38566,7 +38577,7 @@ function PdfPage(props) {
       data-page-id={page.id}
       data-page-index={pageIndex}
       style={{ width: size.width * zoom, minHeight: size.height * zoom }}
-      aria-label={`Page ${pageIndex + 1}`}
+      aria-label={tr("Page {v1}", { v1: pageIndex + 1 })}
     >
       <div className="oo-pdf-page-number">{pageIndex + 1}</div>
       <MultiSelectionMemberContext.Provider value={multiCount > 1}>
@@ -39960,7 +39971,7 @@ function coveringPictures({ sceneObjects, images, page }) {
 }
 
 // A click on a picture inside a Form that nothing selectable lies on: it says why nothing happens.
-const NESTED_PICTURE_HINT = 'This image is part of a group in the file and can\'t be moved on its own yet.';
+const nestedPictureHint = () => tr("This image is part of a group in the file and can't be moved on its own yet.");
 function nestedPictureHintEffect({ nativeDataRef, pageRef }) {
   const surface = pageRef.current;
   if (!surface) return undefined;
@@ -39977,7 +39988,7 @@ function nestedPictureHintEffect({ nativeDataRef, pageRef }) {
       coverHolds(object.cover || object.pageBounds, at));
     if (!picture || clickTarget(rankedStackAt(event.clientX, event.clientY, { root: surface })) ||
       isScanTile(picture, state.sceneObjects, state.pageSize.width * state.pageSize.height)) return;
-    showToast(NESTED_PICTURE_HINT, 'info');
+    showToast(nestedPictureHint(), 'info');
   };
   surface.addEventListener('pointerdown', press, true);
   surface.addEventListener('click', click, true);
@@ -42390,7 +42401,7 @@ function PdfPageContent({
       commitGesture: options.commitGesture === true,
       dropPageId: dropPage?.id,
       mergeKey: `selection:${page.id}`,
-      label: labelKind === 'resize' ? 'Resize' : labelKind === 'rotate' ? 'Rotate' : 'Move',
+      label: labelKind === 'resize' ? tr("Resize") : labelKind === 'rotate' ? tr("Rotate") : tr("Move"),
     });
   }, [doc, imageEditForSelectionMove, limitSelectionMove, nativeObjectEditForSelectionMove, onMoveSelectionItems, page.id, textEditForSelectionMove]);
   // The shared fields of a multi-selection (Properties) change every selected object of this page in one
@@ -43176,7 +43187,7 @@ function PdfPageContent({
         <JobDock>
           <div className="oo-pdf-page-text-notice" role="status" onPointerDown={(event) => event.stopPropagation()}>
             <span>{textLinesUnavailablePageNotice(pageIndex + 1)}</span>
-            <Button size="sm" onClick={requestTextLinesRetry}>Load again</Button>
+            <Button size="sm" onClick={requestTextLinesRetry}>{tr("Load again")}</Button>
           </div>
         </JobDock>
       )}
@@ -43208,9 +43219,9 @@ function PdfPageContent({
           <JobDock>
             {inspectionBatchLoading ? (
               <ProgressBanner className="oo-pdf-progressive-inspection is-loading-objects"
-                label="Loading objects…"
-                detail={`${Number(progressiveBatch.loadedTopLevelObjectCount || 0).toLocaleString('en')} of ${Number(
-                  progressiveBatch.topLevelObjectCount || progressiveInspection.objectCount || 0).toLocaleString('en')} objects loaded`}
+                label={tr("Loading objects…")}
+                detail={tr("{v1} of {v2} objects loaded", { v1: Number(progressiveBatch.loadedTopLevelObjectCount || 0).toLocaleString(pdfLocale()), v2: Number(
+                  progressiveBatch.topLevelObjectCount || progressiveInspection.objectCount || 0).toLocaleString(pdfLocale()) })}
                 onCancel={() => { inspectionAbortRef.current?.abort('user'); setInspectionBatchLoading(false); }}
                 onPointerDown={(event) => event.stopPropagation()} />
             ) : (
@@ -43223,20 +43234,20 @@ function PdfPageContent({
                 {Math.min(
                   Number(progressiveBatch.loadedTopLevelObjectCount || 0),
                   Number(progressiveBatch.topLevelObjectCount || progressiveInspection.objectCount || 0),
-                ).toLocaleString('en')} of {Number(
+                ).toLocaleString(pdfLocale())} {tr("of")} {Number(
                   progressiveBatch.topLevelObjectCount || progressiveInspection.objectCount || 0,
-                ).toLocaleString('en')} page objects are available for selection. The complete page remains visible and exports unchanged.
+                ).toLocaleString(pdfLocale())} {tr("page objects are available for selection. The complete page remains visible and exports unchanged.")}
                 {progressiveBatch.nestedComplete === false
-                  ? ' Dense nested form details stay grouped to keep editing responsive.'
+                  ? tr(" Dense nested form details stay grouped to keep editing responsive.")
                   : ''}
               </span>
               <div className="oo-pdf-session-notice-actions">
                 {progressiveBatch.complete === false && (
                   <button className="oo-pdf-ghost-button" type="button" onClick={loadNextInspectionBatch}>
-                    Load more editable objects
+                    {tr("Load more editable objects")}
                   </button>
                 )}
-                <IconButton icon="x" label="Close object notice" onClick={() => setClosedInspectionPage(inspectionPageKey)} />
+                <IconButton icon="x" label={tr("Close object notice")} onClick={() => setClosedInspectionPage(inspectionPageKey)} />
               </div>
             </div>
             )}
@@ -43287,7 +43298,7 @@ function PdfPageContent({
         </div>
         <div className={`oo-pdf-image-layer ${selectionEntries(selected).some(entry => (
           entry?.type === 'imageRegion' && entry?.pageId === page.id
-        )) ? 'has-image-selection' : ''}`} aria-label={`Image layer page ${pageIndex + 1}`}>
+        )) ? 'has-image-selection' : ''}`} aria-label={tr("Image layer page {v1}", { v1: pageIndex + 1 })}>
           {displayImageItems.map(item => {
             const id = imageItemId(page, item);
             const edit = doc.imageEdits?.[id];
@@ -43356,7 +43367,7 @@ function PdfPageContent({
         )}
         <div className={`oo-pdf-text-layer ${selectionEntries(selected).some(entry => (
           entry?.type === 'text' && entry?.pageId === page.id
-        )) ? 'has-text-selection' : ''}`} aria-label={`Text layer page ${pageIndex + 1}`}>
+        )) ? 'has-text-selection' : ''}`} aria-label={tr("Text layer page {v1}", { v1: pageIndex + 1 })}>
           {textItems.filter(item => !layerPresentationFor(
             doc.layerPresentation,
             textLayerKey(textItemId(page, item)),
@@ -43640,7 +43651,7 @@ function PdfPageContent({
           )}
           {pendingPressAt && (
             // U1d1: the press was taken and goes on once the page's objects and lines are read.
-            <span className="oo-pdf-press-pending" role="status" aria-label="Reading the page, the click follows"
+            <span className="oo-pdf-press-pending" role="status" aria-label={tr("Reading the page, the click follows")}
               style={{ left: pendingPressAt.x * zoom, top: pendingPressAt.y * zoom }} />
           )}
           {/* Measuring (Markup › Measure); in Edit PDF its measurements are selectable here. */}
@@ -45204,14 +45215,14 @@ function ImageRegion({ page, pages = [page], item, itemId, edit, preferences, zo
         tabIndex={0}
         role="button"
         aria-pressed={selected}
-        aria-label={readableImageName(item.name) ? `Image: ${readableImageName(item.name)}` : 'Image'}
+        aria-label={readableImageName(item.name) ? tr("Image: {v1}", { v1: readableImageName(item.name) }) : tr("Image")}
         style={style}
       onFocus={(event) => {
         if (!event.currentTarget.matches(':active')) {
           onSelect(selectionPayload(current.pageId || page.id));
         }
       }}
-      title={readableImageName(item.name) || 'Image'}
+      title={readableImageName(item.name) || tr("Image")}
       onPointerDown={(event) => start(event)}
       onPointerMove={move}
       onPointerUp={stop}
@@ -45253,7 +45264,7 @@ function ImageRegion({ page, pages = [page], item, itemId, edit, preferences, zo
             onPointerDown={(event) => start(event, handle)}
           />
         ))}
-        {selected && <ObjectRotationHandle disabled={locked} label="Rotate image"
+        {selected && <ObjectRotationHandle disabled={locked} label={tr("Rotate image")}
           style={quadRotateHandleStyle(imageLocalQuad || [], imageCornerIndices, current.w, current.h)}
           zoneStyles={hasQuadHit ? quadRotateZoneStyles(imageLocalQuad, current.w, current.h) : null}
           restPreview={rotationRestPreview(page, 'image', itemId, current)}
@@ -45495,12 +45506,12 @@ function ImageEditObject({ page, pages = [page], sourceId, edit, zoom, zIndex, s
       tabIndex={0}
       role="button"
       aria-pressed={selected}
-      aria-label={readableImageName(current.name) ? `Image: ${readableImageName(current.name)}` : 'Image'}
+      aria-label={readableImageName(current.name) ? tr("Image: {v1}", { v1: readableImageName(current.name) }) : tr("Image")}
       style={style}
       onFocus={(event) => {
         if (!event.currentTarget.matches(':active')) onSelect(selectionPayload(current.pageId));
       }}
-      title={readableImageName(current.name) || 'Image'}
+      title={readableImageName(current.name) || tr("Image")}
       onPointerDown={(event) => start(event)}
       onPointerMove={move}
       onPointerUp={stop}
@@ -45542,7 +45553,7 @@ function ImageEditObject({ page, pages = [page], sourceId, edit, zoom, zIndex, s
           onPointerDown={(event) => start(event, handle)}
         />
       ))}
-      {selected && <ObjectRotationHandle disabled={locked} label="Rotate image"
+      {selected && <ObjectRotationHandle disabled={locked} label={tr("Rotate image")}
         zoneStyles={hasQuadHit ? quadRotateZoneStyles(imageLocalQuad, current.w, current.h) : null}
         restPreview={rotationRestPreview(page, 'image', sourceId, edit)} onRotate={degrees => onMove(sourceId, {
         ...edit,
@@ -46240,15 +46251,15 @@ function NativePdfObject({
           type="button"
           disabled={locked}
           style={pathTriggerStyle}
-          title={locked ? 'Unlock this layer to edit path points.' : pathEditingBlockReason || 'Edit this path in isolation'}
-          aria-label={locked ? 'Path editing locked: unlock this layer' : pathEditingBlockReason ? `Path editing locked: ${pathEditingBlockReason}` : 'Edit path points'}
+          title={locked ? tr("Unlock this layer to edit path points.") : pathEditingBlockReason || tr("Edit this path in isolation")}
+          aria-label={locked ? tr("Path editing locked: unlock this layer") : pathEditingBlockReason ? tr("Path editing locked: {pathEditingBlockReason}", { pathEditingBlockReason }) : tr("Edit path points")}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => {
             event.stopPropagation();
             if (!locked) onBeginPathIsolation?.(sourceId, pathEditorObject);
           }}
         >
-          {pathEditingBlockReason ? 'Path editing locked' : 'Edit path points'}
+          {pathEditingBlockReason ? tr("Path editing locked") : tr("Edit path points")}
         </button>
       ), affordanceHost)}
       {selected && !pathIsolated && isLine && lineEnds.map((end, index) => (
@@ -46258,7 +46269,7 @@ function NativePdfObject({
           // An end past the page edge keeps its grip whole on the page, as an arrow's end does.
           style={arrowEndpointStyle(current, end.x - (current.x || 0), end.y - (current.y || 0), page, zoom)}
           role="button"
-          aria-label={index === 0 ? 'Move line start' : 'Move line end'}
+          aria-label={index === 0 ? tr("Move line start") : tr("Move line end")}
           onPointerDown={(event) => startLineEnd(event, index)}
           onPointerMove={moveLineEnd}
           onPointerUp={stopLineEnd}
@@ -46276,7 +46287,7 @@ function NativePdfObject({
         />
       ))}
       {selected && !pathIsolated && !isLine && base.nested !== true && !(Array.isArray(base.formPath) && base.formPath.length) && (
-        <ObjectRotationHandle disabled={locked} label={`Rotate ${nativeObjectLabel(base)}`}
+        <ObjectRotationHandle disabled={locked} label={tr("Rotate {v1}", { v1: nativeObjectLabel(base) })}
           baseAngle={frameQuad ? quadTopEdgeAngle(frameQuad) : 0}
           zoneStyles={frameQuad ? quadRotateZoneStyles(frameQuad, current.w, current.h) : null}
           style={quadRotateHandleStyle(frameQuad || [], QUAD_CORNER_INDICES, current.w, current.h)}
@@ -46528,40 +46539,40 @@ function pathBoundsIntersect(left, right, epsilon = 0.001) {
 
 function pathSubpathDetachmentBlockReason(object, segments, selectedSubpathIndex) {
   const subpaths = pathEditorSubpaths(segments);
-  if (subpaths.length < 2) return 'This path contains only one subpath.';
+  if (subpaths.length < 2) return tr("This path contains only one subpath.");
   if (selectedSubpathIndex < 0 || !subpaths[selectedSubpathIndex]) {
-    return 'Select a point in the subpath you want to detach.';
+    return tr("Select a point in the subpath you want to detach.");
   }
   if (object?.nested || (Array.isArray(object?.formPath) && object.formPath.length)) {
-    return 'Nested or shared Form paths must be materialized before a subpath can be detached.';
+    return tr("Nested or shared Form paths must be materialized before a subpath can be detached.");
   }
   if (Number(object?.clipPathCount || 0) > 0) {
-    return 'This path owns a clip path, which cannot be copied safely to a detached object.';
+    return tr("This path owns a clip path, which cannot be copied safely to a detached object.");
   }
   if (Number(object?.markCount || 0) > 0 || Number(object?.markedContentId ?? -1) >= 0) {
-    return 'Tagged or marked-content paths stay intact to preserve document semantics.';
+    return tr("Tagged or marked-content paths stay intact to preserve document semantics.");
   }
-  if (object?.path?.truncated) return 'The full path was not loaded, so detachment is locked.';
-  if (!nativePathObjectMatrix(object)) return 'The path transformation matrix is unavailable or degenerate.';
-  if (object?.active == null) return 'The path active state could not be read safely.';
+  if (object?.path?.truncated) return tr("The full path was not loaded, so detachment is locked.");
+  if (!nativePathObjectMatrix(object)) return tr("The path transformation matrix is unavailable or degenerate.");
+  if (object?.active == null) return tr("The path active state could not be read safely.");
   if (object?.hasTransparency || Number(object?.strokeColor?.a ?? 255) < 255) {
-    return 'Transparent, soft-mask, or non-Normal-blend paths cannot be detached without changing appearance.';
+    return tr("Transparent, soft-mask, or non-Normal-blend paths cannot be detached without changing appearance.");
   }
   const drawMode = object?.drawMode;
-  if (!drawMode) return 'The path fill/stroke mode could not be read safely.';
+  if (!drawMode) return tr("The path fill/stroke mode could not be read safely.");
   if (Number(drawMode.fillMode || 0) !== 0) {
     const selectedBounds = pathSubpathPointBounds(subpaths[selectedSubpathIndex]);
     const coupled = subpaths.some((subpath, index) => (
       index !== selectedSubpathIndex && pathBoundsIntersect(selectedBounds, pathSubpathPointBounds(subpath))
     ));
     if (coupled) {
-      return 'This filled compound path may use containment, overlap, or an even-odd hole. Detaching it would change the fill.';
+      return tr("This filled compound path may use containment, overlap, or an even-odd hole. Detaching it would change the fill.");
     }
-    return 'Filled paths stay compound because PDFium cannot prove that Pattern/ICC color, overprint, and fill semantics survive detachment.';
+    return tr("Filled paths stay compound because PDFium cannot prove that Pattern/ICC color, overprint, and fill semantics survive detachment.");
   }
-  if (!drawMode.stroke) return 'The selected compound path has neither a safe fill nor a visible stroke.';
+  if (!drawMode.stroke) return tr("The selected compound path has neither a safe fill nor a visible stroke.");
   if (!object?.strokeColor || !Number.isFinite(Number(object?.strokeWidth)) || !object?.lineStyle) {
-    return 'The complete stroke color, width, cap, join, or dash state could not be read safely.';
+    return tr("The complete stroke color, width, cap, join, or dash state could not be read safely.");
   }
   return '';
 }
@@ -46641,8 +46652,8 @@ function PathIsolationEditor({ page, object, segments, zoom, onChange, onCommit,
     };
   }, [measureBar]);
   const subpathCount = pathEditorSubpaths(segments).length;
-  const pointNeeded = selectedPointRole === 'anchor' ? 'This point does not allow it.' : 'Select an anchor point first.';
-  const detachTitle = detachBlockReason || `Detach subpath ${selectedSubpathIndex + 1} as a native PDF object`;
+  const pointNeeded = selectedPointRole === 'anchor' ? tr("This point does not allow it.") : tr("Select an anchor point first.");
+  const detachTitle = detachBlockReason || tr("Detach subpath {v1} as a native PDF object", { v1: selectedSubpathIndex + 1 });
   const splitSelected = () => {
     const next = splitPathSegmentAtIndex(segments, selectedPointIndex);
     if (!next) return;
@@ -46801,39 +46812,39 @@ function PathIsolationEditor({ page, object, segments, zoom, onChange, onCommit,
       className="oo-pdf-path-isolation-editor"
       role="dialog"
       aria-modal="false"
-      aria-label="Path isolation editor"
+      aria-label={tr("Path isolation editor")}
     >
       <BodyClass name="oo-pdf-path-editing" active />
       {barAnchor && barRoot && createPortal(<MiniToolbarHost
-        toolbar={{ reason: 'path', key: 'path', label: 'Edit path', ...barAnchor, touch: isCoarsePdfPointer() }}
+        toolbar={{ reason: 'path', key: 'path', label: tr("Edit path"), ...barAnchor, touch: isCoarsePdfPointer() }}
         onHost={setBarHost} />, barRoot)}
       {barHost && createPortal(<>
-        <button type="button" disabled={!canSplitSelected} aria-label="Split segment"
-          title={canSplitSelected ? 'Split the selected line or Bezier segment and add a point' : `Split segment: ${pointNeeded}`}
+        <button type="button" disabled={!canSplitSelected} aria-label={tr("Split segment")}
+          title={canSplitSelected ? tr("Split the selected line or Bezier segment and add a point") : tr("Split segment: {pointNeeded}", { pointNeeded })}
           onClick={splitSelected}><Icon name="split" /></button>
-        <button type="button" disabled={!canConvertSelected} aria-label="Line / Bezier"
-          title={canConvertSelected ? 'Switch the selected segment between line and Bezier' : `Line / Bezier: ${pointNeeded}`}
+        <button type="button" disabled={!canConvertSelected} aria-label={tr("Line / Bezier")}
+          title={canConvertSelected ? tr("Switch the selected segment between line and Bezier") : tr("Line / Bezier: {pointNeeded}", { pointNeeded })}
           onClick={convertSelected}><Icon name="pen-tool" /></button>
-        <button type="button" disabled={!canDeleteSelected} aria-label="Delete segment"
-          title={canDeleteSelected ? 'Delete the selected segment' : `Delete segment: ${pointNeeded}`}
+        <button type="button" disabled={!canDeleteSelected} aria-label={tr("Delete segment")}
+          title={canDeleteSelected ? tr("Delete the selected segment") : tr("Delete segment: {pointNeeded}", { pointNeeded })}
           onClick={deleteSelected}><Icon name="trash-2" /></button>
-        <button ref={overflowRef} type="button" aria-label="More path actions" aria-haspopup="menu" aria-expanded={Boolean(overflow)}
-          title={`More: ${selectedSubpathClosed ? 'open path' : 'close path'}, reverse, detach subpath · ${segments.length} points, ${subpathCount} subpaths`}
+        <button ref={overflowRef} type="button" aria-label={tr("More path actions")} aria-haspopup="menu" aria-expanded={Boolean(overflow)}
+          title={tr("More: {v1}, reverse, detach subpath · {v2} points, {subpathCount} subpaths", { v1: selectedSubpathClosed ? tr("open path") : tr("close path"), v2: segments.length, subpathCount })}
           onClick={() => {
             const box = overflowRef.current?.getBoundingClientRect();
             setOverflow(box ? { x: box.left, y: box.bottom + 4 } : null);
           }}><Icon name="ellipsis" /></button>
         <span className="oo-pdf-path-bar-gap" aria-hidden="true" />
-        <button type="button" className="oo-pdf-path-text" onClick={onCancel} title="Discard the changes (Esc)">Cancel</button>
-        <button type="button" className="oo-pdf-path-text oo-pdf-path-apply" aria-label="Apply path" onClick={onCommit}
-          title="Apply the changes (Enter)">Done</button>
+        <button type="button" className="oo-pdf-path-text" onClick={onCancel} title={tr("Discard the changes (Esc)")}>{tr("Cancel")}</button>
+        <button type="button" className="oo-pdf-path-text oo-pdf-path-apply" aria-label={tr("Apply path")} onClick={onCommit}
+          title={tr("Apply the changes (Enter)")}>{tr("Done")}</button>
       </>, barHost)}
-      {overflow && <PdfContextMenu x={overflow.x} y={overflow.y} label="More path actions" onClose={() => setOverflow(null)} items={[
-        { label: selectedSubpathClosed ? 'Open path' : 'Close path', icon: 'minus', disabled: !selectedSubpath, run: toggleClosed,
-          title: selectedSubpath ? undefined : 'Select a point of the subpath first.' },
-        { label: 'Reverse', icon: 'arrow-left-right', disabled: !selectedSubpath, run: reverseSubpath,
-          title: selectedSubpath ? 'Reverse the direction of the selected subpath' : 'Select a point of the subpath first.' },
-        { label: detaching ? 'Detaching…' : selectedSubpathIndex >= 0 ? `Detach subpath ${selectedSubpathIndex + 1}` : 'Detach subpath', icon: 'scissors',
+      {overflow && <PdfContextMenu x={overflow.x} y={overflow.y} label={tr("More path actions")} onClose={() => setOverflow(null)} items={[
+        { label: selectedSubpathClosed ? tr("Open path") : tr("Close path"), icon: 'minus', disabled: !selectedSubpath, run: toggleClosed,
+          title: selectedSubpath ? undefined : tr("Select a point of the subpath first.") },
+        { label: tr("Reverse"), icon: 'arrow-left-right', disabled: !selectedSubpath, run: reverseSubpath,
+          title: selectedSubpath ? tr("Reverse the direction of the selected subpath") : tr("Select a point of the subpath first.") },
+        { label: detaching ? tr("Detaching…") : selectedSubpathIndex >= 0 ? tr("Detach subpath {v1}", { v1: selectedSubpathIndex + 1 }) : tr("Detach subpath"), icon: 'scissors',
           disabled: detaching || Boolean(detachBlockReason), run: detachSubpath, title: detachTitle },
         // A tooltip on a disabled item does not show, so the reason a detach is unsafe stays visible.
         ...(selectedSubpath && detachBlockReason ? [{ note: detachBlockReason }] : []),
@@ -46877,8 +46888,8 @@ function PathIsolationEditor({ page, object, segments, zoom, onChange, onCommit,
               type="button"
               tabIndex={selectedPointIndex === index || (selectedPointIndex == null && index === 0) ? 0 : -1}
               data-path-point-index={index}
-              aria-label={`${role === 'control' ? 'Bezier control point' : role === 'subpath' ? 'Subpath start' : 'Path anchor'} ${index + 1}, x ${Number(point.x).toFixed(1)}, y ${Number(point.y).toFixed(1)}`}
-              title={`${role === 'control' ? 'Bezier control' : role === 'subpath' ? 'Subpath start' : 'Anchor'} ${index + 1}`}
+              aria-label={`${role === 'control' ? tr("Bezier control point") : role === 'subpath' ? tr("Subpath start") : tr("Path anchor")} ${index + 1}, x ${fmt.number(point.x, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}, y ${fmt.number(point.y, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`}
+              title={`${role === 'control' ? tr("Bezier control") : role === 'subpath' ? tr("Subpath start") : tr("Anchor")} ${index + 1}`}
               style={{ left: `${(point.x / width) * 100}%`, top: `${(point.y / height) * 100}%` }}
               onPointerDown={(event) => startPointDrag(event, index)}
               onClick={() => setSelectedPointIndex(index)}
@@ -47112,7 +47123,7 @@ function AnnotationObject({ page, ann, zoom, zIndex, paintLayer = 0, selected, e
   const hasOrientedHit = Boolean(contentStyle && !editing && !ann.liveCommitted);
   const autoWidthStyle = ann.type === 'text' && ann.autoWidth === true
     ? fontPreviewStyleForTextLike(ann, 'helvetica', uploadedPreviewFamilies) : null;
-  const placeholder = ann.pendingNativeInsert ? 'Type text' : undefined;
+  const placeholder = ann.pendingNativeInsert ? tr("Type text") : undefined;
   const autoWidthFor = text => {
     // Only typing makes the box grow: opened and left as it is, it must not become a step of its own.
     const typedIn = String(text ?? '') !== String(ann.text ?? '');
@@ -47696,14 +47707,14 @@ function AnnotationObject({ page, ann, zoom, zIndex, paintLayer = 0, selected, e
               className="oo-pdf-arrow-endpoint"
               style={arrowEndpointStyle(ann, Number(ann.x1 || 0), Number(ann.y1 || 0), page, zoom)}
               role="button"
-              aria-label="Move arrow start"
+              aria-label={tr("Move arrow start")}
               onPointerDown={(event) => start(event, 'arrow-start')}
             />
             <span
               className="oo-pdf-arrow-endpoint"
               style={arrowEndpointStyle(ann, Number(ann.x2 ?? ann.w ?? 0), Number(ann.y2 ?? ann.h ?? 0), page, zoom)}
               role="button"
-              aria-label="Move arrow end"
+              aria-label={tr("Move arrow end")}
               onPointerDown={(event) => start(event, 'arrow-end')}
             />
           </>
@@ -47732,7 +47743,7 @@ function AnnotationObject({ page, ann, zoom, zIndex, paintLayer = 0, selected, e
           </>
         )}
         {selected && !editing && ann.type !== 'comment' && !ann.imported && (
-          <ObjectRotationHandle disabled={locked} label={`Rotate ${annotationLabel(ann)}`} style={annotationRotateHandleStyle(ann, zoom)} onRotate={degrees => onUpdate(ann.id, annotationRotationPatch(ann, degrees), {
+          <ObjectRotationHandle disabled={locked} label={tr("Rotate {v1}", { v1: annotationLabel(ann) })} style={annotationRotateHandleStyle(ann, zoom)} onRotate={degrees => onUpdate(ann.id, annotationRotationPatch(ann, degrees), {
             commitGesture: true,
             gestureReason: 'annotation-rotate-handle',
             gestureKind: GestureKind.ROTATE,
@@ -47753,11 +47764,11 @@ function AnnotationObject({ page, ann, zoom, zIndex, paintLayer = 0, selected, e
           onClick={(event) => event.stopPropagation()}
         >
           <div className="oo-pdf-comment-popover-head">
-            <span>{ann.title || 'Comment'}</span>
+            <span>{ann.title || tr("Comment")}</span>
             <button
               type="button"
               className="oo-pdf-icon-button small"
-              aria-label="Minimize comment"
+              aria-label={tr("Minimize comment")}
               onPointerDown={(event) => {
                 event.preventDefault();
                 event.stopPropagation();
@@ -47781,11 +47792,11 @@ function AnnotationObject({ page, ann, zoom, zIndex, paintLayer = 0, selected, e
                 setCommentMinimized(true);
                 setCommentPopover(null);
                 onMinimizeComment?.();
-              }}>Done</Button>}
+              }}>{tr("Done")}</Button>}
           </div>
           <textarea
             value={ann.text || ''}
-            placeholder="Comment"
+            placeholder={tr("Comment")}
             disabled={locked}
             autoFocus={!objectRef.current?.pdfChosenByHistory}
             onFocus={(event) => {
@@ -47853,17 +47864,17 @@ function SelectionMarquee({ rect, zoom, zIndex }) {
 
 // The Arrange popover of a multi-selection: objects to each other, evenly
 // spaced (three or more), or the whole selection on its page.
-const ARRANGE_SECTIONS = [
-  { label: 'Align objects', minItems: 2, actions: [
+const arrangeSections = () => [
+  { label: tr('Align objects'), minItems: 2, actions: [
     ['align-left', 'objects-align-left', 'Align left edges'], ['align-center', 'objects-align-center', 'Align centers'],
     ['align-right', 'objects-align-right', 'Align right edges'], ['align-top', 'objects-align-top', 'Align top edges'],
     ['align-middle', 'objects-align-middle', 'Align middles'], ['align-bottom', 'objects-align-bottom', 'Align bottom edges'],
   ] },
-  { label: 'Equal spacing', minItems: 3, actions: [
+  { label: tr('Equal spacing'), minItems: 3, actions: [
     ['distribute-horizontal', 'objects-distribute-horizontal', 'Space horizontally'],
     ['distribute-vertical', 'objects-distribute-vertical', 'Space vertically'],
   ] },
-  { label: 'Place on page', minItems: 1, actions: [
+  { label: tr('Place on page'), minItems: 1, actions: [
     ['page-left', 'objects-align-left', 'To the left page edge'], ['page-center', 'objects-align-center', 'Center across the page'],
     ['page-right', 'objects-align-right', 'To the right page edge'], ['page-top', 'objects-align-top', 'To the top page edge'],
     ['page-middle', 'objects-align-middle', 'Center down the page'], ['page-bottom', 'objects-align-bottom', 'To the bottom page edge'],
@@ -48043,18 +48054,18 @@ function MultiSelectionBox({ items, zoom, zIndex, locked = false, onMove, limitM
   const canGroup = canMaterializeGroup || canGroupShapes;
   const groupBlockedReason = canGroup ? '' : annotationCount
     ? annotationCount === items.length
-      ? 'PDF annotations cannot currently be combined into an editable group.'
-      : 'PDF page content and annotations use different object stacks and cannot be grouped together.'
+      ? tr("PDF annotations cannot currently be combined into an editable group.")
+      : tr("PDF page content and annotations use different object stacks and cannot be grouped together.")
     : items.some(item => item.item?.nested || (Array.isArray(item.item?.formPath) && item.item.formPath.length))
-      ? 'Nested PDF objects cannot be grouped separately from their containing Form.'
-      : 'Only editable top-level PDF page content can be grouped.';
+      ? tr("Nested PDF objects cannot be grouped separately from their containing Form.")
+      : tr("Only editable top-level PDF page content can be grouped.");
   const compactGroupBlockedReason = annotationCount
     ? annotationCount === items.length
-      ? 'Group unavailable for PDF annotations.'
-      : 'Group unavailable: mixed PDF content and annotations.'
+      ? tr("Group unavailable for PDF annotations.")
+      : tr("Group unavailable: mixed PDF content and annotations.")
     : items.some(item => item.item?.nested || (Array.isArray(item.item?.formPath) && item.item.formPath.length))
-      ? 'Group unavailable: nested objects stay with their Form.'
-      : 'Group unavailable: select top-level PDF content.';
+      ? tr("Group unavailable: nested objects stay with their Form.")
+      : tr("Group unavailable: select top-level PDF content.");
   // `taken`: this press selected the group; its click does not narrow the selection to the member under it.
   const start = (event, mode = 'move', captureTarget = null, handle = '', { taken = false } = {}) => {
     if (event.button > 0) return;
@@ -48283,23 +48294,23 @@ function MultiSelectionBox({ items, zoom, zIndex, locked = false, onMove, limitM
       >
         <ChromePopoverButton
           id="arrange"
-          label="Arrange selection"
-          title={`Align or space the ${items.length} selected objects`}
+          label={tr("Arrange selection")}
+          title={tr("Align or space the {v1} selected objects", { v1: items.length })}
           iconName="objects-align-left"
-          text={`Arrange ${items.length}`}
+          text={tr("Arrange {v1}", { v1: items.length })}
           placement={arrangePlacement}
           className="oo-pdf-arrange"
-          panelLabel="Arrange selection"
+          panelLabel={tr("Arrange selection")}
           open={arrangeOpen}
           onOpenChange={toggleArrange}
           disabled={locked}
         >
-          {ARRANGE_SECTIONS.map(section => (
+          {arrangeSections().map(section => (
             <div key={section.label} className="oo-pdf-arrange-section" role="group" aria-label={section.label}>
               <span className="oo-pdf-caption">{section.label}</span>
               <div className="oo-pdf-arrange-row">
                 {section.actions.map(([value, iconName, label]) => (
-                  <button key={value} type="button" className="oo-pdf-chrome-button" aria-label={label} title={label}
+                  <button key={value} type="button" className="oo-pdf-chrome-button" aria-label={tr(label)} title={tr(label)}
                     disabled={section.minItems > items.length}
                     onClick={() => { setArrangeOpen(false); onArrange?.(value); }}>
                     <Icon name={iconName} />
@@ -48313,9 +48324,9 @@ function MultiSelectionBox({ items, zoom, zIndex, locked = false, onMove, limitM
           type="button"
           className="oo-pdf-chrome-button has-text oo-pdf-multi-group"
           disabled={locked || !canGroup}
-          title={locked ? 'Unlock every selected layer before grouping.' : isShapeGroup ? 'Ungroup these shapes'
-            : canGroupShapes ? 'Keep these shapes together' : canMaterializeGroup
-            ? 'Create native Form XObject group'
+          title={locked ? tr("Unlock every selected layer before grouping.") : isShapeGroup ? tr("Ungroup these shapes")
+            : canGroupShapes ? tr("Keep these shapes together") : canMaterializeGroup
+            ? tr("Create native Form XObject group")
             : groupBlockedReason}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => {
@@ -48325,7 +48336,7 @@ function MultiSelectionBox({ items, zoom, zIndex, locked = false, onMove, limitM
           }}
         >
           <Icon name="combine" />
-          <span className="oo-pdf-chrome-button-text">{isShapeGroup ? 'Ungroup' : 'Group'}</span>
+          <span className="oo-pdf-chrome-button-text">{isShapeGroup ? tr("Ungroup") : tr("Group")}</span>
         </button>
       {!canGroup && (
         <span className="oo-pdf-muted oo-pdf-multi-group-note" role="status" aria-label={groupBlockedReason}>
@@ -48336,7 +48347,7 @@ function MultiSelectionBox({ items, zoom, zIndex, locked = false, onMove, limitM
       {/* The group rotate handle lives on the frame itself, top centre, like
           every single-object handle — not in the actions bar off to the
           right, where it read as unrelated to the selection. */}
-      <button ref={rotateHandleRef} type="button" className="oo-pdf-rotate-handle is-multi-frame" aria-label="Rotate selection" disabled={locked}
+      <button ref={rotateHandleRef} type="button" className="oo-pdf-rotate-handle is-multi-frame" aria-label={tr("Rotate selection")} disabled={locked}
         style={rotateHandleCorrection || undefined}
         onPointerDown={event => { event.stopPropagation(); start(event, 'rotate'); }}
         onKeyDown={event => {
@@ -48349,7 +48360,7 @@ function MultiSelectionBox({ items, zoom, zIndex, locked = false, onMove, limitM
         }}>
         <Icon name="rotate-cw" />
       </button>
-      <span className="oo-pdf-resize se" aria-label="Resize selection" role="button" aria-disabled={locked} tabIndex={locked ? -1 : 0}
+      <span className="oo-pdf-resize se" aria-label={tr("Resize selection")} role="button" aria-disabled={locked} tabIndex={locked ? -1 : 0}
         onPointerDown={event => start(event, 'resize')}
         onKeyDown={event => {
           if (locked) return;
@@ -48364,7 +48375,7 @@ function MultiSelectionBox({ items, zoom, zIndex, locked = false, onMove, limitM
     {!locked && <div ref={gripsRef} className="oo-pdf-multi-grips" aria-hidden="true" style={{ ...style, zIndex: 100001 }}
       onPointerMove={move} onPointerUp={stop} onPointerCancel={cancel} onLostPointerCapture={cancel}>
       {['nw', 'ne', 'se', 'sw'].map(corner => <span key={`turn-${corner}`} className={`oo-pdf-rotate-zone ${corner}`}
-        title="Drag to rotate; Shift for 15° steps" onPointerDown={event => { if (!event.button && !passPressToInk(event)) start(event, 'rotate'); }} />)}
+        title={tr("Drag to rotate; Shift for 15° steps")} onPointerDown={event => { if (!event.button && !passPressToInk(event)) start(event, 'rotate'); }} />)}
       {['nw', 'ne', 'se', 'sw'].map(corner => <span key={corner} className={`oo-pdf-resize ${corner}`}
         onPointerDown={event => { if (!event.button) start(event, 'resize', null, corner); }} />)}
     </div>}
@@ -48601,12 +48612,12 @@ function layerReorderBlockedReason(sourceLayer, destinationLayer) {
   const destinationClass = layerOrderClass(destinationLayer);
   if (sourceClass === 'unsupported' || destinationClass === 'unsupported') {
     return sourceLayer?.item?.semanticBindingError || destinationLayer?.item?.semanticBindingError ||
-      'This text line has not yet been matched to its native PDF objects.';
+      tr("This text line has not yet been matched to its native PDF objects.");
   }
   if (sourceClass !== destinationClass) {
-    return 'Page content and annotations keep separate stacking orders.';
+    return tr("Page content and annotations keep separate stacking orders.");
   }
-  return 'Inside a group. Select the group to reorder it.';
+  return tr("Inside a group. Select the group to reorder it.");
 }
 
 function imageDataToImageBitmapSource(image) {
@@ -48884,7 +48895,7 @@ function RedactSearchDialog({ open, onClose, onFind, onMark }) {
       setChosen(new Set(found.matches.map(match => match.id)));
     } catch (error) {
       setResult(null);
-      setNotice({ tone: 'error', title: 'Search failed', message: error?.message || 'The text could not be searched.' });
+      setNotice({ tone: 'error', title: tr("Search failed"), message: error?.message || tr("The text could not be searched.") });
     } finally {
       setBusy(false);
     }
@@ -48905,8 +48916,8 @@ function RedactSearchDialog({ open, onClose, onFind, onMark }) {
         sparedReplies: result.matches.filter(match => match.reply && !chosen.has(match.id)).map(match => match.reply),
         spared: result.matches.filter(match => match.comment && !chosen.has(match.id)).flatMap(match => match.rects.map(rect => ({ pageId: match.pageId, ...rect }))) });
       setNotice(outcome?.ok
-        ? { tone: 'success', title: places ? 'Marked for redaction' : 'Removed', message: outcome.message }
-        : { tone: 'error', title: 'Marking failed', message: outcome?.message || 'The redaction marks could not be added.' });
+        ? { tone: 'success', title: places ? tr("Marked for redaction") : tr("Removed"), message: outcome.message }
+        : { tone: 'error', title: tr("Marking failed"), message: outcome?.message || tr("The redaction marks could not be added.") });
       if (outcome?.ok) {
         setResult(null);
         setChosen(new Set());
@@ -48922,24 +48933,24 @@ function RedactSearchDialog({ open, onClose, onFind, onMark }) {
     <div className="oo-pdf-modal-backdrop" role="presentation" onMouseDown={(event) => {
       if (event.target === event.currentTarget) onClose();
     }}>
-      <section ref={dialogRef} className="oo-pdf-redact-search-modal" role="dialog" aria-modal="true" aria-label="Find and redact" tabIndex={-1}>
+      <section ref={dialogRef} className="oo-pdf-redact-search-modal" role="dialog" aria-modal="true" aria-label={tr("Find and redact")} tabIndex={-1}>
         <div className="oo-pdf-drawer-head">
-          <strong>Find and redact</strong>
-          <button className="oo-pdf-icon-button" type="button" aria-label="Close" onClick={onClose}><Icon name="x" /></button>
+          <strong>{tr("Find and redact")}</strong>
+          <button className="oo-pdf-icon-button" type="button" aria-label={tr("Close")} onClick={onClose}><Icon name="x" /></button>
         </div>
         <form className="oo-pdf-redact-search-form" onSubmit={search}>
-          <label>Text <input autoFocus type="search" value={query} placeholder="Name, number, word…" onChange={(event) => setQuery(event.target.value)} /></label>
-          <Checkbox checked={caseSensitive} onChange={setCaseSensitive} label="Match case" />
-          <Checkbox checked={wholeWord} onChange={setWholeWord} label="Whole words only" />
-          <Button type="submit" disabled={!query.trim() || busy}>{busy && !result ? 'Searching…' : 'Find matches'}</Button>
+          <label>{tr("Text")} <input autoFocus type="search" value={query} placeholder={tr("Name, number, word…")} onChange={(event) => setQuery(event.target.value)} /></label>
+          <Checkbox checked={caseSensitive} onChange={setCaseSensitive} label={tr("Match case")} />
+          <Checkbox checked={wholeWord} onChange={setWholeWord} label={tr("Whole words only")} />
+          <Button type="submit" disabled={!query.trim() || busy}>{busy && !result ? tr("Searching…") : tr("Find matches")}</Button>
         </form>
-        <div className="oo-pdf-mini-stat">Text inside pictures is not searched. Look through the pages before you save.</div>
+        <div className="oo-pdf-mini-stat">{tr("Text inside pictures is not searched. Look through the pages before you save.")}</div>
         {result && (
           <>
             <div className="oo-pdf-mini-stat" role="status">
               {result.matches.length
-                ? `${result.matches.length} match${result.matches.length === 1 ? '' : 'es'} on ${pageCount} page${pageCount === 1 ? '' : 's'}. Review them before marking.`
-                : 'No matches in the page text, form fields or stamps.'}
+                ? tr.plural("{n} match on {pages}. Review them before marking.", "{n} matches on {pages}. Review them before marking.", result.matches.length, { pages: tr.plural("{n} page", "{n} pages", pageCount) })
+                : tr("No matches in the page text, form fields or stamps.")}
             </div>
             {notSearched.length > 0 && (
               <div className="oo-pdf-warning" role="note" data-redact-not-searched>
@@ -48949,10 +48960,10 @@ function RedactSearchDialog({ open, onClose, onFind, onMark }) {
             {result.matches.length > 0 && (
               <>
                 <div className="oo-pdf-redact-search-bulk">
-                  <Button size="sm" onClick={() => setChosen(new Set(result.matches.map(match => match.id)))}>Select all</Button>
-                  <Button size="sm" onClick={() => setChosen(new Set())}>Select none</Button>
+                  <Button size="sm" onClick={() => setChosen(new Set(result.matches.map(match => match.id)))}>{tr("Select all")}</Button>
+                  <Button size="sm" onClick={() => setChosen(new Set())}>{tr("Select none")}</Button>
                 </div>
-                <ul className="oo-pdf-redact-search-list" aria-label="Matches">
+                <ul className="oo-pdf-redact-search-list" aria-label={tr("Matches")}>
                   {result.matches.map(match => (
                     <li key={match.id}>
                       <Checkbox checked={chosen.has(match.id)} onChange={(checked) => setChosen(current => {
@@ -48961,8 +48972,8 @@ function RedactSearchDialog({ open, onClose, onFind, onMark }) {
                         else next.delete(match.id);
                         return next;
                       })} label={match.place
-                        ? <>Page {match.pageIndex + 1}, {match.place}: <mark>{match.text}</mark></>
-                        : <>Page {match.pageIndex + 1}: …{match.before}<mark>{match.text}</mark>{match.after}…</>} />
+                        ? <>{tr("Page")} {match.pageIndex + 1}, {match.place}: <mark>{match.text}</mark></>
+                        : <>{tr("Page")} {match.pageIndex + 1}: …{match.before}<mark>{match.text}</mark>{match.after}…</>} />
                     </li>
                   ))}
                 </ul>
@@ -48970,29 +48981,29 @@ function RedactSearchDialog({ open, onClose, onFind, onMark }) {
             )}
             {elsewhereCount > 0 && (
               <div className="oo-pdf-warning" role="note" data-redact-elsewhere>
-                Also found outside the page text:
-                {elsewhere.bookmarks.length > 0 && ` ${elsewhere.bookmarks.length} bookmark${elsewhere.bookmarks.length === 1 ? '' : 's'}`}
-                {elsewhere.metadata.length > 0 && ` · document properties (${elsewhere.metadata.join(', ')})`}
-                {elsewhere.annotations.length > 0 && ` · ${elsewhere.annotations.length} comment${elsewhere.annotations.length === 1 ? '' : 's'} or annotation${elsewhere.annotations.length === 1 ? '' : 's'}`}
-                {elsewhere.xmp && ' · the file information (Metadata > Strip metadata removes it)'}
-                {attachments.found.length > 0 && ` · attached file${attachments.found.length === 1 ? '' : 's'} ${names(attachments.found)}`}
-                {attachments.unsearchable.length > 0 && ` · possibly in ${names(attachments.unsearchable)} (attached, cannot be searched here)`}
-                . Page redaction does not remove it there.
-                <Checkbox checked={removeElsewhere} onChange={setRemoveElsewhere} label={<>Also remove it from bookmarks, document properties and comments{leavingFiles > 0 && `, and leave out ${leavingFiles === 1 ? 'this attached file' : 'these attached files'}`}</>} />
+                {tr("Also found outside the page text:")}
+                {elsewhere.bookmarks.length > 0 && tr.plural(" {n} bookmark", " {n} bookmarks", elsewhere.bookmarks.length)}
+                {elsewhere.metadata.length > 0 && tr(" · document properties ({v1})", { v1: elsewhere.metadata.join(', ') })}
+                {elsewhere.annotations.length > 0 && tr.plural(" · {n} comment or annotation", " · {n} comments or annotations", elsewhere.annotations.length)}
+                {elsewhere.xmp && tr(" · the file information (Metadata > Strip metadata removes it)")}
+                {attachments.found.length > 0 && tr.plural(" · attached file {files}", " · attached files {files}", attachments.found.length, { files: names(attachments.found) })}
+                {attachments.unsearchable.length > 0 && tr(" · possibly in {v1} (attached, cannot be searched here)", { v1: names(attachments.unsearchable) })}
+                {tr(". Page redaction does not remove it there.")}
+                <Checkbox checked={removeElsewhere} onChange={setRemoveElsewhere} label={<>{tr("Also remove it from bookmarks, document properties and comments")}{leavingFiles > 0 && tr(", and leave out {v1}", { v1: leavingFiles === 1 ? tr("this attached file") : tr("these attached files") })}</>} />
               </div>
             )}
             {attachments.unread && (
               <div className="oo-pdf-warning" role="note" data-redact-attachments-unread>
-                It could not be checked whether this PDF has attached files. Saving asks about them.
+                {tr("It could not be checked whether this PDF has attached files. Saving asks about them.")}
               </div>
             )}
             {attachments.without.length > 0 && (
               <div className="oo-pdf-mini-stat" data-redact-attachments-without>
-                Not found in the attached file{attachments.without.length === 1 ? '' : 's'} {names(attachments.without)}. A data file can write a date or an amount differently.
+                {attachments.without.length === 1 ? tr("Not found in the attached file") : tr("Not found in the attached files")} {names(attachments.without)}{tr(". A data file can write a date or an amount differently.")}
               </div>
             )}
             <button type="button" className="oo-pdf-primary" disabled={busy || (!selected.length && !(removeElsewhere && elsewhereCount))} onClick={() => { void mark(); }}>
-              {selected.length ? [places && `Mark ${places} for redaction`, replies && `${places ? 'delete' : 'Delete'} ${replies} repl${replies === 1 ? 'y' : 'ies'}`].filter(Boolean).join(', ') : leavingFiles ? 'Remove from everywhere listed' : 'Remove from bookmarks, properties and comments'}
+              {selected.length ? [places && tr("Mark {places} for redaction", { places }), replies && tr.plural("{v1} {n} reply", "{v1} {n} replies", replies, { v1: places ? tr('delete') : tr("Delete") })].filter(Boolean).join(', ') : leavingFiles ? tr("Remove from everywhere listed") : tr("Remove from bookmarks, properties and comments")}
             </button>
           </>
         )}
@@ -49052,7 +49063,7 @@ function ToolOptionsBar({
   // the same place: kind or state → font → paint (colours, then width or size) → opacity → more (author, options, actions) → ✕.
   // Dialogs are portaled and stay outside the bar, so Escape in a dialog closes the dialog, not the tool.
   const blockBar = (groups, after = null) => <>
-    <UiToolOptionsBar label={`${active.label} options`} closeLabel={`Close ${active.label} tool`} onClose={closeTool}
+    <UiToolOptionsBar label={tr("{v1} options", { v1: active.label })} closeLabel={tr("Close {v1} tool", { v1: active.label })} onClose={closeTool}
       className={`oo-pdf-contextbar tool-${tool}`}>
       {groups}
     </UiToolOptionsBar>
@@ -49060,11 +49071,11 @@ function ToolOptionsBar({
   </>;
   // Opacity in percent, a number field like the measure bar's line width. A highlight is drawn at 55 % at most (the text
   // stays readable); its field ends there. The group is not named "Opacity", so the field is the only thing with that name.
-  const opacityGroup = (max = 1) => <ToolOptionsGroup key="opacity" label="Transparency">
-    <NumberField label="Opacity" labelPosition="hidden" title="Opacity" width="sm" unit="%" min={5} max={Math.round(max * 100)} step={5} decimals={1}
+  const opacityGroup = (max = 1) => <ToolOptionsGroup key="opacity" label={tr("Transparency")}>
+    <NumberField label={tr("Opacity")} labelPosition="hidden" title={tr("Opacity")} width="sm" unit="%" min={5} max={Math.round(max * 100)} step={5} decimals={1}
       value={Math.round(Math.min(opacityValue, max) * 1000) / 10} onCommit={percent => patchShape({ opacity: Math.min(max, Math.max(0.05, percent / 100)) })} />
   </ToolOptionsGroup>;
-  const strokeWidthField = <GeometryNumber label="Stroke width" labelPosition="hidden" width="sm" unit="pt" draftKey="tool:shape:stroke-width" min={0}
+  const strokeWidthField = <GeometryNumber label={tr("Stroke width")} labelPosition="hidden" width="sm" unit="pt" draftKey="tool:shape:stroke-width" min={0}
     value={shapeStyle.strokeWidth} onCommit={strokeWidth => patchShape({ strokeWidth })} />;
 
   if (tool === 'text') {
@@ -49072,17 +49083,17 @@ function ToolOptionsBar({
     const italic = (shapeStyle.fontStyle || 'normal') === 'italic';
     const toggleFace = patch => patchShape(uploadedFontStylePatch(fontCatalog, shapeStyle, patch) || patch);
     return blockBar([
-      <ToolOptionsGroup key="font" label="Typeface">
+      <ToolOptionsGroup key="font" label={tr("Typeface")}>
         <FontSelect block value={textFontSelectValue(shapeStyle)} uploadedFonts={fontCatalog}
           onChange={fontValue => patchShape(uploadedFontSelectionPatch(fontValue, fontCatalog))} />
-        <ToggleButton label="Bold" icon="bold" pressed={bold} onPressedChange={on => toggleFace({ fontWeight: on ? '700' : '400' })}
+        <ToggleButton data-pdf-action="Bold" label={tr("Bold")} icon="bold" pressed={bold} onPressedChange={on => toggleFace({ fontWeight: on ? '700' : '400' })}
           disabled={!canToggleRealFontVariant(fontCatalog, shapeStyle, { fontWeight: bold ? '400' : '700' })} />
-        <ToggleButton label="Italic" icon="italic" pressed={italic} onPressedChange={on => toggleFace({ fontStyle: on ? 'italic' : 'normal' })}
+        <ToggleButton data-pdf-action="Italic" label={tr("Italic")} icon="italic" pressed={italic} onPressedChange={on => toggleFace({ fontStyle: on ? 'italic' : 'normal' })}
           disabled={!canToggleRealFontVariant(fontCatalog, shapeStyle, { fontStyle: italic ? 'normal' : 'italic' })} />
       </ToolOptionsGroup>,
-      <ToolOptionsGroup key="paint" label="Paint">
-        <ColorWell label="Color" value={shapeStyle.textColor} onChange={textColor => patchShape({ textColor })} />
-        <GeometryNumber label="Size" labelPosition="hidden" width="sm" unit="pt" presets={FONT_SIZE_PRESETS} draftKey="tool:text:font-size" min={4}
+      <ToolOptionsGroup key="paint" label={tr("Paint")}>
+        <ColorWell label={tr("Color")} value={shapeStyle.textColor} onChange={textColor => patchShape({ textColor })} />
+        <GeometryNumber label={tr("Size")} labelPosition="hidden" width="sm" unit="pt" presets={FONT_SIZE_PRESETS} draftKey="tool:text:font-size" min={4}
           value={shapeStyle.fontSize} onCommit={fontSize => patchShape({ fontSize })} />
       </ToolOptionsGroup>,
       opacityGroup(),
@@ -49092,10 +49103,10 @@ function ToolOptionsBar({
   if (tool === 'image') {
     const name = imageToPlace?.name || '';
     return blockBar([
-      <ToolOptionsGroup key="kind" label="Image">
-        <Button variant="quiet" icon="image" onClick={onChooseImage}>Choose</Button>
-        <ToolOptionsStatus tone="neutral" title={name || 'No image is chosen yet: choose one, then place it on the page.'}>
-          {name ? (name.length > 24 ? `${name.slice(0, 23)}…` : name) : 'No image'}
+      <ToolOptionsGroup key="kind" label={tr("Image")}>
+        <Button variant="quiet" icon="image" onClick={onChooseImage}>{tr("Choose")}</Button>
+        <ToolOptionsStatus tone="neutral" title={name || tr("No image is chosen yet: choose one, then place it on the page.")}>
+          {name ? (name.length > 24 ? `${name.slice(0, 23)}…` : name) : tr("No image")}
         </ToolOptionsStatus>
       </ToolOptionsGroup>,
       opacityGroup(),
@@ -49105,18 +49116,18 @@ function ToolOptionsBar({
   if (isShapeTool) {
     const closed = tool === 'rect' || tool === 'ellipse';
     return blockBar([
-      <ToolOptionsGroup key="paint" label="Paint">
+      <ToolOptionsGroup key="paint" label={tr("Paint")}>
         {closed && <>
-          <Checkbox label="Fill" checked={Boolean(shapeStyle.fillEnabled)} onChange={fillEnabled => patchShape({ fillEnabled })} />
-          <ColorWell label="Fill color" value={shapeStyle.fill} onChange={fill => patchShape({ fill, fillEnabled: true })} />
-          <Checkbox label="Stroke" checked={shapeStyle.strokeEnabled !== false} onChange={strokeEnabled => patchShape({ strokeEnabled })} />
-          <ColorWell label="Stroke color" value={shapeStyle.stroke} onChange={stroke => patchShape({ stroke, strokeEnabled: true })} />
+          <Checkbox label={tr("Fill")} checked={Boolean(shapeStyle.fillEnabled)} onChange={fillEnabled => patchShape({ fillEnabled })} />
+          <ColorWell label={tr("Fill color")} value={shapeStyle.fill} onChange={fill => patchShape({ fill, fillEnabled: true })} />
+          <Checkbox label={tr("Stroke")} checked={shapeStyle.strokeEnabled !== false} onChange={strokeEnabled => patchShape({ strokeEnabled })} />
+          <ColorWell label={tr("Stroke color")} value={shapeStyle.stroke} onChange={stroke => patchShape({ stroke, strokeEnabled: true })} />
         </>}
-        {!closed && <ColorWell label="Color" value={shapeStyle.stroke} onChange={stroke => patchShape({ stroke, strokeEnabled: true })} />}
+        {!closed && <ColorWell label={tr("Color")} value={shapeStyle.stroke} onChange={stroke => patchShape({ stroke, strokeEnabled: true })} />}
         {strokeWidthField}
-        <Select label="Line style" labelPosition="hidden" width="sm" value={strokeDashOf(shapeStyle.strokeDash)} options={STROKE_DASH_OPTIONS}
+        <Select label={tr("Line style")} labelPosition="hidden" width="sm" value={strokeDashOf(shapeStyle.strokeDash)} options={STROKE_DASH_OPTIONS}
           onChange={strokeDash => patchShape({ strokeDash })} />
-        {tool === 'rect' && <GeometryNumber label="Corner radius" labelPosition="hidden" width="sm" unit="pt" prefix={<Icon name="corner-radius" />}
+        {tool === 'rect' && <GeometryNumber label={tr("Corner radius")} labelPosition="hidden" width="sm" unit="pt" prefix={<Icon name="corner-radius" />}
           draftKey="tool:shape:corner-radius" min={0} value={shapeStyle.cornerRadius || 0} onCommit={cornerRadius => patchShape({ cornerRadius })} />}
       </ToolOptionsGroup>,
       opacityGroup(),
@@ -49126,8 +49137,8 @@ function ToolOptionsBar({
   if (isMarkupTool) {
     const markupColor = shapeStyle.markupColors?.[tool] || TEXT_MARKUP_DEFAULT_COLOR[tool];
     return blockBar([
-      <ToolOptionsGroup key="paint" label="Paint">
-        <ColorWell label="Color" value={markupColor}
+      <ToolOptionsGroup key="paint" label={tr("Paint")}>
+        <ColorWell label={tr("Color")} value={markupColor}
           onChange={color => patchShape({ markupColors: { ...TEXT_MARKUP_DEFAULT_COLOR, ...(shapeStyle.markupColors || {}), [tool]: color } })} />
       </ToolOptionsGroup>,
       opacityGroup(tool === 'highlight' ? 0.55 : 1),
@@ -49136,16 +49147,16 @@ function ToolOptionsBar({
 
   if (tool === 'redact') {
     return blockBar([
-      <ToolOptionsGroup key="state" label="Redaction">
+      <ToolOptionsGroup key="state" label={tr("Redaction")}>
         <ToolOptionsStatus tone="neutral" icon="shield"
-          title="Export permanently removes content inside marked areas. Dark bars show the characters it removes.">
-          {narrow ? 'On export' : 'Removed on export'}
+          title={tr("Export permanently removes content inside marked areas. Dark bars show the characters it removes.")}>
+          {narrow ? tr("On export") : tr("Removed on export")}
         </ToolOptionsStatus>
       </ToolOptionsGroup>,
       opacityGroup(),
-      <ToolOptionsGroup key="more" label="Marking">
-        <Checkbox label="Snap to text lines" checked={shapeStyle.redactSnapToText !== false} onChange={checked => patchShape({ redactSnapToText: checked })} />
-        {onFindRedactions && <Button variant="quiet" icon="search" open={redactSearchOpen} onClick={() => setRedactSearchOpen(true)}>Find and redact</Button>}
+      <ToolOptionsGroup key="more" label={tr("Marking")}>
+        <Checkbox label={tr("Snap to text lines")} checked={shapeStyle.redactSnapToText !== false} onChange={checked => patchShape({ redactSnapToText: checked })} />
+        {onFindRedactions && <Button variant="quiet" icon="search" open={redactSearchOpen} onClick={() => setRedactSearchOpen(true)}>{tr("Find and redact")}</Button>}
       </ToolOptionsGroup>,
     ], <RedactSearchDialog open={redactSearchOpen} onClose={() => setRedactSearchOpen(false)} onFind={onFindRedactions} onMark={onMarkRedactions} />);
   }
@@ -49153,34 +49164,34 @@ function ToolOptionsBar({
   if (tool === 'sign') {
     const typed = signature.mode !== 'image' && signature.mode !== 'draw';
     // On a phone the finger signs: Draw comes first, and what kind of mark this is last; both were found only by scrolling.
-    const draw = <Button key="draw" variant="quiet" icon="pencil" open={signaturePadOpen} onClick={() => setSignaturePadOpen(true)}>Draw</Button>;
-    const kind = <ToolOptionsGroup key="state" label="Kind of signature">
-      <ToolOptionsStatus tone="neutral" icon="signature" title="Places a visual mark; does not create or validate a certificate signature.">
-        {narrow ? 'Visual mark' : 'Visual mark only'}
+    const draw = <Button key="draw" variant="quiet" icon="pencil" open={signaturePadOpen} onClick={() => setSignaturePadOpen(true)}>{tr("Draw")}</Button>;
+    const kind = <ToolOptionsGroup key="state" label={tr("Kind of signature")}>
+      <ToolOptionsStatus tone="neutral" icon="signature" title={tr("Places a visual mark; does not create or validate a certificate signature.")}>
+        {narrow ? tr("Visual mark") : tr("Visual mark only")}
       </ToolOptionsStatus>
     </ToolOptionsGroup>;
     return blockBar([
       !narrow && kind,
-      <ToolOptionsGroup key="source" label="Source">
+      <ToolOptionsGroup key="source" label={tr("Source")}>
         {narrow && draw}
-        <Button variant="quiet" icon="type" aria-pressed={typed} onClick={() => patchSignature({ mode: 'typed' })}>Typed</Button>
-        <Button variant="quiet" icon="image" onClick={onChooseSignature}>Image</Button>
+        <Button variant="quiet" icon="type" aria-pressed={typed} onClick={() => patchSignature({ mode: 'typed' })}>{tr("Typed")}</Button>
+        <Button variant="quiet" icon="image" onClick={onChooseSignature}>{tr("Image")}</Button>
         {!narrow && draw}
       </ToolOptionsGroup>,
-      typed && <ToolOptionsGroup key="typed" label="Typed signature">
-        <Input label="Text" title="Signature" placeholder="Your name" className="oo-pdf-bar-name" value={signature.text || ''}
+      typed && <ToolOptionsGroup key="typed" label={tr("Typed signature")}>
+        <Input label={tr("Text")} title={tr("Signature")} placeholder={tr("Your name")} className="oo-pdf-bar-name" value={signature.text || ''}
           onChange={event => patchSignature({ mode: 'typed', text: event.target.value })} />
         <FontSelect block value={signature.fontKey || 'script'} onChange={fontKey => patchSignature({ mode: 'typed', fontKey })} />
       </ToolOptionsGroup>,
-      typed && <ToolOptionsGroup key="paint" label="Paint">
-        {signature.mode === 'typed' && <ColorWell label="Color" value={signature.color || '#111111'} onChange={color => patchSignature({ color })} />}
-        <GeometryNumber label="Size" labelPosition="hidden" width="sm" unit="pt" presets={FONT_SIZE_PRESETS} draftKey="tool:signature:font-size" min={6}
+      typed && <ToolOptionsGroup key="paint" label={tr("Paint")}>
+        {signature.mode === 'typed' && <ColorWell label={tr("Color")} value={signature.color || '#111111'} onChange={color => patchSignature({ color })} />}
+        <GeometryNumber label={tr("Size")} labelPosition="hidden" width="sm" unit="pt" presets={FONT_SIZE_PRESETS} draftKey="tool:signature:font-size" min={6}
           value={signature.fontSize ?? 34} onCommit={fontSize => patchSignature({ fontSize })} />
       </ToolOptionsGroup>,
-      <ToolOptionsGroup key="more" label="Saved signatures">
-        <Button variant="quiet" icon="save" disabled={!signature.dataUrl} onClick={onSaveSignature}>Save</Button>
-        {savedSignatures?.length > 0 && <Select label="Saved" labelPosition="hidden" width="sm" value=""
-          options={[{ value: '', label: 'Saved…', disabled: true }, ...savedSignatures.map(item => ({ value: item.id, label: item.name }))]}
+      <ToolOptionsGroup key="more" label={tr("Saved signatures")}>
+        <Button variant="quiet" icon="save" disabled={!signature.dataUrl} onClick={onSaveSignature}>{tr("Save")}</Button>
+        {savedSignatures?.length > 0 && <Select label={tr("Saved")} labelPosition="hidden" width="sm" value=""
+          options={[{ value: '', label: tr("Saved…"), disabled: true }, ...savedSignatures.map(item => ({ value: item.id, label: item.name }))]}
           onChange={id => { if (id) onUseSavedSignature(id); }} />}
       </ToolOptionsGroup>,
       narrow && kind,
@@ -49221,13 +49232,13 @@ function CompareViewer({
       >
         <div className="oo-pdf-drawer-head">
           <div>
-            <strong id="oo-pdf-compare-modal-title">Expanded comparison</strong>
-            <div className="oo-pdf-mini-stat">Page {preview.pageIndex + 1}</div>
+            <strong id="oo-pdf-compare-modal-title">{tr("Expanded comparison")}</strong>
+            <div className="oo-pdf-mini-stat">{tr("Page")} {preview.pageIndex + 1}</div>
           </div>
-          <button className="oo-pdf-icon-button" type="button" aria-label="Close expanded comparison" onClick={onClose}><Icon name="x" /></button>
+          <button className="oo-pdf-icon-button" type="button" aria-label={tr("Close expanded comparison")} onClick={onClose}><Icon name="x" /></button>
         </div>
         <div className="oo-pdf-compare-modal-toolbar">
-          <div className="oo-pdf-compare-pages" aria-label="Expanded changed pages">
+          <div className="oo-pdf-compare-pages" aria-label={tr("Expanded changed pages")}>
             {result.visual.changedPages.map(page => (
               <button
                 type="button"
@@ -49235,21 +49246,21 @@ function CompareViewer({
                 className={`oo-pdf-ghost-button ${selectedPage === page.pageIndex ? 'is-selected' : ''}`}
                 aria-pressed={selectedPage === page.pageIndex}
                 onClick={() => { void onSelectPage?.(page.pageIndex); }}
-              >Page {page.pageIndex + 1}</button>
+              >{tr("Page")} {page.pageIndex + 1}</button>
             ))}
           </div>
           <div className="oo-pdf-action-grid two">
-            <button type="button" className={`oo-pdf-ghost-button ${previewMode === 'side' ? 'is-active' : ''}`} aria-pressed={previewMode === 'side'} onClick={() => onPreviewMode?.('side')}>Side by side</button>
-            <button type="button" className={`oo-pdf-ghost-button ${previewMode === 'overlay' ? 'is-active' : ''}`} aria-pressed={previewMode === 'overlay'} onClick={() => onPreviewMode?.('overlay')}>Highlighted overlay</button>
+            <button type="button" className={`oo-pdf-ghost-button ${previewMode === 'side' ? 'is-active' : ''}`} aria-pressed={previewMode === 'side'} onClick={() => onPreviewMode?.('side')}>{tr("Side by side")}</button>
+            <button type="button" className={`oo-pdf-ghost-button ${previewMode === 'overlay' ? 'is-active' : ''}`} aria-pressed={previewMode === 'overlay'} onClick={() => onPreviewMode?.('overlay')}>{tr("Highlighted overlay")}</button>
           </div>
         </div>
         <div className={`oo-pdf-compare-modal-viewport ${previewMode === 'overlay' ? 'is-overlay' : ''}`} aria-busy={previewBusy}>
           {previewMode === 'overlay' ? (
-            <img src={preview.overlay} alt={`Expanded highlighted differences on page ${preview.pageIndex + 1}`} />
+            <img src={preview.overlay} alt={tr("Expanded highlighted differences on page {v1}", { v1: preview.pageIndex + 1 })} />
           ) : (
             <>
-              <figure><img src={preview.left} alt={`Expanded left page ${preview.pageIndex + 1}`} /><figcaption>Left</figcaption></figure>
-              <figure><img src={preview.right} alt={`Expanded right page ${preview.pageIndex + 1}`} /><figcaption>Right</figcaption></figure>
+              <figure><img src={preview.left} alt={tr("Expanded left page {v1}", { v1: preview.pageIndex + 1 })} /><figcaption>{tr("Left")}</figcaption></figure>
+              <figure><img src={preview.right} alt={tr("Expanded right page {v1}", { v1: preview.pageIndex + 1 })} /><figcaption>{tr("Right")}</figcaption></figure>
             </>
           )}
         </div>
@@ -49280,7 +49291,7 @@ function PanelHint({ children, role, id, className = '', visible = false }) {
 }
 
 // A small (i) in a circle; its text shows on hover, keyboard focus or a tap.
-function InfoTip({ label = 'More information', children, targetRef }) {
+function InfoTip({ label = tr("More information"), children, targetRef }) {
   return (
     <span className="oo-pdf-info">
       <button type="button" className="oo-pdf-info-button" aria-label={label}
@@ -49313,7 +49324,7 @@ function rememberRecentColor(color) {
   catch { /* storage unavailable */ }
 }
 
-function ColorSwatchField({ label = 'Color', value, onChange, disabled = false, title, compact = false }) {
+function ColorSwatchField({ label = tr("Color"), value, onChange, disabled = false, title, compact = false }) {
   const current = String(value || '').toLowerCase();
   // A chosen colour is remembered; recent colours and, where the browser has one, a screen eyedropper
   // (pick a colour off the PDF) follow the quick colours.
@@ -49328,22 +49339,22 @@ function ColorSwatchField({ label = 'Color', value, onChange, disabled = false, 
       {!compact && <span className="oo-pdf-caption">{label}</span>}
       <span className="oo-pdf-swatches">
         {ANNOTATION_QUICK_COLORS.map(([color, name]) => (
-          <button key={color} type="button" className="oo-pdf-swatch" aria-label={name} title={name} disabled={disabled}
+          <button key={color} type="button" className="oo-pdf-swatch" aria-label={tr(name)} title={tr(name)} disabled={disabled}
             aria-pressed={current === color} style={{ '--oo-pdf-swatch': color }}
             onMouseDown={event => event.preventDefault()} onClick={() => onChange(color)} />
         ))}
-        <label className="oo-pdf-swatch-custom" title="Other colour">
-          <input ref={custom.inputRef} type="color" aria-label={`${label}: other colour`} value={/^#[0-9a-f]{6}$/u.test(customValue) ? customValue : '#000000'}
+        <label className="oo-pdf-swatch-custom" title={tr("Other colour")}>
+          <input ref={custom.inputRef} type="color" aria-label={tr("{label}: other colour", { label })} value={/^#[0-9a-f]{6}$/u.test(customValue) ? customValue : '#000000'}
             disabled={disabled} onChange={event => custom.input(event.target.value)} />
         </label>
-        {eyedropper && <button type="button" className="oo-pdf-swatch-eyedropper" aria-label={`${label}: pick from the screen`}
-          title="Pick a colour from the page" disabled={disabled} onMouseDown={event => event.preventDefault()}
+        {eyedropper && <button type="button" className="oo-pdf-swatch-eyedropper" aria-label={tr("{label}: pick from the screen", { label })}
+          title={tr("Pick a colour from the page")} disabled={disabled} onMouseDown={event => event.preventDefault()}
           onClick={() => { void new globalThis.EyeDropper().open().then(result => pick(String(result.sRGBHex || '').toLowerCase()), () => {}); }}>
           <Icon name="pipette" /></button>}
       </span>
-      {recent.length > 0 && <span className="oo-pdf-swatches is-recent" aria-label="Recent colours">
+      {recent.length > 0 && <span className="oo-pdf-swatches is-recent" aria-label={tr("Recent colours")}>
         {recent.map(color => (
-          <button key={color} type="button" className="oo-pdf-swatch" aria-label={`Recent ${color}`} title={color} disabled={disabled}
+          <button key={color} type="button" className="oo-pdf-swatch" aria-label={tr("Recent {color}", { color })} title={color} disabled={disabled}
             aria-pressed={current === color} style={{ '--oo-pdf-swatch': color }}
             onMouseDown={event => event.preventDefault()} onClick={() => onChange(color)} />
         ))}
@@ -49374,15 +49385,15 @@ function ColorMenuButton({ label, value, onChange, disabled = false, allowNone =
   const choose = color => { setOpen(false); onChange(color); };
   return (
     <span ref={rootRef} className="oo-pdf-color-menu">
-      <button type="button" className={`oo-pdf-color-well ${value ? '' : 'is-none'}`} aria-label={`${label} colour`}
+      <button type="button" className={`oo-pdf-color-well ${value ? '' : 'is-none'}`} aria-label={tr("{label} colour", { label })}
         title={`${label}: ${value || 'none'}`} aria-expanded={open} disabled={disabled}
         style={value ? { '--oo-pdf-swatch': value } : undefined}
         onMouseDown={event => event.preventDefault()} onClick={() => setOpen(current => !current)}>
         <span className="oo-pdf-color-well-dot" /><span className="oo-pdf-color-well-label">{label}</span>
       </button>
-      {open && <span ref={popRef} className={`oo-pdf-color-pop${popSide}`} role="dialog" aria-label={`${label} colour`}>
+      {open && <span ref={popRef} className={`oo-pdf-color-pop${popSide}`} role="dialog" aria-label={tr("{label} colour", { label })}>
         <ColorSwatchField compact label={label} value={value} onChange={choose} />
-        {allowNone && <button type="button" className="oo-pdf-color-none" aria-pressed={!value} onClick={() => choose('')}>No {label.toLowerCase()}</button>}
+        {allowNone && <button type="button" className="oo-pdf-color-none" aria-pressed={!value} onClick={() => choose('')}>{tr("No")} {label.toLowerCase()}</button>}
       </span>}
     </span>
   );
@@ -49464,7 +49475,7 @@ function FileDrop({ id, inputRef, accept, label, ariaLabel, icon = 'file', file,
       <span className="oo-pdf-file-drop-icon"><Icon name={file ? 'check' : icon} /></span>
       <span className="oo-pdf-file-drop-text">
         <b>{file?.name || label}</b>
-        <small>{file ? 'Click to choose another file' : 'or drop it here'}</small>
+        <small>{file ? tr("Click to choose another file") : tr("or drop it here")}</small>
       </span>
       <input id={id} ref={inputRef} type="file" className="sr-only" accept={accept} disabled={disabled}
         aria-label={ariaLabel || label}
@@ -49799,14 +49810,14 @@ function ToolDrawer(props) {
         setFormFields([]);
         setFormWidgets([]);
         setFormNonFillable([]);
-        setFormReadProblem(`The form fields could not be read (page${failedPages.length === 1 ? '' : 's'} ${failedPages.map(index => index + 1).join(', ')}).`);
+        setFormReadProblem(tr.plural("The form fields could not be read (page {pages}).", "The form fields could not be read (pages {pages}).", failedPages.length, { pages: failedPages.map(index => index + 1).join(', ') }));
         setFormFieldsStatus('error');
         return;
       }
       if (failedPages.length || nonFillableFailed) {
         setFormReadProblem(failedPages.length
-          ? `Fields on page${failedPages.length === 1 ? '' : 's'} ${failedPages.map(index => index + 1).join(', ')} could not be read and are missing from this list.`
-          : 'Some non-fillable fields could not be read, so the field count may be incomplete.');
+          ? tr.plural("Fields on page {pages} could not be read and are missing from this list.", "Fields on pages {pages} could not be read and are missing from this list.", failedPages.length, { pages: failedPages.map(index => index + 1).join(', ') })
+          : tr("Some non-fillable fields could not be read, so the field count may be incomplete."));
       }
       setFormWidgets(widgets);
       const byName = new Map();
@@ -49822,7 +49833,7 @@ function ToolDrawer(props) {
       if (cancelled) return;
       setFormFields([]);
       setFormNonFillable([]);
-      setFormReadProblem(`The form fields could not be read${error?.message ? `: ${error.message}` : '.'}`);
+      setFormReadProblem(tr("The form fields could not be read{v1}", { v1: error?.message ? `: ${error.message}` : '.' }));
       setFormFieldsStatus('error');
     });
     return () => { cancelled = true; };
@@ -49866,7 +49877,7 @@ function ToolDrawer(props) {
       if (!cancelled) setSignatureInspection({
         status: 'error',
         signatures: [],
-        error: error?.message || 'Existing signatures could not be inspected.',
+        error: error?.message || tr("Existing signatures could not be inspected."),
       });
     });
     return () => { cancelled = true; };
@@ -50010,7 +50021,7 @@ function ToolDrawer(props) {
   const createLocalCertificate = async () => {
     if (generating) return;
     setGenerating(true);
-    setSigningStatus({ type: 'info', text: 'Creating your certificate on this device…' });
+    setSigningStatus({ type: 'info', text: tr("Creating your certificate on this device…") });
     // Let the status paint before the synchronous key generation blocks.
     await new Promise(resolve => setTimeout(resolve, 30));
     try {
@@ -50026,10 +50037,10 @@ function ToolDrawer(props) {
       setGeneratePassword('');
       setSigningStatus({
         type: 'success',
-        text: `Certificate created for ${created.commonName} (valid until ${created.notAfter.toISOString().slice(0, 10)}). Download the .p12 file to use it again; it is not kept anywhere else.`,
+        text: tr("Certificate created for {v1} (valid until {v2}). Download the .p12 file to use it again; it is not kept anywhere else.", { v1: created.commonName, v2: created.notAfter.toISOString().slice(0, 10) }),
       });
     } catch (error) {
-      const message = error?.message || 'Certificate creation failed.';
+      const message = error?.message || tr("Certificate creation failed.");
       setSigningStatus({ type: 'error', text: message });
       showToast(message, 'error');
     } finally {
@@ -50086,13 +50097,13 @@ function ToolDrawer(props) {
       if (!result) return;
       setSigningStatus({
         type: 'success',
-        text: `Signed by ${result.certificate.commonName}. Cryptographic integrity is embedded; certificate trust was not evaluated.`,
+        text: tr("Signed by {v1}. Cryptographic integrity is embedded; certificate trust was not evaluated.", { v1: result.certificate.commonName }),
       });
       // A certificate created here stays available until the panel closes so
       // it can still be downloaded after signing.
       clearSigningCredentials({ clearStatus: false, keepGenerated: true });
     } catch (error) {
-      const message = error?.message || 'Cryptographic signing failed.';
+      const message = error?.message || tr("Cryptographic signing failed.");
       setSigningStatus({ type: 'error', text: message });
       showToast(message, 'error', undefined, { scope: doc.id });
     } finally {
@@ -50112,10 +50123,10 @@ function ToolDrawer(props) {
   }, [open, panel]);
   const { signTab, setSignTab } = props;
   const pageCount = doc?.pages?.length || 0;
-  const pagesLabel = `${pageCount} page${pageCount === 1 ? '' : 's'}`;
-  const docLine = doc ? `${doc.name} · ${formatFileSize(doc.size)}` : 'No document open';
+  const pagesLabel = tr.plural("{n} page", "{n} pages", pageCount);
+  const docLine = doc ? `${doc.name} · ${fmt.bytes(doc.size)}` : tr("No document open");
   const activeDrawerTool = DRAWER_TOOLS.find(item => item.id === panel)
-    || (panel === 'find' ? { id: 'find', label: 'Find', icon: 'search' } : DRAWER_TOOLS[0]);
+    || (panel === 'find' ? { id: 'find', label: tr("Find"), icon: 'search' } : DRAWER_TOOLS[0]);
   const statusKey = panel === 'security' ? securityTab : panel;
   const status = panel === 'compare' && !compareBusy && !compareResult ? '' : utilityStatus[statusKey];
   const statusLine = status ? <div className="oo-pdf-mini-stat" role="status">{status}</div> : null;
@@ -50135,15 +50146,15 @@ function ToolDrawer(props) {
 
   if (panel === 'comments') {
     // The document's comments (comment-list.jsx); actions come from the shell through measureStore.
-    info = 'Filter, reply, set a status, exchange as XFDF';
-    body = doc ? <CommentListPanel docId={doc.id} revision={Number(doc.editVersion || 0)} /> : <PanelHint visible>Open a PDF to see its comments.</PanelHint>;
+    info = tr("Filter, reply, set a status, exchange as XFDF");
+    body = doc ? <CommentListPanel docId={doc.id} revision={Number(doc.editVersion || 0)} /> : <PanelHint visible>{tr("Open a PDF to see its comments.")}</PanelHint>;
   } else if (panel === 'guides') {
-    info = 'Ruler units and exact guide positions';
-    body = placementPanel || <PanelHint visible>Open a PDF to set up rulers and guides.</PanelHint>;
+    info = tr("Ruler units and exact guide positions");
+    body = placementPanel || <PanelHint visible>{tr("Open a PDF to set up rulers and guides.")}</PanelHint>;
   } else if (panel === 'document') {
     // The page actions act on every selected page (Shift-/Ctrl-click in the grid).
     const several = selectedPages.length > 1;
-    subtitle = doc ? `${pagesLabel} · ${several ? `${selectedPages.length} pages` : `page ${activePage + 1}`} selected` : 'No document open';
+    subtitle = doc ? `${pagesLabel} · ${several ? tr("{n} pages selected", { n: selectedPages.length }) : tr("page {page} selected", { page: activePage + 1 })}` : tr("No document open");
     body = (
       <>
         <PanelSection className="oo-pdf-pages-section">
@@ -50174,51 +50185,51 @@ function ToolDrawer(props) {
                 const inSelection = selectedPages.includes(index) && selectedPages.length > 1;
                 const count = inSelection ? selectedPages.length : 1;
                 const indices = inSelection ? selectedPages : [index];
-                const pages = count > 1 ? `${count} pages` : 'page';
+                const pages = count > 1 ? tr("{count} pages", { count }) : 'page';
                 return [
                   // These wait for the session in the page queue, like Add pages.
-                  { label: 'Insert blank page before', icon: 'file-plus', disabled: appendBusy, run: () => onInsertBlankAt?.(index, index) },
-                  { label: 'Insert blank page after', icon: 'file-plus', disabled: appendBusy, run: () => onInsertBlankAt?.(index + 1, index) },
-                  { label: 'Insert pages from file…', icon: 'folder-open', disabled: appendBusy, run: () => onInsertPages?.('after', index) },
+                  { label: tr("Insert blank page before"), icon: 'file-plus', disabled: appendBusy, run: () => onInsertBlankAt?.(index, index) },
+                  { label: tr("Insert blank page after"), icon: 'file-plus', disabled: appendBusy, run: () => onInsertBlankAt?.(index + 1, index) },
+                  { label: tr("Insert pages from file…"), icon: 'folder-open', disabled: appendBusy, run: () => onInsertPages?.('after', index) },
                   'separator',
-                  { label: `Crop or resize ${pages}…`, icon: 'crop', run: () => { setBoxScope(count > 1 ? 'selected' : 'current'); onPanel?.('pageBoxes'); } },
-                  { label: `Export ${pages}`, icon: 'download', disabled: structureBusy, run: () => onExportPageIndices?.(indices) },
-                  { label: `Duplicate ${pages}`, icon: 'copy', disabled: structureBusy, run: onDuplicatePage },
-                  { label: `Delete ${pages}`, icon: 'trash-2', danger: true, disabled: structureBusy || count >= pageCount, run: onDeletePage },
+                  { label: tr("Crop or resize {pages}…", { pages }), icon: 'crop', run: () => { setBoxScope(count > 1 ? 'selected' : 'current'); onPanel?.('pageBoxes'); } },
+                  { label: tr("Export {pages}", { pages }), icon: 'download', disabled: structureBusy, run: () => onExportPageIndices?.(indices) },
+                  { label: tr("Duplicate {pages}", { pages }), icon: 'copy', disabled: structureBusy, run: onDuplicatePage },
+                  { label: tr("Delete {pages}", { pages }), icon: 'trash-2', danger: true, disabled: structureBusy || count >= pageCount, run: onDeletePage },
                 ];
               }}
             />
           )}
-          {pageCount > 1 && <PanelHint>Drag a page to reorder it (on touch, press and hold first). Shift- or {SHORTCUT_MOD}-click selects several.
-            {!coarsePointer && ' Right-click a page to insert, crop or export; drop PDFs between pages to insert them there.'}</PanelHint>}        </PanelSection>
-        <PanelSection title="Export or split">
+          {pageCount > 1 && <PanelHint>{tr("Drag a page to reorder it (on touch, press and hold first). Shift- or")} {shortcutModifier()}{tr("-click selects several.")}
+            {!coarsePointer && tr(" Right-click a page to insert, crop or export; drop PDFs between pages to insert them there.")}</PanelHint>}        </PanelSection>
+        <PanelSection title={tr("Export or split")}>
           {/* The same row splits the PDF into several files (saved as one zip). */}
           <div className="oo-pdf-panel-row oo-pdf-export-pages-row">
-            <select aria-label="Export" value={exportMode} onChange={(e) => setExportMode(e.target.value)}>
-              <option value="range">Pages</option>
-              <option value="count">Every</option>
-              <option value="bookmarks">Bookmarks</option>
-              <option value="size">Size</option>
+            <select aria-label={tr("Export")} value={exportMode} onChange={(e) => setExportMode(e.target.value)}>
+              <option value="range">{tr("Pages")}</option>
+              <option value="count">{tr("Every")}</option>
+              <option value="bookmarks">{tr("Bookmarks")}</option>
+              <option value="size">{tr("Size")}</option>
             </select>
-            {exportMode === 'range' && <input aria-label="Range" value={rangeText} placeholder="e.g. 1–3, 5" onChange={(e) => setRangeText(e.target.value)} />}
-            {exportMode === 'count' && <Input label="Pages per file" unit="pages" numeric inputMode="numeric" value={splitCount} onChange={(e) => setSplitCount(e.target.value.replace(/[^\d]/gu, '').slice(0, 5))}
+            {exportMode === 'range' && <input aria-label={tr("Range")} value={rangeText} placeholder={tr("e.g. 1–3, 5")} onChange={(e) => setRangeText(e.target.value)} />}
+            {exportMode === 'count' && <Input label={tr("Pages per file")} unit={pdfLocale() === 'de' && Number(splitCount) === 1 ? tr("page") : tr("pages")} numeric inputMode="numeric" value={splitCount} onChange={(e) => setSplitCount(e.target.value.replace(/[^\d]/gu, '').slice(0, 5))}
               onStep={(direction, modifiers) => setSplitCount(stepNumberText(splitCount, direction, { ...modifiers, min: 1, max: 99999, integer: true, fallback: 1 }))} />}
-            {exportMode === 'size' && <Input label="Largest file size" unit="MB" numeric inputMode="decimal" value={splitSize} onChange={(e) => setSplitSize(e.target.value.replace(/[^\d.,]/gu, '').replace(',', '.').slice(0, 7))}
+            {exportMode === 'size' && <Input label={tr("Largest file size")} unit="MB" numeric inputMode="decimal" value={splitSize} onChange={(e) => setSplitSize(e.target.value.replace(/[^\d.,]/gu, '').replace(',', '.').slice(0, 7))}
               onStep={(direction, modifiers) => setSplitSize(stepNumberText(splitSize, direction, { ...modifiers, min: 0.1, fallback: 10 }).slice(0, 7))} />}
             {exportMode === 'bookmarks' && <span className="oo-pdf-panel-row-spacer" />}
             {exportMode === 'range'
-              ? <button type="button" className="oo-pdf-panel-button" aria-label="Export range" disabled={!doc || structureBusy} onClick={() => onExportRange(rangeText)}><Icon name="download" /><span>Export</span></button>
-              : <button type="button" className="oo-pdf-panel-button" aria-label="Split" aria-busy={splitBusy} disabled={!doc || structureBusy || splitBusy || pageCount < 2}
+              ? <button type="button" className="oo-pdf-panel-button" aria-label={tr("Export range")} disabled={!doc || structureBusy} onClick={() => onExportRange(rangeText)}><Icon name="download" /><span>{tr("Export")}</span></button>
+              : <button type="button" className="oo-pdf-panel-button" aria-label={tr("Split")} aria-busy={splitBusy} disabled={!doc || structureBusy || splitBusy || pageCount < 2}
                 title={exportMode === 'count'
-                  ? `Makes ${Math.max(1, Math.ceil(pageCount / Math.max(1, Number(splitCount) || 1)))} PDFs of ${Math.max(1, Number(splitCount) || 1)} page${Number(splitCount) === 1 ? '' : 's'} each, saved as one zip.`
-                  : exportMode === 'bookmarks' ? 'One PDF per top-level bookmark, named after it, saved as one zip.'
-                    : 'PDFs as large as possible up to that size, saved as one zip.'}
+                  ? tr.plural("Makes {total} PDFs of {n} page each, saved as one zip.", "Makes {total} PDFs of {n} pages each, saved as one zip.", Math.max(1, Number(splitCount) || 1), { total: Math.max(1, Math.ceil(pageCount / Math.max(1, Number(splitCount) || 1))) })
+                  : exportMode === 'bookmarks' ? tr("One PDF per top-level bookmark, named after it, saved as one zip.")
+                    : tr("PDFs as large as possible up to that size, saved as one zip.")}
                 onClick={async () => {
                   setSplitBusy(true);
                   try {
                     await onSplit?.({ mode: exportMode, value: exportMode === 'count' ? splitCount : exportMode === 'size' ? splitSize : '' });
                   } finally { setSplitBusy(false); }
-                }}><Icon name="scissors" /><span>{splitBusy ? 'Splitting…' : 'Split'}</span></button>}
+                }}><Icon name="scissors" /><span>{splitBusy ? tr("Splitting…") : tr("Split")}</span></button>}
           </div>
         </PanelSection>
       </>
@@ -50269,7 +50280,7 @@ function ToolDrawer(props) {
               const margins = page && await detectPageInkMargins({ doc, page, pdfiumRuntime, cssWidth: 240 }).catch(() => null);
               if (margins) cropByPageId[page.id] = margins;
               done += 1;
-              if (scopeIndices.length > 3) setBoxProgress(`Finding margins ${done} of ${scopeIndices.length}…`);
+              if (scopeIndices.length > 3) setBoxProgress(tr("Finding margins {done} of {v2}…", { done, v2: scopeIndices.length }));
             }
           };
           await Promise.all([worker(), worker()]);
@@ -50290,20 +50301,20 @@ function ToolDrawer(props) {
         setBoxProgress('');
       }
     };
-    subtitle = doc ? (scopeCount > 1 ? `${scopeCount} pages` : `Page ${scopeIndices[0] + 1}`) : 'No document open';
-    tabs = <SegmentedChoice label="Crop or resize" name="oo-pagebox-mode" value={boxMode} onChange={setBoxMode} disabled={boxBusy}
-      options={[{ value: 'crop', label: 'Crop', icon: 'crop' }, { value: 'resize', label: 'Resize', icon: 'maximize' }]} />;
+    subtitle = doc ? (scopeCount > 1 ? tr("{scopeCount} pages", { scopeCount }) : tr("Page {v1}", { v1: scopeIndices[0] + 1 })) : tr("No document open");
+    tabs = <SegmentedChoice label={tr("Crop or resize")} name="oo-pagebox-mode" value={boxMode} onChange={setBoxMode} disabled={boxBusy}
+      options={[{ value: 'crop', label: tr("Crop"), icon: 'crop' }, { value: 'resize', label: tr("Resize"), icon: 'maximize' }]} />;
     body = (
       <PanelSection>
         <div className="oo-pdf-panel-row is-even">
-          <PanelField label="Pages">
+          <PanelField label={tr("Pages")}>
             <select value={boxScope} onChange={(event) => setBoxScope(event.target.value)}>
-              <option value="current">Page {activePage + 1}</option>
-              {selectedPages.length > 1 && <option value="selected">Selected ({selectedPages.length})</option>}
-              <option value="all">All pages ({pageCount})</option>
+              <option value="current">{tr("Page")} {activePage + 1}</option>
+              {selectedPages.length > 1 && <option value="selected">{tr("Selected (")}{selectedPages.length})</option>}
+              <option value="all">{tr("All pages (")}{pageCount})</option>
             </select>
           </PanelField>
-          <PanelField label="Unit">
+          <PanelField label={tr("Unit")}>
             <select value={boxUnit} onChange={(event) => setBoxUnit(event.target.value)}>
               <option value="mm">mm</option>
               <option value="pt">pt</option>
@@ -50311,7 +50322,7 @@ function ToolDrawer(props) {
             </select>
           </PanelField>
         </div>
-        {boxMode === 'crop' && <PanelHint visible>Cropping only hides the edge: what you cut away stays in the file and can show again after a resize. To remove it for good, use Redact.</PanelHint>}
+        {boxMode === 'crop' && <PanelHint visible>{tr("Cropping only hides the edge: what you cut away stays in the file and can show again after a resize. To remove it for good, use Redact.")}</PanelHint>}
         {doc && currentPage && (
           <PageBoxPreview pageSize={seen} margins={cropEachPage ? { top: 0, right: 0, bottom: 0, left: 0 } : cropMargins}
             onMargins={cropEachPage ? null : setCropMargins}
@@ -50323,8 +50334,8 @@ function ToolDrawer(props) {
             {!cropEachPage && (
               <div className="oo-pdf-pagebox-margins">
                 {['top', 'left', 'right', 'bottom'].map(side => (
-                  <PanelField key={side} label={side[0].toUpperCase() + side.slice(1)}>
-                    <UnitNumberInput label={`${side} margin`} value={cropMargins[side]} factor={factor}
+                  <PanelField key={side} label={tr(side[0].toUpperCase() + side.slice(1))}>
+                    <UnitNumberInput label={tr("{side} margin", { side: tr(side) })} value={cropMargins[side]} factor={factor}
                       onValue={(points) => setCropMargins(current => ({ ...current, [side]: points }))} />
                   </PanelField>
                 ))}
@@ -50332,41 +50343,41 @@ function ToolDrawer(props) {
             )}
             <div className="oo-pdf-panel-row">
               <button type="button" className="oo-pdf-panel-button" disabled={!doc || cropEachPage}
-                title="Fill the margins in from the white border of this page"
+                title={tr("Fill the margins in from the white border of this page")}
                 onClick={async () => {
                   const margins = currentPage && await detectPageInkMargins({ doc, page: currentPage, pdfiumRuntime });
                   if (margins) setCropMargins(margins);
                   else showToast('This page has no content to fit to.', 'info');
-                }}><Icon name="square-dashed" /><span>Fit to content</span></button>
+                }}><Icon name="square-dashed" /><span>{tr("Fit to content")}</span></button>
               <button type="button" className="oo-pdf-panel-button" disabled={cropEmpty || cropEachPage}
-                onClick={() => setCropMargins({ top: 0, right: 0, bottom: 0, left: 0 })}><Icon name="x" /><span>Clear</span></button>
+                onClick={() => setCropMargins({ top: 0, right: 0, bottom: 0, left: 0 })}><Icon name="x" /><span>{tr("Clear")}</span></button>
             </div>
-            <PanelSwitch label="Remove the white margins of each page" checked={cropEachPage} onChange={setCropEachPage}
-              hint={cropEachPage ? 'Each page is cut to its own content.' : undefined} />
-            {!cropEachPage && <PanelHint>Drag an edge in the preview, or drag across the page to draw the area to keep.</PanelHint>}
+            <PanelSwitch label={tr("Remove the white margins of each page")} checked={cropEachPage} onChange={setCropEachPage}
+              hint={cropEachPage ? tr("Each page is cut to its own content.") : undefined} />
+            {!cropEachPage && <PanelHint>{tr("Drag an edge in the preview, or drag across the page to draw the area to keep.")}</PanelHint>}
           </>
         ) : (
           <>
-            <PanelField label="Size">
+            <PanelField label={tr("Size")}>
               <select value={resizeFormat} onChange={(event) => setResizeFormat(event.target.value)}>
                 {formats.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-                <option value="custom">Custom</option>
+                <option value="custom">{tr("Custom")}</option>
               </select>
             </PanelField>
             {!format && (
               <div className="oo-pdf-panel-row is-even">
-                <PanelField label={`Width (${boxUnit})`}><Input label={`Width (${boxUnit})`} numeric inputMode="decimal" value={resizeCustom.width}
+                <PanelField label={tr("Width ({boxUnit})", { boxUnit })}><Input label={tr("Width ({boxUnit})", { boxUnit })} numeric inputMode="decimal" value={resizeCustom.width}
                   onChange={(event) => setResizeCustom(current => ({ ...current, width: event.target.value.replace(',', '.') }))}
                   onStep={(direction, modifiers) => setResizeCustom(current => ({ ...current, width: stepNumberText(String(current.width), direction, { ...modifiers, step: boxUnit === 'in' ? 0.1 : 1, min: 0.1, fallback: 1 }) }))} /></PanelField>
-                <PanelField label={`Height (${boxUnit})`}><Input label={`Height (${boxUnit})`} numeric inputMode="decimal" value={resizeCustom.height}
+                <PanelField label={tr("Height ({boxUnit})", { boxUnit })}><Input label={tr("Height ({boxUnit})", { boxUnit })} numeric inputMode="decimal" value={resizeCustom.height}
                   onChange={(event) => setResizeCustom(current => ({ ...current, height: event.target.value.replace(',', '.') }))}
                   onStep={(direction, modifiers) => setResizeCustom(current => ({ ...current, height: stepNumberText(String(current.height), direction, { ...modifiers, step: boxUnit === 'in' ? 0.1 : 1, min: 0.1, fallback: 1 }) }))} /></PanelField>
               </div>
             )}
-            <PanelSwitch label="Scale the content to fit" checked={resizeScale} onChange={setResizeScale}
-              hint={`${format ? 'Landscape pages stay landscape. ' : ''}${resizeScale
-                ? 'The content shrinks or grows to fit and is centred.'
-                : 'The content keeps its size and stays centred; the page grows or is cut around it.'}`} />
+            <PanelSwitch label={tr("Scale the content to fit")} checked={resizeScale} onChange={setResizeScale}
+              hint={`${format ? tr("Landscape pages stay landscape. ") : ''}${resizeScale
+                ? tr("The content shrinks or grows to fit and is centred.")
+                : tr("The content keeps its size and stays centred; the page grows or is cut around it.")}`} />
           </>
         )}
         <OperationNotice notice={operationNotices.pageBoxes} onDismiss={() => onDismissOperationNotice?.('pageBoxes')} />
@@ -50376,32 +50387,34 @@ function ToolDrawer(props) {
       disabled={!doc || structureBusy || boxBusy || (boxMode === 'crop' ? (cropEmpty || cropTooLarge) : !resizeValid)}
       onClick={() => { void apply(); }}>
       <Icon name={boxMode === 'crop' ? 'crop' : 'maximize'} />
-      {boxBusy ? (boxProgress || 'Working…') : `${boxMode === 'crop' ? 'Crop' : 'Resize'} ${scopeCount > 1 ? `${scopeCount} pages` : 'page'}`}</button>;
+      {boxBusy ? (boxProgress || tr("Working…")) : boxMode === 'crop'
+        ? tr.plural("Crop page", "Crop {n} pages", scopeCount)
+        : tr.plural("Resize page", "Resize {n} pages", scopeCount)}</button>;
   } else if (panel === 'find') {
-    info = 'Ctrl+F opens the same search';
+    info = tr("Ctrl+F opens the same search");
     body = (
       <PanelSection>
-        <PanelField label="Find"><input value={searchQuery || ''} type="search" placeholder="Search text" onFocus={onOpenSearch} onChange={(e) => { onOpenSearch?.(); onSearchQuery?.(e.target.value); }} onKeyDown={(event) => {
+        <PanelField label={tr("Find")}><input value={searchQuery || ''} type="search" placeholder={tr("Search text")} onFocus={onOpenSearch} onChange={(e) => { onOpenSearch?.(); onSearchQuery?.(e.target.value); }} onKeyDown={(event) => {
           if (event.key === 'Enter') {
             event.preventDefault();
             onSearchStep?.(event.shiftKey ? -1 : 1);
           }
         }} /></PanelField>
-        {searchQuery?.trim() && <PanelHint role="status">{`${pdfSearchCountLabel({ query: searchQuery, matches: searchMatches || [], active: searchActive, loading: searchLoading, failed: searchFailed })}${searchMatches?.length ? ' matches' : ''}`}</PanelHint>}
+        {searchQuery?.trim() && <PanelHint role="status">{`${pdfSearchCountLabel({ query: searchQuery, matches: searchMatches || [], active: searchActive, loading: searchLoading, failed: searchFailed })}${searchMatches?.length ? tr(" matches") : ''}`}</PanelHint>}
         <div className="oo-pdf-panel-row is-even">
-          <button type="button" className="oo-pdf-panel-button" disabled={!searchMatches?.length} onClick={() => onSearchStep?.(-1)}>Previous</button>
-          <button type="button" className="oo-pdf-panel-button" disabled={!searchMatches?.length} onClick={() => onSearchStep?.(1)}>Next</button>
+          <button type="button" className="oo-pdf-panel-button" disabled={!searchMatches?.length} onClick={() => onSearchStep?.(-1)}>{tr("Previous")}</button>
+          <button type="button" className="oo-pdf-panel-button" disabled={!searchMatches?.length} onClick={() => onSearchStep?.(1)}>{tr("Next")}</button>
         </div>
       </PanelSection>
     );
   } else if (panel === 'outline') {
-    subtitle = outlineLoading ? 'Loading bookmarks…' : outlineItems.length ? `${outlineItems.length} bookmark${outlineItems.length === 1 ? '' : 's'}` : '';
+    subtitle = outlineLoading ? tr("Loading bookmarks…") : outlineItems.length ? tr.plural("{n} bookmark", "{n} bookmarks", outlineItems.length) : '';
     body = (
       <>
         <PanelSection>
           <div className="oo-pdf-panel-row">
             {/* A chosen bookmark puts its title here, to rename it: the first press marks all of it, so that typing replaces it. */}
-            <input id="bookmark-title" aria-label="Bookmark title" value={outlineTitle} placeholder={`Page ${activePage + 1}`}
+            <input id="bookmark-title" aria-label={tr("Bookmark title")} value={outlineTitle} placeholder={tr("Page {v1}", { v1: activePage + 1 })}
               onChange={event => setOutlineTitle(event.target.value)}
               onFocus={event => {
                 const whole = Boolean(outlineSelectedId) && outlineItems.find(item => item.id === outlineSelectedId)?.title === outlineTitle;
@@ -50419,11 +50432,11 @@ function ToolDrawer(props) {
               type="button"
               className="oo-pdf-panel-button"
               disabled={!doc?.pages?.[activePage]}
-              title={`Create bookmark for page ${activePage + 1}`}
+              title={tr("Create bookmark for page {v1}", { v1: activePage + 1 })}
               onClick={() => {
                 const bookmark = {
                   id: uid(),
-                  title: outlineTitle.trim() || `Page ${activePage + 1}`,
+                  title: outlineTitle.trim() || tr("Page {v1}", { v1: activePage + 1 }),
                   pageId: doc.pages[activePage].id,
                   depth: 0,
                 };
@@ -50431,11 +50444,11 @@ function ToolDrawer(props) {
                 setOutlineSelectedId(bookmark.id);
                 setOutlineTitle('');
               }}
-            ><Icon name="plus" /><span>Add</span></button>
+            ><Icon name="plus" /><span>{tr("Add")}</span></button>
           </div>
         </PanelSection>
         {outlineItems.length > 0 ? (
-          <PanelSection title="In this PDF">
+          <PanelSection title={tr("In this PDF")}>
             <div className="oo-pdf-outline-list">
               {outlineItems.map(item => {
                 const selected = outlineSelectedId === item.id;
@@ -50458,13 +50471,13 @@ function ToolDrawer(props) {
                       {item.pageIndex >= 0 && !selected && <small>{item.pageIndex + 1}</small>}
                     </button>
                     {selected && (
-                      <span className="oo-pdf-bookmark-actions" role="group" aria-label="Selected bookmark actions">
-                        <button type="button" className="oo-pdf-icon-button small" aria-label="Rename" title="Rename to the title above" onClick={() => editBookmarks(items => bookmarkWithTitle(items, outlineSelectedId, outlineTitle))}><Icon name="pencil" /></button>
-                        <button type="button" className="oo-pdf-icon-button small" aria-label="Move bookmark up" title="Move up" onClick={() => editBookmarks(items => moveBookmark(items, outlineSelectedId, -1))}><Icon name="arrow-up" /></button>
-                        <button type="button" className="oo-pdf-icon-button small" aria-label="Move bookmark down" title="Move down" onClick={() => editBookmarks(items => moveBookmark(items, outlineSelectedId, 1))}><Icon name="arrow-down" /></button>
-                        <button type="button" className="oo-pdf-icon-button small" aria-label="Outdent bookmark" title="Outdent" onClick={() => editBookmarks(items => changeBookmarkDepth(items, outlineSelectedId, -1))}><Icon name="indent-decrease" /></button>
-                        <button type="button" className="oo-pdf-icon-button small" aria-label="Indent bookmark" title="Indent" onClick={() => editBookmarks(items => changeBookmarkDepth(items, outlineSelectedId, 1))}><Icon name="indent-increase" /></button>
-                        <button type="button" className="oo-pdf-icon-button small is-danger" aria-label="Delete" title="Delete bookmark" onClick={() => {
+                      <span className="oo-pdf-bookmark-actions" role="group" aria-label={tr("Selected bookmark actions")}>
+                        <button type="button" className="oo-pdf-icon-button small" aria-label={tr("Rename")} title={tr("Rename to the title above")} onClick={() => editBookmarks(items => bookmarkWithTitle(items, outlineSelectedId, outlineTitle))}><Icon name="pencil" /></button>
+                        <button type="button" className="oo-pdf-icon-button small" aria-label={tr("Move bookmark up")} title={tr("Move up")} onClick={() => editBookmarks(items => moveBookmark(items, outlineSelectedId, -1))}><Icon name="arrow-up" /></button>
+                        <button type="button" className="oo-pdf-icon-button small" aria-label={tr("Move bookmark down")} title={tr("Move down")} onClick={() => editBookmarks(items => moveBookmark(items, outlineSelectedId, 1))}><Icon name="arrow-down" /></button>
+                        <button type="button" className="oo-pdf-icon-button small" aria-label={tr("Outdent bookmark")} title={tr("Outdent")} onClick={() => editBookmarks(items => changeBookmarkDepth(items, outlineSelectedId, -1))}><Icon name="indent-decrease" /></button>
+                        <button type="button" className="oo-pdf-icon-button small" aria-label={tr("Indent bookmark")} title={tr("Indent")} onClick={() => editBookmarks(items => changeBookmarkDepth(items, outlineSelectedId, 1))}><Icon name="indent-increase" /></button>
+                        <button type="button" className="oo-pdf-icon-button small is-danger" aria-label={tr("Delete")} title={tr("Delete bookmark")} onClick={() => {
                           editBookmarks(items => bookmarksWithout(items, outlineSelectedId));
                           setOutlineSelectedId('');
                           setOutlineTitle('');
@@ -50477,17 +50490,17 @@ function ToolDrawer(props) {
             </div>
           </PanelSection>
         ) : !outlineLoading && (
-          <PanelEmpty icon="bookmark" title="No bookmarks yet">Add one for the current page above. Bookmarks show up in the sidebar of every PDF reader.</PanelEmpty>
+          <PanelEmpty icon="bookmark" title={tr("No bookmarks yet")}>{tr("Add one for the current page above. Bookmarks show up in the sidebar of every PDF reader.")}</PanelEmpty>
         )}
       </>
     );
   } else if (panel === 'pageNumbers') {
-    subtitle = doc ? `All ${pagesLabel}` : 'No document open';
+    subtitle = doc ? tr("All {pagesLabel}", { pagesLabel }) : tr("No document open");
     body = (
       <PanelSection>
         {/* The preview page is the position picker: one spot per corner and edge middle. */}
         <figure className="oo-pdf-stamp-preview">
-          <span className="oo-pdf-stamp-page" role="radiogroup" aria-label="Position">
+          <span className="oo-pdf-stamp-page" role="radiogroup" aria-label={tr("Position")}>
             <i /><i /><i /><i /><i /><i /><i /><i />
             {['top-left', 'top-center', 'top-right', 'bottom-left', 'bottom-center', 'bottom-right'].map(spot => (
               <button key={spot} type="button" role="radio" aria-checked={numberPosition === spot}
@@ -50498,50 +50511,50 @@ function ToolDrawer(props) {
               </button>
             ))}
           </span>
-          <figcaption>{numberPosition.startsWith('top') ? 'Header' : 'Footer'} on every page · 12 pt</figcaption>
+          <figcaption>{numberPosition.startsWith('top') ? tr("Header") : tr("Footer")} {tr("on every page · 12 pt")}</figcaption>
         </figure>
-        <PanelField label="Text" title="{page} number · {pages} count · {date} · {file}. For Bates numbers: e.g. ACME-{page} with 6 digits.">
+        <PanelField label={tr("Text")} title={tr("{page} number · {pages} count · {date} · {file}. For Bates numbers: e.g. ACME-{page} with 6 digits.")}>
           <input value={numberText} placeholder="{page}" spellCheck={false}
           onChange={(e) => setNumberText(e.target.value)} /></PanelField>
         <div className="oo-pdf-panel-row is-even">
-          <PanelField label="Start at"><Input label="Start at" numeric inputMode="numeric" value={numberStart} onChange={(e) => setNumberStart(e.target.value.replace(/[^\d]/gu, ''))}
+          <PanelField label={tr("Start at")}><Input label={tr("Start at")} numeric inputMode="numeric" value={numberStart} onChange={(e) => setNumberStart(e.target.value.replace(/[^\d]/gu, ''))}
             onStep={(direction, modifiers) => setNumberStart(stepNumberText(numberStart, direction, { ...modifiers, min: 0, integer: true, fallback: 1 }))} /></PanelField>
-          <PanelField label="Digits"><Input label="Digits" numeric inputMode="numeric" value={numberDigits} onChange={(e) => setNumberDigits(e.target.value.replace(/[^\d]/gu, '').slice(0, 2))}
+          <PanelField label={tr("Digits")}><Input label={tr("Digits")} numeric inputMode="numeric" value={numberDigits} onChange={(e) => setNumberDigits(e.target.value.replace(/[^\d]/gu, '').slice(0, 2))}
             onStep={(direction, modifiers) => setNumberDigits(stepNumberText(numberDigits, direction, { ...modifiers, min: 0, max: 99, integer: true, fallback: 0 }))} /></PanelField>
         </div>
         <OperationNotice notice={operationNotices.pageNumbers} onDismiss={() => onDismissOperationNotice?.('pageNumbers')} />
       </PanelSection>
     );
     footer = <button type="button" className="oo-pdf-primary" disabled={!doc || structureBusy || !numberText.trim()}
-      title={`Running it again replaces the earlier ${numberPosition.startsWith('top') ? 'header' : 'numbers or footer'} instead of adding a second set.`}
+      title={tr("Running it again replaces the earlier {v1} instead of adding a second set.", { v1: numberPosition.startsWith('top') ? tr("header") : tr("numbers or footer") })}
       onClick={() => { void onAddPageNumbers({ text: numberText, position: numberPosition, start: numberStart || 1, digits: numberDigits }); }}>
       <Icon name="list-ordered" />
-      {numberText.trim() === '{page}' ? 'Add page numbers' : `Add ${numberPosition.startsWith('top') ? 'header' : 'footer'}`}</button>;
+      {numberText.trim() === '{page}' ? tr("Add page numbers") : tr("Add {v1}", { v1: numberPosition.startsWith('top') ? tr("header") : tr("footer") })}</button>;
   } else if (panel === 'watermark') {
-    subtitle = doc ? `All ${pagesLabel}` : 'No document open';
-    tabs = <SegmentedChoice label="Watermark type" name="oo-watermark-mode" value={watermarkMode} onChange={setWatermarkMode}
-      options={[{ value: 'text', label: 'Text', icon: 'type' }, { value: 'image', label: 'Image', icon: 'image' }]} />;
+    subtitle = doc ? tr("All {pagesLabel}", { pagesLabel }) : tr("No document open");
+    tabs = <SegmentedChoice label={tr("Watermark type")} name="oo-watermark-mode" value={watermarkMode} onChange={setWatermarkMode}
+      options={[{ value: 'text', label: tr("Text"), icon: 'type' }, { value: 'image', label: tr("Image"), icon: 'image' }]} />;
     body = (
       <PanelSection>
         {watermarkMode === 'text' && (
-          <PanelField label="Text"><input value={watermarkText} placeholder="Draft" onChange={(e) => setWatermarkText(e.target.value)} /></PanelField>
+          <PanelField label={tr("Text")}><input value={watermarkText} placeholder={tr("Draft")} onChange={(e) => setWatermarkText(e.target.value)} /></PanelField>
         )}
         {watermarkMode === 'image' && (
           <>
-            <button type="button" className="oo-pdf-file-drop" aria-label="Choose image" onClick={() => watermarkImageInputRef.current?.click()}>
+            <button type="button" className="oo-pdf-file-drop" aria-label={tr("Choose image")} onClick={() => watermarkImageInputRef.current?.click()}>
               <span className="oo-pdf-file-drop-icon"><Icon name={watermarkImage ? 'check' : 'image'} /></span>
-              <span className="oo-pdf-file-drop-text"><b>{watermarkImage?.name || 'Choose image'}</b><small>{watermarkImage ? 'Click to choose another image' : 'PNG, JPEG, WebP or HEIC'}</small></span>
+              <span className="oo-pdf-file-drop-text"><b>{watermarkImage?.name || tr("Choose image")}</b><small>{watermarkImage ? tr("Click to choose another image") : tr("PNG, JPEG, WebP or HEIC")}</small></span>
             </button>
-            <PanelSwitch label="Single color tint" checked={watermarkTintEnabled} onChange={setWatermarkTintEnabled} />
+            <PanelSwitch label={tr("Single color tint")} checked={watermarkTintEnabled} onChange={setWatermarkTintEnabled} />
             {watermarkTintEnabled && (
               <div className="oo-pdf-panel-row is-even">
-                <PanelField label="Tint"><input type="color" value={watermarkTintColor} onChange={(e) => setWatermarkTintColor(e.target.value)} /></PanelField>
-                <PanelField label="Strength"><span className="oo-pdf-range-field"><input type="range" aria-label="Strength" min="0.05" max="1" step="0.01" value={watermarkTintStrength} onChange={(e) => setWatermarkTintStrength(parseFloat(e.target.value) || 0.85)} /><output>{Math.round(watermarkTintStrength * 100)}%</output></span></PanelField>
+                <PanelField label={tr("Tint")}><input type="color" value={watermarkTintColor} onChange={(e) => setWatermarkTintColor(e.target.value)} /></PanelField>
+                <PanelField label={tr("Strength")}><span className="oo-pdf-range-field"><input type="range" aria-label={tr("Strength")} min="0.05" max="1" step="0.01" value={watermarkTintStrength} onChange={(e) => setWatermarkTintStrength(parseFloat(e.target.value) || 0.85)} /><output>{Math.round(watermarkTintStrength * 100)}%</output></span></PanelField>
               </div>
             )}
           </>
         )}
-        <PanelField label="Opacity"><span className="oo-pdf-range-field"><input type="range" aria-label="Opacity" min="0.02" max="1" step="0.01" value={watermarkOpacity} onChange={(e) => setWatermarkOpacity(parseFloat(e.target.value) || 0.18)} /><output>{Math.round(watermarkOpacity * 100)}%</output></span></PanelField>
+        <PanelField label={tr("Opacity")}><span className="oo-pdf-range-field"><input type="range" aria-label={tr("Opacity")} min="0.02" max="1" step="0.01" value={watermarkOpacity} onChange={(e) => setWatermarkOpacity(parseFloat(e.target.value) || 0.18)} /><output>{Math.round(watermarkOpacity * 100)}%</output></span></PanelField>
         <WatermarkLayoutFields angle={watermarkAngle} onAngle={setWatermarkAngle} scale={watermarkScale} onScale={setWatermarkScale} />
         {(() => {
           // The current page with the watermark the writer makes for it (stamp-preview.jsx).
@@ -50560,19 +50573,19 @@ function ToolDrawer(props) {
             stampKey={pending ? '' : [watermarkMode, watermarkText.trim(), watermarkOpacity, watermarkAngle, watermarkScale,
               watermarkImage?.dataUrl?.length || 0, watermarkTintEnabled && `${watermarkTintColor}/${watermarkTintStrength}`,
               `${previewSize.width}x${previewSize.height}`].join(':')}
-            hint={pending ? (watermarkMode === 'text' ? 'Type the watermark text to see it on the page.' : 'Choose an image to see it on the page.') : ''} />;
+            hint={pending ? (watermarkMode === 'text' ? tr("Type the watermark text to see it on the page.") : tr("Choose an image to see it on the page.")) : ''} />;
         })()}
         <OperationNotice notice={operationNotices.watermark} onDismiss={() => onDismissOperationNotice?.('watermark')} />
       </PanelSection>
     );
-    footer = <button type="button" className="oo-pdf-primary" disabled={!doc || structureBusy || (watermarkMode === 'text' ? !watermarkText.trim() : !watermarkImage)} onClick={() => { void addWatermarkFromPanel(); }}><Icon name="stamp" />Add watermark</button>;
+    footer = <button type="button" className="oo-pdf-primary" disabled={!doc || structureBusy || (watermarkMode === 'text' ? !watermarkText.trim() : !watermarkImage)} onClick={() => { void addWatermarkFromPanel(); }}><Icon name="stamp" />{tr("Add watermark")}</button>;
   } else if (panel === 'forms') {
-    subtitle = doc?.name || 'No document open';
+    subtitle = doc?.name || tr("No document open");
     headExtra = formMode !== 'design' && (
-      <button id="forms-reload" className="oo-pdf-icon-button" type="button" aria-label="Refresh fields" title="Read the form fields again" disabled={!doc} onClick={() => setFormFieldsReload(count => count + 1)}><Icon name="refresh-cw" /></button>
+      <button id="forms-reload" className="oo-pdf-icon-button" type="button" aria-label={tr("Refresh fields")} title={tr("Read the form fields again")} disabled={!doc} onClick={() => setFormFieldsReload(count => count + 1)}><Icon name="refresh-cw" /></button>
     );
-    tabs = <SegmentedChoice label="Form mode" name="oo-form-mode" value={formMode} onChange={setFormMode}
-      options={[{ value: 'fill', label: 'Fill in' }, { value: 'design', label: 'Design fields' }]} />;
+    tabs = <SegmentedChoice label={tr("Form mode")} name="oo-form-mode" value={formMode} onChange={setFormMode}
+      options={[{ value: 'fill', label: tr("Fill in") }, { value: 'design', label: tr("Design fields") }]} />;
     if (formMode === 'design') {
       body = <FormDesigner fields={formWidgets} doc={doc} activePage={activePage}
         disabled={structureBusy || formFieldsStatus === 'loading' || !formDesignAvailable} unavailable={!formDesignAvailable}
@@ -50585,30 +50598,30 @@ function ToolDrawer(props) {
         <>
           {statusLine}
           {formHasXfa && doc && !dismissedXfaNoteDocIds.has(doc.id) && (
-            <div className="oo-pdf-warning oo-pdf-choice-card" role="note" aria-label="XFA form data">
-              <span>This form also contains XFA data, an alternative form layer that some readers such as Adobe Acrobat show instead. {product().appName} fills the standard AcroForm fields; the exported PDF will not contain the XFA layer.</span>
-              <button className="oo-pdf-ghost-button" type="button" onClick={() => setDismissedXfaNoteDocIds(current => new Set([...current, doc.id]))}>Dismiss</button>
+            <div className="oo-pdf-warning oo-pdf-choice-card" role="note" aria-label={tr("XFA form data")}>
+              <span>{tr("This form also contains XFA data, an alternative form layer that some readers such as Adobe Acrobat show instead.")} {product().appName} {tr("fills the standard AcroForm fields; the exported PDF will not contain the XFA layer.")}</span>
+              <button className="oo-pdf-ghost-button" type="button" onClick={() => setDismissedXfaNoteDocIds(current => new Set([...current, doc.id]))}>{tr("Dismiss")}</button>
             </div>
           )}
           {formReadProblem && (
             <div className="oo-pdf-warning" role="alert">
               <span>{formReadProblem}</span>
-              <button className="oo-pdf-ghost-button" type="button" onClick={() => setFormFieldsReload(count => count + 1)}>Try again</button>
+              <button className="oo-pdf-ghost-button" type="button" onClick={() => setFormFieldsReload(count => count + 1)}>{tr("Try again")}</button>
             </div>
           )}
           {formFieldsStatus !== 'error' && <PanelHint role="status">
             {formFieldsStatus === 'loading'
-              ? 'Looking for form fields…'
+              ? tr("Looking for form fields…")
               : formFields.length
                 ? formNonFillable.length
-                  ? `${formFields.length + formNonFillable.length} fields, ${formFields.length} fillable. Fill them here or click a field on the page.`
-                  : `${formFields.length} field${formFields.length === 1 ? '' : 's'}. Fill them here or click a field on the page.`
+                  ? tr("{v1} fields, {v2} fillable. Fill them here or click a field on the page.", { v1: formFields.length + formNonFillable.length, v2: formFields.length })
+                  : tr.plural("{n} field. Fill them here or click a field on the page.", "{n} fields. Fill them here or click a field on the page.", formFields.length)
                 : formNonFillable.length
-                  ? `This PDF has no fillable form fields. ${formNonFillable.length} field${formNonFillable.length === 1 ? '' : 's'} cannot be filled here.`
-                  : 'This PDF has no fillable form fields.'}
+                  ? tr.plural("This PDF has no fillable form fields. {n} field cannot be filled here.", "This PDF has no fillable form fields. {n} fields cannot be filled here.", formNonFillable.length)
+                  : tr("This PDF has no fillable form fields.")}
           </PanelHint>}
           {!listed.length && formFieldsStatus === 'ready' && (
-            <PanelEmpty icon="form-input" title="No fillable fields">Switch to <b>Design fields</b> to add text boxes, checkboxes and lists.</PanelEmpty>
+            <PanelEmpty icon="form-input" title={tr("No fillable fields")}>{tr("Switch to")} <b>{tr("Design fields")}</b> {tr("to add text boxes, checkboxes and lists.")}</PanelEmpty>
           )}
           <div id="forms-field-list" className="oo-pdf-form-list">
             {listed.map((field, index) => {
@@ -50626,7 +50639,7 @@ function ToolDrawer(props) {
               if (field.nonFillable) {
                 return (
                   <React.Fragment key={`not-fillable:${field.name}`}>
-                    {startsPage && <div className="oo-pdf-form-list-page">Page {field.pageIndex + 1}</div>}
+                    {startsPage && <div className="oo-pdf-form-list-page">{tr("Page")} {field.pageIndex + 1}</div>}
                     <div className="oo-pdf-form-static-row" title={field.name} data-non-fillable-field-name={field.name}>
                       <span>{label}</span>
                       <span className="oo-pdf-form-static-reason">{nonFillableFormFieldDescription(field.reason)}</span>
@@ -50638,7 +50651,7 @@ function ToolDrawer(props) {
               const showOnPage = () => onShowFormField?.(field);
               return (
                 <React.Fragment key={field.name}>
-                  {startsPage && <div className="oo-pdf-form-list-page">Page {field.pageIndex + 1}</div>}
+                  {startsPage && <div className="oo-pdf-form-list-page">{tr("Page")} {field.pageIndex + 1}</div>}
                   {field.kind === 'checkbox' ? (
                     <label className="oo-pdf-check" title={field.name}>
                       <input
@@ -50654,7 +50667,7 @@ function ToolDrawer(props) {
                       <span className="oo-pdf-field-label">{label}</span>
                       {field.kind === 'radio' ? (
                         <select data-field-name={field.name} value={value} onFocus={showOnPage} onChange={event => onUpdateFormValue?.(field, event.target.value)}>
-                          <option value="">No choice</option>
+                          <option value="">{tr("No choice")}</option>
                           {field.choices.map(choice => (
                             <option key={choice.key} value={choice.onValue}>{choice.nearbyLabel || choice.onValue}</option>
                           ))}
@@ -50663,7 +50676,7 @@ function ToolDrawer(props) {
                         <PanelEditableCombo field={field} value={value} onFocus={showOnPage} onChange={onUpdateFormValue} />
                       ) : field.kind === 'choice' ? (
                         <select data-field-name={field.name} value={value} onFocus={showOnPage} onChange={event => onUpdateFormValue?.(field, event.target.value)}>
-                          <option value="">Blank</option>
+                          <option value="">{tr("Blank")}</option>
                           {field.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
                         </select>
                       ) : field.multiLine ? (
@@ -50681,8 +50694,8 @@ function ToolDrawer(props) {
       );
       footer = (
         <>
-          <PanelSwitch id="forms-flatten" label="Flatten (no longer fillable)" hint="The copy shows the values but has no fillable fields" checked={formFlatten} onChange={setFormFlatten} />
-          <button id="forms-save" className="oo-pdf-primary" type="button" disabled={!doc || !formFields.length} onClick={() => onExportForm({ flatten: formFlatten })}><Icon name="download" /><span>Export filled form</span></button>
+          <PanelSwitch id="forms-flatten" label={tr("Flatten (no longer fillable)")} hint={tr("The copy shows the values but has no fillable fields")} checked={formFlatten} onChange={setFormFlatten} />
+          <button id="forms-save" className="oo-pdf-primary" type="button" disabled={!doc || !formFields.length} onClick={() => onExportForm({ flatten: formFlatten })}><Icon name="download" /><span>{tr("Export filled form")}</span></button>
         </>
       );
     }
@@ -50690,21 +50703,21 @@ function ToolDrawer(props) {
     subtitle = docLine;
     body = (
       <>
-        <PanelSection title="Description">
-          <PanelField label="Title"><input value={doc?.metadata?.title || ''} placeholder="Untitled" onChange={(e) => onMetadata({ title: e.target.value })} disabled={!doc || structureBusy} /></PanelField>
-          <PanelField label="Author"><input value={doc?.metadata?.author || ''} onChange={(e) => onMetadata({ author: e.target.value })} disabled={!doc || structureBusy} /></PanelField>
-          <PanelField label="Subject"><input value={doc?.metadata?.subject || ''} onChange={(e) => onMetadata({ subject: e.target.value })} disabled={!doc || structureBusy} /></PanelField>
-          <PanelField label="Keywords"><input value={doc?.metadata?.keywords || ''} placeholder="Comma separated" onChange={(e) => onMetadata({ keywords: e.target.value })} disabled={!doc || structureBusy} /></PanelField>
+        <PanelSection title={tr("Description")}>
+          <PanelField label={tr("Title")}><input value={doc?.metadata?.title || ''} placeholder={tr("Untitled")} onChange={(e) => onMetadata({ title: e.target.value })} disabled={!doc || structureBusy} /></PanelField>
+          <PanelField label={tr("Author")}><input value={doc?.metadata?.author || ''} onChange={(e) => onMetadata({ author: e.target.value })} disabled={!doc || structureBusy} /></PanelField>
+          <PanelField label={tr("Subject")}><input value={doc?.metadata?.subject || ''} onChange={(e) => onMetadata({ subject: e.target.value })} disabled={!doc || structureBusy} /></PanelField>
+          <PanelField label={tr("Keywords")}><input value={doc?.metadata?.keywords || ''} placeholder={tr("Comma separated")} onChange={(e) => onMetadata({ keywords: e.target.value })} disabled={!doc || structureBusy} /></PanelField>
         </PanelSection>
-        <PanelSection title="Origin">
+        <PanelSection title={tr("Origin")}>
           <div className="oo-pdf-panel-row is-even">
-            <PanelField label="Creator"><input value={doc?.metadata?.creator || ''} onChange={(e) => onMetadata({ creator: e.target.value })} disabled={!doc || structureBusy} /></PanelField>
-            <PanelField label="Producer"><input value={doc?.metadata?.producer || ''} onChange={(e) => onMetadata({ producer: e.target.value })} disabled={!doc || structureBusy} /></PanelField>
+            <PanelField label={tr("Creator")}><input value={doc?.metadata?.creator || ''} onChange={(e) => onMetadata({ creator: e.target.value })} disabled={!doc || structureBusy} /></PanelField>
+            <PanelField label={tr("Producer")}><input value={doc?.metadata?.producer || ''} onChange={(e) => onMetadata({ producer: e.target.value })} disabled={!doc || structureBusy} /></PanelField>
           </div>
         </PanelSection>
         <PanelSection>
-          <PanelHint>Changes are saved with the next export.</PanelHint>
-          <div><button type="button" className="oo-pdf-panel-button is-danger" disabled={!doc || structureBusy} onClick={onStripMetadata}><Icon name="eraser" /><span>Strip metadata</span></button></div>
+          <PanelHint>{tr("Changes are saved with the next export.")}</PanelHint>
+          <div><button type="button" className="oo-pdf-panel-button is-danger" disabled={!doc || structureBusy} onClick={onStripMetadata}><Icon name="eraser" /><span>{tr("Strip metadata")}</span></button></div>
         </PanelSection>
       </>
     );
@@ -50717,19 +50730,19 @@ function ToolDrawer(props) {
     body = (
       <>
         {statusLine}
-        <PanelSection title="Optimization mode">
-          <div className="oo-pdf-options" role="radiogroup" aria-label="Optimization mode">
+        <PanelSection title={tr("Optimization mode")}>
+          <div className="oo-pdf-options" role="radiogroup" aria-label={tr("Optimization mode")}>
             <OptionCard name="oo-optimize-mode" value="images" checked={compressProfile === 'images'} onChange={chooseProfile}
-              title="Compress images" tag="Recommended" description="Recompresses photos and repacks the file; text, vectors, links and forms are untouched.">
+              title={tr("Compress images")} tag={tr("Recommended")} description={tr("Recompresses photos and repacks the file; text, vectors, links and forms are untouched.")}>
               <div className="oo-pdf-panel-row is-even">
-                <PanelField label="Image resolution">
+                <PanelField label={tr("Image resolution")}>
                   <select value={imageOptimizeDpi} onChange={(event) => setImageOptimizeDpi(event.target.value)}>
                     <option value="220">220 dpi</option>
                     <option value="150">150 dpi</option>
                     <option value="105">105 dpi</option>
                   </select>
                 </PanelField>
-                <PanelField label="JPEG quality">
+                <PanelField label={tr("JPEG quality")}>
                   <select value={imageOptimizeQuality} onChange={(event) => setImageOptimizeQuality(event.target.value)}>
                     <option value="0.9">90%</option>
                     <option value="0.78">78%</option>
@@ -50739,41 +50752,41 @@ function ToolDrawer(props) {
               </div>
             </OptionCard>
             <OptionCard name="oo-optimize-mode" value="vector" checked={compressProfile === 'vector'} onChange={chooseProfile}
-              title="Lossless" description="Only repacks the file. Text, links, forms, layers and images stay exactly as they are." />
+              title={tr("Lossless")} description={tr("Only repacks the file. Text, links, forms, layers and images stay exactly as they are.")} />
             <OptionCard name="oo-optimize-mode" value={raster ? compressProfile : 'balanced'} checked={raster} onChange={chooseProfile}
-              title="Raster copy" description="Every page becomes an image. Text can no longer be selected, copied or searched.">
-              <SegmentedChoice label="Raster resolution" name="oo-optimize-raster" value={compressProfile} onChange={chooseProfile}
+              title={tr("Raster copy")} description={tr("Every page becomes an image. Text can no longer be selected, copied or searched.")}>
+              <SegmentedChoice label={tr("Raster resolution")} name="oo-optimize-raster" value={compressProfile} onChange={chooseProfile}
                 options={[{ value: 'quality', label: '220 dpi' }, { value: 'balanced', label: '150 dpi' }, { value: 'small', label: '105 dpi' }]} />
             </OptionCard>
           </div>
-          {compressEstimateText(compressEstimate, formatFileSize) && (
-            <p className="oo-pdf-panel-hint" role="status" aria-label="Expected size" data-estimate-state={compressEstimate.state}>
-              {compressEstimateText(compressEstimate, formatFileSize)}</p>
+          {compressEstimateText(compressEstimate, fmt.bytes) && (
+            <p className="oo-pdf-panel-hint" role="status" aria-label={tr("Expected size")} data-estimate-state={compressEstimate.state}>
+              {compressEstimateText(compressEstimate, fmt.bytes)}</p>
           )}
         </PanelSection>
         {rasterChoice && doc && rasterChoice.docId === doc.id && (
-          <div className="oo-pdf-warning oo-pdf-choice-card" role="alert" aria-label="Raster copy ready">
+          <div className="oo-pdf-warning oo-pdf-choice-card" role="alert" aria-label={tr("Raster copy ready")}>
             <strong>
-              Raster copy ready: {formatFileSize(rasterChoice.raster.size)}
+              {tr("Raster copy ready:")} {fmt.bytes(rasterChoice.raster.size)}
               {rasterChoice.originalSize
-                ? ` (${rasterChoice.raster.size <= rasterChoice.originalSize ? '-' : '+'}${Math.abs(Math.round((1 - rasterChoice.raster.size / rasterChoice.originalSize) * 100))}% vs. ${formatFileSize(rasterChoice.originalSize)} now)`
+                ? tr(" ({delta}% vs. {size} now)", { delta: `${rasterChoice.raster.size <= rasterChoice.originalSize ? '-' : '+'}${Math.abs(Math.round((1 - rasterChoice.raster.size / rasterChoice.originalSize) * 100))}`, size: fmt.bytes(rasterChoice.originalSize) })
                 : ''}
             </strong>
-            <span>Its text cannot be selected, copied or searched; links, form fields, layers and signatures become part of the page image.</span>
+            <span>{tr("Its text cannot be selected, copied or searched; links, form fields, layers and signatures become part of the page image.")}</span>
             {rasterChoice.raster.size >= rasterChoice.lossless.size && (
-              <span>It is larger than the searchable lossless copy ({formatFileSize(rasterChoice.lossless.size)}).</span>
+              <span>{tr("It is larger than the searchable lossless copy (")}{fmt.bytes(rasterChoice.lossless.size)}).</span>
             )}
             <div className="oo-pdf-action-grid">
-              <button type="button" onClick={() => onResolveRasterChoice?.('raster')}>Download raster copy</button>
-              <button type="button" onClick={() => onResolveRasterChoice?.('lossless')}>Download lossless ({formatFileSize(rasterChoice.lossless.size)})</button>
+              <button type="button" onClick={() => onResolveRasterChoice?.('raster')}>{tr("Download raster copy")}</button>
+              <button type="button" onClick={() => onResolveRasterChoice?.('lossless')}>{tr("Download lossless (")}{fmt.bytes(rasterChoice.lossless.size)})</button>
             </div>
-            <button className="oo-pdf-ghost-button" type="button" onClick={() => onResolveRasterChoice?.('cancel')}>Cancel</button>
+            <button className="oo-pdf-ghost-button" type="button" onClick={() => onResolveRasterChoice?.('cancel')}>{tr("Cancel")}</button>
           </div>
         )}
-        <PanelSection title="Other">
+        <PanelSection title={tr("Other")}>
           <div className="oo-pdf-panel-line">
-            <span className="oo-pdf-switch-text"><span>Flatten annotations and forms</span><small>Bakes comments and fields into the page</small></span>
-            <button type="button" className="oo-pdf-panel-button" disabled={!doc || exportBlocked} onClick={onExportFlattened}>Flatten</button>
+            <span className="oo-pdf-switch-text"><span>{tr("Flatten annotations and forms")}</span><small>{tr("Bakes comments and fields into the page")}</small></span>
+            <button type="button" className="oo-pdf-panel-button" disabled={!doc || exportBlocked} onClick={onExportFlattened}>{tr("Flatten")}</button>
           </div>
         </PanelSection>
       </>
@@ -50781,7 +50794,7 @@ function ToolDrawer(props) {
     footer = (
       <button type="button" className="oo-pdf-primary" disabled={!doc || exportBlocked} onClick={() => onExportCompressed(compressProfile, {
         dpi: Number(imageOptimizeDpi), quality: Number(imageOptimizeQuality),
-      })}><Icon name="download" /><span>{compressProfile === 'images' ? 'Optimize images' : compressProfile === 'vector' ? 'Optimize copy' : 'Export raster copy'}</span></button>
+      })}><Icon name="download" /><span>{compressProfile === 'images' ? tr("Optimize images") : compressProfile === 'vector' ? tr("Optimize copy") : tr("Export raster copy")}</span></button>
     );
   } else if (panel === 'pageImages') {
     subtitle = docLine;
@@ -50798,9 +50811,9 @@ function ToolDrawer(props) {
       </PanelSection>
     );
   } else if (panel === 'security') {
-    subtitle = 'AES-256 encryption';
-    tabs = <SegmentedChoice label="Security action" name="oo-security-tab" value={securityTab} onChange={setSecurityTab}
-      options={[{ value: 'protect', label: 'Protect', icon: 'lock' }, { value: 'unlock', label: 'Unlock', icon: 'unlock' }]} />;
+    subtitle = tr("AES-256 encryption");
+    tabs = <SegmentedChoice label={tr("Security action")} name="oo-security-tab" value={securityTab} onChange={setSecurityTab}
+      options={[{ value: 'protect', label: tr("Protect"), icon: 'lock' }, { value: 'unlock', label: tr("Unlock"), icon: 'unlock' }]} />;
     if (securityTab === 'protect') {
       const allow = (flag, label) => (
         <PanelSwitch label={label} checked={!restrictFlags[flag]} onChange={allowed => setRestrictFlags(s => ({ ...s, [flag]: !allowed }))} />
@@ -50811,86 +50824,86 @@ function ToolDrawer(props) {
           {doc?.protectionRemoved?.kind && (
             <PanelHint visible>
               {doc.protectionRemoved.kind === 'password'
-                ? 'This PDF was opened with its password. Saved copies have no password until you protect them here.'
-                : 'This PDF came with usage restrictions, removed when it was opened. Saved copies have none until you protect them here.'}
+                ? tr("This PDF was opened with its password. Saved copies have no password until you protect them here.")
+                : tr("This PDF came with usage restrictions, removed when it was opened. Saved copies have none until you protect them here.")}
             </PanelHint>
           )}
-          <PanelSection title="Passwords">
-            <PanelField label="Owner password" aside="required" title="Needed later to lift the restrictions below."><input type="password" autoComplete="new-password" required value={restrictOwnerPassword} onChange={(e) => setRestrictOwnerPassword(e.target.value)} /></PanelField>
-            <PanelField label="Opening password" aside={props.protectRequest ? 'required' : 'optional'}><input required={Boolean(props.protectRequest)} type="password" autoComplete="new-password" value={restrictUserPassword} onChange={(e) => setRestrictUserPassword(e.target.value)} /></PanelField>
-            <PanelField label="Confirm opening password"><input type="password" autoComplete="new-password" value={restrictUserPasswordConfirmation} onChange={(e) => setRestrictUserPasswordConfirmation(e.target.value)} /></PanelField>
+          <PanelSection title={tr("Passwords")}>
+            <PanelField label={tr("Owner password")} aside={tr("required")} title={tr("Needed later to lift the restrictions below.")}><input type="password" autoComplete="new-password" required value={restrictOwnerPassword} onChange={(e) => setRestrictOwnerPassword(e.target.value)} /></PanelField>
+            <PanelField label={tr("Opening password")} aside={props.protectRequest ? tr("required") : tr("optional")}><input required={Boolean(props.protectRequest)} type="password" autoComplete="new-password" value={restrictUserPassword} onChange={(e) => setRestrictUserPassword(e.target.value)} /></PanelField>
+            <PanelField label={tr("Confirm opening password")}><input type="password" autoComplete="new-password" value={restrictUserPasswordConfirmation} onChange={(e) => setRestrictUserPasswordConfirmation(e.target.value)} /></PanelField>
             {restrictUserPassword !== restrictUserPasswordConfirmation && (
-              <div className="oo-pdf-warning" role="alert">Opening passwords do not match.</div>
+              <div className="oo-pdf-warning" role="alert">{tr("Opening passwords do not match.")}</div>
             )}
           </PanelSection>
-          <PanelSection title="Readers may">
+          <PanelSection title={tr("Readers may")}>
             <div className="oo-pdf-switch-list">
-              {allow('noPrint', 'Print')}
-              {allow('noEdit', 'Change content and pages')}
-              {allow('noCopy', 'Copy text and images')}
-              {allow('noAnnotate', 'Add or change comments')}
+              {allow('noPrint', tr("Print"))}
+              {allow('noEdit', tr("Change content and pages"))}
+              {allow('noCopy', tr("Copy text and images"))}
+              {allow('noAnnotate', tr("Add or change comments"))}
             </div>
           </PanelSection>
         </>
       );
-      footer = <button type="button" className="oo-pdf-primary" disabled={!doc || exportBlocked || !restrictOwnerPassword.length || (props.protectRequest && !restrictUserPassword) || restrictUserPassword !== restrictUserPasswordConfirmation} onClick={() => onExportRestricted({ flags: restrictFlags, ownerPassword: restrictOwnerPassword, userPassword: restrictUserPassword, userPasswordConfirmation: restrictUserPasswordConfirmation })}><Icon name="shield" /><span>Export protected copy</span></button>;
+      footer = <button type="button" className="oo-pdf-primary" disabled={!doc || exportBlocked || !restrictOwnerPassword.length || (props.protectRequest && !restrictUserPassword) || restrictUserPassword !== restrictUserPasswordConfirmation} onClick={() => onExportRestricted({ flags: restrictFlags, ownerPassword: restrictOwnerPassword, userPassword: restrictUserPassword, userPasswordConfirmation: restrictUserPasswordConfirmation })}><Icon name="shield" /><span>{tr("Export protected copy")}</span></button>;
     } else {
       body = (
         <>
           {statusLine}
-          <PanelSection title="Encrypted PDF">
-            <FileDrop accept=".pdf,application/pdf" label="Choose an encrypted PDF" ariaLabel="Encrypted PDF" icon="file" file={unlockFile} onFile={setUnlockFile} />
-            <PanelField label="Password"><input type="password" value={unlockPassword} onChange={(e) => setUnlockPassword(e.target.value)} /></PanelField>
-            <PanelHint>Lossless decrypt: text, vectors, forms and metadata stay intact.</PanelHint>
+          <PanelSection title={tr("Encrypted PDF")}>
+            <FileDrop accept=".pdf,application/pdf" label={tr("Choose an encrypted PDF")} ariaLabel={tr("Encrypted PDF")} icon="file" file={unlockFile} onFile={setUnlockFile} />
+            <PanelField label={tr("Password")}><input type="password" value={unlockPassword} onChange={(e) => setUnlockPassword(e.target.value)} /></PanelField>
+            <PanelHint>{tr("Lossless decrypt: text, vectors, forms and metadata stay intact.")}</PanelHint>
           </PanelSection>
         </>
       );
-      footer = <button type="button" className="oo-pdf-primary" disabled={!unlockFile} onClick={() => onUnlockPdf({ file: unlockFile, password: unlockPassword })}><Icon name="unlock" /><span>Unlock</span></button>;
+      footer = <button type="button" className="oo-pdf-primary" disabled={!unlockFile} onClick={() => onUnlockPdf({ file: unlockFile, password: unlockPassword })}><Icon name="unlock" /><span>{tr("Unlock")}</span></button>;
     }
   } else if (panel === 'certificateSignature') {
-    info = 'Signs locally, nothing is uploaded';
-    tabs = <SegmentedChoice label="Signature type" name="oo-sign-tab" value={signTab} onChange={setSignTab}
-      options={[{ value: 'visual', label: 'Handwritten', icon: 'pen-tool' }, { value: 'certificate', label: 'Certificate', icon: 'key-round' }]} />;
+    info = tr("Signs locally, nothing is uploaded");
+    tabs = <SegmentedChoice label={tr("Signature type")} name="oo-sign-tab" value={signTab} onChange={setSignTab}
+      options={[{ value: 'visual', label: tr("Handwritten"), icon: 'pen-tool' }, { value: 'certificate', label: tr("Certificate"), icon: 'key-round' }]} />;
     if (signTab === 'visual') {
       body = (
-        <PanelSection title="Add your signature">
+        <PanelSection title={tr("Add your signature")}>
           <div className="oo-pdf-panel-tiles">
-            <button id="sign-visual-draw" type="button" disabled={!doc} onClick={() => onStartVisualSignature?.('draw')}><Icon name="pencil" /><span>Draw</span></button>
-            <button id="sign-visual-typed" type="button" disabled={!doc} onClick={() => onStartVisualSignature?.('typed')}><Icon name="type" /><span>Type</span></button>
-            <button id="sign-visual-image" type="button" disabled={!doc} onClick={() => onStartVisualSignature?.('image')}><Icon name="image" /><span>Image</span></button>
+            <button id="sign-visual-draw" type="button" disabled={!doc} onClick={() => onStartVisualSignature?.('draw')}><Icon name="pencil" /><span>{tr("Draw")}</span></button>
+            <button id="sign-visual-typed" type="button" disabled={!doc} onClick={() => onStartVisualSignature?.('typed')}><Icon name="type" /><span>{tr("Type signature")}</span></button>
+            <button id="sign-visual-image" type="button" disabled={!doc} onClick={() => onStartVisualSignature?.('image')}><Icon name="image" /><span>{tr("Image")}</span></button>
           </div>
-          <PanelHint>Places your handwritten mark on the page. Readers see it, but it is not a cryptographic proof. Use <b>Certificate</b> for that.</PanelHint>
+          <PanelHint>{tr("Places your handwritten mark on the page. Readers see it, but it is not a cryptographic proof. Use")} <b>{tr("Certificate")}</b> {tr("for that.")}</PanelHint>
         </PanelSection>
       );
     } else {
       body = (
         <>
           {signatureInspection.status === 'loading' && (
-            <div id="certificate-signature-inspection" className="oo-pdf-mini-stat" role="status">Checking existing signatures locally…</div>
+            <div id="certificate-signature-inspection" className="oo-pdf-mini-stat" role="status">{tr("Checking existing signatures locally…")}</div>
           )}
           {signatureInspection.status === 'error' && (
             <div id="certificate-signature-inspection" className="oo-pdf-warning" role="status">{signatureInspection.error}</div>
           )}
           {signatureInspection.status === 'ready' && signatureInspection.hasSignatures && (
             <div id="certificate-signature-inspection" className={signatureInspection.signatures.every(item => item.status === 'valid') && !signatureInspection.documentEdited ? 'oo-pdf-mini-stat' : 'oo-pdf-warning'} role="status">
-              <strong>{signatureInspection.signatures.length} existing certificate signature{signatureInspection.signatures.length === 1 ? '' : 's'}</strong>
+              <strong>{tr.plural("{n} existing certificate signature", "{n} existing certificate signatures", signatureInspection.signatures.length)}</strong>
               {signatureInspection.signatures.map((item, index) => (
                 <details key={`${item.fieldName}-${index}`}>
                   <summary>{SIGNATURE_VERDICTS[item.status] || SIGNATURE_VERDICTS.unchecked} · {item.commonName}</summary>
-                  <div>Field: {item.fieldName}</div>
+                  <div>{tr("Field:")} {item.fieldName}</div>
                   <div>{item.message}</div>
-                  <div>Covers: {item.coverage === 'entire-file' ? 'the whole file' : item.coverage === 'signed-revision' ? 'an earlier state of the file; what was added later is not signed by it' : 'unknown'}</div>
-                  {item.issuers?.length > 0 && <div>Issued by: {item.issuers.join(' › ')}</div>}
-                  <div>Whether the issuer can be trusted is not checked.</div>
+                  <div>{tr("Covers:")} {item.coverage === 'entire-file' ? tr("the whole file") : item.coverage === 'signed-revision' ? tr("an earlier state of the file; what was added later is not signed by it") : tr("unknown")}</div>
+                  {item.issuers?.length > 0 && <div>{tr("Issued by:")} {item.issuers.join(' › ')}</div>}
+                  <div>{tr("Whether the issuer can be trusted is not checked.")}</div>
                 </details>
               ))}
               {signatureInspection.documentEdited && (
-                <div>This document has {product().appName} edits. Reopen the last signed PDF without editing it before adding another certificate signature.</div>
+                <div>{tr("This document has")} {product().appName} {tr("edits. Reopen the last signed PDF without editing it before adding another certificate signature.")}</div>
               )}
             </div>
           )}
-          <PanelSection title="Certificate">
-            <PanelField label="Credential format">
+          <PanelSection title={tr("Certificate")}>
+            <PanelField label={tr("Credential format")}>
               <select
                 id="certificate-signature-format"
                 value={signingCredentialFormat}
@@ -50904,54 +50917,54 @@ function ToolDrawer(props) {
                   setSigningStatus(null);
                 }}
               >
-                <option value="pkcs12">PKCS#12 / PFX</option>
-                <option value="pem">PEM key + certificate</option>
-                <option value="generate">Create a new certificate here</option>
+                <option value="pkcs12">{tr("PKCS#12 / PFX")}</option>
+                <option value="pem">{tr("PEM key + certificate")}</option>
+                <option value="generate">{tr("Create a new certificate here")}</option>
               </select>
             </PanelField>
             {signingCredentialFormat === 'generate' ? (
               <>
-                <PanelHint>Creates an RSA-2048 key and a self-signed certificate on this device and packs them as a password-protected .p12 file. Readers show it as trusted only after they trust your certificate once.</PanelHint>
+                <PanelHint>{tr("Creates an RSA-2048 key and a self-signed certificate on this device and packs them as a password-protected .p12 file. Readers show it as trusted only after they trust your certificate once.")}</PanelHint>
                 {generatedCredential ? (
                   <>
                     <div className="oo-pdf-mini-stat" id="certificate-generate-summary">
-                      Using: {generatedCredential.commonName}{generatedCredential.email ? ` <${generatedCredential.email}>` : ''} · SHA-256 {generatedCredential.fingerprintSha256.slice(0, 23)}…
+                      {tr("Using:")} {generatedCredential.commonName}{generatedCredential.email ? ` <${generatedCredential.email}>` : ''} {tr("· SHA-256")} {generatedCredential.fingerprintSha256.slice(0, 23)}…
                     </div>
                     <div className="oo-pdf-panel-row is-even">
-                      <button id="certificate-generate-download" type="button" className="oo-pdf-panel-button" onClick={downloadGeneratedCertificate}><Icon name="download" /><span>Download .p12</span></button>
-                      <button id="certificate-generate-reset" type="button" className="oo-pdf-panel-button" disabled={signingBusy} onClick={() => setGeneratedCredential(null)}>Create another</button>
+                      <button id="certificate-generate-download" type="button" className="oo-pdf-panel-button" onClick={downloadGeneratedCertificate}><Icon name="download" /><span>{tr("Download .p12")}</span></button>
+                      <button id="certificate-generate-reset" type="button" className="oo-pdf-panel-button" disabled={signingBusy} onClick={() => setGeneratedCredential(null)}>{tr("Create another")}</button>
                     </div>
                   </>
                 ) : (
                   <>
-                    <PanelField label="Name"><input id="certificate-generate-name" value={generateName} disabled={generating} onChange={(event) => setGenerateName(event.target.value)} placeholder="Your name as signer" /></PanelField>
-                    <PanelField label="E-mail"><input id="certificate-generate-email" type="email" value={generateEmail} disabled={generating} onChange={(event) => setGenerateEmail(event.target.value)} /></PanelField>
-                    <PanelField label="Organization" aside="optional"><input id="certificate-generate-organization" value={generateOrganization} disabled={generating} onChange={(event) => setGenerateOrganization(event.target.value)} /></PanelField>
+                    <PanelField label={tr("Name")}><input id="certificate-generate-name" value={generateName} disabled={generating} onChange={(event) => setGenerateName(event.target.value)} placeholder={tr("Your name as signer")} /></PanelField>
+                    <PanelField label={tr("E-mail")}><input id="certificate-generate-email" type="email" value={generateEmail} disabled={generating} onChange={(event) => setGenerateEmail(event.target.value)} /></PanelField>
+                    <PanelField label={tr("Organization")} aside={tr("optional")}><input id="certificate-generate-organization" value={generateOrganization} disabled={generating} onChange={(event) => setGenerateOrganization(event.target.value)} /></PanelField>
                     <div className="oo-pdf-panel-row is-even">
-                      <PanelField label="Certificate password"><input id="certificate-generate-password" type="password" autoComplete="new-password" value={generatePassword} disabled={generating} onChange={(event) => setGeneratePassword(event.target.value)} /></PanelField>
-                      <PanelField label="Valid for (years)"><Input id="certificate-generate-years" label="Valid for (years)" numeric inputMode="numeric" value={String(generateYears)} disabled={generating}
+                      <PanelField label={tr("Certificate password")}><input id="certificate-generate-password" type="password" autoComplete="new-password" value={generatePassword} disabled={generating} onChange={(event) => setGeneratePassword(event.target.value)} /></PanelField>
+                      <PanelField label={tr("Valid for (years)")}><Input id="certificate-generate-years" label={tr("Valid for (years)")} numeric inputMode="numeric" value={String(generateYears)} disabled={generating}
                         onChange={(event) => setGenerateYears(Math.min(10, Number(event.target.value.replace(/[^\d]/gu, '')) || 3))}
                         onStep={(direction, modifiers) => setGenerateYears(Number(stepNumberText(String(generateYears), direction, { ...modifiers, min: 1, max: 10, integer: true, fallback: 3 })))} /></PanelField>
                     </div>
                     <button id="certificate-generate-run" type="button" className="oo-pdf-panel-button" disabled={generating || !generateName.trim() || generatePassword.length < 4} onClick={() => { void createLocalCertificate(); }}>
-                      <Icon name="key-round" /><span>{generating ? 'Creating certificate...' : 'Create certificate'}</span>
+                      <Icon name="key-round" /><span>{generating ? tr("Creating certificate...") : tr("Create certificate")}</span>
                     </button>
                   </>
                 )}
               </>
             ) : signingCredentialFormat === 'pkcs12' ? (
               <FileDrop id="certificate-signature-pkcs12" inputRef={signingPkcs12InputRef} accept=".p12,.pfx,application/x-pkcs12"
-                label="Choose .p12 / .pfx file" ariaLabel="Certificate bundle" icon="key-round" file={signingPkcs12File} disabled={signingBusy} onFile={setSigningPkcs12File} />
+                label={tr("Choose .p12 / .pfx file")} ariaLabel={tr("Certificate bundle")} icon="key-round" file={signingPkcs12File} disabled={signingBusy} onFile={setSigningPkcs12File} />
             ) : (
               <>
                 <FileDrop id="certificate-signature-pem-key" inputRef={signingPemKeyInputRef} accept=".pem,.key,application/x-pem-file,text/plain"
-                  label="Choose private key (.pem, .key)" ariaLabel="Private key" icon="key-round" file={signingPemKeyFile} disabled={signingBusy} onFile={setSigningPemKeyFile} />
+                  label={tr("Choose private key (.pem, .key)")} ariaLabel={tr("Private key")} icon="key-round" file={signingPemKeyFile} disabled={signingBusy} onFile={setSigningPemKeyFile} />
                 <FileDrop id="certificate-signature-pem-cert" inputRef={signingPemCertificateInputRef} accept=".pem,.crt,.cer,application/x-pem-file,text/plain"
-                  label="Choose certificate or chain" ariaLabel="Certificate or chain" icon="file-text" file={signingPemCertificateFile} disabled={signingBusy} onFile={setSigningPemCertificateFile} />
+                  label={tr("Choose certificate or chain")} ariaLabel={tr("Certificate or chain")} icon="file-text" file={signingPemCertificateFile} disabled={signingBusy} onFile={setSigningPemCertificateFile} />
               </>
             )}
             {signingCredentialFormat !== 'generate' && (
-              <PanelField label="Password">
+              <PanelField label={tr("Password")}>
                 <input
                   id="certificate-signature-password"
                   type="password"
@@ -50962,21 +50975,21 @@ function ToolDrawer(props) {
                 />
               </PanelField>
             )}
-            {signingCredentialFormat !== 'generate' && <PanelHint>No certificate? Choose <b>Create a new certificate here</b> under Credential format.</PanelHint>}
+            {signingCredentialFormat !== 'generate' && <PanelHint>{tr("No certificate? Choose")} <b>{tr("Create a new certificate here")}</b> {tr("under Credential format.")}</PanelHint>}
           </PanelSection>
-          <PanelSection title="Signature">
-            <PanelSwitch id="certificate-signature-visible" label="Visible certificate stamp" hint={`Lower-left corner of page ${pageLabel(activePage, pageCount)}`} checked={signingVisible} disabled={signingBusy} onChange={setSigningVisible} />
+          <PanelSection title={tr("Signature")}>
+            <PanelSwitch id="certificate-signature-visible" label={tr("Visible certificate stamp")} hint={tr("Lower-left corner of page {v1}", { v1: pageLabel(activePage, pageCount) })} checked={signingVisible} disabled={signingBusy} onChange={setSigningVisible} />
             {signingVisible && signatureAsset?.dataUrl && (
-              <PanelSwitch id="certificate-signature-use-visual" label="Show my handwritten signature in the stamp" checked={useVisualSignatureStamp} disabled={signingBusy} onChange={setUseVisualSignatureStamp} />
+              <PanelSwitch id="certificate-signature-use-visual" label={tr("Show my handwritten signature in the stamp")} checked={useVisualSignatureStamp} disabled={signingBusy} onChange={setUseVisualSignatureStamp} />
             )}
-            <PanelDisclosure label="Reason, location, contact" icon="file-text">
-              <PanelField label="Reason"><input id="certificate-signature-reason" value={signingReason} disabled={signingBusy} onChange={(event) => setSigningReason(event.target.value)} /></PanelField>
-              <PanelField label="Location"><input id="certificate-signature-location" value={signingLocation} disabled={signingBusy} onChange={(event) => setSigningLocation(event.target.value)} /></PanelField>
-              <PanelField label="Contact"><input id="certificate-signature-contact" value={signingContactInfo} disabled={signingBusy} onChange={(event) => setSigningContactInfo(event.target.value)} /></PanelField>
+            <PanelDisclosure label={tr("Reason, location, contact")} icon="file-text">
+              <PanelField label={tr("Reason")}><input id="certificate-signature-reason" value={signingReason} disabled={signingBusy} onChange={(event) => setSigningReason(event.target.value)} /></PanelField>
+              <PanelField label={tr("Location")}><input id="certificate-signature-location" value={signingLocation} disabled={signingBusy} onChange={(event) => setSigningLocation(event.target.value)} /></PanelField>
+              <PanelField label={tr("Contact")}><input id="certificate-signature-contact" value={signingContactInfo} disabled={signingBusy} onChange={(event) => setSigningContactInfo(event.target.value)} /></PanelField>
             </PanelDisclosure>
-            <PanelDisclosure label="What does a certificate signature prove?">
-              <p role="note">It proves the document was not changed after signing. Unsigned PDFs are materialized and signed as an export. Signed PDFs receive an incremental update that preserves every byte of the earlier signed revision. Edit a signed PDF only after accepting that its earlier signatures will no longer cover the edited export.</p>
-              <p>Your key and password stay on this device. They are never uploaded or stored, and are cleared after signing or leaving this panel. Cryptographic integrity does not establish certificate trust.</p>
+            <PanelDisclosure label={tr("What does a certificate signature prove?")}>
+              <p role="note">{tr("It proves the document was not changed after signing. Unsigned PDFs are materialized and signed as an export. Signed PDFs receive an incremental update that preserves every byte of the earlier signed revision. Edit a signed PDF only after accepting that its earlier signatures will no longer cover the edited export.")}</p>
+              <p>{tr("Your key and password stay on this device. They are never uploaded or stored, and are cleared after signing or leaving this panel. Cryptographic integrity does not establish certificate trust.")}</p>
             </PanelDisclosure>
           </PanelSection>
           {signingStatus && (
@@ -51000,14 +51013,14 @@ function ToolDrawer(props) {
           disabled={signingBusy || structureBusy || !doc || signatureInspection.documentEdited || (signatureInspection.hasSignatures && !signatureInspection.allIntegrityValid) || !signingCredentialReady}
           onClick={() => { void createCryptographicSignature(); }}
         >
-          <Icon name="download" /><span>{signingBusy ? 'Signing locally...' : doc?.protectionRemoved?.kind === 'password'
-            ? (document.documentElement.lang.startsWith('de') ? 'Kopie ohne PDF-Passwort signieren' : 'Sign copy without PDF password')
-            : 'Sign and download PDF'}</span>
+          <Icon name="download" /><span>{signingBusy ? tr("Signing locally...") : doc?.protectionRemoved?.kind === 'password'
+            ? (pdfLocale() === 'de' ? 'Kopie ohne PDF-Passwort signieren' : 'Sign copy without PDF password')
+            : tr("Sign and download PDF")}</span>
         </button>
       );
     }
   } else if (panel === 'ocr') {
-    info = 'Text recognition runs on this device';
+    info = tr("Text recognition runs on this device");
     // One area of the current page instead of whole pages (the preview as in Crop pages).
     const ocrPageIndex = clamp(activePage, 0, Math.max(0, pageCount - 1));
     const ocrPage = doc?.pages?.[ocrPageIndex] || null;
@@ -51024,49 +51037,49 @@ function ToolDrawer(props) {
       } : null;
       return onOcr({ lang: ocrLang, range: ocrRange, addLayer, region });
     };
-    const megabytes = size => `${(size / 1_000_000).toLocaleString('en', { maximumFractionDigits: 1 })} MB`;
+    const megabytes = size => `${(size / 1_000_000).toLocaleString(pdfLocale(), { maximumFractionDigits: 1 })} MB`;
     body = (
       <>
         {statusLine}
         <PanelSection>
           <div className="oo-pdf-panel-row is-even">
-            <PanelField label="Language" title="The first six languages ship with the app; the others are downloaded once when first used and kept on this device">
+            <PanelField label={tr("Language")} title={tr("The first six languages ship with the app; the others are downloaded once when first used and kept on this device")}>
               <select value={ocrLang} onChange={(e) => setOcrLang(e.target.value)}>
-                <option value="eng">English</option>
-                <option value="deu">German</option>
-                <option value="fra">French</option>
-                <option value="spa">Spanish</option>
-                <option value="ita">Italian</option>
-                <option value="por">Portuguese</option>
-                <optgroup label="Downloaded when first used">
+                <option value="eng">{tr("English")}</option>
+                <option value="deu">{tr("German")}</option>
+                <option value="fra">{tr("French")}</option>
+                <option value="spa">{tr("Spanish")}</option>
+                <option value="ita">{tr("Italian")}</option>
+                <option value="por">{tr("Portuguese")}</option>
+                <optgroup label={tr("Downloaded when first used")}>
                   {OCR_EXTRA_LANGUAGES.map(entry => (
-                    <option key={entry.code} value={entry.code}>{entry.label} ({megabytes(entry.size)})</option>
+                    <option key={entry.code} value={entry.code}>{tr(entry.label)} ({megabytes(entry.size)})</option>
                   ))}
                 </optgroup>
               </select>
             </PanelField>
-            <PanelField label="Pages" title={ocrArea ? 'The area is read on the current page' : undefined}>
-              <input value={ocrArea ? `${ocrPageIndex + 1}` : ocrRange} placeholder="All" disabled={ocrArea}
+            <PanelField label={tr("Pages")} title={ocrArea ? tr("The area is read on the current page") : undefined}>
+              <input value={ocrArea ? `${ocrPageIndex + 1}` : ocrRange} placeholder={tr("All")} disabled={ocrArea}
                 onChange={(e) => setOcrRange(e.target.value)} />
             </PanelField>
           </div>
-          <PanelSwitch id="ocr-area" label="Only an area" hint={`Recognise only a marked area of page ${ocrPageIndex + 1}; drag on the preview to mark it`}
+          <PanelSwitch id="ocr-area" label={tr("Only an area")} hint={tr("Recognise only a marked area of page {v1}; drag on the preview to mark it", { v1: ocrPageIndex + 1 })}
             checked={ocrArea} disabled={!doc} onChange={setOcrArea} />
           {ocrArea && doc && ocrPage && (
             <PageBoxPreview pageSize={ocrSeen} margins={regionMargins}
               onMargins={margins => setOcrRegion({ pageId: ocrPage.id, margins })}
-              label="Area to recognise: drag an edge, or drag on the page to draw a new area"
+              label={tr("Area to recognise: drag an edge, or drag on the page to draw a new area")}
               paint={(canvas, cssWidth) => paintDocPagePreview(canvas, { doc, page: ocrPage, pdfiumRuntime, cssWidth })}
               paintKey={`ocr:${doc.id}:${ocrPage.id}:${pdfiumRevision}:${ocrPage.width}x${ocrPage.height}`} />
           )}
-          <PanelHint>Nothing is uploaded. Other languages are downloaded once when first used.</PanelHint>
+          <PanelHint>{tr("Nothing is uploaded. Other languages are downloaded once when first used.")}</PanelHint>
         </PanelSection>
         {ocrText && (
-          <PanelSection title="Recognised text">
+          <PanelSection title={tr("Recognised text")}>
             <textarea className="oo-pdf-output" value={ocrText} readOnly />
             <div className="oo-pdf-panel-row is-even">
-              <button type="button" className="oo-pdf-panel-button" onClick={() => copyToClipboard(ocrText)}><Icon name="copy" /><span>Copy</span></button>
-              <button type="button" className="oo-pdf-panel-button" onClick={() => downloadBlob(new Blob([ocrText], { type: 'text/plain' }), 'ocr-result.txt')}><Icon name="download" /><span>TXT</span></button>
+              <button type="button" className="oo-pdf-panel-button" onClick={() => copyToClipboard(ocrText)}><Icon name="copy" /><span>{tr("Copy")}</span></button>
+              <button type="button" className="oo-pdf-panel-button" onClick={() => downloadBlob(new Blob([ocrText], { type: 'text/plain' }), 'ocr-result.txt')}><Icon name="download" /><span>{tr("TXT")}</span></button>
             </div>
           </PanelSection>
         )}
@@ -51074,53 +51087,53 @@ function ToolDrawer(props) {
     );
     footer = (
       <>
-        <button type="button" className="oo-pdf-primary" disabled={!doc || ocrBusy || structureBusy} onClick={() => { void runOcr(true); }}><Icon name="sparkles" /><span>Make searchable</span></button>
+        <button type="button" className="oo-pdf-primary" disabled={!doc || ocrBusy || structureBusy} onClick={() => { void runOcr(true); }}><Icon name="sparkles" /><span>{tr("Make searchable")}</span></button>
         {ocrBusy
-          ? <button type="button" className="oo-pdf-panel-button is-quiet" onClick={onCancelOcr}>Cancel OCR</button>
-          : <button type="button" className="oo-pdf-panel-button is-quiet" disabled={!doc} onClick={() => { void runOcr(false); }}><Icon name="type" />Run OCR</button>}
+          ? <button type="button" className="oo-pdf-panel-button is-quiet" onClick={onCancelOcr}>{tr("Cancel OCR")}</button>
+          : <button type="button" className="oo-pdf-panel-button is-quiet" disabled={!doc} onClick={() => { void runOcr(false); }}><Icon name="type" />{tr("Run OCR")}</button>}
       </>
     );
   } else if (panel === 'compare') {
-    info = 'Shows what changed between two PDFs';
+    info = tr("Shows what changed between two PDFs");
     const enoughDocs = (docs || []).length >= 2;
     body = (
       <>
         {statusLine}
-        {!enoughDocs && <PanelEmpty icon="split" title="Open a second PDF">Compare needs two open documents. Use the document menu to open another PDF.</PanelEmpty>}
-        <PanelSection title="Documents">
+        {!enoughDocs && <PanelEmpty icon="split" title={tr("Open a second PDF")}>{tr("Compare needs two open documents. Use the document menu to open another PDF.")}</PanelEmpty>}
+        <PanelSection title={tr("Documents")}>
           <div className="oo-pdf-compare-docs">
             <div className="oo-pdf-compare-doc-fields">
               <label className="oo-pdf-compare-doc"><span aria-hidden="true">A</span>
-                <select id="cmp-left" aria-label="Left" value={compareLeft} onChange={(e) => setCompareLeft(e.target.value)}>
+                <select id="cmp-left" aria-label={tr("Left")} value={compareLeft} onChange={(e) => setCompareLeft(e.target.value)}>
                   {(docs || []).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </select>
               </label>
               <label className="oo-pdf-compare-doc"><span aria-hidden="true">B</span>
-                <select id="cmp-right" aria-label="Right" value={compareRight} onChange={(e) => setCompareRight(e.target.value)}>
+                <select id="cmp-right" aria-label={tr("Right")} value={compareRight} onChange={(e) => setCompareRight(e.target.value)}>
                   {(docs || []).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </select>
               </label>
             </div>
-            <button type="button" className="oo-pdf-icon-button" aria-label="Swap documents" title="Swap A and B" disabled={compareBusy}
+            <button type="button" className="oo-pdf-icon-button" aria-label={tr("Swap documents")} title={tr("Swap A and B")} disabled={compareBusy}
               onClick={() => { setCompareLeft(compareRight); setCompareRight(compareLeft); }}><Icon name="arrow-left-right" /></button>
           </div>
         </PanelSection>
-        <PanelSection title="Compare by">
-          <SegmentedChoice label="Scope" name="cmp-mode" value={compareMode} disabled={compareBusy} onChange={setCompareMode}
-            options={[{ value: 'visual-text', label: 'Visual + text' }, { value: 'text', label: 'Text only' }]} />
-          <PanelField label="Detail">
-            <SegmentedChoice label="Granularity" name="cmp-granularity" value={compareGranularity} disabled={compareBusy} onChange={setCompareGranularity}
-              options={[{ value: 'word', label: 'Word' }, { value: 'line', label: 'Line' }, { value: 'char', label: 'Character' }]} />
+        <PanelSection title={tr("Compare by")}>
+          <SegmentedChoice label={tr("Scope")} name="cmp-mode" value={compareMode} disabled={compareBusy} onChange={setCompareMode}
+            options={[{ value: 'visual-text', label: tr("Visual + text") }, { value: 'text', label: tr("Text only") }]} />
+          <PanelField label={tr("Detail")}>
+            <SegmentedChoice label={tr("Granularity")} name="cmp-granularity" value={compareGranularity} disabled={compareBusy} onChange={setCompareGranularity}
+              options={[{ value: 'word', label: tr("Word") }, { value: 'line', label: tr("Text line") }, { value: 'char', label: tr("Character") }]} />
           </PanelField>
-          <PanelHint>{compareMode === 'text' ? 'Compares the extracted words only.' : 'Compares every rendered page, including scans and graphics, plus the text.'}</PanelHint>
+          <PanelHint>{compareMode === 'text' ? tr("Compares the extracted words only.") : tr("Compares every rendered page, including scans and graphics, plus the text.")}</PanelHint>
         </PanelSection>
         <div id="cmp-out">
           {compareResult && (
-            <PanelSection title="Result">
-              <div id="cmp-stats" className="oo-pdf-mini-stat">Changed: {compareResult.stats}</div>
+            <PanelSection title={tr("Result")}>
+              <div id="cmp-stats" className="oo-pdf-mini-stat">{tr("Changed:")} {compareResult.stats}</div>
               {compareResult.visual && (
                 <div className="oo-pdf-compare-visual">
-                  <div className="oo-pdf-compare-pages" aria-label="Changed pages">
+                  <div className="oo-pdf-compare-pages" aria-label={tr("Changed pages")}>
                     {compareResult.visual.changedPages.length ? compareResult.visual.changedPages.map(page => (
                       <button
                         type="button"
@@ -51129,22 +51142,22 @@ function ToolDrawer(props) {
                         aria-pressed={compareSelectedPage === page.pageIndex}
                         onClick={() => { void selectComparePage(page.pageIndex); }}
                       >
-                        Page {page.pageIndex + 1} · {page.leftMissing ? 'added' : page.rightMissing ? 'removed' : page.sizeChanged ? 'size/content' : `${page.percent.toFixed(2)}% pixels`}
+                        {tr("Page")} {page.pageIndex + 1} · {page.leftMissing ? tr("added") : page.rightMissing ? tr("removed") : page.sizeChanged ? tr("size/content") : tr("{percent}% pixels", { percent: fmt.number(page.percent, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}
                       </button>
-                    )) : <div className="oo-pdf-mini-stat">No visual differences found across {compareResult.visual.pageCount} page{compareResult.visual.pageCount === 1 ? '' : 's'}.</div>}
+                    )) : <div className="oo-pdf-mini-stat">{tr.plural("No visual differences found across {n} page.", "No visual differences found across {n} pages.", compareResult.visual.pageCount)}</div>}
                   </div>
                   {compareResult.visual.preview && (
                     <>
-                      <SegmentedChoice label="Preview" name="cmp-preview" value={comparePreviewMode} onChange={setComparePreviewMode}
-                        options={[{ value: 'side', label: 'Side by side' }, { value: 'overlay', label: 'Highlighted overlay' }]} />
-                      <button id="cmp-expand" type="button" className="oo-pdf-panel-button" onClick={() => setCompareExpanded(true)}><Icon name="maximize" /><span>Expand comparison</span></button>
+                      <SegmentedChoice label={tr("Preview")} name="cmp-preview" value={comparePreviewMode} onChange={setComparePreviewMode}
+                        options={[{ value: 'side', label: tr("Side by side") }, { value: 'overlay', label: tr("Highlighted overlay") }]} />
+                      <button id="cmp-expand" type="button" className="oo-pdf-panel-button" onClick={() => setCompareExpanded(true)}><Icon name="maximize" /><span>{tr("Expand comparison")}</span></button>
                       <div className={`oo-pdf-compare-preview ${comparePreviewMode === 'overlay' ? 'is-overlay' : ''}`} aria-busy={comparePreviewBusy}>
                         {comparePreviewMode === 'overlay' ? (
-                          <img src={compareResult.visual.preview.overlay} alt={`Highlighted differences on page ${compareResult.visual.preview.pageIndex + 1}`} />
+                          <img src={compareResult.visual.preview.overlay} alt={tr("Highlighted differences on page {v1}", { v1: compareResult.visual.preview.pageIndex + 1 })} />
                         ) : (
                           <>
-                            <figure><img src={compareResult.visual.preview.left} alt={`Left page ${compareResult.visual.preview.pageIndex + 1}`} /><figcaption>Left</figcaption></figure>
-                            <figure><img src={compareResult.visual.preview.right} alt={`Right page ${compareResult.visual.preview.pageIndex + 1}`} /><figcaption>Right</figcaption></figure>
+                            <figure><img src={compareResult.visual.preview.left} alt={tr("Left page {v1}", { v1: compareResult.visual.preview.pageIndex + 1 })} /><figcaption>{tr("Left")}</figcaption></figure>
+                            <figure><img src={compareResult.visual.preview.right} alt={tr("Right page {v1}", { v1: compareResult.visual.preview.pageIndex + 1 })} /><figcaption>{tr("Right")}</figcaption></figure>
                           </>
                         )}
                       </div>
@@ -51160,48 +51173,48 @@ function ToolDrawer(props) {
     );
     footer = (
       <>
-        <button id="cmp-run" type="button" className="oo-pdf-primary" aria-busy={compareBusy} disabled={compareBusy || !enoughDocs || compareLeft === compareRight} onClick={() => { void runComparison(); }}><Icon name="split" /><span>{compareBusy ? 'Comparing…' : 'Compare'}</span></button>
-        {compareBusy && <button type="button" className="oo-pdf-panel-button is-quiet" onClick={() => compareRequestRef.current.controller?.abort()}>Cancel</button>}
+        <button id="cmp-run" type="button" className="oo-pdf-primary" aria-busy={compareBusy} disabled={compareBusy || !enoughDocs || compareLeft === compareRight} onClick={() => { void runComparison(); }}><Icon name="split" /><span>{compareBusy ? tr("Comparing…") : tr("Compare")}</span></button>
+        {compareBusy && <button type="button" className="oo-pdf-panel-button is-quiet" onClick={() => compareRequestRef.current.controller?.abort()}>{tr("Cancel")}</button>}
       </>
     );
   } else if (panel === 'batch') {
-    info = 'Apply one step to several PDFs';
+    info = tr("Apply one step to several PDFs");
     body = (
       <>
         {statusLine}
-        <PanelSection title="Documents" aside={`${batchIds.length} of ${(docs || []).length}`}>
+        <PanelSection title={tr("Documents")} aside={tr("{selected} of {total}", { selected: batchIds.length, total: (docs || []).length })}>
           <div id="batch-doc-list" className="oo-pdf-batch-list oo-pdf-switch-list">
             {(docs || []).map(item => (
               <label key={item.id} className="oo-pdf-check"><input type="checkbox" checked={batchIds.includes(item.id)} onChange={(e) => toggleBatchDoc(item.id, e.target.checked)} /> <span>{item.name}</span></label>
             ))}
           </div>
         </PanelSection>
-        <PanelSection title="Step">
-          <PanelField label="Operation">
+        <PanelSection title={tr("Step")}>
+          <PanelField label={tr("Operation")}>
             <select id="batch-op" value={batchOperation} onChange={(e) => setBatchOperation(e.target.value)}>
-              <option value="vector">Lossless optimize</option>
-              <option value="quality">Raster copy · 220 dpi</option>
-              <option value="balanced">Raster copy · 150 dpi</option>
-              <option value="small">Raster copy · 105 dpi</option>
-              <option value="strip-meta">Strip metadata</option>
-              <option value="flatten">Flatten</option>
-              <option value="watermark">Watermark</option>
+              <option value="vector">{tr("Lossless optimize")}</option>
+              <option value="quality">{tr("Raster copy · 220 dpi")}</option>
+              <option value="balanced">{tr("Raster copy · 150 dpi")}</option>
+              <option value="small">{tr("Raster copy · 105 dpi")}</option>
+              <option value="strip-meta">{tr("Strip metadata")}</option>
+              <option value="flatten">{tr("Flatten")}</option>
+              <option value="watermark">{tr("Watermark")}</option>
             </select>
           </PanelField>
-          {batchOperation === 'watermark' && <PanelField label="Watermark"><input value={batchWatermark} onChange={(e) => setBatchWatermark(e.target.value)} /></PanelField>}
+          {batchOperation === 'watermark' && <PanelField label={tr("Watermark")}><input value={batchWatermark} onChange={(e) => setBatchWatermark(e.target.value)} /></PanelField>}
         </PanelSection>
       </>
     );
-    footer = <button id="batch-run" type="button" className="oo-pdf-primary" disabled={!batchIds.length} onClick={() => onBatch({ ids: batchIds, operation: batchOperation, watermark: batchWatermark })}><Icon name="play" /><span>Run batch{batchIds.length ? ` on ${batchIds.length} PDF${batchIds.length === 1 ? '' : 's'}` : ''}</span></button>;
+    footer = <button id="batch-run" type="button" className="oo-pdf-primary" disabled={!batchIds.length} onClick={() => onBatch({ ids: batchIds, operation: batchOperation, watermark: batchWatermark })}><Icon name="play" /><span>{tr("Run batch")}{batchIds.length ? tr.plural(" on {n} PDF", " on {n} PDFs", batchIds.length) : ''}</span></button>;
   }
 
   return (
     <>
-    <aside className={`oo-pdf-drawer ${open ? 'is-open' : ''}`} aria-label={panel === 'document' ? 'Pages' : 'Document tools'}>
+    <aside className={`oo-pdf-drawer ${open ? 'is-open' : ''}`} aria-label={panel === 'document' ? tr("Pages") : tr("Document tools")}>
       <input ref={watermarkImageInputRef} className="sr-only" type="file" accept={ACCEPT_IMAGE.join(',')} onChange={handleWatermarkImageInput} />
       {/* Every function stays one click away: an icon rail on desktop, a
           scrolling strip with labels on phones. */}
-      <nav ref={railRef} className="oo-pdf-rail" aria-label="PDF functions">
+      <nav ref={railRef} className="oo-pdf-rail" aria-label={tr("PDF functions")}>
         {DRAWER_TOOLS.map((item, index) => (
           <React.Fragment key={item.id}>
             {index > 0 && DRAWER_TOOLS[index - 1].group !== item.group && <span className="oo-pdf-rail-sep" aria-hidden="true" />}
@@ -51224,14 +51237,14 @@ function ToolDrawer(props) {
             <div className="oo-pdf-drawer-title-row">
               <h2 className="oo-pdf-drawer-title">{activeDrawerTool.label}</h2>
               {/* The panel's explanations (and its PanelHints) behind an (i). */}
-              <InfoTip label={`About ${activeDrawerTool.label}`} targetRef={setPanelInfoTarget}>
+              <InfoTip label={tr("About {v1}", { v1: activeDrawerTool.label })} targetRef={setPanelInfoTarget}>
                 {info && <span className="oo-pdf-info-text">{info}</span>}
               </InfoTip>
             </div>
             {subtitle && <p className="oo-pdf-drawer-subtitle" title={subtitle}>{subtitle}</p>}
           </div>
           {headExtra}
-          <button className="oo-pdf-icon-button" type="button" aria-label="Close" title="Close" onClick={onClose}><Icon name="x" /></button>
+          <button className="oo-pdf-icon-button" type="button" aria-label={tr("Close")} title={tr("Close")} onClick={onClose}><Icon name="x" /></button>
         </div>
         <PanelInfoTargetContext.Provider value={panelInfoTarget}>
           {tabs && <div className="oo-pdf-drawer-tabs">{tabs}</div>}
@@ -51352,10 +51365,10 @@ function SignatureDialog({ open, onClose, onSave }) {
   };
 
   return (
-    <Dialog open={open} title="Draw signature" onClose={onClose} size="lg" className="oo-pdf-sign-modal" actions={<>
-      <Button variant="quiet" onClick={clear}>Clear</Button>
-      <Button icon="save" disabled={!hasInk} title="Insert it and keep it for next time" onClick={() => save(true)}>Save</Button>
-      <Button variant="primary" disabled={!hasInk} onClick={() => save(false)}>Insert</Button>
+    <Dialog open={open} title={tr("Draw signature")} onClose={onClose} size="lg" className="oo-pdf-sign-modal" actions={<>
+      <Button variant="quiet" onClick={clear}>{tr("Clear")}</Button>
+      <Button icon="save" disabled={!hasInk} title={tr("Insert it and keep it for next time")} onClick={() => save(true)}>{tr("Save")}</Button>
+      <Button variant="primary" disabled={!hasInk} onClick={() => save(false)}>{tr("Insert")}</Button>
     </>}>
       <canvas
         ref={canvasRef}
@@ -51364,7 +51377,7 @@ function SignatureDialog({ open, onClose, onSave }) {
         onPointerMove={move}
         onPointerUp={stop}
         onPointerCancel={stop}
-        aria-label="Draw signature"
+        aria-label={tr("Draw signature")}
       />
     </Dialog>
   );
@@ -51394,8 +51407,8 @@ function OperationNotice({ notice, onDismiss }) {
     <div className={`oo-pdf-operation-notice is-${error ? 'error' : 'success'}`} role={error ? 'alert' : 'status'}>
       <strong>{notice.title}</strong>
       <span>{notice.message}</span>
-      {notice.pages?.length > 0 && <span className="oo-pdf-operation-notice-pages">Page{notice.pages.length === 1 ? '' : 's'}: {formatPageNumberList(notice.pages)}</span>}
-      <Button size="sm" onClick={onDismiss}>Dismiss</Button>
+      {notice.pages?.length > 0 && <span className="oo-pdf-operation-notice-pages">{notice.pages.length === 1 ? tr("Page") : tr("Pages")}: {formatPageNumberList(notice.pages)}</span>}
+      <Button size="sm" onClick={onDismiss}>{tr("Dismiss")}</Button>
     </div>
   );
 }
@@ -51569,7 +51582,7 @@ function VirtualPageThumbGrid({
       <div
       ref={scrollerRef}
       className={`oo-pdf-thumb-grid oo-pdf-thumb-grid-virtual${touchDrag.drag ? ' is-touch-dragging' : ''}`}
-      aria-label="Reorder pages"
+      aria-label={tr("Reorder pages")}
       {...touchDrag.handlers}
       onKeyDown={(event) => {
         // Ctrl/⌘+A selects every page, Del deletes the selected ones (PDF-F29).
@@ -51613,8 +51626,8 @@ function VirtualPageThumbGrid({
               return (
 
                 <button key="append" type="button" className="oo-pdf-thumb-append" disabled={appendBusy}
-                  onClick={onAppend} aria-label="Append PDF or image" title="Append a PDF or an image as new pages (or drop files here)">
-                  <span className="oo-pdf-thumb-preview"><Icon name="plus" /><span>Add pages</span></span>
+                  onClick={onAppend} aria-label={tr("Append PDF or image")} title={tr("Append a PDF or an image as new pages (or drop files here)")}>
+                  <span className="oo-pdf-thumb-preview"><Icon name="plus" /><span>{tr("Add pages")}</span></span>
                 </button>
               );
             }
@@ -51647,7 +51660,7 @@ function VirtualPageThumbGrid({
       </div>
       </div>
       {pageMenu && pageMenuItems && (
-        <PdfContextMenu x={pageMenu.x} y={pageMenu.y} label="Page actions" items={pageMenuItems(pageMenu.index)} onClose={() => setPageMenu(null)}
+        <PdfContextMenu x={pageMenu.x} y={pageMenu.y} label={tr("Page actions")} items={pageMenuItems(pageMenu.index)} onClose={() => setPageMenu(null)}
           scrollCloses={event => event.target instanceof Element && Boolean(event.target.closest('.oo-pdf-thumb-grid'))} />
       )}
     </>
@@ -51802,8 +51815,8 @@ function PageThumbnail({
       data-page-index={index}
       data-page-id={page.id}
       className={`oo-pdf-thumb ${active ? 'is-active' : ''} ${selected ? 'is-selected' : ''} ${dropMarker ? `is-over is-over-${dropMarker}` : ''} ${dragging || touchDragging ? 'is-dragging' : ''}`}
-      title={structureBusy ? undefined : `Page ${index + 1} · drag or press Alt+↑/↓ to reorder`}
-      aria-label={`Page ${index + 1}`}
+      title={structureBusy ? undefined : tr("Page {v1} · drag or press Alt+↑/↓ to reorder", { v1: index + 1 })}
+      aria-label={tr("Page {v1}", { v1: index + 1 })}
       onClick={activate}
       onMouseDown={(event) => {
         // Shift-click selects pages, not the labels' text.
@@ -51897,26 +51910,26 @@ function FontSelect({ value, onChange, uploadedFonts = [], sourceFontLabel = '',
       ...(hasCustomValue && !customHashIsCatalogued ? [{
         value,
         label: customHash
-          ? `Embedded frame font · ${sourceFontLabel || 'verified custom font'}`
-          : sourceFontLabel ? `${readablePdfFontName(sourceFontLabel)} (from the PDF)` : 'Original PDF font (this text only)',
+          ? tr("Embedded frame font · {v1}", { v1: sourceFontLabel || tr("verified custom font") })
+          : sourceFontLabel ? tr("{v1} (from the PDF)", { v1: readablePdfFontName(sourceFontLabel) }) : tr("Original PDF font (this text only)"),
         // The closed mini toolbar field names the font only; where it comes from stays in the list (PDF-F42).
         ...(sourceFontLabel ? { fieldLabel: customHash ? sourceFontLabel : readablePdfFontName(sourceFontLabel) } : {}),
       }] : []),
       ...uploadedFonts.map(font => ({
         value: uploadedFontOptionValue(font.hash),
-        label: `${font.family}${font.fontWeight === '700' ? ' · Bold' : ''}${font.fontStyle === 'italic' ? ' · Italic' : ''}`,
+        label: `${font.family}${font.fontWeight === '700' ? ' · ' + tr('Bold') : ''}${font.fontStyle === 'italic' ? ' · ' + tr('Italic') : ''}`,
       })),
     ],
   });
-  if (inspector) return <InspectorSelect label="Font" value={value || 'helvetica'} groups={groups}
-    onChange={onChange} disabled={disabled} searchable searchLabel="Search fonts" emptyText="No fonts match"
+  if (inspector) return <InspectorSelect data-pdf-action="Font" label={tr("Font")} value={value || 'helvetica'} groups={groups}
+    onChange={onChange} disabled={disabled} searchable searchLabel={tr("Search fonts")} emptyText={tr("No fonts match")}
     fontPreview onUploadFile={onUploadFile} uploadDisabled={disabled} shortField={shortField} />;
   // The tool option bars: the Select block (the editor's field, the browser's list with the same groups).
-  if (block) return <Select label="Font" labelPosition="hidden" width="lg" value={value || 'helvetica'} disabled={disabled}
+  if (block) return <Select data-pdf-action="Font" label={tr("Font")} labelPosition="hidden" width="lg" value={value || 'helvetica'} disabled={disabled}
     options={groups.map(group => ({ group: group.label, options: group.options.map(option => ({ value: option.value, label: option.label })) }))}
     onChange={onChange} />;
   return (
-    <select aria-label="Font" disabled={disabled} value={value || 'helvetica'} onChange={(event) => onChange(event.target.value)}>
+    <select data-pdf-action="Font" aria-label={tr("Font")} disabled={disabled} value={value || 'helvetica'} onChange={(event) => onChange(event.target.value)}>
       {groups.map(group => <optgroup key={group.label} label={group.label}>
         {group.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
       </optgroup>)}
@@ -51970,7 +51983,7 @@ function TextInspectorEditor({ value, onCommit }) {
     return true;
   };
   return <TextArea
-    label="Text" rows={3}
+    label={tr("Text")} rows={3}
     value={draft}
     onFocus={() => {
       focusedRef.current = true;
@@ -52004,12 +52017,12 @@ function TextInspectorEditor({ value, onCommit }) {
 
 // Layers list: one icon and filter kind per object type.
 const LAYER_KIND_ICONS = Object.freeze({ text: 'type', image: 'image', shape: 'shapes', comment: 'message-square', group: 'layers' });
-const LAYER_KIND_NAMES = Object.freeze({ text: 'Text', image: 'Image', shape: 'Shape', comment: 'Comment', group: 'Group' });
+const LAYER_KIND_NAMES = Object.freeze({ get text() { return tr("Text"); }, get image() { return tr("Image"); }, get shape() { return tr("Shape"); }, get comment() { return tr("Comment"); }, get group() { return tr("Group"); } });
 const LAYER_KIND_FILTERS = Object.freeze([
-  { id: 'text', label: 'Text' },
-  { id: 'image', label: 'Images' },
-  { id: 'shape', label: 'Shapes' },
-  { id: 'comment', label: 'Comments' },
+  { id: 'text', get label() { return tr("Text"); } },
+  { id: 'image', get label() { return tr("Images"); } },
+  { id: 'shape', get label() { return tr("Shapes"); } },
+  { id: 'comment', get label() { return tr("Comments"); } },
 ]);
 const LAYER_COMMENT_TYPES = new Set(['comment', 'highlight', 'underline', 'strikethrough', 'strikeout', 'squiggly', 'redact']);
 
@@ -52059,7 +52072,7 @@ function LayerNameEditor({ value, placeholder, onCommit, autoFocus = false, onDo
     if (next !== baselineRef.current) onCommit(next);
     baselineRef.current = next;
   };
-  return <Input label="Layer name" maxLength={160} value={draft} placeholder={placeholder} autoFocus={autoFocus}
+  return <Input label={tr("Layer name")} maxLength={160} value={draft} placeholder={placeholder} autoFocus={autoFocus}
     onFocus={() => {
       focusedRef.current = true;
       baselineRef.current = authoritative;
@@ -52151,7 +52164,7 @@ function inspectorLayers(doc, pageId, layerView, selectedEntry, pdfiumRuntime = 
         type: 'text',
         pageId,
         item: { ...pressItem, sourceId: selected.sourceId, pageId },
-        label: `Text: ${pressItem.text || ''}`.trim(),
+        label: tr("Text: {v1}", { v1: pressItem.text || '' }).trim(),
         opacity: 1,
       }, ...layers];
     } else {
@@ -52170,7 +52183,7 @@ function inspectorLayers(doc, pageId, layerView, selectedEntry, pdfiumRuntime = 
         type: 'text',
         pageId,
         item,
-        label: `Text: ${item.text || item.sourceText || ''}`.trim(),
+        label: tr("Text: {v1}", { v1: item.text || item.sourceText || '' }).trim(),
         opacity: item.opacity ?? 1,
       }, ...layers];
     }
@@ -52305,15 +52318,15 @@ function CustomFreeTextConversion({ onReplace, disabled = false }) {
   const [fontKey, setFontKey] = useState('helvetica');
   return (
     <div className="oo-pdf-convert-panel">
-      <span className="oo-pdf-convert-title">Make this text editable…</span>
-      <span className="oo-pdf-caption">Replaces the custom appearance with a standard text box. Custom artwork and lettering may change; text, position, frame, border, background and opacity are preserved.</span>
-      <label className="oo-pdf-convert-font">Replacement font <SimpleInspectorSelect label="Replacement font"
+      <span className="oo-pdf-convert-title">{tr("Make this text editable…")}</span>
+      <span className="oo-pdf-caption">{tr("Replaces the custom appearance with a standard text box. Custom artwork and lettering may change; text, position, frame, border, background and opacity are preserved.")}</span>
+      <label className="oo-pdf-convert-font">{tr("Replacement font")} <SimpleInspectorSelect label={tr("Replacement font")}
         value={fontKey} disabled={disabled} onChange={setFontKey} options={[
           { value: 'helvetica', label: 'Helvetica' },
           { value: 'times', label: 'Times Roman' },
           { value: 'courier', label: 'Courier' },
         ]} /></label>
-      <button type="button" className="oo-pdf-primary" disabled={disabled} onClick={() => onReplace(fontKey)}>Replace appearance and make editable</button>
+      <button type="button" className="oo-pdf-primary" disabled={disabled} onClick={() => onReplace(fontKey)}>{tr("Replace appearance and make editable")}</button>
     </div>
   );
 }
@@ -52335,13 +52348,13 @@ function textObjectDataStillComing(runtime, docId, pageId) {
 function textObjectDataMissingReason(runtime, pageId, item = {}) {
   // One line in the toast, saying what is missing and what to do.
   // Session U1d4 B: a row locked because its page's text could not be read waits for Load again, not for more objects.
-  if (textLinesRetryPageIdFor(runtime, pageId, item)) return TEXT_LINES_UNAVAILABLE_REASON;
+  if (textLinesRetryPageIdFor(runtime, pageId, item)) return textLinesUnavailableReason();
   // A page loaded stepwise first: the binding then fails only because the object is not loaded yet.
   if (runtime?.pageInspections?.get(pageId)?.inspectionBatch?.complete === false) {
-    return 'Not all objects of this page are loaded yet: choose "Load more editable objects", then try again.';
+    return tr("Not all objects of this page are loaded yet: choose \"Load more editable objects\", then try again.");
   }
   if (item.semanticBindingError) return String(item.semanticBindingError);
-  return 'This text is not matched to a PDF object, so its colour and font are unknown; nothing was changed.';
+  return tr("This text is not matched to a PDF object, so its colour and font are unknown; nothing was changed.");
 }
 
 /** `task(onQueued)` calls `onQueued` once its change is in the commit queue (and so in the document shown). */
@@ -52881,7 +52894,7 @@ function Inspector({
     const stepAt = Date.now();
     const stillRendered = key => stepAt - Number(textActionRunnersRef.current.get(key)?.seenAt || 0) <= TEXT_ROW_GONE_MS;
     const { run, drop } = stepTextActions(waiting, textActionRunnersRef.current, stepAt, {
-      goneHint: 'The text was deselected or read again from the PDF meanwhile; select it and repeat the change.',
+      goneHint: tr("The text was deselected or read again from the PDF meanwhile; select it and repeat the change."),
     });
     // A row still selected but no longer rendered (Properties closed, the line opened for writing) says so, not
     // "no longer selected" (session U2c0 fund 3).
@@ -53130,7 +53143,7 @@ function Inspector({
       previousForCommit: clonePlain(layer.item, {}),
     })} />;
   const annotationOpacityControl = (layer, { labelPosition } = {}) => <PercentRange labelPosition={labelPosition}
-    aria-label="Opacity" title={`Opacity ${Math.round(100 * Number(layer.item.opacity ?? 1))} %`}
+    aria-label={tr("Opacity")} title={tr("Opacity {v1} %", { v1: Math.round(100 * Number(layer.item.opacity ?? 1)) })}
     type="range"
     min="0"
     max="1"
@@ -53140,7 +53153,7 @@ function Inspector({
       layer.item.appearanceReconstructible === false && layer.item.appearanceOpacityPreservable !== true}
     title={layer.item.imported && layer.item.sourceSubtype === 'freetext' &&
       layer.item.appearanceReconstructible === false && layer.item.appearanceOpacityPreservable !== true
-      ? 'Opacity is unavailable because this PDF engine cannot preserve the imported FreeText appearance.'
+      ? tr("Opacity is unavailable because this PDF engine cannot preserve the imported FreeText appearance.")
       : undefined}
     onPointerDown={() => beginPropertyGesture(`annotation-opacity:${layer.key}`, layer.item, { pointer: true, owner: propertyGestureOwner(layer) })}
     onChange={(event) => {
@@ -53199,11 +53212,11 @@ function Inspector({
     },
   );
   const rotationButtons = (layer, commit) => (
-    <span className="oo-pdf-rotate-row" role="group" aria-label="Rotate by 90°">
-      <IconButton variant="secondary" label="Rotate left" icon="rotate-ccw" title="Rotate left 90°" onClick={() => commit(layer, layer.type === 'annotation'
+    <span className="oo-pdf-rotate-row" role="group" aria-label={tr("Rotate by 90°")}>
+      <IconButton variant="secondary" data-pdf-action="Rotate left" label={tr("Rotate left")} icon="rotate-ccw" title={tr("Rotate left 90°")} onClick={() => commit(layer, layer.type === 'annotation'
         ? annotationRotationPatch(layer.item, -90)
         : { pendingRotationDegrees: -90 }, `${layer.type}-rotate-left`, GestureKind.ROTATE)} />
-      <IconButton variant="secondary" label="Rotate right" icon="rotate-cw" title="Rotate right 90°" onClick={() => commit(layer, layer.type === 'annotation'
+      <IconButton variant="secondary" label={tr("Rotate right")} icon="rotate-cw" title={tr("Rotate right 90°")} onClick={() => commit(layer, layer.type === 'annotation'
         ? annotationRotationPatch(layer.item, 90)
         : { pendingRotationDegrees: 90 }, `${layer.type}-rotate-right`, GestureKind.ROTATE)} />
     </span>
@@ -53220,7 +53233,7 @@ function Inspector({
   ));
   const imageOpacityControl = (layer, imageDescriptor, { labelPosition } = {}) => (
                       <PercentRange labelPosition={labelPosition}
-                        aria-label="Opacity"
+                        aria-label={tr("Opacity")}
                         type="range"
                         min="0"
                         max="1"
@@ -53264,7 +53277,7 @@ function Inspector({
   );
   const nativeObjectOpacityControl = (layer, { labelPosition } = {}) => (
                         <PercentRange labelPosition={labelPosition}
-                          aria-label="Opacity"
+                          aria-label={tr("Opacity")}
                           type="range"
                           min="0"
                           max="1"
@@ -53311,45 +53324,45 @@ function Inspector({
   // While the text is written the bar has its tools instead of the shape's: they change the look of the writing.
   const shapeWritingControls = (layer, look) => {
     const pressed = { bold: look.fontWeight === '700', italic: look.fontStyle === 'italic' };
-    return <span className="oo-pdf-mini-writing" role="group" aria-label="Text"
+    return <span className="oo-pdf-mini-writing" role="group" aria-label={tr("Text")}
       onMouseDown={event => { if (!event.target.closest('input')) event.preventDefault(); }}>
-      <GeometryNumber label="Text size" labelPosition="hidden" width="sm" unit="pt" presets={FONT_SIZE_PRESETS} min={1} max={400}
+      <GeometryNumber label={tr("Text size")} labelPosition="hidden" width="sm" unit="pt" presets={FONT_SIZE_PRESETS} min={1} max={400}
         draftKey={`${layerPropertyDraftScope(doc, layer.pageId, layer)}:shape-writing-size`} value={look.fontSize} onCommit={fontSize => changeWritingLook({ fontSize })} />
-      {['bold', 'italic'].map(style => <ToggleButton key={style} size="sm" icon={style} label={style === 'bold' ? 'Bold' : 'Italic'}
-        shortcut={`${SHORTCUT_MOD}+${style === 'bold' ? 'B' : 'I'}`} pressed={pressed[style]} onPressedChange={() => changeWritingLook(toggledLook(look, style))} />)}
-      <ColorMenuButton label="Text" value={look.color} onChange={color => changeWritingLook({ color })} />
+      {['bold', 'italic'].map(style => <ToggleButton key={style} size="sm" icon={style} label={style === 'bold' ? tr("Bold") : tr("Italic")}
+        shortcut={`${shortcutModifier()}+${style === 'bold' ? 'B' : 'I'}`} pressed={pressed[style]} onPressedChange={() => changeWritingLook(toggledLook(look, style))} />)}
+      <ColorMenuButton label={tr("Text")} value={look.color} onChange={color => changeWritingLook({ color })} />
     </span>;
   };
   const shapeTextControls = (layer, off) => <>
-    <ColorMenuButton label="Text" value={layer.item.shapeText.color} disabled={off} onChange={color => changeShapeText(layer, { color })} />
-    <GeometryNumber label="Text size" labelPosition="hidden" width="sm" unit="pt" presets={FONT_SIZE_PRESETS} min={1} max={400} disabled={off}
+    <ColorMenuButton label={tr("Text")} value={layer.item.shapeText.color} disabled={off} onChange={color => changeShapeText(layer, { color })} />
+    <GeometryNumber label={tr("Text size")} labelPosition="hidden" width="sm" unit="pt" presets={FONT_SIZE_PRESETS} min={1} max={400} disabled={off}
       draftKey={`${layerPropertyDraftScope(doc, layer.pageId, layer)}:shape-text-size`} value={layer.item.shapeText.fontSize} onCommit={fontSize => changeShapeText(layer, { fontSize })} />
   </>;
   const miniShapeControls = (layer, imageDescriptor) => {
     const item = layer.item;
     const off = readOnly || nativeBusy;
-    const widthField = (value, commit, key) => <span className="oo-pdf-mini-width" title="Stroke width">
-      <GeometryNumber label="Width" hideLabel prefix={<Icon name="minus" />} unit="pt" draftKey={`${layerPropertyDraftScope(doc, layer.pageId, layer)}:mini-${key}`} min={0}
+    const widthField = (value, commit, key) => <span className="oo-pdf-mini-width" title={tr("Stroke width")}>
+      <GeometryNumber label={tr("Width")} hideLabel prefix={<Icon name="minus" />} unit="pt" draftKey={`${layerPropertyDraftScope(doc, layer.pageId, layer)}:mini-${key}`} min={0}
         value={value} onCommit={commit} disabled={off} /></span>;
-    const dashField = shape => <Select label="Line style" labelPosition="hidden" width="sm" size="sm" className="oo-pdf-mini-dash" disabled={off}
+    const dashField = shape => <Select label={tr("Line style")} labelPosition="hidden" width="sm" size="sm" className="oo-pdf-mini-dash" disabled={off}
       value={strokeDashOf(shape.strokeDash)} options={STROKE_DASH_OPTIONS} onChange={strokeDash => commitAnnotationProperty(layer, { strokeDash }, 'annotation-stroke-dash')} />;
     if (layer.type === 'annotation' && shapeWriting?.id === item.id) return shapeWritingControls(layer, shapeWriting.look);
     if (layer.type === 'annotation' && ['rect', 'ellipse'].includes(item.type) && item.foreignAppearance !== true) return <>
-      <ColorMenuButton label="Fill" value={item.fillEnabled === false ? '' : item.fill || '#000000'} disabled={off} allowNone
+      <ColorMenuButton label={tr("Fill")} value={item.fillEnabled === false ? '' : item.fill || '#000000'} disabled={off} allowNone
         onChange={color => commitAnnotationProperty(layer, color ? { fill: color, fillEnabled: true } : { fillEnabled: false }, 'annotation-fill-style')} />
-      <ColorMenuButton label="Stroke" value={item.strokeEnabled === false ? '' : item.stroke || '#000000'} disabled={off} allowNone
+      <ColorMenuButton label={tr("Stroke")} value={item.strokeEnabled === false ? '' : item.stroke || '#000000'} disabled={off} allowNone
         onChange={color => commitAnnotationProperty(layer, color ? { stroke: color, strokeEnabled: true } : { strokeEnabled: false }, 'annotation-stroke-style')} />
       {widthField(Number(item.strokeWidth || 0), value => commitAnnotationProperty(layer, { strokeWidth: value }, 'annotation-stroke-width'), 'stroke-width')}
       {dashField(item)}
-      {item.type === 'rect' && <span className="oo-pdf-mini-width" title="Corner radius">
-        <GeometryNumber label="Corner radius" hideLabel prefix={<Icon name="corner-radius" />} unit="pt" min={0} disabled={off}
+      {item.type === 'rect' && <span className="oo-pdf-mini-width" title={tr("Corner radius")}>
+        <GeometryNumber label={tr("Corner radius")} hideLabel prefix={<Icon name="corner-radius" />} unit="pt" min={0} disabled={off}
           draftKey={`${layerPropertyDraftScope(doc, layer.pageId, layer)}:mini-corner-radius`} value={cornerRadiusOf(item)}
           onCommit={cornerRadius => commitAnnotationProperty(layer, { cornerRadius }, 'annotation-corner-radius')} /></span>}
       {hasShapeText(item) && shapeTextControls(layer, off)}
       <span className="oo-pdf-mini-opacity">{annotationOpacityControl(layer)}</span>
     </>;
     if (layer.type === 'annotation' && ['draw', 'arrow', 'line'].includes(item.type) && item.foreignAppearance !== true) return <>
-      <ColorMenuButton label="Stroke" value={item.stroke || '#000000'} disabled={off || !annotationAppearanceColorEditable(item)}
+      <ColorMenuButton label={tr("Stroke")} value={item.stroke || '#000000'} disabled={off || !annotationAppearanceColorEditable(item)}
         onChange={color => commitAnnotationProperty(layer, { stroke: color }, 'annotation-stroke-style')} />
       {widthField(Number(item.strokeWidth || 2), value => commitAnnotationProperty(layer, { strokeWidth: value }, 'annotation-stroke-width'), 'stroke-width')}
       {dashField(item)}
@@ -53359,9 +53372,9 @@ function Inspector({
       const fillOn = item.fillEnabled ?? (Number(item.drawMode?.fillMode || 0) !== 0);
       const strokeOn = item.strokeEnabled ?? item.drawMode?.stroke !== false;
       return <>
-        <ColorMenuButton label="Fill" value={fillOn ? pdfiumColorToHex(item.fillColor, '#000000') : ''} disabled={off} allowNone
+        <ColorMenuButton label={tr("Fill")} value={fillOn ? pdfiumColorToHex(item.fillColor, '#000000') : ''} disabled={off} allowNone
           onChange={color => commitObjectProperty(layer, color ? { fillColor: color, fillEnabled: true } : { fillEnabled: false }, 'native-object-fill-style')} />
-        <ColorMenuButton label="Stroke" value={strokeOn ? pdfiumColorToHex(item.strokeColor, '#000000') : ''} disabled={off} allowNone
+        <ColorMenuButton label={tr("Stroke")} value={strokeOn ? pdfiumColorToHex(item.strokeColor, '#000000') : ''} disabled={off} allowNone
           onChange={color => commitObjectProperty(layer, color ? { strokeColor: color, strokeEnabled: true } : { strokeEnabled: false }, 'native-object-stroke-style')} />
         {widthField(Number(item.strokeWidth || 0), value => commitObjectProperty(layer, { strokeWidth: value }, 'native-object-stroke-width'), 'object-stroke-width')}
         <span className="oo-pdf-mini-opacity">{nativeObjectOpacityControl(layer)}</span>
@@ -53756,7 +53769,7 @@ function Inspector({
   };
   return (
     <aside className={`oo-pdf-inspector ${sheet ? `is-sheet is-sheet-${sheet}` : ''} is-tab-${tab} ${headless ? 'is-headless' : ''}`} data-native-busy={nativeBusy ? 'true' : undefined} ref={panelRef} onPointerDownCapture={rememberPressWhileBusy} onFocusCapture={rememberFocus} onBlurCapture={forgetFocus}
-      onKeyDownCapture={event => { if (event.key === ' ') holdRow(event); }} aria-label="Layers and properties"
+      onKeyDownCapture={event => { if (event.key === ' ') holdRow(event); }} aria-label={tr("Layers and properties")}
       aria-hidden={headless || undefined} inert={headless || undefined} onKeyDown={event => {
       if (event.key === 'Escape' && pressRef.current) {
         event.preventDefault();
@@ -53764,30 +53777,30 @@ function Inspector({
         cancelLayerPress();
       }
     }}>
-      {sheet && <button type="button" className="oo-pdf-sheet-grip" aria-label={sheet === 'peek' ? 'Show properties' : 'Show less'}
+      {sheet && <button type="button" className="oo-pdf-sheet-grip" aria-label={sheet === 'peek' ? tr("Show properties") : tr("Show less")}
         onClick={() => onSheetChange?.(sheet === 'peek' ? 'half' : sheet === 'half' ? 'full' : 'peek')}><span aria-hidden="true" /></button>}
       {sheet === 'peek' && (
         <div className="oo-pdf-sheet-peek">
           <button type="button" className="oo-pdf-sheet-peek-title" onClick={() => { onTabChange?.('properties'); onSheetChange?.('half'); }}
-            aria-label="Show properties">
-            <span>{multiSelection ? `${selectedKeys.size} objects` : (listedLayers[0]
-              ? (layerPresentationFor(doc.layerPresentation, listedLayers[0].layer.key).name || listedLayers[0].layer.label || 'Object')
-              : 'Object')}</span>
+            aria-label={tr("Show properties")}>
+            <span>{multiSelection ? tr("{v1} objects", { v1: selectedKeys.size }) : (listedLayers[0]
+              ? (layerPresentationFor(doc.layerPresentation, listedLayers[0].layer.key).name || listedLayers[0].layer.label || tr("Object"))
+              : tr("Object"))}</span>
             <Icon name="chevron-up" />
           </button>
           {stack?.entries?.length > 1 && <StackSwitcher compact shortcuts={false} items={stack.entries} index={stack.index}
             onPick={onStackPick} onPreview={onStackPreview} />}
-          <button type="button" className="oo-pdf-icon-button small" aria-label="Close layers" onClick={onClose}><Icon name="x" /></button>
+          <button type="button" className="oo-pdf-icon-button small" aria-label={tr("Close layers")} onClick={onClose}><Icon name="x" /></button>
         </div>
       )}
       <div className="oo-pdf-drawer-head oo-pdf-inspector-head">
-        <div className="oo-pdf-layer-view-toggle" role="tablist" aria-label="Properties and layers">
+        <div className="oo-pdf-layer-view-toggle" role="tablist" aria-label={tr("Properties and layers")}>
           <button type="button" role="tab" aria-selected={propertiesTab} className={propertiesTab ? 'is-active' : ''}
-            onClick={() => { onTabChange?.('properties'); if (sheet === 'peek') onSheetChange?.('half'); }}>Properties</button>
+            onClick={() => { onTabChange?.('properties'); if (sheet === 'peek') onSheetChange?.('half'); }}>{tr("Properties")}</button>
           <button type="button" role="tab" aria-selected={!propertiesTab} className={!propertiesTab ? 'is-active' : ''}
-            onClick={() => { onTabChange?.('layers'); if (sheet === 'peek') onSheetChange?.('half'); }}>Layers</button>
+            onClick={() => { onTabChange?.('layers'); if (sheet === 'peek') onSheetChange?.('half'); }}>{tr("Layers")}</button>
         </div>
-        <button className="oo-pdf-icon-button" type="button" aria-label="Close layers" title="Close" onClick={onClose}><Icon name="x" /></button>
+        <button className="oo-pdf-icon-button" type="button" aria-label={tr("Close layers")} title={tr("Close")} onClick={onClose}><Icon name="x" /></button>
       </div>
       {propertiesTab && stack?.entries?.length > 1 && (
         <div className="oo-pdf-stack-nav">
@@ -53799,29 +53812,29 @@ function Inspector({
       {/* The empty state says what is, the how goes into its tooltip. */}
       {propertiesTab && !selectedKeys.size && (() => {
         const page = doc.pages.find(item => item.id === pageId);
-        if (!page) return <Note icon={null}>Nothing selected</Note>;
+        if (!page) return <Note icon={null}>{tr("Nothing selected")}</Note>;
         const summary = scaleSummary(pageScale(doc.pageMarkup?.viewports?.[pageId] || []), doc.measureCalibrations?.[pageId]);
         return <PageProperties page={pageDimensions(page)} pageNumber={doc.pages.indexOf(page) + 1}
           scale={summary.scale} calibration={summary.calibration} />;
       })()}
       {propertiesTab && selectedKeys.size > 0 && !listedLayers.length && (contentIndexPending || !selected) && <PropertiesSkeleton />}
       {propertiesTab && multiSelection && (
-        <ObjectHeader icon="boxes" title={`${selectedKeys.size} objects`} subtitle={`Selected · page ${Math.max(1, doc.pages.findIndex(item => item.id === pageId) + 1)}`} />
+        <ObjectHeader icon="boxes" title={tr("{v1} objects", { v1: selectedKeys.size })} subtitle={tr("Selected · page {page}", { page: Math.max(1, doc.pages.findIndex(item => item.id === pageId) + 1) })} />
       )}
       {/* Fields shared by the selected objects (Mixed where they differ), above the list of objects. */}
       {propertiesTab && multiSelection && sharedEntries.length > 1 && (
         <SharedSelectionFields entries={sharedEntries} onCommit={commitSharedField} />
       )}
-      {!propertiesTab && <input className="oo-pdf-layer-search" type="search" aria-label="Find a layer" placeholder="Find a layer…"
+      {!propertiesTab && <input className="oo-pdf-layer-search" type="search" aria-label={tr("Find a layer")} placeholder={tr("Find a layer…")}
         value={layerQuery} onChange={event => { setEditingLayerKey(''); setLayerQuery(event.target.value); }} />}
       {!propertiesTab && layers.length > 0 && (
-        <div className="oo-pdf-layer-filters" role="group" aria-label="Show layer types">
+        <div className="oo-pdf-layer-filters" role="group" aria-label={tr("Show layer types")}>
           <button type="button" className={`oo-pdf-layer-chip ${layerKinds.size ? '' : 'is-on'}`} aria-pressed={!layerKinds.size}
-            onClick={() => setLayerKinds(new Set())}>All</button>
+            onClick={() => setLayerKinds(new Set())}>{tr("All")}</button>
           {LAYER_KIND_FILTERS.map(filter => (
             <button key={filter.id} type="button" className={`oo-pdf-layer-chip ${layerKinds.has(filter.id) ? 'is-on' : ''}`}
               aria-pressed={layerKinds.has(filter.id)}
-              title={`Show ${filter.label.toLowerCase()} (choose several to combine)`}
+              title={tr("Show {v1} (choose several to combine)", { v1: filter.label.toLowerCase() })}
               onClick={() => setLayerKinds(current => {
                 const next = new Set(current);
                 if (next.has(filter.id)) next.delete(filter.id);
@@ -53832,7 +53845,7 @@ function Inspector({
         </div>
       )}
       {hierarchyProjection.quarantinedCount > 0 && <div className="oo-pdf-mini-stat" role="status">
-        {hierarchyProjection.quarantinedCount} unsafe nested object{hierarchyProjection.quarantinedCount === 1 ? '' : 's'} hidden from navigation.
+        {tr.plural("{n} unsafe nested object hidden from navigation.", "{n} unsafe nested objects hidden from navigation.", hierarchyProjection.quarantinedCount)}
       </div>}
       <VirtualLayerList items={listedLayers} selectedKey={selectedKey} expandedKey={expandedKey} rowHeight={coarsePointer || phoneRows ? 44 : 36}
         focusRequest={layerFocusRequest} onNavigate={navigateLayer}
@@ -53955,17 +53968,17 @@ function Inspector({
           // Umbau U2c0: a lasting reason only. A running change (nativeBusy) no longer disables the controls; a click
           // then queues behind it for this object and runs once it is applied (model/text-action-queue.js).
           const legacyDecorationRefusal = readOnly
-            ? 'This document is read-only.'
+            ? tr("This document is read-only.")
             : nestedDecorationBlocked
-              ? layer.item.nestedEditBlockedReason || 'This nested text cannot be edited safely.'
+              ? layer.item.nestedEditBlockedReason || tr("This nested text cannot be edited safely.")
               : layerPresentationFor(doc.layerPresentation, layer.key).locked
-                ? 'Unlock this layer before editing its text.'
+                ? tr("Unlock this layer before editing its text.")
                 : !richTextDocument && !textView?.waiting && !legacyDecorationSeed &&
                     (!legacyDecorationSubstitute || typeof onUploadTextFont !== 'function')
-                  ? 'Underline and strikethrough are not available: there is no matching font to write this text in.'
+                  ? tr("Underline and strikethrough are not available: there is no matching font to write this text in.")
                   : '';
           const legacyDecorationDisabledReason = legacyDecorationRefusal ||
-            (nativeBusy && !textView ? 'Wait for the current PDF edit to finish.' : '');
+            (nativeBusy && !textView ? tr("Wait for the current PDF edit to finish.") : '');
           // Umbau U2b: without the object's data from PDFium (inspection still running) the action waits for them.
           const textDataMissing = textView?.waiting &&
               !textObjectDataStillComing(pdfiumRuntime, doc.id, layer.pageId)
@@ -54189,12 +54202,12 @@ function Inspector({
                   each.args[1].kind === 'property' && rangeValueName(each.args[0], each.args[1].name) === name)),
               });
             }
-            const label = FRAME_STEP_LABELS[step.kind === 'decoration' ? step.key : step.kind] || 'The style';
+            const label = FRAME_STEP_LABELS[step.kind === 'decoration' ? step.key : step.kind] || tr("The style");
             const result = (() => {
               if (!richTextDocument) return convertLineRange(range, step);
               // A line that begins or ends with a space keeps it in the frame; the editor marks it without (Word writes "da " as one piece).
               if (range.text.trim() !== richTextDocument.text.trim()) {
-                showToast(`${label} was not applied: the text changed meanwhile. Mark it again, then ${label}.`, 'info');
+                showToast(tr("{label} was not applied: the text changed meanwhile. Mark it again, then {v2}.", { label: tr(label), v2: tr(label) }), 'info');
                 return false;
               }
               // An earlier queued style may already have converted this line.
@@ -54208,7 +54221,7 @@ function Inspector({
               let next;
               try { next = rangeStyleStep(richTextDocument, textFrameResources(), step, rangeOnSpacedText(range, richTextDocument.text)); }
               catch (error) { showToast(frameStepFailed(step.key || step.kind, error), 'error'); return false; }
-              if (!next) { showToast((FONT_STYLE_UNAVAILABLE_HINTS[step.kind] && frameFaceHint(step.kind)) || `${label} is not available for this text.`, 'error'); return false; }
+              if (!next) { showToast((FONT_STYLE_UNAVAILABLE_HINTS[step.kind] && frameFaceHint(step.kind)) || tr("{label} is not available for this text.", { label: tr(label) }), 'error'); return false; }
               if (next === richTextDocument) return false;
               return commitTextFrameStep(next, step.kind === 'property' ? (step.name === 'size' ? 'text-font-size-style' : 'text-color-style') : 'text-font-style');
             })();
@@ -54291,7 +54304,7 @@ function Inspector({
               try { next = frameStyleStep({ kind: 'decoration', key, enabled: enabled ?? 'toggle' }); }
               catch (error) { showToast(frameStepFailed(key, error), 'error'); return; }
               if (next && next !== richTextDocument) commitTextFrameStep(next, `text-${key === 'strike' ? 'strikethrough' : key}-style`);
-              else showToast(`This text could not be ${key === 'strike' ? 'struck through' : 'underlined'} or have it removed; nothing was changed.`, 'error');
+              else showToast(tr("This text could not be {v1} or have it removed; nothing was changed.", { v1: key === 'strike' ? tr('struck through') : tr('underlined') }), 'error');
               return;
             }
             // A line with words in their own bold or italic: the frame gets every face, so they stay what they are.
@@ -54353,7 +54366,7 @@ function Inspector({
             const message = String(error?.message || error || '').slice(0, 200);
             traceStyleStep('frame-step-error', { key: layer.key, what, message });
             console.error('Whole-text style step failed on a text frame', what, error);
-            return `${FRAME_STEP_LABELS[what] || 'The style'} could not be applied: this text's font data did not fit together. Nothing was changed.`;
+            return tr("{v1} could not be applied: this text's font data did not fit together. Nothing was changed.", { v1: tr(FRAME_STEP_LABELS[what]) || tr("The style") });
           };
           const cataloguedFamilies = richFontResourcesFromCatalog(doc.fontCatalog || []).map(face => face.family);
           const frameFaceHint = trait => missingFaceHint(textFrameResources(), richTextDocument.runs.map(run => run.style),
@@ -54542,7 +54555,7 @@ function Inspector({
             return true;
           };
           if (textView) {
-            const busyHint = 'Wait for the current PDF edit to finish.';
+            const busyHint = tr("Wait for the current PDF edit to finish.");
             const fromQueue = commit => (...args) => {
               textActionFromQueueRef.current = true;
               try { commit(...args); } finally { textActionFromQueueRef.current = false; }
@@ -54556,9 +54569,9 @@ function Inspector({
               refused: nativeBusy ? {} : {
                 decoration: legacyDecorationRefusal,
                 fontStyle: readOnly ? 'This document is read-only.' : fontStyleRefusal,
-                property: readOnly ? 'This document is read-only.' : '',
-                richText: readOnly ? 'This document is read-only.' : '',
-                range: readOnly ? 'This document is read-only.' : '',
+                property: readOnly ? tr("This document is read-only.") : '',
+                richText: readOnly ? tr("This document is read-only.") : '',
+                range: readOnly ? tr("This document is read-only.") : '',
               },
               decoration: fromQueue(commitLegacyDecoration), fontStyle: fromQueue(commitLegacyFontStyle),
               property: fromQueue(commitTextWholeProperty), richText: fromQueue(commitDraft => commitDraft()),
@@ -54624,7 +54637,7 @@ function Inspector({
                 : layer.type === 'annotation' && layer.item.type !== 'comment' && !layer.item.imported ? commitAnnotationProperty
                   : null;
           const kind = layerKind(layer);
-          const nameParts = layerNameParts(presentation.name || layer.label || 'Layer', !presentation.name);
+          const nameParts = layerNameParts(presentation.name || layer.label || tr("Layer"), !presentation.name);
           const pageNumber = doc.pages.findIndex(page => page.id === layer.pageId) + 1;
           const layerState = nestedReadOnly ? 'read-only' : layer.deleted ? 'deleted' : presentation.locked ? 'locked' : presentation.hidden ? 'hidden' : '';
           const quickActions = !propertiesTab;
@@ -54645,7 +54658,7 @@ function Inspector({
           // becomes a text box first (the same promotion as "Wrap text in a box"); widening the box shows it.
           const textAlignButtons = (className = 'oo-pdf-text-align') => layer.type === 'text' && !legacyAutofitInvalid &&
               (layer.item.textBlock === true || layer.item.textFrame !== true)
-            ? <span className={className} role="group" aria-label="Text alignment">
+            ? <span className={className} role="group" aria-label={tr("Text alignment")}>
               {textBlockAlignmentChoices(pdfiumRuntime?.engineFeatures).map(([value, icon, label]) => (
                 <button key={value} type="button" className="oo-pdf-icon-button" aria-label={label} title={label}
                   aria-pressed={layer.item.textBlock === true && (layer.item.textAlign || 'left') === value}
@@ -54663,7 +54676,7 @@ function Inspector({
             </span> : null;
           const textReflowControls = layer.type === 'text' ? <>
             {layer.type === 'text' && !legacyAutofitInvalid && (layer.item.textBlock === true || layer.item.textFrame !== true) &&
-              <ToggleGroup label="Text alignment" className="oo-pdf-text-align"
+              <ToggleGroup label={tr("Text alignment")} className="oo-pdf-text-align"
                 value={layer.item.textBlock === true ? [layer.item.textAlign || 'left'] : []}
                 options={textBlockAlignmentChoices(pdfiumRuntime?.engineFeatures).map(([value, icon, label]) => ({ value, label, icon, iconOnly: true }))}
                 onMouseDown={event => event.preventDefault()}
@@ -54679,7 +54692,7 @@ function Inspector({
                     gestureReason: promote ? 'text-block-mode' : 'text-block-align', gestureKind: GestureKind.STYLE,
                     previousForCommit: clonePlain(layer.item, {}) });
                 }} />}
-            <TextBlockReflowToggle label="Wrap text in a box"
+            <TextBlockReflowToggle label={tr("Wrap text in a box")}
               checked={layer.item.textBlock === true}
               disabled={layer.item.textFrame === true || legacyAutofitInvalid}
               onCommit={(checked) => updateTextLayer(
@@ -54693,7 +54706,7 @@ function Inspector({
             {layer.item.textBlock === true && !(layer.item.block?.keepsLineBaseline === true &&
               !String(layer.item.text || richTextDocument?.text || '').includes('\n')) && <>
               <FieldRow>
-                <Field label="Vertical"><SimpleInspectorSelect label="Vertical" disabled={legacyAutofitInvalid}
+                <Field label={tr("Vertical")}><SimpleInspectorSelect label={tr("Vertical")} disabled={legacyAutofitInvalid}
                   value={layer.item.verticalAlign || 'top'} options={TEXT_VERTICAL_OFFERS} onChange={value => {
                     const patch = legacyPropertyPatch({ verticalAlign:value });
                     if (patch) updateTextLayer(layer, patch, { commitGesture:true,
@@ -54702,11 +54715,11 @@ function Inspector({
                   }} /></Field>
               </FieldRow>
               <FieldRow>
-                <Field label="Overflow"><SimpleInspectorSelect label="Overflow" disabled={legacyAutofitInvalid}
+                <Field label={tr("Overflow")}><SimpleInspectorSelect label={tr("Overflow")} disabled={legacyAutofitInvalid}
                   value={layer.item.textOverflow || 'visible'} options={[
                     TEXT_OVERFLOW_OFFERS[0],
                     ...((layer.item.textOverflow || layer.item.block?.overflow) === 'shrink'
-                      ? [{ value: 'shrink', label: 'Legacy AutoFit (fixed on resize)', disabled: true,
+                      ? [{ value: 'shrink', label: tr("Legacy AutoFit (fixed on resize)"), disabled: true,
                           disabledReason: 'Legacy AutoFit is fixed when the frame is resized.' }]
                       : []),
                     TEXT_OVERFLOW_OFFERS[1],
@@ -54716,7 +54729,7 @@ function Inspector({
                       gestureReason:'text-block-overflow', gestureKind:GestureKind.STYLE,
                       previousForCommit:clonePlain(layer.item, {}) });
                   }} /></Field>
-                <GeometryNumber label="Line height" draftKey={`${layerPropertyDraftScope(doc, pageId, layer)}:line-height`}
+                <GeometryNumber label={tr("Line height")} draftKey={`${layerPropertyDraftScope(doc, pageId, layer)}:line-height`}
                   min={0.5} max={3} step={0.1} value={layer.item.lineHeight || 1.2} disabled={legacyAutofitInvalid} onCommit={value => {
                     const patch = legacyPropertyPatch({ lineHeight:value });
                     if (patch) updateTextLayer(layer, patch, { commitGesture:true,
@@ -54730,18 +54743,18 @@ function Inspector({
             {layer.item.embeddedFontFamily && !layer.item.fontResourceHashes?.length &&
               nativeTextFrameDescriptor?.fontEmbedded !== false &&
               <button type="button" className="oo-pdf-font-action" onClick={() => void onImportTextFont?.(layer.item.sourceId, layer.item)
-                .catch(error => reportFontImportFailure(error))}>Import embedded PDF font for reuse</button>}
+                .catch(error => reportFontImportFailure(error))}>{tr("Import embedded PDF font for reuse")}</button>}
             {layer.item.usedFontResourceHashes?.length > 0 &&
-              <div className="oo-pdf-mini-stat">Actual rendered font: {layer.item.usedFontResourceHashes.map((hash, resourceIndex) => {
+              <div className="oo-pdf-mini-stat">{tr("Actual rendered font:")} {layer.item.usedFontResourceHashes.map((hash, resourceIndex) => {
                 const resource = layer.item.richTextFontResources?.find(item => item.resourceId === hash);
                 const family = resource?.family || layer.item.usedFontFamilies?.[resourceIndex] || 'embedded font';
                 return resource ? `${family} ${resource.weight} ${resource.style}` : family;
               }).join(', ')}.</div>}
             {layer.item.fontResourceHashes?.length > 0 && fontCatalogHasHash(doc.fontCatalog || [], layer.item.fontResourceHashes[0]) &&
-              <div className="oo-pdf-mini-stat oo-pdf-caption">This exact font file is available to other rich text in this PDF.</div>}
+              <div className="oo-pdf-mini-stat oo-pdf-caption">{tr("This exact font file is available to other rich text in this PDF.")}</div>}
             {layer.item.fontResourceHashes?.length > 0 && !fontCatalogHasHash(doc.fontCatalog || [], layer.item.fontResourceHashes[0]) &&
               <button type="button" className="oo-pdf-font-action" onClick={() => void onImportTextFont?.(layer.item.sourceId, layer.item)
-                .catch(error => reportFontImportFailure(error))}>Import embedded frame font for reuse</button>}
+                .catch(error => reportFontImportFailure(error))}>{tr("Import embedded frame font for reuse")}</button>}
           </> : null;
           // The same editor twice — in the Properties row and, compact, in the mini toolbar next to the
           // object — so both format through this row's commit path and undo gestures.
@@ -54843,9 +54856,9 @@ function Inspector({
               layer.item?.sourceId
             ? { type: 'text', sourceId: layer.item.sourceId, pageId: layer.pageId } : null;
           const miniParagraphButton = paragraphTarget && miniToolbar?.paragraph?.offered(paragraphTarget)
-            ? <span className="oo-pdf-mini-align" role="group" aria-label="Paragraph">
-              <button type="button" className="oo-pdf-icon-button" aria-label="Edit as paragraph"
-                title="Edit as paragraph: one text box for the whole paragraph, so it reflows as you type"
+            ? <span className="oo-pdf-mini-align" role="group" aria-label={tr("Paragraph")}>
+              <button type="button" className="oo-pdf-icon-button" aria-label={tr("Edit as paragraph")}
+                title={tr("Edit as paragraph: one text box for the whole paragraph, so it reflows as you type")}
                 onMouseDown={event => event.preventDefault()}
                 onClick={() => miniToolbar.paragraph.run(paragraphTarget)}><Icon name="pilcrow" /></button>
             </span> : null;
@@ -54860,8 +54873,8 @@ function Inspector({
                           ...base14RichResources(),
                           ...richFontResourcesFromCatalog(doc.fontCatalog || []),
                         ]}
-                        textSectionTitle="Content"
-                        fontSectionTitle="Appearance"
+                        textSectionTitle={tr("Content")}
+                        fontSectionTitle={tr("Appearance")}
                         preserveStandardTraits={false}
                         fontExtras={annotationOpacityControl(layer, { labelPosition: 'start' })}
                         disabled={readOnly || nativeBusy}
@@ -54996,8 +55009,8 @@ function Inspector({
           const typingRangeOk = !richTextDocument && typeof onUploadTextFont === 'function' &&
             Boolean(typingStyle && legacyTextLibrarySubstitution(legacySourceItem));
           const typingRefusal = label => (richTextDocument && propertyItem.textFrame === true
-            ? `${label} does not work while typing in this text frame: press Escape, then ${label}.`
-            : `${label} does not work on this text while typing: press Escape, then ${label}.`);
+            ? tr("{label} does not work while typing in this text frame: press Escape, then {v2}.", { label: tr(label), v2: tr(label) })
+            : tr("{label} does not work on this text while typing: press Escape, then {v2}.", { label: tr(label), v2: tr(label) }));
           const refuseTyping = (label, reason) => {
             traceStyleStep('typing-style-refused', { key: layer.key, label, why: reason });
             showToast(reason, 'info');
@@ -55040,7 +55053,7 @@ function Inspector({
             : String(waitingTextValue(markedValueName('color')) || legacyTextColor).slice(0, 7);
           const miniToolbarText = miniTextShown
             ? createPortal(<TextMiniBar variant={richTextDocument ? 'frame' : 'line'}
-                title={markedCharacters && !miniLineRange && !richTextDocument ? 'This text is formatted as a whole.' : undefined}
+                title={markedCharacters && !miniLineRange && !richTextDocument ? tr("This text is formatted as a whole.") : undefined}
                 font={richTextDocument
                   ? renderRichTextEditor(`${layerPropertyDraftScope(doc, pageId, layer)}:mini-font`, {
                     compact: true, compactPart: 'font', onBeforeCompactCommit: miniToolbar.beforeCommit,
@@ -55065,11 +55078,11 @@ function Inspector({
                   underline: { pressed: miniFrameState?.decoration?.underline === true || Boolean(separateUnderline), ...miniDecoration('underline') },
                   strike: { pressed: miniFrameState?.decoration?.strike === true, ...miniDecoration('strike') },
                 }}
-                size={<GeometryNumber label="Size" hideLabel width="sm" presets={FONT_SIZE_PRESETS} sizeShortcut draftKey={`${layerPropertyDraftScope(doc, pageId, layer)}:mini-font-size`}
+                size={<GeometryNumber label={tr("Size")} hideLabel width="sm" presets={FONT_SIZE_PRESETS} sizeShortcut draftKey={`${layerPropertyDraftScope(doc, pageId, layer)}:mini-font-size`}
                   min={fontSizeInputMinimum(layer.item)} value={miniTextSize}
                   onCommit={value => (miniLineRange ? styleMarkedCharacters({ kind: 'property', name: 'size', value })
                     : legacyMini(() => commitTextWholeProperty('size', value))())} />}
-                color={<ColorMenuButton label="Text" value={miniTextColor} disabled={readOnly || (nativeBusy && !textView)}
+                color={<ColorMenuButton label={tr("Text")} value={miniTextColor} disabled={readOnly || (nativeBusy && !textView)}
                   onChange={color => miniLineRange ? styleMarkedCharacters({ kind: 'property', name: 'color', value: color })
                     : void legacyMini(() => commitTextWholeProperty('color', color))()} />}
                 extras={miniAlignControls} />, miniToolbar.host)
@@ -55091,7 +55104,7 @@ function Inspector({
               onBeforeCompactCommit: miniToolbar.beforeCommit,
               // The same bar as for the line and the whole frame (A6 form: width, controls).
               renderCompactBar: parts => <TextMiniBar variant="frame" font={parts.font} styles={parts.styles} size={parts.size}
-                color={<ColorMenuButton label="Text" value={parts.color.value} disabled={parts.color.disabled} onChange={parts.color.onChange} />}
+                color={<ColorMenuButton label={tr("Text")} value={parts.color.value} disabled={parts.color.disabled} onChange={parts.color.onChange} />}
                 extras={parts.extras} />,
             }), miniToolbar.host)
             : null;
@@ -55120,9 +55133,9 @@ function Inspector({
               {miniToolbarShape}
               {miniToolbarText}
               {hierarchy?.expandable && <button type="button" className="oo-pdf-native-group-toggle"
-                aria-label={`${hierarchy.expanded ? 'Collapse' : 'Expand'} ${presentation.name || layer.label || 'PDF group'}`}
+                aria-label={`${hierarchy.expanded ? tr("Collapse") : tr("Expand")} ${presentation.name || layer.label || tr("PDF group")}`}
                 aria-expanded={hierarchy.expanded}
-                title={`${hierarchy.expanded ? 'Collapse' : 'Expand'} group contents`}
+                title={tr("{v1} group contents", { v1: hierarchy.expanded ? tr("Collapse") : tr("Expand") })}
                 onPointerDown={event => event.stopPropagation()}
                 onClick={event => {
                   event.stopPropagation();
@@ -55134,12 +55147,12 @@ function Inspector({
                   });
                 }}><Icon name="chevron-down" /></button>}
               <button className={`oo-pdf-layer-row${repeatedLabel ? ' has-repeated-label' : ''}`} type="button"
-                title={`${layer.label || 'Layer'} · Position from page top left: ${position}`}
+                title={tr("{v1} · Position from page top left: {position}", { v1: layer.label || tr("Layer"), position })}
                 onMouseEnter={() => markLayerOnCanvas(layer, true)}
                 onMouseLeave={() => markLayerOnCanvas(layer, false)}
                 aria-expanded={isExpanded} aria-pressed={isSelected}
                 aria-label={hierarchy?.depth > 1
-                  ? `${presentation.name || layer.label || 'Layer'}, inside ${parentLayer?.label || 'PDF group'}`
+                  ? tr("{name}, inside {group}", { name: presentation.name || layer.label || tr("Layer"), group: parentLayer?.label || tr("PDF group") })
                   : undefined}
                 onKeyDown={event => {
                   if (!hierarchy) return;
@@ -55177,7 +55190,7 @@ function Inspector({
                 }}>
                 {propertiesTab
                   ? <span className={`oo-pdf-layer-kind-icon is-${kind}`} aria-hidden="true"><Icon name={LAYER_KIND_ICONS[kind]} /></span>
-                  : <span className={`oo-pdf-layer-grip is-${kind}`} title="Drag to reorder" aria-hidden="true"><Icon name={LAYER_KIND_ICONS[kind]} /></span>}
+                  : <span className={`oo-pdf-layer-grip is-${kind}`} title={tr("Drag to reorder")} aria-hidden="true"><Icon name={LAYER_KIND_ICONS[kind]} /></span>}
                 <span className="oo-pdf-layer-name-text">{nameParts.prefix && <span className="oo-pdf-layer-kind-prefix">{nameParts.prefix}</span>}{nameParts.name}</span>
                 <small>{layerState || (propertiesTab && !multiSelection
                   ? `${LAYER_KIND_NAMES[kind]}${pageNumber > 0 ? ` · page ${pageNumber}` : ''}`
@@ -55186,21 +55199,21 @@ function Inspector({
               </button>
               {quickActions && <span className="oo-pdf-layer-quick" onPointerDown={event => event.stopPropagation()}>
                 <button type="button" className={`oo-pdf-icon-button small ${presentation.hidden ? 'is-on' : ''}`}
-                  aria-label={presentation.hidden ? 'Show layer in editor' : 'Hide layer in editor'} aria-pressed={presentation.hidden}
+                  aria-label={presentation.hidden ? tr("Show layer in editor") : tr("Hide layer in editor")} aria-pressed={presentation.hidden}
                   disabled={readOnly || nestedReadOnly || layer.deleted}
-                  title={nestedReadOnly ? 'Select the containing group to change visibility.' : layer.deleted ? 'Deleted layers cannot be hidden.' : presentation.hidden ? 'Show in editor' : 'Hide in editor (export is unchanged)'}
+                  title={nestedReadOnly ? tr("Select the containing group to change visibility.") : layer.deleted ? tr("Deleted layers cannot be hidden.") : presentation.hidden ? tr("Show in editor") : tr("Hide in editor (export is unchanged)")}
                   onClick={() => onUpdateLayerPresentation?.(layer.key, { hidden: !presentation.hidden })}><Icon name={presentation.hidden ? 'eye-off' : 'eye'} /></button>
                 <button type="button" className={`oo-pdf-icon-button small ${presentation.locked ? 'is-on' : ''}`}
-                  aria-label={presentation.locked ? 'Unlock layer' : 'Lock layer'} aria-pressed={presentation.locked}
+                  aria-label={presentation.locked ? tr("Unlock layer") : tr("Lock layer")} aria-pressed={presentation.locked}
                   disabled={readOnly || nestedReadOnly || layer.deleted}
-                  title={nestedReadOnly ? 'Group contents are read-only. Select the containing group to lock it.' : layer.deleted ? 'Deleted layers cannot be locked.' : presentation.locked ? 'Unlock' : 'Lock'}
+                  title={nestedReadOnly ? tr("Group contents are read-only. Select the containing group to lock it.") : layer.deleted ? tr("Deleted layers cannot be locked.") : presentation.locked ? tr("Unlock") : tr("Lock")}
                   onClick={() => onUpdateLayerPresentation?.(layer.key, { locked: !presentation.locked })}><Icon name={presentation.locked ? 'lock' : 'unlock'} /></button>
               </span>}
-              {isExpanded && <div className="oo-pdf-layer-toolbar" role="group" aria-label={`${presentation.name || layer.label || 'Layer'} actions`}
+              {isExpanded && <div className="oo-pdf-layer-toolbar" role="group" aria-label={tr("{v1} actions", { v1: presentation.name || layer.label || tr("Layer") })}
                 onPointerDown={event => event.stopPropagation()}>
-                <ToggleButton label={presentation.hidden ? 'Show layer in editor' : 'Hide layer in editor'} icon={presentation.hidden ? 'eye-off' : 'eye'} pressed={Boolean(presentation.hidden)} disabled={nestedReadOnly} title={nestedReadOnly ? 'Select the containing group to change visibility.' : presentation.hidden ? 'Show in editor' : 'Hide in editor (export is unchanged)'} onPressedChange={() => onUpdateLayerPresentation?.(layer.key, { hidden: !presentation.hidden })} />
-                <ToggleButton label={presentation.locked ? 'Unlock layer' : 'Lock layer'} icon={presentation.locked ? 'lock' : 'unlock'} pressed={Boolean(presentation.locked)} disabled={nestedReadOnly} title={nestedReadOnly ? 'Group contents are read-only. Select the containing group to lock it.' : presentation.locked ? 'Unlock' : 'Lock'} onPressedChange={() => onUpdateLayerPresentation?.(layer.key, { locked: !presentation.locked })} />
-                <ToggleButton label="Rename layer" icon={"pencil"} pressed={Boolean(renamingKey === layer.key)} title="Rename this layer in the Layers list (the PDF is unchanged)" onPressedChange={() => setRenamingKey(current => current === layer.key ? '' : layer.key)} />
+                <ToggleButton label={presentation.hidden ? tr("Show layer in editor") : tr("Hide layer in editor")} icon={presentation.hidden ? 'eye-off' : 'eye'} pressed={Boolean(presentation.hidden)} disabled={nestedReadOnly} title={nestedReadOnly ? tr("Select the containing group to change visibility.") : presentation.hidden ? tr("Show in editor") : tr("Hide in editor (export is unchanged)")} onPressedChange={() => onUpdateLayerPresentation?.(layer.key, { hidden: !presentation.hidden })} />
+                <ToggleButton label={presentation.locked ? tr("Unlock layer") : tr("Lock layer")} icon={presentation.locked ? 'lock' : 'unlock'} pressed={Boolean(presentation.locked)} disabled={nestedReadOnly} title={nestedReadOnly ? tr("Group contents are read-only. Select the containing group to lock it.") : presentation.locked ? tr("Unlock") : tr("Lock")} onPressedChange={() => onUpdateLayerPresentation?.(layer.key, { locked: !presentation.locked })} />
+                <ToggleButton label={tr("Rename layer")} icon={"pencil"} pressed={Boolean(renamingKey === layer.key)} title={tr("Rename this layer in the Layers list (the PDF is unchanged)")} onPressedChange={() => setRenamingKey(current => current === layer.key ? '' : layer.key)} />
                 <span className="oo-pdf-layer-toolbar-gap" aria-hidden="true" />
                 {/* Variant A (Rückmeldung 2026-12-18): three actions in sight, everything else in „…“ – arrange, duplicate,
                     delete. A disabled item stays and says why in its tooltip. */}
@@ -55208,33 +55221,33 @@ function Inspector({
                   const blocked = readOnly || nestedReadOnly || presentation.locked;
                   const forwardOff = blocked || !neighbors?.previous || Boolean(forwardBlockedReason);
                   const backwardOff = blocked || !neighbors?.next || Boolean(backwardBlockedReason);
-                  const forwardWhy = presentation.locked ? 'Unlock this layer to reorder it.' : forwardBlockedReason || (!neighbors?.previous ? 'Already the front layer in this stack.' : undefined);
-                  const backwardWhy = presentation.locked ? 'Unlock this layer to reorder it.' : backwardBlockedReason || (!neighbors?.next ? 'Already the back layer in this stack.' : undefined);
+                  const forwardWhy = presentation.locked ? tr("Unlock this layer to reorder it.") : forwardBlockedReason || (!neighbors?.previous ? tr("Already the front layer in this stack.") : undefined);
+                  const backwardWhy = presentation.locked ? tr("Unlock this layer to reorder it.") : backwardBlockedReason || (!neighbors?.next ? tr("Already the back layer in this stack.") : undefined);
                   const open = layerMenu?.key === layer.key;
                   return <>
-                    <IconButton label="More layer actions" icon="ellipsis" className={open ? 'is-open' : undefined} aria-haspopup="menu" aria-expanded={open}
+                    <IconButton label={tr("More layer actions")} icon="ellipsis" className={open ? 'is-open' : undefined} aria-haspopup="menu" aria-expanded={open}
                       onClick={event => { const anchor = event.currentTarget; setLayerMenu(current => current?.key === layer.key ? null : { key: layer.key, anchor }); }} />
-                    {open && <Menu label="Layer actions" anchor={layerMenu.anchor} align="end" onClose={() => setLayerMenu(null)} items={[
-                      { id: 'forward', label: 'Bring forward', icon: 'arrow-up', disabled: forwardOff, title: forwardWhy, onSelect: () => onMoveLayer(pageId, layer.key, -1) },
-                      { id: 'backward', label: 'Send backward', icon: 'arrow-down', disabled: backwardOff, title: backwardWhy, onSelect: () => onMoveLayer(pageId, layer.key, 1) },
-                      { id: 'front', label: 'Bring to front', icon: 'arrow-up-to-line', disabled: forwardOff, title: forwardWhy, onSelect: () => onMoveLayer(pageId, layer.key, 'front') },
-                      { id: 'back', label: 'Send to back', icon: 'arrow-down-to-line', disabled: backwardOff, title: backwardWhy, onSelect: () => onMoveLayer(pageId, layer.key, 'back') },
+                    {open && <Menu label={tr("Layer actions")} anchor={layerMenu.anchor} align="end" onClose={() => setLayerMenu(null)} items={[
+                      { id: 'forward', label: tr("Bring forward"), icon: 'arrow-up', disabled: forwardOff, title: forwardWhy, onSelect: () => onMoveLayer(pageId, layer.key, -1) },
+                      { id: 'backward', label: tr("Send backward"), icon: 'arrow-down', disabled: backwardOff, title: backwardWhy, onSelect: () => onMoveLayer(pageId, layer.key, 1) },
+                      { id: 'front', label: tr("Bring to front"), icon: 'arrow-up-to-line', disabled: forwardOff, title: forwardWhy, onSelect: () => onMoveLayer(pageId, layer.key, 'front') },
+                      { id: 'back', label: tr("Send to back"), icon: 'arrow-down-to-line', disabled: backwardOff, title: backwardWhy, onSelect: () => onMoveLayer(pageId, layer.key, 'back') },
                       'separator',
-                      { id: 'duplicate', label: 'Duplicate', icon: 'copy', disabled: blocked || !duplicateEnabled,
-                        title: presentation.locked ? 'Unlock this layer to duplicate it.' : duplicateEnabled ? undefined : 'This PDF content cannot be uniquely matched to one editable object.',
+                      { id: 'duplicate', label: tr("Duplicate"), icon: 'copy', disabled: blocked || !duplicateEnabled,
+                        title: presentation.locked ? tr("Unlock this layer to duplicate it.") : duplicateEnabled ? undefined : tr("This PDF content cannot be uniquely matched to one editable object."),
                         onSelect: () => onDuplicateLayer?.(layerPayload(duplicateCapabilityLayer)) },
                       'separator',
-                      { id: 'delete', label: 'Delete', icon: 'trash-2', danger: true, disabled: blocked || layer.deleted,
-                        title: presentation.locked ? 'Unlock this layer to delete it.' : undefined, onSelect: () => deleteLayer(layer) },
+                      { id: 'delete', label: tr("Delete"), icon: 'trash-2', danger: true, disabled: blocked || layer.deleted,
+                        title: presentation.locked ? tr("Unlock this layer to delete it.") : undefined, onSelect: () => deleteLayer(layer) },
                     ]} />}
                   </>;
                 })()}
               </div>}
               {isExpanded && renamingKey === layer.key && <div className="oo-pdf-layer-name"><LayerNameEditor key={layer.key} value={presentation.name} autoFocus
-                placeholder={layer.label || 'Layer'} onCommit={name => onUpdateLayerPresentation?.(layer.key, { name })} onDone={() => setRenamingKey('')} /></div>}
+                placeholder={layer.label || tr("Layer")} onCommit={name => onUpdateLayerPresentation?.(layer.key, { name })} onDone={() => setRenamingKey('')} /></div>}
               {isExpanded && presentation.locked && <div className="oo-pdf-lock-strip">
-                    <ToolOptionsStatus tone="info" icon="lock" title="Locked: nothing moves or changes by accident">Locked</ToolOptionsStatus>
-                    <Button size="sm" disabled={readOnly || nestedReadOnly} onClick={() => onUpdateLayerPresentation?.(layer.key, { locked: false })}>Unlock</Button>
+                    <ToolOptionsStatus tone="info" icon="lock" title={tr("Locked: nothing moves or changes by accident")}>{tr("Locked")}</ToolOptionsStatus>
+                    <Button size="sm" disabled={readOnly || nestedReadOnly} onClick={() => onUpdateLayerPresentation?.(layer.key, { locked: false })}>{tr("Unlock")}</Button>
                   </div>}
               {isExpanded && (
                 <fieldset
@@ -55253,20 +55266,20 @@ function Inspector({
                   {nestedReadOnly && <Note icon={null} className="oo-pdf-mini-stat" role="note">{nestedEditBlockedReason}</Note>}
                   {formSharing?.isShared && (
                     <Note icon={null} className="oo-pdf-mini-stat" role="note">
-                      This block appears {Math.max(2, Number(formSharing.referenceCount || 2))} times; your change applies here only.
+                      {tr("This block appears")} {Math.max(2, Number(formSharing.referenceCount || 2))} {tr("times; your change applies here only.")}
                     </Note>
                   )}
-                                    {presentation.hidden && <Note icon={null} className="oo-pdf-mini-stat" role="note">Hidden in the editor only; export unchanged.</Note>}
+                                    {presentation.hidden && <Note icon={null} className="oo-pdf-mini-stat" role="note">{tr("Hidden in the editor only; export unchanged.")}</Note>}
 
                   {layer.type === 'text' && (
                     <>
-                      {legacyAutofitInvalid && <Note icon={null} className="oo-pdf-mini-stat" role="note">This legacy AutoFit text cannot be formatted until its exact native text sizes are verified.</Note>}
-                      {legacyAutofitInvalid && <PropSection sectionKey="text" title="Text"
+                      {legacyAutofitInvalid && <Note icon={null} className="oo-pdf-mini-stat" role="note">{tr("This legacy AutoFit text cannot be formatted until its exact native text sizes are verified.")}</Note>}
+                      {legacyAutofitInvalid && <PropSection sectionKey="text" title={tr("Text")}
                         summary={textValueSummary}>
-                        <Field label="Text"><TextArea label="Text" value={layer.item.text || ''} readOnly /></Field>
+                        <Field label={tr("Text")}><TextArea label={tr("Text")} value={layer.item.text || ''} readOnly /></Field>
                         {textReflowControls}
                       </PropSection>}
-                      {!legacyAutofitInvalid && (richEditorShown ? <>{renderRichTextEditor()}{miniToolbarEditor}</> : <PropSection sectionKey="text" title="Text"
+                      {!legacyAutofitInvalid && (richEditorShown ? <>{renderRichTextEditor()}{miniToolbarEditor}</> : <PropSection sectionKey="text" title={tr("Text")}
                         summary={textValueSummary}>
                         <TextInspectorEditor
                         value={layer.item.text || ''}
@@ -55288,7 +55301,7 @@ function Inspector({
                       />
                         {textReflowControls}
                       </PropSection>)}
-                      {!richEditorShown && <PropSection sectionKey="font" title="Font" summary={legacyFontSummary}>
+                      {!richEditorShown && <PropSection sectionKey="font" title={tr("Font")} summary={legacyFontSummary}>
                       <div className="oo-pdf-font-field"><FontSelect
                         inspector
                         disabled={readOnly || nativeBusy}
@@ -55299,25 +55312,25 @@ function Inspector({
                         onUploadFile={uploadLineFont}
                         onChange={legacyFontChange} /></div>
                       <FieldRow className="oo-rich-text-style-row">
-                        <GeometryNumber label="Size" presets={FONT_SIZE_PRESETS} sizeShortcut hideLabel unit="pt" disabled={readOnly || (nativeBusy && !textView)} draftKey={`${layerPropertyDraftScope(doc, pageId, layer)}:font-size`} min={fontSizeInputMinimum(layer.item)} value={waitingTextValue('size') ?? propertyItem.fontSize}
+                        <GeometryNumber label={tr("Size")} presets={FONT_SIZE_PRESETS} sizeShortcut hideLabel unit="pt" disabled={readOnly || (nativeBusy && !textView)} draftKey={`${layerPropertyDraftScope(doc, pageId, layer)}:font-size`} min={fontSizeInputMinimum(layer.item)} value={waitingTextValue('size') ?? propertyItem.fontSize}
                           onCommit={value => commitTextWholeProperty('size', value)} />
                         {/* Waits for the panel (nativeBusy): during a commit and while an Undo/Redo's pages are
                             inspected again, a style would be built from the object before it (XC-1). Since Umbau U2c0
                             a click then queues for this text (textActionMustQueue) instead of being refused. */}
-                        <ToggleGroup label="Character style" className="oo-rich-text-face-toggles has-text-decoration"
+                        <ToggleGroup label={tr("Character style")} className="oo-rich-text-face-toggles has-text-decoration"
                           disabled={readOnly || (nativeBusy && !textView)}
                           value={[showsStyle('bold') && 'bold', showsStyle('italic') && 'italic', separateUnderline && 'underline'].filter(Boolean)}
                           options={[
-                            { value: 'bold', label: 'Bold', icon: 'bold', iconOnly: true, setting: true,
+                            { value: 'bold', label: tr("Bold"), icon: 'bold', iconOnly: true, setting: true,
                               disabled: !fontStyleOffered(legacyBoldPatch),
-                              title: !canToggleLegacyFontVariant(legacyBoldPatch) ? FONT_STYLE_UNAVAILABLE_HINTS.bold : 'Bold' },
-                            { value: 'italic', label: 'Italic', icon: 'italic', iconOnly: true, setting: true,
+                              title: !canToggleLegacyFontVariant(legacyBoldPatch) ? FONT_STYLE_UNAVAILABLE_HINTS.bold : tr("Bold") },
+                            { value: 'italic', label: tr("Italic"), icon: 'italic', iconOnly: true, setting: true,
                               disabled: !fontStyleOffered(legacyItalicPatch),
-                              title: !canToggleLegacyFontVariant(legacyItalicPatch) ? FONT_STYLE_UNAVAILABLE_HINTS.italic : 'Italic' },
-                            { value: 'underline', label: 'Underline', icon: 'underline', iconOnly: true, setting: true,
-                              disabled: Boolean(legacyDecorationDisabledReason), title: legacyDecorationDisabledReason || 'Underline' },
-                            { value: 'strike', label: 'Strikethrough', icon: 'strikethrough', iconOnly: true, setting: true,
-                              disabled: Boolean(legacyDecorationDisabledReason), title: legacyDecorationDisabledReason || 'Strikethrough' },
+                              title: !canToggleLegacyFontVariant(legacyItalicPatch) ? FONT_STYLE_UNAVAILABLE_HINTS.italic : tr("Italic") },
+                            { value: 'underline', label: tr("Underline"), icon: 'underline', iconOnly: true, setting: true,
+                              disabled: Boolean(legacyDecorationDisabledReason), title: legacyDecorationDisabledReason || tr("Underline") },
+                            { value: 'strike', label: tr("Strikethrough"), icon: 'strikethrough', iconOnly: true, setting: true,
+                              disabled: Boolean(legacyDecorationDisabledReason), title: legacyDecorationDisabledReason || tr("Strikethrough") },
                           ]}
                           onChange={next => {
                             const current = [showsStyle('bold') && 'bold', showsStyle('italic') && 'italic', separateUnderline && 'underline'].filter(Boolean);
@@ -55328,7 +55341,7 @@ function Inspector({
                             else if (changed) commitLegacyDecoration(changed);
                           }} />
                       </FieldRow>
-                      <ColorWell label="Color" showValue value={String(waitingTextValue('color') ?? propertyItem.color ?? '').slice(0, 7)}
+                      <ColorWell label={tr("Color")} showValue value={String(waitingTextValue('color') ?? propertyItem.color ?? '').slice(0, 7)}
                         onChange={value => { holdInspectorColourDrag(colourDragTimerRef, setColourDragKey, layer.key); commitTextWholeProperty('color', value, { live: true }); }}
                         onCommit={value => { commitTextWholeProperty('color', value, { final: true }); endInspectorColourDrag(colourDragTimerRef, setColourDragKey, layer.key); }}
                         onBlur={() => endInspectorColourDrag(colourDragTimerRef, setColourDragKey, layer.key)} />
@@ -55337,11 +55350,11 @@ function Inspector({
                       {layer.item.embeddedFontFamily && !layer.item.fontResourceHashes?.length &&
                         nativeTextFrameDescriptor?.fontEmbedded !== false && (
                         <button type="button" className="oo-pdf-font-action"
-                          title="Existing glyphs are preserved where safe; subset and Type 3 fonts cannot be reused for arbitrary new characters. Upload the licensed font file to use it elsewhere."
-                          onClick={() => void onImportTextFont?.(layer.item.sourceId, layer.item).catch(error => reportFontImportFailure(error))}>Import embedded PDF font for reuse</button>
+                          title={tr("Existing glyphs are preserved where safe; subset and Type 3 fonts cannot be reused for arbitrary new characters. Upload the licensed font file to use it elsewhere.")}
+                          onClick={() => void onImportTextFont?.(layer.item.sourceId, layer.item).catch(error => reportFontImportFailure(error))}>{tr("Import embedded PDF font for reuse")}</button>
                       )}
                       {layer.item.usedFontResourceHashes?.length > 0 && (
-                        <div className="oo-pdf-mini-stat">Actual rendered font: {layer.item.usedFontResourceHashes.map((hash, index) => {
+                        <div className="oo-pdf-mini-stat">{tr("Actual rendered font:")} {layer.item.usedFontResourceHashes.map((hash, index) => {
                           const family = layer.item.usedFontFamilies?.[index] || 'embedded font';
                           const selectedHash = uploadedFontHashFromOption(textFontSelectValue(layer.item));
                           return `${family}${selectedHash && hash !== selectedHash ? ' fallback' : ''}`;
@@ -55349,10 +55362,10 @@ function Inspector({
                       )}
                       {layer.item.fontResourceHashes?.length > 0 &&
                         !fontCatalogHasHash(doc.fontCatalog || [], layer.item.fontResourceHashes[0]) && (
-                        <button type="button" onClick={() => void onImportTextFont?.(layer.item.sourceId, layer.item).catch(error => reportFontImportFailure(error))}>Import embedded frame font for reuse</button>
+                        <button type="button" onClick={() => void onImportTextFont?.(layer.item.sourceId, layer.item).catch(error => reportFontImportFailure(error))}>{tr("Import embedded frame font for reuse")}</button>
                       )}
                       </PropSection>}
-                      <PropSection sectionKey="appearance" title="Appearance"
+                      <PropSection sectionKey="appearance" title={tr("Appearance")}
                         summary={`${Math.round(100 * Number(richOpacity?.value ?? propertyItem.opacity ?? layer.item.opacity ?? 1))} %`}>
                       {richTextDocument && <>
                         <PercentRange mixed={Boolean(richOpacity?.mixed)} labelPosition="start"
@@ -55361,7 +55374,7 @@ function Inspector({
                           min="0"
                           max="1"
                           step="0.01"
-                          aria-label="Opacity"
+                          aria-label={tr("Opacity")}
                           value={richOpacity?.value ?? 1}
                           onPointerDown={() => beginPropertyGesture(`rich-text-opacity:${layer.key}`, layer.item, { pointer: true, owner: propertyGestureOwner(layer) })}
                           onChange={(event) => {
@@ -55427,7 +55440,7 @@ function Inspector({
                         min="0"
                         max="1"
                         step="0.01"
-                        aria-label="Opacity"
+                        aria-label={tr("Opacity")}
                         value={propertyItem.opacity ?? 1}
                         onPointerDown={() => beginPropertyGesture(`text-frame-opacity:${layer.key}`, layer.item, { pointer: true, owner: propertyGestureOwner(layer) })}
                         onChange={(event) => {
@@ -55466,7 +55479,7 @@ function Inspector({
                       />}
                       {!richTextDocument && propertyItem.textFrame !== true && propertyItem.nativeTypeName !== 'form' &&
                         <PercentRange
-                        aria-label="Opacity" labelPosition="start"
+                        aria-label={tr("Opacity")} labelPosition="start"
                         type="range"
                         min="0"
                         max="1"
@@ -55511,7 +55524,7 @@ function Inspector({
                   )}
 
                   {layer.type === 'imageRegion' && (
-                    <PropSection sectionKey="appearance" title="Appearance"
+                    <PropSection sectionKey="appearance" title={tr("Appearance")}
                       summary={`${Math.round(100 * nativeImageOpacityControlValue(imageEdit?.sourceId === layer.item.sourceId ? imageEdit : null, imageDescriptor))} %`}>
                       {pictureButtons(layer)}
                       {imageOpacityControl(layer, imageDescriptor, { labelPosition: 'start' })}
@@ -55520,12 +55533,12 @@ function Inspector({
                   )}
 
                   {layer.type === 'nativeObject' && (
-                    <PropSection sectionKey="appearance" title="Appearance"
+                    <PropSection sectionKey="appearance" title={tr("Appearance")}
                       summary={`${Math.round(100 * Number(layer.item.opacity ?? 1))} %`}>
                       {layer.item.typeName === 'form' && pictureButtons(layer)}
                       <details className="oo-pdf-layer-info">
-                        <summary>Object info</summary>
-                        <div className="oo-pdf-mini-stat oo-pdf-caption">PDF object: {PDF_NATIVE_OBJECT_TYPES[layer.item.typeName] || layer.item.typeName || 'Unknown'} · Object index: {Number.isInteger(Number(layer.item.objectIndex)) ? layer.item.objectIndex : 'unknown'}</div>
+                        <summary>{tr("Object info")}</summary>
+                        <div className="oo-pdf-mini-stat oo-pdf-caption">{tr("PDF object:")} {PDF_NATIVE_OBJECT_TYPES[layer.item.typeName] || layer.item.typeName || tr("Unknown")} {tr("· Object index:")} {Number.isInteger(Number(layer.item.objectIndex)) ? layer.item.objectIndex : tr("unknown")}</div>
                       </details>
                       {['path', 'text', 'form', 'shading'].includes(layer.item.typeName) && (
                         nativeObjectOpacityControl(layer, { labelPosition: 'start' })
@@ -55533,36 +55546,36 @@ function Inspector({
                     </PropSection>
                   )}
                   {layer.type === 'nativeObject' && (['path', 'text'].includes(layer.item.typeName) || layer.item.typeName === 'path' || doc.nativeGroups?.[layer.item.stableId]) && (
-                    <PropSection sectionKey="fill-stroke" title="Fill & stroke">
+                    <PropSection sectionKey="fill-stroke" title={tr("Fill & stroke")}>
                       {['path', 'text'].includes(layer.item.typeName) && (
                         <FieldRow>
-                          <ColorWell label="Fill" showValue value={pdfiumColorToHex(layer.item.fillColor, '#000000')}
+                          <ColorWell label={tr("Fill")} showValue value={pdfiumColorToHex(layer.item.fillColor, '#000000')}
                             onChoose={value => commitObjectProperty(layer,
                               { fillColor: value, fillEnabled: true }, 'native-object-fill-style')} />
-                          <ColorWell label="Stroke" showValue value={pdfiumColorToHex(layer.item.strokeColor, '#000000')}
+                          <ColorWell label={tr("Stroke")} showValue value={pdfiumColorToHex(layer.item.strokeColor, '#000000')}
                             onChoose={value => commitObjectProperty(layer,
                               { strokeColor: value, strokeEnabled: true }, 'native-object-stroke-style')} />
                         </FieldRow>
                       )}
                       {layer.item.typeName === 'path' && (
                         <>
-                          <GeometryNumber label="Stroke width" hideLabel prefix={<Icon name="minus" />} unit="pt" draftKey={`${layerPropertyDraftScope(doc, pageId, layer)}:stroke-width`} min={0} value={Number(layer.item.strokeWidth || 0)} onCommit={value => commitObjectProperty(
+                          <GeometryNumber label={tr("Stroke width")} hideLabel prefix={<Icon name="minus" />} unit="pt" draftKey={`${layerPropertyDraftScope(doc, pageId, layer)}:stroke-width`} min={0} value={Number(layer.item.strokeWidth || 0)} onCommit={value => commitObjectProperty(
                               layer,
                               { strokeWidth: value },
                               'native-object-stroke-width',
                             )} />
                           <FieldRow>
-                            <Checkbox label="Fill shape" checked={pathFilled} disabled={pathFilled && !pathStroked}
-                              title={pathFilled && !pathStroked ? 'A shape keeps its fill or its stroke.' : undefined}
+                            <Checkbox label={tr("Fill shape")} checked={pathFilled} disabled={pathFilled && !pathStroked}
+                              title={pathFilled && !pathStroked ? tr("A shape keeps its fill or its stroke.") : undefined}
                               onChange={checked => commitObjectProperty(layer, { fillEnabled: checked }, 'native-object-fill-toggle')} />
-                            <Checkbox label="Stroke shape" checked={pathStroked} disabled={pathStroked && !pathFilled}
-                              title={pathStroked && !pathFilled ? 'A shape keeps its fill or its stroke.' : undefined}
+                            <Checkbox label={tr("Stroke shape")} checked={pathStroked} disabled={pathStroked && !pathFilled}
+                              title={pathStroked && !pathFilled ? tr("A shape keeps its fill or its stroke.") : undefined}
                               onChange={checked => commitObjectProperty(layer, { strokeEnabled: checked }, 'native-object-stroke-toggle')} />
                           </FieldRow>
                         </>
                       )}
                       {doc.nativeGroups?.[layer.item.stableId] && (
-                        <Button icon="combine" onClick={() => { void onUngroup?.(layer.item); }}>Ungroup</Button>
+                        <Button icon="combine" onClick={() => { void onUngroup?.(layer.item); }}>{tr("Ungroup")}</Button>
                       )}
                     </PropSection>
                   )}
@@ -55575,9 +55588,9 @@ function Inspector({
                           <span className="oo-pdf-mini-opacity">{annotationOpacityControl(layer)}</span>
                         </div>, miniToolbar.host)}
                       {createdAnnotationRichTextDocument && <>{renderCreatedRichEditor()}{miniToolbarAnnotationEditor}</>}
-                      {layer.item.type === 'comment' && <PropSection sectionKey="content" title="Content"
+                      {layer.item.type === 'comment' && <PropSection sectionKey="content" title={tr("Content")}
                         summary={String(layer.item.text || '').replace(/\s+/gu, ' ').trim()}>
-                        <Field label="Comment"><TextArea label="Comment"
+                        <Field label={tr("Comment")}><TextArea label={tr("Comment")}
                           value={layer.item.text || ''}
                           onChange={(event) => {
                             const key = `comment-text:${layer.key}`;
@@ -55589,7 +55602,7 @@ function Inspector({
                             layer.item.id, { text: event.currentTarget.value },
                             { commitGesture: true, gestureReason: 'comment-text-commit', previousForCommit },
                           ))} /></Field>
-                        <Field label="Title"><Input label="Title" value={layer.item.title || ''}
+                        <Field label={tr("Title")}><Input label={tr("Title")} value={layer.item.title || ''}
                           onChange={(event) => {
                             const key = `comment-title:${layer.key}`;
                             beginPropertyGesture(key, layer.item, { owner: propertyGestureOwner(layer) });
@@ -55602,9 +55615,9 @@ function Inspector({
                           ))} /></Field>
                       </PropSection>}
                       {(layer.item.type === 'text' || layer.item.type === 'signature') && !createdAnnotationRichTextDocument &&
-                        <PropSection sectionKey="content" title="Content"
+                        <PropSection sectionKey="content" title={tr("Content")}
                           summary={String(layer.item.text || '').replace(/\s+/gu, ' ').trim()}>
-                          <Field label="Text"><Input label="Text" value={layer.item.text || ''}
+                          <Field label={tr("Text")}><Input label={tr("Text")} value={layer.item.text || ''}
                             disabled={layer.item.imported && layer.item.sourceSubtype === 'freetext' &&
                               layer.item.appearanceReconstructible === false && layer.item.appearanceTextPreservable !== true}
                             onChange={(event) => {
@@ -55618,9 +55631,9 @@ function Inspector({
                               { commitGesture: true, gestureReason: 'annotation-text-commit', previousForCommit },
                             ))} /></Field>
                           {layer.item.appearanceTextOverflow === true &&
-                            <Note icon={null} className="oo-pdf-mini-stat" role="note">Text extends beyond this frame and is clipped. Enlarge the frame or reduce the size.</Note>}
+                            <Note icon={null} className="oo-pdf-mini-stat" role="note">{tr("Text extends beyond this frame and is clipped. Enlarge the frame or reduce the size.")}</Note>}
                         </PropSection>}
-                      {!createdAnnotationRichTextDocument && <PropSection sectionKey="appearance" title="Appearance"
+                      {!createdAnnotationRichTextDocument && <PropSection sectionKey="appearance" title={tr("Appearance")}
                         summary={`${Math.round(100 * Number(layer.item.opacity ?? 1))} %`}>
                       {annotationOpacityControl(layer, { labelPosition: 'start' })}
                       {annotationColorEditable(layer) && annotationColorControl(layer)}
@@ -55631,14 +55644,14 @@ function Inspector({
                             <>
                             <Note icon={null} className="oo-pdf-mini-stat" role="note">
                               {freeTextCapabilityProbePending === layer.item.id
-                                ? 'Checking the native appearance…'
+                                ? tr("Checking the native appearance…")
                                 : layer.item.appearanceReconstructible === false
                                 ? (layer.item.appearanceTextPreservable
-                                  ? 'Custom appearance: the verified embedded font permits text-only edits.'
+                                  ? tr("Custom appearance: the verified embedded font permits text-only edits.")
                                   : layer.item.appearanceOpacityPreservable
-                                    ? 'Custom appearance: text and size editing are unavailable; move and opacity keep it.'
-                                    : 'Custom appearance: move only. Text and size editing are unavailable.')
-                                : 'Standard appearance: text and size edits regenerate it.'}
+                                    ? tr("Custom appearance: text and size editing are unavailable; move and opacity keep it.")
+                                    : tr("Custom appearance: move only. Text and size editing are unavailable."))
+                                : tr("Standard appearance: text and size edits regenerate it.")}
                             </Note>
                             {freeTextCapabilityProbePending !== layer.item.id && <CustomFreeTextConversion key={layer.key} disabled={nativeBusy} onReplace={fontKey => onUpdateAnnotation(
                               layer.item.id,
@@ -55685,16 +55698,16 @@ function Inspector({
                                 commitAnnotationProperty(layer, uploadedFontSelectionPatch(fontValue, doc.fontCatalog || []), 'annotation-font-style');
                               }} /></div>
                               <FieldRow className="oo-rich-text-style-row">
-                                <GeometryNumber label="Size" presets={FONT_SIZE_PRESETS} sizeShortcut hideLabel unit="pt" draftKey={`${layerPropertyDraftScope(doc, pageId, layer)}:annotation-font-size`} min={fontSizeInputMinimum(layer.item, 18)} value={layer.item.fontSize || 18} onCommit={value => commitAnnotationProperty(layer, { fontSize: value }, 'annotation-font-size')} />
-                                <ToggleGroup label="Character style" className="oo-rich-text-face-toggles"
+                                <GeometryNumber label={tr("Size")} presets={FONT_SIZE_PRESETS} sizeShortcut hideLabel unit="pt" draftKey={`${layerPropertyDraftScope(doc, pageId, layer)}:annotation-font-size`} min={fontSizeInputMinimum(layer.item, 18)} value={layer.item.fontSize || 18} onCommit={value => commitAnnotationProperty(layer, { fontSize: value }, 'annotation-font-size')} />
+                                <ToggleGroup label={tr("Character style")} className="oo-rich-text-face-toggles"
                                   value={[(layer.item.fontWeight || '400') === '700' && 'bold', (layer.item.fontStyle || 'normal') === 'italic' && 'italic'].filter(Boolean)}
                                   options={[
-                                    { value: 'bold', label: 'Bold', icon: 'bold', iconOnly: true, setting: true,
+                                    { value: 'bold', label: tr("Bold"), icon: 'bold', iconOnly: true, setting: true,
                                       disabled: !canToggleRealFontVariant(doc.fontCatalog || [], layer.item, { fontWeight: (layer.item.fontWeight || '400') === '700' ? '400' : '700' }),
-                                      title: !canToggleRealFontVariant(doc.fontCatalog || [], layer.item, { fontWeight: (layer.item.fontWeight || '400') === '700' ? '400' : '700' }) ? 'Upload the matching regular or bold face to enable this style.' : 'Bold' },
-                                    { value: 'italic', label: 'Italic', icon: 'italic', iconOnly: true, setting: true,
+                                      title: !canToggleRealFontVariant(doc.fontCatalog || [], layer.item, { fontWeight: (layer.item.fontWeight || '400') === '700' ? '400' : '700' }) ? tr("Upload the matching regular or bold face to enable this style.") : tr("Bold") },
+                                    { value: 'italic', label: tr("Italic"), icon: 'italic', iconOnly: true, setting: true,
                                       disabled: !canToggleRealFontVariant(doc.fontCatalog || [], layer.item, { fontStyle: (layer.item.fontStyle || 'normal') === 'italic' ? 'normal' : 'italic' }),
-                                      title: !canToggleRealFontVariant(doc.fontCatalog || [], layer.item, { fontStyle: (layer.item.fontStyle || 'normal') === 'italic' ? 'normal' : 'italic' }) ? 'Upload the matching upright or italic face to enable this style.' : 'Italic' },
+                                      title: !canToggleRealFontVariant(doc.fontCatalog || [], layer.item, { fontStyle: (layer.item.fontStyle || 'normal') === 'italic' ? 'normal' : 'italic' }) ? tr("Upload the matching upright or italic face to enable this style.") : tr("Italic") },
                                   ]}
                                   onChange={next => {
                                     const bold = next.includes('bold') !== ((layer.item.fontWeight || '400') === '700');
@@ -55704,7 +55717,7 @@ function Inspector({
                                     commitAnnotationProperty(layer, uploadedFontStylePatch(doc.fontCatalog || [], layer.item, patch) || patch, 'annotation-font-style');
                                   }} />
                               </FieldRow>
-                                <ColorWell label="Color" showValue value={layer.item.color || '#111111'} onChoose={value => commitAnnotationProperty(layer, { color: value }, 'annotation-color-style')} />
+                                <ColorWell label={tr("Color")} showValue value={layer.item.color || '#111111'} onChoose={value => commitAnnotationProperty(layer, { color: value }, 'annotation-color-style')} />
                             </>
                           )}
                         </>
@@ -55713,7 +55726,7 @@ function Inspector({
                         <>
                           {pictureButtons(layer)}
                           {layer.item.purpose === 'signature' && layer.item.mime === 'image/svg+xml' && (
-                            <ColorWell label="Color" showValue value={layer.item.color || '#111111'} onChoose={value => {
+                            <ColorWell label={tr("Color")} showValue value={layer.item.color || '#111111'} onChoose={value => {
                               const color = value;
                               commitAnnotationProperty(layer, {
                                 color,
@@ -55725,39 +55738,39 @@ function Inspector({
                         </>
                       )}
                       {((layer.item.type === 'image' && layer.item.purpose === 'signature') || (layer.item.type === 'draw' && layer.item.purpose === 'signature')) && (
-                        <Button icon="save" onClick={() => onSaveSignature?.(layer.item)}>Save signature</Button>
+                        <Button icon="save" onClick={() => onSaveSignature?.(layer.item)}>{tr("Save signature")}</Button>
                       )}
                       {['rect', 'ellipse', 'highlight', 'redact'].includes(layer.item.type) && (
                         <>
                           <FieldRow>
-                          <ColorWell label="Fill" showValue value={layer.item.fill || '#000000'} onChoose={value => commitAnnotationProperty(layer, { fill: value, fillEnabled: true }, 'annotation-fill-style')} />
-                          <ColorWell label="Stroke" showValue value={layer.item.stroke || '#000000'} onChoose={value => commitAnnotationProperty(layer, { stroke: value, strokeEnabled: true }, 'annotation-stroke-style')} />
+                          <ColorWell label={tr("Fill")} showValue value={layer.item.fill || '#000000'} onChoose={value => commitAnnotationProperty(layer, { fill: value, fillEnabled: true }, 'annotation-fill-style')} />
+                          <ColorWell label={tr("Stroke")} showValue value={layer.item.stroke || '#000000'} onChoose={value => commitAnnotationProperty(layer, { stroke: value, strokeEnabled: true }, 'annotation-stroke-style')} />
                           </FieldRow>
-                          <GeometryNumber label="Stroke width" hideLabel prefix={<Icon name="minus" />} unit="pt" draftKey={`${layerPropertyDraftScope(doc, pageId, layer)}:annotation-stroke-width`} min={0} value={Number(layer.item.strokeWidth || 0)} onCommit={value => commitAnnotationProperty(layer, { strokeWidth: value }, 'annotation-stroke-width')} />
+                          <GeometryNumber label={tr("Stroke width")} hideLabel prefix={<Icon name="minus" />} unit="pt" draftKey={`${layerPropertyDraftScope(doc, pageId, layer)}:annotation-stroke-width`} min={0} value={Number(layer.item.strokeWidth || 0)} onCommit={value => commitAnnotationProperty(layer, { strokeWidth: value }, 'annotation-stroke-width')} />
                           {hasShapeText(layer.item) && (
                             <FieldRow>
-                              <ColorWell label="Text colour" showValue value={layer.item.shapeText.color} onChoose={color => changeShapeText(layer, { color })} />
-                              <GeometryNumber label="Text size" hideLabel prefix={<Icon name="type" />} unit="pt" min={1} max={400} draftKey={`${layerPropertyDraftScope(doc, pageId, layer)}:shape-text-size`}
+                              <ColorWell label={tr("Text colour")} showValue value={layer.item.shapeText.color} onChoose={color => changeShapeText(layer, { color })} />
+                              <GeometryNumber label={tr("Text size")} hideLabel prefix={<Icon name="type" />} unit="pt" min={1} max={400} draftKey={`${layerPropertyDraftScope(doc, pageId, layer)}:shape-text-size`}
                                 value={layer.item.shapeText.fontSize} onCommit={fontSize => changeShapeText(layer, { fontSize })} />
-                              <ToggleGroup label="Text style" value={[...(layer.item.shapeText.fontWeight === '700' ? ['bold'] : []), ...(layer.item.shapeText.fontStyle === 'italic' ? ['italic'] : [])]}
-                                options={[{ value: 'bold', label: 'Bold', icon: 'bold', iconOnly: true }, { value: 'italic', label: 'Italic', icon: 'italic', iconOnly: true }]}
+                              <ToggleGroup label={tr("Text style")} value={[...(layer.item.shapeText.fontWeight === '700' ? ['bold'] : []), ...(layer.item.shapeText.fontStyle === 'italic' ? ['italic'] : [])]}
+                                options={[{ value: 'bold', label: tr("Bold"), icon: 'bold', iconOnly: true }, { value: 'italic', label: tr("Italic"), icon: 'italic', iconOnly: true }]}
                                 onChange={styles => changeShapeText(layer, { fontWeight: styles.includes('bold') ? '700' : '400', fontStyle: styles.includes('italic') ? 'italic' : 'normal' })} />
-                              <Segmented label="Text alignment" value={layer.item.shapeText.align} options={[['left', 'Left'], ['center', 'Centre'], ['right', 'Right']].map(([value, label]) => (
+                              <Segmented label={tr("Text alignment")} value={layer.item.shapeText.align} options={[['left', 'Left'], ['center', 'Centre'], ['right', 'Right']].map(([value, label]) => (
                                 { value, label, icon: `align-${value}`, iconOnly: true }))} onChange={align => changeShapeText(layer, { align })} />
                             </FieldRow>
                           )}
                           {layer.item.type === 'rect' && (
-                            <GeometryNumber label="Corner radius" hideLabel prefix={<Icon name="corner-radius" />} unit="pt" draftKey={`${layerPropertyDraftScope(doc, pageId, layer)}:annotation-corner-radius`}
+                            <GeometryNumber label={tr("Corner radius")} hideLabel prefix={<Icon name="corner-radius" />} unit="pt" draftKey={`${layerPropertyDraftScope(doc, pageId, layer)}:annotation-corner-radius`}
                               min={0} value={cornerRadiusOf(layer.item)} onCommit={cornerRadius => commitAnnotationProperty(layer, { cornerRadius }, 'annotation-corner-radius')} />
                           )}
                           {['rect', 'ellipse'].includes(layer.item.type) && (
-                            <Segmented label="Line style" value={strokeDashOf(layer.item.strokeDash)} options={STROKE_DASH_OPTIONS.map(option => ({ ...option, iconOnly: true }))}
+                            <Segmented label={tr("Line style")} value={strokeDashOf(layer.item.strokeDash)} options={STROKE_DASH_OPTIONS.map(option => ({ ...option, iconOnly: true }))}
                               onChange={strokeDash => commitAnnotationProperty(layer, { strokeDash }, 'annotation-stroke-dash')} />
                           )}
                           <FieldRow>
-                            <Checkbox label="Fill shape" checked={layer.item.fillEnabled !== false} onChange={checked => commitAnnotationProperty(layer, { fillEnabled: checked }, 'annotation-fill-toggle')} />
+                            <Checkbox label={tr("Fill shape")} checked={layer.item.fillEnabled !== false} onChange={checked => commitAnnotationProperty(layer, { fillEnabled: checked }, 'annotation-fill-toggle')} />
                             {['rect', 'ellipse'].includes(layer.item.type) && (
-                              <Checkbox label="Stroke shape" checked={layer.item.strokeEnabled !== false} onChange={checked => commitAnnotationProperty(layer, { strokeEnabled: checked }, 'annotation-stroke-toggle')} />
+                              <Checkbox label={tr("Stroke shape")} checked={layer.item.strokeEnabled !== false} onChange={checked => commitAnnotationProperty(layer, { strokeEnabled: checked }, 'annotation-stroke-toggle')} />
                             )}
                           </FieldRow>
                         </>
@@ -55765,15 +55778,15 @@ function Inspector({
                       {(layer.item.type === 'draw' || layer.item.type === 'arrow') && (
                         <>
                           <FieldRow>
-                            <ColorWell label="Stroke" showValue value={layer.item.stroke || '#000000'} disabled={!annotationAppearanceColorEditable(layer.item)} title={!annotationAppearanceColorEditable(layer.item) ? 'Color is unavailable because this PDF annotation subtype has no editable color appearance.' : undefined} onChoose={value => commitAnnotationProperty(layer, { stroke: value }, 'annotation-stroke-style')} />
-                            <GeometryNumber label="Stroke width" hideLabel prefix={<Icon name="minus" />} unit="pt" draftKey={`${layerPropertyDraftScope(doc, pageId, layer)}:annotation-stroke-width`} min={0} value={layer.item.strokeWidth || 2} onCommit={value => commitAnnotationProperty(layer, { strokeWidth: value }, 'annotation-stroke-width')} />
+                            <ColorWell label={tr("Stroke")} showValue value={layer.item.stroke || '#000000'} disabled={!annotationAppearanceColorEditable(layer.item)} title={!annotationAppearanceColorEditable(layer.item) ? tr("Color is unavailable because this PDF annotation subtype has no editable color appearance.") : undefined} onChoose={value => commitAnnotationProperty(layer, { stroke: value }, 'annotation-stroke-style')} />
+                            <GeometryNumber label={tr("Stroke width")} hideLabel prefix={<Icon name="minus" />} unit="pt" draftKey={`${layerPropertyDraftScope(doc, pageId, layer)}:annotation-stroke-width`} min={0} value={layer.item.strokeWidth || 2} onCommit={value => commitAnnotationProperty(layer, { strokeWidth: value }, 'annotation-stroke-width')} />
                           </FieldRow>
-                          <Segmented label="Line style" value={strokeDashOf(layer.item.strokeDash)} options={STROKE_DASH_OPTIONS.map(option => ({ ...option, iconOnly: true }))}
+                          <Segmented label={tr("Line style")} value={strokeDashOf(layer.item.strokeDash)} options={STROKE_DASH_OPTIONS.map(option => ({ ...option, iconOnly: true }))}
                             onChange={strokeDash => commitAnnotationProperty(layer, { strokeDash }, 'annotation-stroke-dash')} />
                           {layer.item.type === 'arrow' && (
                             <div className="oo-pdf-arrow-tip-properties">
-                              <ArrowTipPicker label="Start tip" value={layer.item.arrowTipStart || 'none'} onChange={value => commitAnnotationProperty(layer, { arrowTipStart: value }, 'annotation-arrow-start-tip')} />
-                              <ArrowTipPicker label="End tip" value={layer.item.arrowTipEnd || layer.item.arrowTip || 'filled'} onChange={value => commitAnnotationProperty(layer, { arrowTip: value, arrowTipEnd: value }, 'annotation-arrow-end-tip')} />
+                              <ArrowTipPicker label={tr("Start tip")} value={layer.item.arrowTipStart || 'none'} onChange={value => commitAnnotationProperty(layer, { arrowTipStart: value }, 'annotation-arrow-start-tip')} />
+                              <ArrowTipPicker label={tr("End tip")} value={layer.item.arrowTipEnd || layer.item.arrowTip || 'filled'} onChange={value => commitAnnotationProperty(layer, { arrowTip: value, arrowTipEnd: value }, 'annotation-arrow-end-tip')} />
                             </div>
                           )}
                         </>
@@ -55815,18 +55828,18 @@ function Inspector({
                       } : null}>
                   {fitTextHeight != null && canResizeGeometry && (
                     <Button block onClick={() => commitGeometry(layer, 'h', fitTextHeight, false)}
-                      title="Text overflows the frame. Expand the frame height to fit it without changing the font size.">
-                      Fit height to text
+                      title={tr("Text overflows the frame. Expand the frame height to fit it without changing the font size.")}>
+                      {tr("Fit height to text")}
                     </Button>
                   )}
 
                     </GeometrySection>
                   {!layer.deleted && layer.item.w > 0 && layer.item.h > 0 && (
-                    <PropSection sectionKey="align" title="Align" className="oo-pdf-align-field">
-                      <div className="oo-pdf-align-row" role="group" aria-label="Position on page">
+                    <PropSection sectionKey="align" title={tr("Align")} className="oo-pdf-align-field">
+                      <div className="oo-pdf-align-row" role="group" aria-label={tr("Position on page")}>
                         {[
-                          ['left', 'objects-align-left', 'Move to the left edge of the page'], ['center', 'objects-align-center', 'Center horizontally on the page'], ['right', 'objects-align-right', 'Move to the right edge of the page'],
-                          ['top', 'objects-align-top', 'Move to the top edge of the page'], ['middle', 'objects-align-middle', 'Center vertically on the page'], ['bottom', 'objects-align-bottom', 'Move to the bottom edge of the page'],
+                          ['left', 'objects-align-left', tr("Move to the left edge of the page")], ['center', 'objects-align-center', tr("Center horizontally on the page")], ['right', 'objects-align-right', tr("Move to the right edge of the page")],
+                          ['top', 'objects-align-top', tr("Move to the top edge of the page")], ['middle', 'objects-align-middle', tr("Center vertically on the page")], ['bottom', 'objects-align-bottom', tr("Move to the bottom edge of the page")],
                         ].map(([value, iconName, label]) => (
                           <IconButton key={value} label={label} icon={iconName}
                             onClick={() => {
@@ -55849,29 +55862,29 @@ function Inspector({
           );
         }}>
         {!propertiesTab && layers.length === 0 && <span className="oo-pdf-muted" role="status">{contentIndexFailed
-          ? 'Some page objects could not be read.'
-          : contentIndexPending ? 'Reading page objects…'
-            : layerView === 'original' ? 'No original PDF objects indexed on this page.' : 'No editable layers on this page.'}</span>}
-        {layers.length > 0 && !visibleLayers.length && <span className="oo-pdf-muted" role="status">No layers match “{layerQuery}”.</span>}
+          ? tr("Some page objects could not be read.")
+          : contentIndexPending ? tr("Reading page objects…")
+            : layerView === 'original' ? tr("No original PDF objects indexed on this page.") : tr("No editable layers on this page.")}</span>}
+        {layers.length > 0 && !visibleLayers.length && <span className="oo-pdf-muted" role="status">{tr("No layers match “")}{layerQuery}”.</span>}
         {selected?.type === 'imageRegion' && !imageEdit && !layers.some(layer => layer.key === selectedKey) && (
           <div className="oo-pdf-layer-item is-active">
             <button className="oo-pdf-layer-row" type="button">
-              <span>Detected image</span>
-              <small>readonly</small>
+              <span>{tr("Detected image")}</span>
+              <small>{tr("readonly")}</small>
             </button>
             <div className="oo-pdf-layer-details">
-              <span className="oo-pdf-muted">Move or resize it on the page to create an editable layer.</span>
+              <span className="oo-pdf-muted">{tr("Move or resize it on the page to create an editable layer.")}</span>
             </div>
           </div>
         )}
         {selected?.type === 'nativeObject' && !objectEdit && !layers.some(layer => layer.key === selectedKey) && (
           <div className="oo-pdf-layer-item is-active">
             <button className="oo-pdf-layer-row" type="button">
-              <span>Detected PDF object</span>
-              <small>native</small>
+              <span>{tr("Detected PDF object")}</span>
+              <small>{tr("native")}</small>
             </button>
             <div className="oo-pdf-layer-details">
-              <span className="oo-pdf-muted">Move or delete it to create a native PDFium object edit.</span>
+              <span className="oo-pdf-muted">{tr("Move or delete it to create a native PDFium object edit.")}</span>
             </div>
           </div>
         )}
@@ -56190,6 +56203,7 @@ function normalizeShellHost(shell) {
 
 export function mount(element, options = {}) {
   if (!element) return null;
+  setLocale(options.locale ?? element.ownerDocument.documentElement.lang);
   const shell = normalizeShellHost(options?.host?.capabilities?.shell);
   // Names, PDF marks and settings keys of the product (brand.js); without one the editor is Fernwork's.
   setProduct(options?.host?.capabilities?.shell?.product);
@@ -56201,11 +56215,12 @@ export function mount(element, options = {}) {
   const siteMenu = options?.siteMenu && typeof options.siteMenu.open === 'function' && options.siteMenu.label
     ? { label: String(options.siteMenu.label), open: () => options.siteMenu.open() } : null;
   const root = createRoot(element);
-  root.render(<App shell={shell} siteMenu={siteMenu} />);
+  root.render(<LocalizedEditor shell={shell} siteMenu={siteMenu} />);
   const prewarm = () => { try { prewarmPdfEngineWorkers(); } catch {} };
   if (typeof requestIdleCallback === 'function') requestIdleCallback(prewarm, { timeout: 1_000 });
   else setTimeout(prewarm, 0);
   return {
+    setLocale,
     unmount() {
       root.unmount();
     },

@@ -1,3 +1,4 @@
+import { t as tr, locale as pdfLocale, fmt } from '../../../../packages/pdf-editor/src/pdf-editor/i18n.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -15,6 +16,7 @@ function marking({ annotations, inFile, rewrites = false, fails = false }) {
   const doc = { id: 'a', bookmarks: [], metadata: {}, pages: [{ id: 'p1', sourceIndex: 0 }], annotations }, deleted = [];
   let file = inFile;
   const env = {
+    tr, pdfLocale, fmt,
     useCallback: f => f, activeDoc: doc, workspaceSnapshotRef: { current: { docs: [doc] } }, waitForLiveRuntimeCommits: async () => {}, updateDoc: () => true,
     livePdfRuntimeRef: { current: { engine: { readAnnotations: async () => { if (fails) throw new Error('closed');
       return { pages: [{ pageIndex: 0, annotations: file.map(item => ({ subtype: 1, rect: [10, 10, 30, 30], objectNumber: item.number, entries: { Contents: `(${item.text})` } })) }] }; } } } },
