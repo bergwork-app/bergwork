@@ -18722,8 +18722,26 @@ function App({ shell = null, siteMenu = null }) {
     refusedTextsRef.current = change(refusedTextsRef.current);
     setRefusedTexts(refusedTextsRef.current);
   }, []);
+  // Once a save has taken the field, its next keystrokes belong to a later save. Do not copy
+  // each key into the document or reset the field when the earlier step lands.
+  const savedField = useRef(null);
+  const [, setFieldChanged] = useState(false);
+  const changedField = id => Boolean(id) && savedField.current?.id === id && savedField.current.field.isConnected &&
+    savedField.current.field.value !== savedField.current.value;
+  const takeField = field => {
+    const id = workspaceSnapshotRef.current.activeDocId;
+    const value = field.value;
+    const commit = field.saveTextDraft();
+    if (commit === false) return false;
+    savedField.current = { id, field, value };
+    setFieldChanged(false);
+    return commit;
+  };
+  useLayoutEffect(() => {
+    if (!editingText) { savedField.current = null; setFieldChanged(false); }
+  }, [editingText]);
   // Work that is in no file yet: changes, and typed text that is still only kept.
-  const hasOpenWork = useCallback(doc => hasUnsavedPdfChanges(doc) || refusedTextsRef.current.some(entry => entry.documentId === doc?.id) ||
+  const hasOpenWork = useCallback(doc => changedField(doc?.id) || hasUnsavedPdfChanges(doc) || refusedTextsRef.current.some(entry => entry.documentId === doc?.id) ||
     (holdsTypedText(fontActionWarningRef.current) && fontActionWarningRef.current.documentId === doc?.id), []);
   // Another line asks for a font, or the user goes on to something else: the text this question holds is kept with "Try again" / "Discard".
   const putFontQuestionAside = useCallback(question => {
@@ -20020,6 +20038,11 @@ function App({ shell = null, siteMenu = null }) {
     };
     const flush = () => {
       if (workspaceClosing) return;
+      const field = document.activeElement;
+      if (field?.saveTextDraft && field.value && workspaceSnapshotRef.current.activeDocId &&
+          !documentSaveCoordinator.isPending(workspaceSnapshotRef.current.activeDocId)) {
+        takeField(field);
+      }
       flushFormDrafts();
       noteFormValueTail();
       if (
@@ -20053,6 +20076,7 @@ function App({ shell = null, siteMenu = null }) {
       }
       const runtime = livePdfRuntimeRef.current;
       if (
+        changedField(workspaceSnapshotRef.current.activeDocId) ||
         runtime?.pendingObjectEdits?.size ||
         runtime?.pendingCommits?.size ||
         runtime?.gestureCommits?.size ||
@@ -23113,7 +23137,7 @@ function App({ shell = null, siteMenu = null }) {
   // tiles draw it in the field's font and colour. The value itself stays editor state (doc.formValues: undo, recovery
   // copy, export); the write follows it, also after Undo/Redo, and is not a history step of its own.
   const formSyncRef = useRef({ timer: 0 });
-  const syncFormValuesToPdfium = useCallback(() => {
+  const syncFormValuesToPdfium = useCallback((includeFocused = false) => {
     const runtime = livePdfRuntimeRef.current;
     const snapshot = workspaceSnapshotRef.current;
     const doc = snapshot.docs.find(item => item.id === snapshot.activeDocId);
@@ -23123,7 +23147,7 @@ function App({ shell = null, siteMenu = null }) {
     const state = formNativeStore.get();
     if (state.docId !== doc.id || state.sessionKey !== sessionKey) return;
     const values = formValuesWithQueue(doc.formValues, doc.pendingFormValues);
-    const writes = formValueWrites(state, formWidgetsByName(doc.id), widget => formValueFor(values, widget))
+    const writes = formValueWrites(includeFocused ? { ...state, editing: null } : state, formWidgetsByName(doc.id), widget => formValueFor(values, widget))
       .filter(write => !Object.hasOwn(state.pending || {}, write.name));
     if (state.stale) formNativeStore.fresh(doc.id);
     for (const write of writes) {
@@ -23669,7 +23693,7 @@ function App({ shell = null, siteMenu = null }) {
     return updateAnnotation(id, patch, { ...options, previousForCommit: box });
   }, [activeDocId, updateAnnotation]);
 
-  const commitAnnotationEdit = useCallback((annotationId, patch, previousForCommit = null) => {
+  const commitAnnotationEdit = useCallback((annotationId, patch, previousForCommit = null, keepOpen = false) => {
     const accepted = updateAnnotation(annotationId, patch, {
       commitGesture: true,
       gestureReason: 'annotation-text-commit',
@@ -23677,7 +23701,7 @@ function App({ shell = null, siteMenu = null }) {
     });
     if (accepted === false) return false;
     pendingTextDraftIdsRef.current.delete(annotationId);
-    setEditingText(null);
+    if (!keepOpen) setEditingText(null);
     return accepted || true;
   }, [updateAnnotation]);
 
@@ -24539,8 +24563,11 @@ function App({ shell = null, siteMenu = null }) {
       // none): the banner asks for a font and keeps the typed text. (Note substitute-face-load-not-marked-busy: a
       // second load of the same face here ran outside the queue, unmarked, and wrote from the state before it.)
       const open = fontActionWarningRef.current;
+      const field = savedField.current;
+      const latestText = options.keepOpen && field?.id === activeDoc.id && field.field.isConnected &&
+        editingTextRef.current?.sourceId === sourceId ? field.field.value : nextForCommit.text;
       const question = nextFontQuestion(open, fontFailure, { documentId: activeDoc.id, sourceId, pageId,
-        previousForCommit: clonePlain(previousForCommit, {}), text: nextForCommit.text, options });
+        previousForCommit: clonePlain(previousForCommit, {}), text: latestText, options });
       if (workspaceSnapshotRef.current.activeDocId !== activeDoc.id) {
         if (getLatestWorkspaceDocument(activeDoc.id)) putFontQuestionAside(question);
         return holdsTypedText(question);
@@ -24740,7 +24767,7 @@ function App({ shell = null, siteMenu = null }) {
         : textStepsRef.current.updateTextEdit(sourceId, next, options);
     }));
     if (emptied) setSelected(current => (current?.type === 'text' && current.sourceId === sourceId ? null : current));
-    setEditingText(null);
+    if (!options.keepOpen || emptied) setEditingText(null);
     // The native commit's promise: the editor keeps its last picture until the page has painted it (PDF-F6).
     return pending;
   }, [activeDoc]);
@@ -27764,7 +27791,7 @@ function App({ shell = null, siteMenu = null }) {
     try {
       // Leaving a field normally schedules its first write on a timer. Save can beat that timer.
       if (runtime && runtime === livePdfRuntimeRef.current && (!documentId || runtime.documentId === documentId)) {
-        syncFormValuesToPdfium();
+        syncFormValuesToPdfium(true);
         // A Cut or Paste before this Save may still be copying: it is not in the queue of changes yet.
         if (!await documentInputsSettled(runtime)) {
           throw Object.assign(new Error('Nothing was saved: a change just made is still being prepared. Wait a moment, then save again.'), { inputsPending: true });
@@ -27897,7 +27924,7 @@ function App({ shell = null, siteMenu = null }) {
     const doc = getLatestWorkspaceDocument(documentId), runtime = livePdfRuntimeRef.current;
     if (!doc || workspaceSnapshotRef.current.activeDocId !== documentId || desktopExportRef.current?.documentId !== documentId) return 'gone';
     const coming = runtime?.documentId === documentId && (runtime.pendingInputs?.size || runtime.pendingCommits?.size);
-    return hasUnsavedPdfChanges(doc) || coming ? 'changed' : 'same';
+    return hasOpenWork(doc) || coming ? 'changed' : 'same';
   });
   const [saveAgain] = useState(() => createSaveAgain({
     running: documentId => documentSaveCoordinator.run(documentId, 'pdf', () => undefined),
@@ -27917,7 +27944,13 @@ function App({ shell = null, siteMenu = null }) {
       // Validate synchronously while the initiating click/shortcut still owns
       // transient activation. Do not open or create a destination for an
       // invalid draft or an already unsafe editing session.
-      document.activeElement?.blur?.();
+      const field = document.activeElement;
+      const keepTyping = !requestedOptions.pages && !requestedOptions.flatten && !requestedOptions.pdfa;
+      if (keepTyping && field?.saveTextDraft) {
+        if (takeField(field) === false) throw new Error('The text could not be applied. Save again when the document is ready.');
+      }
+      else if (keepTyping && field?.matches('.oo-pdf-form-input')) flushFormDrafts();
+      else field?.blur?.();
       requireValidPdfPropertyInputs(rootRef.current);
       requireNoPendingText(documentId);
       const initialSafety = liveRuntimeSafetyState(livePdfRuntimeRef.current, documentId);
@@ -28618,7 +28651,9 @@ function App({ shell = null, siteMenu = null }) {
       requireValidPdfPropertyInputs(rootRef.current);
     },
     hasPendingInput: id => stepsPending() || pageStructureBusy || liveCommitCountRef.current > 0 ||
-      (workspaceSnapshotRef.current.activeDocId === id && Boolean(editingTextRef.current || pendingTextDraftIdsRef.current.size ||
+      (workspaceSnapshotRef.current.activeDocId === id &&
+        !(savedField.current?.id === id && document.activeElement === savedField.current.field && !changedField(id)) &&
+        Boolean(editingTextRef.current || pendingTextDraftIdsRef.current.size ||
         formNativeStore.get().editing || rootRef.current?.querySelector('textarea:focus, input:focus, [contenteditable="true"]:focus'))),
     exportRef: desktopExportRef, setDocs, setActiveDocId, setActivePage, setZoom, setSelected, closeDoc, discardAndCloseDoc,
     toggleFullscreen: togglePdfFullscreen,
@@ -33708,6 +33743,13 @@ function App({ shell = null, siteMenu = null }) {
     <div
       className={`oo-pdf-shell ${inspectorOpen && activeDoc ? 'has-inspector' : ''} ${inspectorOpen && activeDoc && inspectorKeepsPagePlace ? 'inspector-keeps-page-place' : ''} ${drawerOpen ? 'has-drawer' : ''} ${searchOpen ? 'is-searching' : ''} ${applyingEdits || normalizingRotation ? 'is-applying-edits' : ''} ${nativeMutationPending ? 'is-live-committing' : ''} ${visibleLoadProgress ? 'is-document-loading' : ''} ${pdfFullscreen ? 'is-pdf-fullscreen' : ''} ${linksVisible ? 'links-visible' : ''} ${linkFollowArmed ? 'is-link-follow-armed' : ''} ${hostTitleBar ? 'has-host-titlebar' : ''} has-floating-toolbar ${phoneLayout ? 'is-phone-layout' : ''} ${phoneLayout && phoneTyping ? 'is-phone-typing' : ''} ${panelClearance.drawer ? 'drawer-clears-toolbar' : ''} ${panelClearance.inspector ? 'inspector-clears-toolbar' : ''} ${chromeMenu === 'doc' || chromeMenu === 'tools' || chromeMenu === 'save' || chromeMenu === 'more' ? 'has-topbar-menu' : chromeMenu ? 'has-toolbar-menu' : ''}`}
       ref={rootRef}
+      onMouseDownCapture={event => {
+        if (event.target.closest('.oo-pdf-topbar-save') && (document.activeElement?.saveTextDraft ||
+            document.activeElement?.matches('.oo-pdf-form-input'))) event.preventDefault();
+      }}
+      onInputCapture={event => {
+        if (savedField.current?.field === event.target) setFieldChanged(changedField(activeDocId));
+      }}
       /* Whether a document is open, for the host page (a site may fold its header on a phone then). */
       data-pdf-document={activeDoc ? 'open' : 'none'}
       aria-busy={Boolean(visibleLoadProgress || applyingEdits || normalizingRotation || pageStructureBusy || nativeMutationPending)}
@@ -47353,16 +47395,18 @@ function AnnotationObject({ page, ann, zoom, zIndex, paintLayer = 0, selected, e
     if (['x', 'y', 'w', 'h'].some(key => Math.abs(Number(ann[key] || 0) - Number(typedAt[key] || 0)) > 0.5)) held.end();
   }, [ann.x, ann.y, ann.w, ann.h, editing]);
 
-  const commitDraft = () => {
+  const commitDraft = (keepOpen = false) => {
     if (textCommitStartedRef.current) return;
     const editor = textEditorRef.current;
     const committedText = editor?.value ?? draftTextRef.current;
     if (ann.pendingNativeInsert && !String(committedText).length) {
-      onCancelEdit?.(ann.id);
+      if (!keepOpen) onCancelEdit?.(ann.id);
       return;
     }
-    textEditorFocusedRef.current = false;
-    textCommitStartedRef.current = true;
+    if (!keepOpen) {
+      textEditorFocusedRef.current = false;
+      textCommitStartedRef.current = true;
+    }
     // Text edits never resize the frame implicitly — except an auto-width box, which fits its text
     // until the user resizes it.
     const fitted = autoWidthStyle ? autoWidthFor(committedText) : null;
@@ -47371,7 +47415,8 @@ function AnnotationObject({ page, ann, zoom, zIndex, paintLayer = 0, selected, e
       w: Number(ann.w || 0),
       h: Number(ann.h || 0),
       ...fitted,
-    }, ann);
+    }, ann, keepOpen);
+    if (keepOpen) return accepted;
     if (accepted === false) textCommitStartedRef.current = false;
     else writtenText.keepUntilPainted(accepted);
     const typed = typedPreviewRef.current;
@@ -47601,7 +47646,7 @@ function AnnotationObject({ page, ann, zoom, zIndex, paintLayer = 0, selected, e
       >
         {editing && isTextLike ? (
           <textarea
-            ref={textEditorRef}
+            ref={node => { textEditorRef.current = node; if (node) node.saveTextDraft = () => commitDraft(true); }}
             autoFocus
             placeholder={placeholder}
             wrap="soft"

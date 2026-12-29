@@ -399,3 +399,27 @@ test('the line being typed comes up when the typing bar gets low after the keybo
   await tall.evaluate(node => (node as HTMLStyleElement).remove());
   await expect.poll(() => seen(page), { timeout: 8_000 }).toMatchObject({ inWindow: true, onTop: true, done: true });
 });
+
+test('Save in a new text box leaves the phone editor ready for the next character', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  const file = info.outputPath('entry.pdf');
+  await textPdf(file);
+  await page.addInitScript(() => { (window as any).showSaveFilePicker = undefined; });
+  await open(page, file);
+  await selectPdfTool(page, 'Text');
+  const sheet = (await page.locator('.oo-pdf-page-surface').first().boundingBox())!;
+  await page.touchscreen.tap(sheet.x + sheet.width * 0.3, sheet.y + sheet.height * 0.5);
+  const field = page.locator('.oo-pdf-object textarea');
+  await expect(field).toBeFocused();
+  await page.keyboard.type('First');
+  const downloaded = page.waitForEvent('download');
+  await page.keyboard.press('Control+s');
+  await page.keyboard.type(' draft');
+  await expect(field).toHaveValue('First draft');
+  await downloaded;
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('First draft');
+  await field.press('Control+Enter');
+  await expect(page.locator('.oo-pdf-object textarea')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => (window as any).__fernworkPdfSession.revision)).toBeGreaterThan(1);
+});

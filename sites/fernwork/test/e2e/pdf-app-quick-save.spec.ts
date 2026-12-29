@@ -112,3 +112,30 @@ for (const changed of [true, false]) test(`Save pressed again while one runs: ${
   const text = await extractPdfText(Buffer.from(await page.evaluate(() => (window as any).__disk.written.at(-1))));
   expect(text.match(/Erste Zeile/gu)).toHaveLength(changed ? 3 : 2);
 });
+
+test('Save keeps the selection and typing during the write belongs to the next Save as', async ({ page }, info) => {
+  const line = await open(page, info.outputPath('typing.pdf'));
+  await line.dblclick();
+  const field = page.locator('.oo-pdf-textbox textarea');
+  await field.press('End');
+  await page.keyboard.type(' ABC');
+  await field.press('Shift+ArrowLeft');
+  await page.keyboard.press('ControlOrMeta+s');
+  await page.keyboard.type('D');
+  await expect(field).toHaveValue('Erste Zeile ABD');
+  await expect(field).toBeFocused();
+  await expect.poll(() => state(page)).toMatchObject({ writes: 1, unsaved: true, saving: false });
+  const read = async (index: number) => extractPdfText(Buffer.from(await page.evaluate(i => (window as any).__disk.written[i], index)));
+  expect(await read(0)).toContain('Erste Zeile ABC');
+  await page.evaluate(() => {
+    const w = window as any;
+    w.showSaveFilePicker = async () => w.__appHost.capabilities.shell.desktop.saveHandle({});
+  });
+  await page.keyboard.press('ControlOrMeta+Shift+s');
+  await expect.poll(() => state(page)).toMatchObject({ writes: 2, unsaved: false, saving: false });
+  expect(await read(1)).toContain('Erste Zeile ABD');
+  await expect(field).toBeFocused();
+  await page.keyboard.type('E');
+  await expect(field).toHaveValue('Erste Zeile ABDE');
+  await expect(page.locator('.oo-pdf-doc-tab').getByLabel('Unsaved changes')).toBeAttached();
+});

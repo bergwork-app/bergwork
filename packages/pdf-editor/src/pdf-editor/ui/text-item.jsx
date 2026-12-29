@@ -221,6 +221,7 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
   const nativeRasterPreviewRef = useRef(null);
   const textCommitRef = useRef({ value: null, at: 0 });
   const editBaselineRef = useRef(null);
+  const savedBaselineRef = useRef(null);
   // An Undo asked for before the field opened has changed the line (editingAfterHistoryStep): the field builds on the new state.
   const rebasedRef = useRef(undefined);
   const rebasedOnTextRef = useRef(undefined);
@@ -429,9 +430,9 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
         // Not while the line is only known from the step: its commit takes the step's state then (textLinesTakenBack).
         if (!restoredTextRef.current) editBaselineConfirmationsRef.current = textStore?.confirmations(itemId);
       }
-      if (!typed) setTypingDraft(typeof editingDraftText === 'string' ? editingDraftText : text);
+      if (!typed && editBaselineRef.current !== savedBaselineRef.current) setTypingDraft(typeof editingDraftText === 'string' ? editingDraftText : text);
     } else {
-      editBaselineRef.current = null;
+      editBaselineRef.current = savedBaselineRef.current = null;
       textCommitRef.current = { value: null, at: 0 };
       // The editor closed: what it typed went to the document with the commit, or was dropped.
       drafts.typingEnded();
@@ -1211,27 +1212,29 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
   });
   if (!shownHere) return null;
 
-  const finishEdit = (nextText) => {
-    if (
+  const finishEdit = (nextText, keepOpen = false) => {
+    if (!keepOpen &&
       textCommitRef.current.value === nextText &&
       Date.now() - textCommitRef.current.at < 1_000
     ) return;
-    textCommitRef.current = { value: nextText, at: Date.now() };
+    if (!keepOpen) textCommitRef.current = { value: nextText, at: Date.now() };
     // Leaving the editor without typing changes nothing. Committing the unchanged text gave the kernel a
     // no-op ("did not produce a native PDF change") and, after a style change made meanwhile (mini toolbar,
     // Properties), wrote this editor's pre-change state back over it.
     const baseline = editBaselineRef.current || current;
     if (nextText === (baseline.currentText ?? baseline.text ?? item.str)) {
+      if (keepOpen) return;
       if (waitingForFont) onCommit(itemId, null, { unchanged: true });
       else onStartEdit(null);
       return;
     }
     // A font refusal reopened the field with this pending text. Losing focus again
     // must not resubmit it. A changed value or an explicit font choice can proceed.
-    if (waitingForFont && nextText === editingDraftText) { onStartEdit(null); return; }
+    if (waitingForFont && nextText === editingDraftText) { if (!keepOpen) onStartEdit(null); return; }
     const widthPatch = textWidthPatchForEdit(nextText, withLineSpacing(page, current), sourceText);
     const keepSourceAppearance = preserveSourceTextPreview(current, widthPatch, nextText, sourceText, true);
-    if (!edit && nextText === item.str) {
+    if (!edit && nextText === item.str && baseline !== savedBaselineRef.current) {
+      if (keepOpen) return;
       onStartEdit(null);
       return;
     }
@@ -1243,6 +1246,24 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
     // "Fit to original width" condenses only this commit; a later edit asks again.
     const fitToSourceWidth = overflowChoice === 'fit' && nextText !== sourceText &&
       !!textLineOverflowWarning(page, current, nextText, sourceText, onReadNeighbourObjects)?.canFit;
+    const change = {
+      ...textEditBase({ text: nextText, ...widthPatch, fitToSourceWidth }, { preserveSourceAppearance: keepSourceAppearance }),
+      ...(restoredTextRef.current ? { originalText: restoredTextRef.current.originalText } : {}),
+    };
+    const before = editBaselineRef.current || clonePlain(current, {});
+    const options = {
+      commitGesture: true,
+      gestureReason: 'text-commit',
+      gestureKind: GestureKind.TEXT_COMMIT,
+      previousForCommit: before,
+      ...(editBaselineRef.current && Number.isFinite(editBaselineConfirmationsRef.current)
+        ? { baseConfirmations: editBaselineConfirmationsRef.current } : {}),
+    };
+    // Save takes a step in the same editing session. Only leaving the field hands the picture back to the page.
+    if (keepOpen && nextText !== '') {
+      editBaselineRef.current = savedBaselineRef.current = change;
+      return onCommit(itemId, change, { ...options, keepOpen });
+    }
     pdfiumCommitIssuedRef.current = true;
     handoffLiveCommittedRef.current = current.liveCommitted || null;
     // In the same render that closes the editor: the overlays live in the layer that `pdfiumHold` keeps mounted, so
@@ -1254,18 +1275,7 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
     const pdfiumPicture = pdfiumEditing && preview?.supported &&
       (preview.painted && preview.lastText === nextText || preview.pendingText === nextText);
     if (pdfiumPicture) setPdfiumHoldText(nextText);
-    const before = editBaselineRef.current || clonePlain(current, {});
-    const commit = ownCommitAnswer(page.id, () => onCommit(itemId, {
-      ...textEditBase({ text: nextText, ...widthPatch, fitToSourceWidth }, { preserveSourceAppearance: keepSourceAppearance }),
-      ...(restoredTextRef.current ? { originalText: restoredTextRef.current.originalText } : {}),
-    }, {
-      commitGesture: true,
-      gestureReason: 'text-commit',
-      gestureKind: GestureKind.TEXT_COMMIT,
-      previousForCommit: before,
-      ...(editBaselineRef.current && Number.isFinite(editBaselineConfirmationsRef.current)
-        ? { baseConfirmations: editBaselineConfirmationsRef.current } : {}),
-    }));
+    const commit = ownCommitAnswer(page.id, () => onCommit(itemId, change, options));
     commitHandoff.track(commit.pending);
     if (nextText === '' && pdfiumPicture && preview.painted && preview.lastText === '') leavePictureUntilPainted(pdfiumCanvasRef.current, page.id, commit.pending);
     // The DOM editor drew the text (a frame, several lines, rich text, a turned or Form-local line): PDFium's picture of
@@ -1445,7 +1455,7 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
         {editing ? (
           <>
           <textarea
-            ref={node => { textareaRef.current = node; focusInlineEditorOnce(node); }}
+            ref={node => { textareaRef.current = node; if (node) node.saveTextDraft = () => finishEdit(node.value, true); focusInlineEditorOnce(node); }}
             className={positionedEditor || pdfiumEditing ? 'is-positioned-text-input' : undefined}
             data-positioned-text={positionedEditor ? 'true' : undefined}
             data-text-edit-renderer={pdfiumEditing ? 'pdfium' : undefined}
@@ -1599,6 +1609,7 @@ export function TextEditObject({ page, pages = [page], sourceId, edit, textStore
   const textareaRef = useRef(null);
   const textCommitRef = useRef({ value: null, at: 0 });
   const editBaselineRef = useRef(null);
+  const savedBaselineRef = useRef(null);
   // An Undo asked for before the field opened has changed the line (editingAfterHistoryStep): the field builds on the new state.
   const rebasedRef = useRef(undefined);
   const [draft, setDraft] = useState(edit?.text || edit?.sourceText || '');
@@ -1670,12 +1681,12 @@ export function TextEditObject({ page, pages = [page], sourceId, edit, textStore
         editBaselineRef.current = clonePlain(edit, {});
       }
       const text = typeof editingDraftText === 'string' ? editingDraftText : edit.text || '';
-      if (!typed) {
+      if (!typed && editBaselineRef.current !== savedBaselineRef.current) {
         setDraft(text);
         drafts.typing(text);
       }
     } else {
-      editBaselineRef.current = null;
+      editBaselineRef.current = savedBaselineRef.current = null;
       textCommitRef.current = { value: null, at: 0 };
       drafts.typingEnded();
     }
@@ -1724,28 +1735,28 @@ export function TextEditObject({ page, pages = [page], sourceId, edit, textStore
     glyphOutline: false, resizeRestPreview: edit.textBlock === true,
   }, TEXT_DRAG_STEPS);
 
-  const finishEdit = (nextText) => {
-    if (
+  const finishEdit = (nextText, keepOpen = false) => {
+    if (!keepOpen &&
       textCommitRef.current.value === nextText &&
       Date.now() - textCommitRef.current.at < 1_000
     ) return;
-    textCommitRef.current = { value: nextText, at: Date.now() };
+    if (!keepOpen) textCommitRef.current = { value: nextText, at: Date.now() };
     // Leaving the editor without typing changes nothing. Committing the unchanged text gave the kernel a
     // no-op ("did not produce a native PDF change") and, after a style change made meanwhile (mini toolbar,
     // Properties), wrote this editor's pre-change state back over it.
     const baseline = editBaselineRef.current || edit;
     if (nextText === (baseline.currentText ?? baseline.text ?? '')) {
-      onCommit(sourceId, null, { unchanged: true });
+      if (!keepOpen) onCommit(sourceId, null, { unchanged: true });
       return;
     }
     // A font refusal reopened the field with this pending text. Losing focus again
     // must not resubmit it. A changed value or an explicit font choice can proceed.
-    if (waitingForFont && nextText === editingDraftText) { onStartEdit(null); return; }
+    if (waitingForFont && nextText === editingDraftText) { if (!keepOpen) onStartEdit(null); return; }
     const keepSourceAppearance = preserveSourceTextPreview(edit, {}, nextText, sourceText, edit.dataUrl);
     const widthPatch = textWidthPatchForEdit(nextText, withLineSpacing(page, edit), sourceText);
     const nextSourceRect = textTargetSourceRectForPatch(page, edit, widthPatch);
     const nextSourceBaseline = textTargetSourceBaselineForPatch(page, edit, widthPatch);
-    onCommit(sourceId, {
+    const change = {
       ...edit,
       text: nextText,
       currentText: nextText,
@@ -1757,11 +1768,15 @@ export function TextEditObject({ page, pages = [page], sourceId, edit, textStore
       targetSourceBaselineX: nextSourceBaseline.x,
       targetSourceBaselineY: nextSourceBaseline.y,
       preserveSourceAppearance: keepSourceAppearance ? 'snapshot' : false,
-    }, {
+    };
+    const previousForCommit = editBaselineRef.current || clonePlain(edit, {});
+    if (keepOpen) editBaselineRef.current = savedBaselineRef.current = change;
+    return onCommit(sourceId, change, {
+      keepOpen,
       commitGesture: true,
       gestureReason: 'text-commit',
       gestureKind: GestureKind.TEXT_COMMIT,
-      previousForCommit: editBaselineRef.current || clonePlain(edit, {}),
+      previousForCommit,
     });
   };
   const liveEdit = (nextText) => {
@@ -1827,7 +1842,7 @@ export function TextEditObject({ page, pages = [page], sourceId, edit, textStore
       )}
       {editing ? (
         <textarea
-          ref={node => { textareaRef.current = node; focusInlineEditorOnce(node); }}
+          ref={node => { textareaRef.current = node; if (node) node.saveTextDraft = () => finishEdit(node.value, true); focusInlineEditorOnce(node); }}
             wrap="soft"
             value={draft}
             onChange={(event) => liveEdit(event.target.value)}
