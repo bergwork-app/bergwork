@@ -806,20 +806,25 @@ export async function verifyProjectSave(blob: Blob, manifest: ProjectManifestV2,
       const asset = assets.get(file.name);
       if (!asset || !file.size) invalid('saved asset');
       remaining.delete(file.name);
-      if (asset.role !== 'image' && asset.role !== 'mask') {
-        if (file.size > ASSET_LIMIT) invalid('saved resource size');
-        entries[file.name] = new Uint8Array(await file.stored.arrayBuffer());
-        continue;
-      }
-      const header = new Uint8Array(await file.stored.slice(0, 256).arrayBuffer());
-      // A damaged tile can have an intact image header. Check the stored bytes in bounded chunks.
+      const resource = asset.role !== 'image' && asset.role !== 'mask';
+      if (resource && file.size > ASSET_LIMIT) invalid('saved resource size');
+      // Keep exactly the resource bytes verified here for the reopen check.
+      const bytes = resource ? new Uint8Array(file.size) : null;
       const hash = makeHasher();
+      let offset = 0;
       for await (const chunk of file.chunks) {
+        bytes?.set(chunk, offset);
+        offset += chunk.length;
         hash.update(chunk);
         checked += chunk.length;
         await progress?.(checked);
       }
-      if (hash.digestHex() !== asset.sha256) invalid('saved image checksum');
+      if (offset !== file.size || hash.digestHex() !== asset.sha256) invalid('saved asset checksum');
+      if (bytes) {
+        entries[file.name] = bytes;
+        continue;
+      }
+      const header = new Uint8Array(await file.stored.slice(0, 256).arrayBuffer());
       const source = sourceHeaders?.get(file.name);
       if (source) {
         // Compare with the already decoded original. Some HEIF brand boxes exceed the probe size.
