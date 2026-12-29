@@ -86,8 +86,7 @@ function check() {
   siteChecks();
 }
 function siteChecks() {
-  if (!run('.', 'sudo', 'apt-get', 'update') || !run('.', 'sudo', 'apt-get', 'install', '-y',
-    'qpdf', 'poppler-utils', 'mupdf-tools', 'ghostscript', 'fonts-liberation', 'fonts-dejavu-core')) return;
+  if (!run('.', 'bash', 'scripts/ci/pdf-tools.sh')) return;
   if (!run(site, 'node', 'test/fixtures/fetch-mandatory-pdf-corpus.mjs')) return;
   const escaped = file => file.replace(/[.*+?^\x24{}()|[\]\\]/g, '\\$&');
   if (units || kind === 'site-unit') {
