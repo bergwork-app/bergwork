@@ -84,7 +84,7 @@ test('TextItem commits a released move once without waiting for preview and canc
   assert.doesNotMatch(textItem,/previewPending|pendingMove/u);
   assert.match(textItem,/if \(drag\.completed \|\| dragRef\.current !== drag\) return;\s*drag\.completed = true;/u);
   assert.match(textItem,/const dragRef = useRef\(null\);\s*useCancelPdfDragOnUnmount\(dragRef\);/u);
-  assert.match(textItem,/\.catch\(\(\) => \{\s*if \(dragRef\.current !== drag \|\| drag\.cancelled\) return;\s*setDragPreviewStatus\('Exact text preview is unavailable; moving the frame outline instead\.'\);/u);
+  assert.match(textItem,/\.catch\(\(\) => \{\s*if \(dragRef\.current !== drag \|\| drag\.cancelled\) return;\s*setDragPreviewStatus\(tr\("Exact text preview is unavailable; moving the frame outline instead\."\)\);/u);
   assert.match(textItem,/const outlineOnly = drag\.appearance\?\.previewKind === 'outline';[\s\S]*?dataUrl: drag\.nativeReflow \|\| outlineOnly \? ''/u);
   assert.match(textItem,/event\.type === 'lostpointercapture' && drag\?\.pointerReleased/u);
   assert.match(textItem,/Complex PDF appearance is shown as an outline while moving\./u);

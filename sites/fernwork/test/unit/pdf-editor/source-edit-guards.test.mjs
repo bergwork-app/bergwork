@@ -461,8 +461,8 @@ test('created Text requires actual uploaded faces while annotation Signatures ke
 });
 
 test('typed Signature aliases use their declared PDF face and committed native AP preview', () => {
-  assert.match(fontSelectorSource, /id: 'impact', label: 'Headline \(Helvetica Bold\)'[\s\S]*pdf: 'helveticaBold'/u);
-  assert.match(fontSelectorSource, /id: 'script', label: 'Signature \(Times Italic\)'[\s\S]*pdf: 'timesItalic'/u);
+  assert.match(fontSelectorSource, /id: 'impact', get label\(\) \{ return tr\("Headline \(Helvetica Bold\)"\); \}[\s\S]*pdf: 'helveticaBold'/u);
+  assert.match(fontSelectorSource, /id: 'script', get label\(\) \{ return tr\("Signature \(Times Italic\)"\); \}[\s\S]*pdf: 'timesItalic'/u);
   const nativeFont = sourceFunction(shellSource, 'pdfiumStandardFontForTextLike', 'pdfiumStandardFontNameForTextLike');
   assert.match(nativeFont, /const key = fontOption\(requestedKey\)\.pdf/u);
   assert.match(nativeFont, /timesRoman: 8/u);

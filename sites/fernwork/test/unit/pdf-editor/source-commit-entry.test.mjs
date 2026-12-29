@@ -1,3 +1,4 @@
+import { t as tr } from '../../../../../packages/pdf-editor/src/pdf-editor/i18n.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -37,11 +38,11 @@ function extractedHandlerEntry(kind) {
   assert.ok(stop > bodyStart);
   const prefix = source.slice(bodyStart, stop);
   return new Function(
-    'activeDoc', kind === 'Text' ? 'livePdfRuntimeRef' : 'inputRuntimeRef', 'sourceForLivePdfiumSession',
+    'tr', 'activeDoc', kind === 'Text' ? 'livePdfRuntimeRef' : 'inputRuntimeRef', 'sourceForLivePdfiumSession',
     'liveRuntimeSafetyState', 'sourceCommitEntryState', 'acceptSourceCommitEntry',
     'cancelSeededUiDraft', 'setDocs', 'showToast', 'userFacingError',
     `return (sourceId, edit, options = {}) => {${prefix} return '__continued__';};`,
-  );
+  ).bind(null, tr);
 }
 
 test('native source commit entry accepts only the exact ready writable runtime', () => {

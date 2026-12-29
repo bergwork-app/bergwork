@@ -1250,7 +1250,7 @@ function MeasureScalePopover({ anchor, mode, measure, target, pageScale, calibra
       <ValueRow label={tr("Measured")} actions={<Button variant="quiet" size="sm" icon="rotate-ccw"
         onClick={() => measureStore.set({ calibrationDraft: null })}>{tr("Draw again")}</Button>}>{measured}</ValueRow>
       <FieldRow>
-        <NumberField label={tr("Real length")} value={real} error={error || failure || undefined} placeholder="e.g. 24.5"
+        <NumberField label={tr("Real length")} value={real} error={error || failure || undefined} placeholder={tr("e.g. 24.5")}
           onCommit={setReal} onDraft={value => setReal(Number.isFinite(value) ? value : null)}
           onSubmit={value => { setReal(value); void apply(value); }} autoFocus />
         <Select label={tr("Unit")} width="sm" value={unit} options={UNIT_OPTIONS}
@@ -1269,7 +1269,7 @@ function MeasureScalePopover({ anchor, mode, measure, target, pageScale, calibra
   const ratio = pageScale?.ratio ? Number(pageScale.ratio.toPrecision(6)) : null;
   return <PopoverPanel anchor={anchor} align="start" title={tr("Scale")} label={tr("Scale")} onClose={onClose}>
     <FieldRow>
-      <NumberField label={tr("Scale 1 :")} labelPosition="start" width="sm" value={ratio} placeholder="e.g. 500" min={0.01}
+      <NumberField label={tr("Scale 1 :")} labelPosition="start" width="sm" value={ratio} placeholder={tr("e.g. 500")} min={0.01}
         transform={ratioFromText} onCommit={value => applyRatio(value)} />
       <Select label={tr("Unit")} labelPosition="hidden" value={unit} options={UNIT_OPTIONS}
         onChange={value => { if (ratio) applyRatio(ratio, value, true); else { onUnit(value); measureStore.setSettings({ unit: value }); } }} />

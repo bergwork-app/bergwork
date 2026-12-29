@@ -47,6 +47,7 @@ async function inspect(page, name) {
   const result = await page.evaluate(keys => {
     const missing = new Set(), clipped = new Set(), overlap = new Set();
     const raw = new Set(keys);
+    const measure = document.createElement('canvas').getContext('2d');
     const controls = 'button, label, [role=button], [role=radio], [role=menuitem], [role=tab], [role=option], [role=heading], h1, h2, h3, summary, kbd, .oo-ui-button-label, .oo-pdf-chrome-button-text, .oo-ui-field-label';
     const visible = node => {
       const r = node.getBoundingClientRect();
@@ -60,6 +61,13 @@ async function inspect(page, name) {
         .concat([...node.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent.trim()))) {
         if (value && raw.has(value) && !(node.closest('.bw-menu') && value === 'English')) missing.add(value);
       }
+      if (node.matches('input:placeholder-shown') && node.placeholder) {
+        const style = getComputedStyle(node, '::placeholder');
+        measure.font = style.font || [style.fontWeight, style.fontSize, style.fontFamily].join(' ');
+        const box = getComputedStyle(node);
+        const available = node.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight);
+        if (measure.measureText(node.placeholder).width > available + 1) clipped.add(node.placeholder);
+      }
       if (!node.matches(controls) || !node.innerText?.trim() || node.clientWidth < 2) continue;
       const style = getComputedStyle(node);
       const r = node.getBoundingClientRect();
@@ -72,7 +80,7 @@ async function inspect(page, name) {
         }
       }
       const island = node.closest('.oo-pdf-topbar.is-islands > .oo-pdf-island');
-      if (island && r.right > island.getBoundingClientRect().right + 1) clipped.add(content);
+      if (island && !node.closest('.oo-pdf-chrome-popover') && r.right > island.getBoundingClientRect().right + 1) clipped.add(content);
       if ((node.scrollWidth > node.clientWidth + 2 && !['auto','scroll'].includes(style.overflowX)) ||
         (node.scrollHeight > node.clientHeight + 2 && !['auto','scroll'].includes(style.overflowY)) ||
         (r.right > innerWidth + 1 || r.left < -1) && !inScroller) {

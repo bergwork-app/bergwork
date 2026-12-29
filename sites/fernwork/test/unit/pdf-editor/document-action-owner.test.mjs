@@ -1,3 +1,4 @@
+import { t as tr } from '../../../../../packages/pdf-editor/src/pdf-editor/i18n.js';
 // Exercise the shell's real continuations across two renders. Only the PDF contents, native history call and React
 // setters are stand-ins. In particular the callback ref and the runtime ref both change before a held font arrives.
 import assert from 'node:assert/strict';
@@ -242,7 +243,7 @@ test('saving the workspace includes only the documents open when asked, and stop
   const snapshot = { docs: [{ id: 'A', pages: [], editVersion: 1 }] };
   const writes = [];
   const save = extract('const performWorkspaceExport = useCallback(', 'const saveWorkspace = useCallback(', 'performWorkspaceExport', {
-    ...commits, useCallback: f => f, activeDoc: snapshot.docs[0], workspaceSnapshotRef: { current: snapshot },
+    ...commits, tr, useCallback: f => f, activeDoc: snapshot.docs[0], workspaceSnapshotRef: { current: snapshot },
     getLatestWorkspaceDocument: id => snapshot.docs.find(doc => doc.id === id), livePdfRuntimeRef: {}, document: {}, rootRef: {},
     requireValidPdfPropertyInputs: noop, requireNoPendingText: noop, nextFrame: noop, waitForStyleInputs: noop,
     pageStructureTailRef: {}, requireLiveRuntimeReadyForDocument: noop, settleCommitsForFile: noop, settleQueuedFormValues: noop,

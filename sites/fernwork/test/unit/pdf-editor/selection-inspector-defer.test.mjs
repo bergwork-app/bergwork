@@ -7,7 +7,7 @@ const shellSource = (await readFile(
   'utf8',
 )).replace(/\r\n/g, '\n');
 const start = shellSource.indexOf('function afterSelectionOutlinePaint(');
-const end = shellSource.indexOf('\n\nfunction App(', start);
+const end = shellSource.indexOf('\n\nfunction LocalizedEditor(', start);
 assert.ok(start >= 0 && end > start, 'Could not locate the Inspector deferral helper.');
 const scopeStart = shellSource.indexOf('function inspectorSelectionScopeKey(');
 const scopeEnd = shellSource.indexOf('\n\nfunction makePageLayers(', scopeStart);
