@@ -3,6 +3,7 @@
 // no clicks with a mouse, so it is not hit-tested: it is added by geometry). The chip, the phone card, Alt+click and the
 // Alt preview all read the stack from here.
 
+import { t as tr } from '../i18n.js';
 import { hasShapeText, shapeTextFrame } from '../model/shape-text.js';
 
 /** Page-sized background (a scanned plan, a plan image) that a click never selects with a mouse. */
@@ -142,7 +143,7 @@ export function stackEntry(node) {
     label = lineLabel(text[1]);
     const font = node.getAttribute('data-embedded-font') || '';
     const fontSize = Number(node.getAttribute('data-font-size'));
-    details.push('Text', [font, Number.isFinite(fontSize) && fontSize > 0 ? `${Math.round(fontSize * 10) / 10} pt` : ''].filter(Boolean).join(' '));
+    details.push(tr("Text"), [font, Number.isFinite(fontSize) && fontSize > 0 ? `${Math.round(fontSize * 10) / 10} pt` : ''].filter(Boolean).join(' '));
   } else if (node?.getAttribute?.('data-object-type') === 'path') {
     const line = node.querySelector(':scope > .oo-pdf-line-hit line');
     const path = node.querySelector(':scope > .oo-pdf-native-path-hit path');
@@ -152,7 +153,7 @@ export function stackEntry(node) {
       const pageWidth = Number(sheet?.getAttribute('data-page-width'));
       const zoom = sheet && pageWidth > 0 ? sheet.offsetWidth / pageWidth : 0;
       const px = Math.hypot(at('x2') - at('x1'), at('y2') - at('y1'));
-      label = 'Line';
+      label = tr("Line");
       if (zoom > 0) details.push(`${mm(px / zoom)} mm`);
       const minX = Math.min(at('x1'), at('x2'));
       const minY = Math.min(at('y1'), at('y2'));
@@ -179,7 +180,7 @@ export function stackEntry(node) {
     if (zoom > 0 && node.offsetWidth && node.offsetHeight) details.push(size(node.offsetWidth / zoom, node.offsetHeight / zoom));
   }
   if (!label) label = rule.type;
-  const note = background ? (rule.type === 'Image' ? 'page image' : 'whole page') : '';
+  const note = background ? (rule.type === 'Image' ? tr("page image") : tr("whole page")) : '';
   return {
     key, label, type: details.filter(Boolean).filter(part => part !== label).join(' · '), icon: rule.icon, note, background,
     preview: preview ? { ...preview, stroke: stroke || '', fill: fill || '' } : null,
@@ -604,7 +605,7 @@ export function stackEntries(ranked = [], firstKey = null, paintByKey = null) {
   const first = (firstKey && ranked.find(candidate => candidate.key === firstKey)) || clickTarget(ranked);
   return ranked.map(candidate => {
     const entry = stackEntry(candidate.node);
-    const notes = [entry.note, candidate === first ? 'first hit' : ''].filter(Boolean);
+    const notes = [entry.note, candidate === first ? tr("first hit") : ''].filter(Boolean);
     const paint = paintOf(candidate);
     return { ...entry, note: notes.join(' · '), position: paint === top ? 'top' : paint === bottom ? 'bottom' : '' };
   });

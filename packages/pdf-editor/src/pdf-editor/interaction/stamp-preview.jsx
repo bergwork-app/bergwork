@@ -1,6 +1,7 @@
 // The Watermark panel's preview: the current page (painted by the shell) with the watermark on top. The watermark
 // layer is drawn from the PDF the stamp writer makes for a blank page of the same size, so angle, size and opacity look
 // as they will in the file (W1: a CSS imitation was turned and clipped while the file got it upright and whole).
+import { t as tr } from '../i18n.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { stampPdfPages } from '../model/page-stamps.js';
 import { Field, Segmented, Slider } from '../ui/index.js';
@@ -9,19 +10,19 @@ const MAX_W = 220;
 const MAX_H = 240;
 
 export const WATERMARK_ANGLES = [
-  { value: 0, label: '0°', title: 'Upright' },
-  { value: 45, label: '45°', title: 'Diagonal, rising' },
-  { value: -45, label: '−45°', title: 'Diagonal, falling' },
-  { value: 90, label: '90°', title: 'Vertical' },
+  { value: 0, label: '0°', get title() { return tr("Upright"); } },
+  { value: 45, label: '45°', get title() { return tr("Diagonal, rising"); } },
+  { value: -45, label: '−45°', get title() { return tr("Diagonal, falling"); } },
+  { value: 90, label: '90°', get title() { return tr("Vertical"); } },
 ];
 
 /** Angle and size of a watermark; `scale` is 0.2–1 of the most that fits the page at that angle. */
 export function WatermarkLayoutFields({ angle, onAngle, scale, onScale, disabled = false }) {
   return <>
-    <Field label="Angle">
-      <Segmented label="Angle" value={angle} options={WATERMARK_ANGLES} onChange={onAngle} disabled={disabled} size="sm" />
+    <Field label={tr("Angle")}>
+      <Segmented label={tr("Angle")} value={angle} options={WATERMARK_ANGLES} onChange={onAngle} disabled={disabled} size="sm" />
     </Field>
-    <Slider label="Size" value={Math.round(scale * 100)} min={20} max={100} step={5} unit="%" disabled={disabled}
+    <Slider label={tr("Size")} value={Math.round(scale * 100)} min={20} max={100} step={5} unit="%" disabled={disabled}
       onChange={value => onScale(value / 100)} />
   </>;
 }
@@ -95,12 +96,12 @@ export function StampPreview({ pageSize, paint, paintKey = '', renderStamp, stam
     return () => { cancelled = true; clearTimeout(timer); };
   }, [stampKey, size.width]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return <figure className="oo-pdf-stamp-preview" aria-label="Watermark preview">
+  return <figure className="oo-pdf-stamp-preview" aria-label={tr("Watermark preview")}>
     <span className="oo-pdf-watermark-stage" style={{ width: size.width, height: size.height }}>
       <canvas ref={pageRef} className="oo-pdf-watermark-page" aria-hidden="true" style={{ opacity: painted ? 1 : 0 }} />
       <canvas ref={stampRef} className="oo-pdf-watermark-layer" aria-hidden="true" data-stamp-state={stampState}
         data-stamp-key={stampKey} />
     </span>
-    {(hint || stampState === 'failed') && <figcaption>{stampState === 'failed' ? 'No preview for this text.' : hint}</figcaption>}
+    {(hint || stampState === 'failed') && <figcaption>{stampState === 'failed' ? tr("No preview for this text.") : hint}</figcaption>}
   </figure>;
 }

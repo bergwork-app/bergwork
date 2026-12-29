@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n.js';
 import React, { forwardRef, useRef, useState } from 'react';
 import { checkLabel, checkToggleProps, nextToggleState } from './contracts.js';
 import { cx, UiIcon, UiSpinner } from './icon.jsx';
@@ -78,7 +79,7 @@ export function SplitButton({ label, icon, onClick, items = [], menuLabel, press
   const [open, setOpen] = useState(false);
   checkLabel('SplitButton', label);
   const iconOnly = children == null || children === false;
-  const name = menuLabel || `${label} options`;
+  const name = menuLabel || tr("{label} options", { label });
   return <span {...rest} className={cx('oo-ui-split', variantClass(variant), sizeClass(size), pressed && 'is-pressed',
     disabled && 'is-disabled', className)}>
     <button type="button" className={cx('oo-ui-button', 'oo-ui-split-main', iconOnly && 'is-icon', variantClass(variant),

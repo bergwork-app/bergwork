@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n.js';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { checkLabel, checkOnClose } from './contracts.js';
@@ -183,7 +184,7 @@ export function AnchoredPopover({ anchor, onClose, open = true, side = 'bottom',
  * steps ("Calibrate · step 1 of 2"). `AnchoredPopover` places it; `PopoverPanel` is that popover with the panel
  * content in one. `footer` is the row of action buttons, right-aligned; `onClose` is the head's Close (and Escape).
  */
-export function PopoverPanelContent({ title, onClose, closeLabel = 'Close', footer, children }) {
+export function PopoverPanelContent({ title, onClose, closeLabel = tr("Close"), footer, children }) {
   const body = useRef(null);
   const [overflow, setOverflow] = useState({ start: false, end: false });
   useEffect(() => {

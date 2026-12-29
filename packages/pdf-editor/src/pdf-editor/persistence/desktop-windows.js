@@ -5,6 +5,7 @@
 // document from window to window. Moving a document to a new window is therefore the same as a restart of that one
 // document: its record goes to the new window's workspace in one transaction with its removal from this one, and
 // the new window restores it as it would after a crash.
+import { t as tr } from '../i18n.js';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { CLOSED_JOURNAL } from '../brand.js';
@@ -263,7 +264,7 @@ export function useDesktopWindow(desktop, deps) {
         console.error('[pdf-editor] moving the document failed', error);
         setDocs(items => [...items, moving]);
         setActiveDocId(id);
-        showToast('The document could not be moved to a new window.', 'error');
+        showToast(tr("The document could not be moved to a new window."), 'error');
       }
     };
 

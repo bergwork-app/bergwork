@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n.js';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { remainingMatches } from '../model/find-replace.js';
 import { Button, Checkbox, DialogSurface, Field, Input } from '../ui/index.js';
@@ -70,12 +71,12 @@ export function ReplaceWindow({ query, setQuery, revision, layers, reading, find
     task.current = controller;
     const { signal } = controller;
     setResult(null); setIndex(0); setRest([]); setNotice('');
-    setBusy(query.trim() ? 'Searching…' : '');
+    setBusy(query.trim() ? tr("Searching…") : '');
     if (!query.trim() || reading) return;
     const timer = setTimeout(async () => {
       try {
         const answer = await api.current.find(query, options, signal, (n, total) => {
-          if (!signal.aborted) setBusy('Searching ' + n + ' / ' + total);
+          if (!signal.aborted) setBusy(tr("Searching ") + n + ' / ' + total);
         });
         if (!signal.aborted) setResult({ ...answer, stamp });
       } catch (error) {
@@ -116,7 +117,7 @@ export function ReplaceWindow({ query, setQuery, revision, layers, reading, find
   async function replace(all) {
     if (busy || !current || !hit || result.readOnly) return;
     if (all && matches.every(row => row.reason)) {
-      setNotice('0 replaced, ' + matches.length + ' not replaced.');
+      setNotice(tr("0 replaced, ") + matches.length + tr(" not replaced."));
       setRest(matches);
       setResult({ ...result, finished: true });
       setIndex(0);
@@ -127,7 +128,7 @@ export function ReplaceWindow({ query, setQuery, revision, layers, reading, find
     panel.current.focus({ preventScroll: true });
     const controller = new AbortController(), { signal } = controller;
     task.current = controller;
-    setWriting(true); setBusy('Preparing…'); setNotice(''); setRest([]);
+    setWriting(true); setBusy(tr("Preparing…")); setNotice(''); setRest([]);
     try {
       const answer = await api.current.apply(result, all ? matches : [hit], replacement, signal,
         (phase, n, total) => {
@@ -135,8 +136,8 @@ export function ReplaceWindow({ query, setQuery, revision, layers, reading, find
           if (!signal.aborted) setBusy(phase + ' ' + n + ' / ' + total);
         });
       const { count, left, fonts } = answer;
-      const summary = count + ' replaced' + (left.length ? ', ' + left.length + ' not replaced.' : '.') +
-        (fonts.length ? ' Substitute font used for ' + [...new Set(fonts)].join(', ') + '.' : '');
+      const summary = count + ' replaced' + (left.length ? ', ' + left.length + tr(" not replaced.") : '.') +
+        (fonts.length ? tr(" Substitute font used for ") + [...new Set(fonts)].join(', ') + '.' : '');
       setNotice(summary);
       setRest(left);
       if (all) {
@@ -145,7 +146,7 @@ export function ReplaceWindow({ query, setQuery, revision, layers, reading, find
       } else if (count) {
         // Carry only original occurrences into the new revision. A second Replace must not revisit
         // text inserted by the first one, even across a wrap back to page one.
-        setBusy('Finding next…');
+        setBusy(tr("Finding next…"));
         const fresh = await api.current.find(query, options, signal, () => {});
         const remaining = remainingMatches(matches, hit, fresh.matches);
         setResult({ ...fresh, matches: remaining, stamp, finished: !remaining.length });
@@ -155,21 +156,21 @@ export function ReplaceWindow({ query, setQuery, revision, layers, reading, find
         setIndex((index + 1) % matches.length);
       }
     } catch (error) {
-      if (signal.aborted && !publishing.current) setNotice('Cancelled. Nothing changed.');
+      if (signal.aborted && !publishing.current) setNotice(tr("Cancelled. Nothing changed."));
       else setNotice(error.message);
     } finally { publishing.current = false; setWriting(false); setBusy(''); }
   }
   const cancel = () => {
     if (publishing.current) return;
     task.current?.abort();
-    if (!writing) { setBusy(''); setNotice('Search cancelled.'); }
+    if (!writing) { setBusy(''); setNotice(tr("Search cancelled.")); }
   };
-  const actions = writing ? <Button disabled={publishing.current} onClick={cancel}>Cancel</Button> : <>
-    <Button onClick={() => next()} disabled={Boolean(busy) || !query.trim() || (current && !matches.length)}>Find next</Button>
-    <Button disabled={Boolean(busy) || !current || !hit || result?.readOnly || Boolean(hit.reason)} onClick={() => replace(false)}>Replace</Button>
-    <Button variant="primary" disabled={Boolean(busy) || !current || !matches.length || result?.finished || result?.readOnly} onClick={() => replace(true)}>Replace all</Button>
+  const actions = writing ? <Button disabled={publishing.current} onClick={cancel}>{tr("Cancel")}</Button> : <>
+    <Button onClick={() => next()} disabled={Boolean(busy) || !query.trim() || (current && !matches.length)}>{tr("Find next")}</Button>
+    <Button disabled={Boolean(busy) || !current || !hit || result?.readOnly || Boolean(hit.reason)} onClick={() => replace(false)}>{tr("Replace")}</Button>
+    <Button variant="primary" disabled={Boolean(busy) || !current || !matches.length || result?.finished || result?.readOnly} onClick={() => replace(true)}>{tr("Replace all")}</Button>
   </>;
-  return <section ref={panel} tabIndex={-1} role="dialog" aria-label="Find and replace" className="oo-pdf-replace"
+  return <section ref={panel} tabIndex={-1} role="dialog" aria-label={tr("Find and replace")} className="oo-pdf-replace"
     onKeyDown={event => {
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); if (writing) cancel(); else onClose(); }
       if (event.key === 'Enter' && !event.nativeEvent.isComposing &&
@@ -187,30 +188,30 @@ export function ReplaceWindow({ query, setQuery, revision, layers, reading, find
     }} onPointerMove={event => {
       if (drag.current) place(panel.current, event.clientX - drag.current.x, event.clientY - drag.current.y);
     }} onLostPointerCapture={() => { drag.current = null; }}>
-    <DialogSurface title="Find and replace" closeLabel="Close replace" onClose={writing ? cancel : onClose} actions={actions}>
-      <Field label="Find" htmlFor="pdf-find-value">
-        <Input id="pdf-find-value" ref={input} label="Find" value={query} disabled={writing} onChange={event => setQuery(event.target.value)} />
+    <DialogSurface title={tr("Find and replace")} closeLabel={tr("Close replace")} onClose={writing ? cancel : onClose} actions={actions}>
+      <Field label={tr("Find")} htmlFor="pdf-find-value">
+        <Input id="pdf-find-value" ref={input} label={tr("Find")} value={query} disabled={writing} onChange={event => setQuery(event.target.value)} />
       </Field>
-      <Field label="Replace with" htmlFor="pdf-replace-value">
-        <Input id="pdf-replace-value" ref={replacementInput} label="Replace with" value={replacement} disabled={writing} onChange={event => {
+      <Field label={tr("Replace with")} htmlFor="pdf-replace-value">
+        <Input id="pdf-replace-value" ref={replacementInput} label={tr("Replace with")} value={replacement} disabled={writing} onChange={event => {
           setReplacement(event.target.value);
           if (result?.finished || rest.length) { setResult(null); setRetry(n => n + 1); }
         }} />
       </Field>
       <div className="oo-pdf-replace-options">
-        <Checkbox label="Match case" checked={caseSensitive} disabled={writing} onChange={setCase} />
-        <Checkbox label="Whole words only" checked={wholeWord} disabled={writing} onChange={setWhole} />
+        <Checkbox label={tr("Match case")} checked={caseSensitive} disabled={writing} onChange={setCase} />
+        <Checkbox label={tr("Whole words only")} checked={wholeWord} disabled={writing} onChange={setWhole} />
       </div>
       <div role="status" aria-live="polite" key={hit?.id}>
-        {busy && !writing && <Button variant="quiet" size="sm" onClick={cancel}>Cancel</Button>}
-        {busy || notice || (current ? (hit ? (index + 1) + ' of ' + matches.length + ' · Page ' + (hit.pageIndex + 1) : 'No matches') : '')}
-        {!busy && notice && hit && !result?.finished && <div>{index + 1} of {matches.length} · Page {hit.pageIndex + 1}</div>}
+        {busy && !writing && <Button variant="quiet" size="sm" onClick={cancel}>{tr("Cancel")}</Button>}
+        {busy || notice || (current ? (hit ? (index + 1) + tr(" of ") + matches.length + ' · Page ' + (hit.pageIndex + 1) : tr("No matches")) : '')}
+        {!busy && notice && hit && !result?.finished && <div>{index + 1} {tr("of")} {matches.length} {tr("· Page")} {hit.pageIndex + 1}</div>}
         {!busy && hit?.reason && !rest.length && <div>{hit.reason}</div>}
         {!busy && result?.warnings.map(warning => <div key={warning}>{warning}</div>)}
       </div>
-      {rest.length > 0 && <ol aria-label="Not replaced">{rest.map(row => <li key={row.id}>
+      {rest.length > 0 && <ol aria-label={tr("Not replaced")}>{rest.map(row => <li key={row.id}>
         <Button variant="quiet" size="sm" onClick={() => { setIndex(matches.indexOf(row)); api.current.onShow(row, matches); }}>
-          Page {row.pageIndex + 1} · {row.context}
+          {tr("Page")} {row.pageIndex + 1} · {row.context}
         </Button>
         <div>{row.reason}</div>
       </li>)}</ol>}

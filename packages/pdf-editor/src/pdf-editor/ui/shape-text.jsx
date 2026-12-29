@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n.js';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { beginShapeWriting, changeWritingLook, finishShapeWriting, lookOfWriting, toggledLook, useShapeWriting } from '../interaction/shape-writing.js';
 import { normalizedShapeText, SHAPE_TEXT_LINE_HEIGHT, shapeTextFrame, wrapShapeText } from '../model/shape-text.js';
@@ -91,7 +92,7 @@ export function ShapeTextEditor({ ann, zoom, look: startLook, typed = '', atEnd 
     else node?.select();
   }, []);
   return (
-    <textarea ref={field} className="oo-pdf-shape-text-editor" aria-label="Text in the shape" rows={1} wrap="soft" spellCheck={false} value={value}
+    <textarea ref={field} className="oo-pdf-shape-text-editor" aria-label={tr("Text in the shape")} rows={1} wrap="soft" spellCheck={false} value={value}
       style={{ left: frame.x * zoom, width: frame.w * zoom, fontFamily: FAMILIES[look.fontKey], fontSize: look.fontSize * zoom, fontWeight: look.fontWeight,
         fontStyle: look.fontStyle, lineHeight: SHAPE_TEXT_LINE_HEIGHT, textAlign: look.align, color: look.color }}
       onChange={event => setValue(event.target.value)} onBlur={event => writing.current?.blurred(event)} onPointerDown={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}

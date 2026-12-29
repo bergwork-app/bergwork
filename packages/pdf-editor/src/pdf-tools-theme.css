@@ -520,7 +520,7 @@ html[data-theme="light"] .oo-pdf-shell {
   cursor: default;
 }
 
-.oo-pdf-icon-button[aria-label="Rotate left"] .oo-pdf-icon {
+.oo-pdf-icon-button[data-pdf-action="Rotate left"] .oo-pdf-icon {
   transform: scaleX(-1);
 }
 
@@ -10054,7 +10054,7 @@ body.oo-pdf-workbench-route .oo-consent-notice {
   padding: 0 6px;
 }
 
-.oo-pdf-inspector .oo-pdf-geometry [aria-label="Selection angle"] {
+.oo-pdf-inspector .oo-pdf-geometry [data-pdf-action="Selection angle"] {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -10292,6 +10292,14 @@ body.oo-pdf-workbench-route .oo-consent-notice {
   background-repeat: no-repeat;
 }
 
+/* Let the range example and the unit after the page count fit on a narrow phone. */
+.oo-pdf-export-pages-row:lang(de) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.oo-pdf-panel-row.oo-pdf-export-pages-row:lang(de) > select { width: 100%; }
+.oo-pdf-panel-row.oo-pdf-export-pages-row:lang(de) > button { grid-column: 1 / -1; }
+
 .oo-pdf-panel-row.oo-pdf-export-pages-row > select {
   flex: 0 0 auto;
   width: 112px;
@@ -10508,6 +10516,17 @@ body.oo-pdf-workbench-route .oo-consent-notice {
 .oo-pdf-shell .oo-pdf-topbar.is-islands > .oo-pdf-island.is-end { flex: 0 0 auto; }
 .oo-pdf-shell .oo-pdf-topbar.is-islands .oo-pdf-doc-menu { flex: 0 1 auto; min-width: 72px; }
 
+/* The German labels need room for Handwerkzeug and Hilfslinien before the two groups meet. */
+@media (max-width: 1410px) {
+  .oo-pdf-shell:lang(de) .oo-pdf-topbar.is-islands > .is-end .oo-pdf-chrome-button-text { display: none; }
+  .oo-pdf-shell:lang(de) .oo-pdf-topbar.is-islands > .is-end .oo-pdf-chrome-button.has-text { padding: 0 8px; }
+}
+
+@media (max-width: 1150px) {
+  .oo-pdf-shell:lang(de) .oo-pdf-topbar.is-islands > .is-start .oo-pdf-chrome-button:not(.oo-pdf-split-main) .oo-pdf-chrome-button-text { display: none; }
+  .oo-pdf-shell:lang(de) .oo-pdf-topbar.is-islands > .is-start .oo-pdf-chrome-button.has-text:not(.oo-pdf-split-main) { padding: 0 8px; }
+}
+
 @media (max-width: 1240px) {
   .oo-pdf-shell .oo-pdf-topbar.is-islands > .is-end .oo-pdf-chrome-button-text { display: none; }
   .oo-pdf-shell .oo-pdf-topbar.is-islands > .is-end .oo-pdf-chrome-button.has-text { padding: 0 8px; }
@@ -10713,9 +10732,9 @@ body:has(.oo-pdf-modal-backdrop) :is(.oo-pdf-mini-toolbar, .oo-pdf-selection-act
 .oo-pdf-mini-toolbar button:disabled { opacity: 0.4; }
 /* A style that does not work in this state (typing): looks unavailable, a press says why (U3a review H1). */
 .oo-pdf-mini-toolbar button[aria-disabled='true'] { opacity: 0.4; }
-.oo-pdf-mini-toolbar button[aria-label='Italic'] { font-style: italic; }
-.oo-pdf-mini-toolbar button[aria-label='Underline'] { text-decoration: underline; }
-.oo-pdf-mini-toolbar button[aria-label='Strikethrough'] { text-decoration: line-through; }
+.oo-pdf-mini-toolbar button[data-pdf-action='Italic'] { font-style: italic; }
+.oo-pdf-mini-toolbar button[data-pdf-action='Underline'] { text-decoration: underline; }
+.oo-pdf-mini-toolbar button[data-pdf-action='Strikethrough'] { text-decoration: line-through; }
 .oo-pdf-mini-toolbar .oo-pdf-icon,
 .oo-pdf-mini-toolbar button svg { width: 16px; height: 16px; }
 
@@ -12038,7 +12057,7 @@ body:has(.oo-pdf-mini-toolbar .oo-pdf-mini-edit-points) .oo-pdf-path-edit-trigge
 .oo-picture-crop-frame > :is([data-grip="n"], [data-grip="s"])::before { height: 5px; margin-top: 0; }
 .oo-picture-crop-frame > :is([data-grip="e"], [data-grip="w"])::before { width: 5px; margin-left: 0; }
 .oo-pdf-sheet:has(.oo-picture-crop) :is(.oo-pdf-imagebox, .oo-pdf-object.type-image).is-selected { visibility: hidden; }
-.oo-pdf-shell:has(.oo-picture-crop-bar) .oo-pdf-toolbar.is-statusbar > [aria-label="Pages"] { visibility: hidden; }
+.oo-pdf-shell:has(.oo-picture-crop-bar) .oo-pdf-toolbar.is-statusbar > [data-pdf-action="Pages"] { visibility: hidden; }
 .oo-pdf-shell.is-phone-layout:has(.oo-picture-crop-bar) .oo-pdf-toolbar { display: none !important; }
 .oo-picture-crop-bar {
   position: fixed;

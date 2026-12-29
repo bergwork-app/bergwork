@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n.js';
 import React, { useEffect, useState } from 'react';
 import { GeometryProperties } from './geometry-properties.jsx';
 import { FORM_FIELD_FONTS, FORM_BORDER_STYLES } from '../model/form-designer.js';
@@ -73,7 +74,7 @@ export function FormDesigner({ fields, doc, activePage, disabled, unavailable, n
         originalName: field?.name, annotationId: field?.annotationId,
         optionsChanged: field ? draft.options !== optionsOf(field) : true, appearance });
       if (result) {
-        setMessage(action === 'delete' ? 'Field deleted. Undo restores it.' : action === 'create' ? 'Field added. Switch to Fill to enter a value.' : 'Field updated.');
+        setMessage(action === 'delete' ? tr("Field deleted. Undo restores it.") : action === 'create' ? tr("Field added. Switch to Fill to enter a value.") : tr("Field updated."));
         if (action === 'delete') { setSelected(''); setDraft(newDraft()); }
         if (action === 'create') setDraft(current => ({ ...current, name: '', y: current.y + current.h + 12 }));
       }
@@ -81,97 +82,97 @@ export function FormDesigner({ fields, doc, activePage, disabled, unavailable, n
   };
   const locked = disabled || busy || !doc;
   const textual = ['text', 'multiline', 'dropdown'].includes(draft.kind);
-  const kindNames = { text: 'Text', multiline: 'Multiline text', checkbox: 'Checkbox', dropdown: 'Choice list', radio: 'Radio group' };
-  return <div className="oo-pdf-control-group oo-pdf-form-designer" aria-label="Form designer">
+  const kindNames = { text: tr("Text"), multiline: tr("Multiline text"), checkbox: tr("Checkbox"), dropdown: tr("Choice list"), radio: tr("Radio group") };
+  return <div className="oo-pdf-control-group oo-pdf-form-designer" aria-label={tr("Form designer")}>
     {unavailable && <div className="oo-pdf-mini-stat" role="status">{needsCopy
-      ? 'The page structure has changed. Open an editable copy to continue designing fields; your original and its history stay in their tab.'
-      : 'Preparing the editing session…'}</div>}
-    {needsCopy && <button type="button" disabled={prepareBusy} onClick={() => void onPrepare?.()}>Open editable copy</button>}
-    <label>Field
-      <select aria-label="Design field" value={selected} onChange={event => choose(event.target.value)} disabled={locked}>
-        <option value="">New field</option>
-        {fields.map(item => <option key={item.key} value={item.key}>{item.name}{item.kind === 'radio' ? ` · ${item.onValue}` : ''} · Page {item.pageIndex + 1}</option>)}
+      ? tr("The page structure has changed. Open an editable copy to continue designing fields; your original and its history stay in their tab.")
+      : tr("Preparing the editing session…")}</div>}
+    {needsCopy && <button type="button" disabled={prepareBusy} onClick={() => void onPrepare?.()}>{tr("Open editable copy")}</button>}
+    <label>{tr("Field")}
+      <select aria-label={tr("Design field")} value={selected} onChange={event => choose(event.target.value)} disabled={locked}>
+        <option value="">{tr("New field")}</option>
+        {fields.map(item => <option key={item.key} value={item.key}>{item.name}{item.kind === 'radio' ? ` · ${item.onValue}` : ''} {tr("· Page")} {item.pageIndex + 1}</option>)}
       </select>
     </label>
-    <div className="oo-pdf-mini-stat">{field ? `Editing on page ${field.pageIndex + 1}. Name, label and required apply to the whole field.` : `Add a fillable field to page ${(activePage || 0) + 1}. Position is measured from the page’s top left.`}</div>
-    <label>Field type
+    <div className="oo-pdf-mini-stat">{field ? tr("Editing on page {v1}. Name, label and required apply to the whole field.", { v1: field.pageIndex + 1 }) : tr("Add a fillable field to page {v1}. Position is measured from the page’s top left.", { v1: (activePage || 0) + 1 })}</div>
+    <label>{tr("Field type")}
       <select value={draft.kind} disabled={locked || Boolean(field)} onChange={event => {
         const kind = event.target.value;
         setDraft(current => ({ ...current, kind, multiline: kind === 'multiline', w: ['checkbox', 'radio'].includes(kind) ? 20 : 180, h: kind === 'multiline' ? 72 : ['checkbox', 'radio'].includes(kind) ? 20 : 28 }));
       }}>{Object.entries(kindNames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
     </label>
-    <label>Field name<input value={draft.name} maxLength={200} disabled={locked} onChange={event => patch('name', event.target.value)} placeholder="e.g. customer_name" /></label>
-    <label>Accessible label<input value={draft.tooltip || ''} disabled={locked} onChange={event => patch('tooltip', event.target.value)} placeholder="e.g. Customer name" /></label>
-    {(draft.kind === 'dropdown' || (draft.kind === 'radio' && !field)) && <label>Choices · one per line<textarea rows={3} value={draft.options} disabled={locked} onChange={event => patch('options', event.target.value)} /></label>}
-    {draft.kind === 'radio' && !field && <div className="oo-pdf-mini-stat">Choices are placed below each other with a 12 pt gap. Edit their positions individually afterwards.</div>}
-    <label className="oo-pdf-check"><input type="checkbox" checked={Boolean(draft.required)} disabled={locked} onChange={event => patch('required', event.target.checked)} /> Required field</label>
-    <fieldset className="oo-pdf-form-designer-look" disabled={locked} aria-label="Field appearance">
-      <legend>Appearance</legend>
+    <label>{tr("Field name")}<input value={draft.name} maxLength={200} disabled={locked} onChange={event => patch('name', event.target.value)} placeholder={tr("e.g. customer_name")} /></label>
+    <label>{tr("Accessible label")}<input value={draft.tooltip || ''} disabled={locked} onChange={event => patch('tooltip', event.target.value)} placeholder={tr("e.g. Customer name")} /></label>
+    {(draft.kind === 'dropdown' || (draft.kind === 'radio' && !field)) && <label>{tr("Choices · one per line")}<textarea rows={3} value={draft.options} disabled={locked} onChange={event => patch('options', event.target.value)} /></label>}
+    {draft.kind === 'radio' && !field && <div className="oo-pdf-mini-stat">{tr("Choices are placed below each other with a 12 pt gap. Edit their positions individually afterwards.")}</div>}
+    <label className="oo-pdf-check"><input type="checkbox" checked={Boolean(draft.required)} disabled={locked} onChange={event => patch('required', event.target.checked)} /> {tr("Required field")}</label>
+    <fieldset className="oo-pdf-form-designer-look" disabled={locked} aria-label={tr("Field appearance")}>
+      <legend>{tr("Appearance")}</legend>
       {textual && <>
-        <Select label="Font" value={draft.font} disabled={locked} onChange={value => patch('font', value)}
-          options={[...(FORM_FIELD_FONTS.some(item => item.key === draft.font) ? [] : [{ value: draft.font, label: `Document font (${draft.font})` }]),
+        <Select data-pdf-action="Font" label={tr("Font")} value={draft.font} disabled={locked} onChange={value => patch('font', value)}
+          options={[...(FORM_FIELD_FONTS.some(item => item.key === draft.font) ? [] : [{ value: draft.font, label: tr("Document font ({v1})", { v1: draft.font }) }]),
             ...FORM_FIELD_FONTS.map(item => ({ value: item.key, label: item.label }))]} />
         <FieldRow className="oo-pdf-form-designer-row">
-          <NumberField label="Font size" value={draft.fontSize || null} placeholder="Auto" min={1} max={300} step={1} decimals={1}
+          <NumberField label={tr("Font size")} value={draft.fontSize || null} placeholder={tr("Auto")} min={1} max={300} step={1} decimals={1}
             disabled={locked || !draft.fontSize} onCommit={value => patch('fontSize', Math.max(1, Math.min(300, Number(value) || 12)))} />
-          <Checkbox label="Auto size" checked={!draft.fontSize} disabled={locked}
+          <Checkbox label={tr("Auto size")} checked={!draft.fontSize} disabled={locked}
             onChange={checked => patch('fontSize', checked ? 0 : 12)} />
         </FieldRow>
-        <Select label="Alignment" value={draft.align} disabled={locked} onChange={value => patch('align', value)}
-          options={[{ value: 'left', label: 'Left' }, { value: 'center', label: 'Centre' }, { value: 'right', label: 'Right' }]} />
+        <Select label={tr("Alignment")} value={draft.align} disabled={locked} onChange={value => patch('align', value)}
+          options={[{ value: 'left', label: tr("Left") }, { value: 'center', label: tr("Centre") }, { value: 'right', label: tr("Right") }]} />
       </>}
-      <Field label={textual ? 'Text colour' : 'Mark colour'}>
-        <ColorWell label={textual ? 'Text colour' : 'Mark colour'} value={draft.textColor} showValue disabled={locked}
+      <Field label={textual ? tr("Text colour") : tr("Mark colour")}>
+        <ColorWell label={textual ? tr("Text colour") : tr("Mark colour")} value={draft.textColor} showValue disabled={locked}
           onChange={value => patch('textColor', value)} />
       </Field>
       <FieldRow className="oo-pdf-form-designer-row">
-        <Field label="Border colour">
-          <ColorWell label="Border colour" value={draft.borderColor || '#000000'} showValue disabled={locked || !draft.borderColor}
+        <Field label={tr("Border colour")}>
+          <ColorWell label={tr("Border colour")} value={draft.borderColor || '#000000'} showValue disabled={locked || !draft.borderColor}
             onChange={value => patch('borderColor', value)} />
         </Field>
-        <Checkbox label="No border" checked={!draft.borderColor} disabled={locked}
+        <Checkbox label={tr("No border")} checked={!draft.borderColor} disabled={locked}
           onChange={checked => patch('borderColor', checked ? '' : '#000000')} />
       </FieldRow>
       <FieldRow className="oo-pdf-form-designer-row">
-        <NumberField label="Border width" value={draft.borderWidth} unit="pt" min={0} max={12} step={0.5} decimals={1} disabled={locked}
+        <NumberField label={tr("Border width")} value={draft.borderWidth} unit="pt" min={0} max={12} step={0.5} decimals={1} disabled={locked}
           onCommit={value => patch('borderWidth', Math.max(0, Math.min(12, Number(value) || 0)))} />
-        <Select label="Border style" value={draft.borderStyle} disabled={locked} onChange={value => patch('borderStyle', value)}
+        <Select label={tr("Border style")} value={draft.borderStyle} disabled={locked} onChange={value => patch('borderStyle', value)}
           options={Object.keys(FORM_BORDER_STYLES).map(key => ({ value: key, label: key[0].toUpperCase() + key.slice(1) }))} />
       </FieldRow>
       <FieldRow className="oo-pdf-form-designer-row">
-        <Field label="Fill colour">
-          <ColorWell label="Fill colour" value={draft.fillColor || '#ffffff'} showValue disabled={locked || !draft.fillColor}
+        <Field label={tr("Fill colour")}>
+          <ColorWell label={tr("Fill colour")} value={draft.fillColor || '#ffffff'} showValue disabled={locked || !draft.fillColor}
             onChange={value => patch('fillColor', value)} />
         </Field>
-        <Checkbox label="No fill" checked={!draft.fillColor} disabled={locked}
+        <Checkbox label={tr("No fill")} checked={!draft.fillColor} disabled={locked}
           onChange={checked => patch('fillColor', checked ? '' : '#ffffff')} />
       </FieldRow>
     </fieldset>
-    <fieldset className="oo-pdf-form-designer-look" disabled={locked} aria-label="Field options">
-      <legend>Options</legend>
-      <Select label="Form field is" value={draft.visibility} disabled={locked} onChange={value => patch('visibility', value)}
-        options={[{ value: 'visible', label: 'Visible' }, { value: 'hidden', label: 'Hidden' },
-          { value: 'noprint', label: 'Visible but doesn’t print' }, { value: 'hiddenprint', label: 'Hidden but printable' }]} />
-      <Checkbox label="Read only" checked={draft.readOnly} disabled={locked} onChange={checked => patch('readOnly', checked)} />
+    <fieldset className="oo-pdf-form-designer-look" disabled={locked} aria-label={tr("Field options")}>
+      <legend>{tr("Options")}</legend>
+      <Select label={tr("Form field is")} value={draft.visibility} disabled={locked} onChange={value => patch('visibility', value)}
+        options={[{ value: 'visible', label: tr("Visible") }, { value: 'hidden', label: tr("Hidden") },
+          { value: 'noprint', label: tr("Visible but doesn’t print") }, { value: 'hiddenprint', label: tr("Hidden but printable") }]} />
+      <Checkbox label={tr("Read only")} checked={draft.readOnly} disabled={locked} onChange={checked => patch('readOnly', checked)} />
       {draft.kind === 'text' || draft.kind === 'multiline' ? <>
-        <Field label="Default value">
-          <Input label="Default value" value={draft.defaultValue} disabled={locked} onChange={event => patch('defaultValue', event.target.value)} />
+        <Field label={tr("Default value")}>
+          <Input label={tr("Default value")} value={draft.defaultValue} disabled={locked} onChange={event => patch('defaultValue', event.target.value)} />
         </Field>
-        <NumberField label="Maximum length" value={draft.maxLength || null} placeholder="No limit" min={0} max={10000} step={1} decimals={0}
+        <NumberField label={tr("Maximum length")} value={draft.maxLength || null} placeholder={tr("No limit")} min={0} max={10000} step={1} decimals={0}
           disabled={locked} onCommit={value => patch('maxLength', Math.max(0, Math.round(Number(value) || 0)))} />
-        <Checkbox label="Comb of characters" checked={draft.comb} disabled={locked || !draft.maxLength || draft.kind === 'multiline'}
+        <Checkbox label={tr("Comb of characters")} checked={draft.comb} disabled={locked || !draft.maxLength || draft.kind === 'multiline'}
           onChange={checked => patch('comb', checked)} />
       </> : null}
     </fieldset>
     <fieldset className="oo-pdf-form-designer-geometry" disabled={locked}>
       <GeometryProperties item={draft} canRotate={false} onChange={patch} draftScope={`form:${doc?.id}:${selected || 'new'}`} />
     </fieldset>
-    <button type="button" className="oo-pdf-primary" disabled={locked || !draft.name.trim()} onClick={() => void submit(field ? 'update' : 'create')}>{busy ? 'Saving field…' : field ? 'Apply field changes' : 'Add form field'}</button>
+    <button type="button" className="oo-pdf-primary" disabled={locked || !draft.name.trim()} onClick={() => void submit(field ? 'update' : 'create')}>{busy ? tr("Saving field…") : field ? tr("Apply field changes") : tr("Add form field")}</button>
     {field && <div className="oo-pdf-action-grid">
-      <button type="button" disabled={locked} onClick={() => onShow?.(field)}>Show on page</button>
-      <button type="button" disabled={locked} onClick={() => void submit('delete')}>Delete field</button>
+      <button type="button" disabled={locked} onClick={() => onShow?.(field)}>{tr("Show on page")}</button>
+      <button type="button" disabled={locked} onClick={() => void submit('delete')}>{tr("Delete field")}</button>
     </div>}
-    {field?.kind === 'radio' && <div className="oo-pdf-mini-stat">Delete removes the whole radio group.</div>}
+    {field?.kind === 'radio' && <div className="oo-pdf-mini-stat">{tr("Delete removes the whole radio group.")}</div>}
     {message && <div className="oo-pdf-mini-stat" role="status">{message}</div>}
   </div>;
 }

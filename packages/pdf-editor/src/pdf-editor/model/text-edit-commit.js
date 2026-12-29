@@ -3,6 +3,7 @@
 // and the queued native commit with its font retry in the same queue entry. The font hints and the reopened editor
 // stay in the shell and come in as four callbacks (`noteLibrarySubstitute`, `afterTextCommit`,
 // `showTextFontFailure`, `keepRefusedTextEdit`). `createTextEditUpdater(deps)` returns the former `updateTextEdit`.
+import { t as tr } from '../i18n.js';
 import { uid } from '../../../../web-kit/src/utils.js';
 import { acceptSourceCommitEntry, sourceCommitEntryState } from '../engine/source-commit-entry.js';
 import { fetchLibraryFontFile, libraryFace, libraryFontUnavailableError, missingLibraryFacesNotice, resolveLibraryFontSubstitution } from '../interaction/bundled-font-library.js';
@@ -43,10 +44,10 @@ export function createTextEditUpdater({
     });
     if (!acceptSourceCommitEntry(entry, {
       cancelDraft: () => cancelSeededUiDraft(runtime, setDocs, activeDoc.id, 'text', sourceId),
-      reportFailure: reason => showToast(userFacingError(new Error(reason), 'The text could not be changed.'), 'error'),
+      reportFailure: reason => showToast(userFacingError(new Error(reason), tr("The text could not be changed.")), 'error'),
     })) return false;
     if (layerPresentationFor(activeDoc.layerPresentation, sourceEditLayerKey('text', sourceId)).locked) {
-      showToast('Unlock this layer in Layers before editing it.', 'warning');
+      showToast(tr("Unlock this layer in Layers before editing it."), 'warning');
       return false;
     }
     // Umbau U2a: a caller that sends only the changed fields (the Inspector) hands its view of the object as
@@ -345,7 +346,7 @@ export function createTextEditUpdater({
             }
             if (paragraphLines) {
               // The font choice banner retries a single line; a paragraph stays as it was and says why.
-              showToast(userFacingError(error, 'The paragraph could not be joined into one text box.'), 'error');
+              showToast(userFacingError(error, tr("The paragraph could not be joined into one text box.")), 'error');
               return false;
             }
             const fontFailure = explicitFontChoiceFailure(error);

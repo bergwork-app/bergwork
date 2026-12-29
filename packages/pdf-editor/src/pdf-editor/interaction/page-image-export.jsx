@@ -1,16 +1,17 @@
 // PDF to images: pages exported as PNG or JPG at a chosen resolution, drawn by PDFium from the current state of the
 // document (the shell's `renderPage`); one page downloads as the image, several as one zip.
+import { t as tr } from '../i18n.js';
 import React from 'react';
 import { Button, Field, Segmented } from '../ui/index.js';
 
 export const PAGE_IMAGE_FORMATS = [
-  { value: 'png', label: 'PNG', title: 'Lossless; best for text and drawings' },
-  { value: 'jpg', label: 'JPG', title: 'Smaller files; best for photos and scans' },
+  { value: 'png', label: 'PNG', get title() { return tr("Lossless; best for text and drawings"); } },
+  { value: 'jpg', label: 'JPG', get title() { return tr("Smaller files; best for photos and scans"); } },
 ];
 export const PAGE_IMAGE_DPIS = [
-  { value: 72, label: '72 dpi', title: 'Screen size' },
-  { value: 150, label: '150 dpi', title: 'Sharp on screen, fine for printing drafts' },
-  { value: 300, label: '300 dpi', title: 'Print quality' },
+  { value: 72, label: '72 dpi', get title() { return tr("Screen size"); } },
+  { value: 150, label: '150 dpi', get title() { return tr("Sharp on screen, fine for printing drafts"); } },
+  { value: 300, label: '300 dpi', get title() { return tr("Print quality"); } },
 ];
 const JPEG_QUALITY = 0.9;
 // One page image stays below this many pixels (about 1 GB of canvas at 300 dpi on A0 otherwise); larger pages are
@@ -62,9 +63,9 @@ export function PageImageExportPanel({ pageCount, activePage, selectedPages = []
   scope, onScope, busy = false, disabled = false, onExport }) {
   const several = selectedPages.length > 1;
   const scopes = [
-    { value: 'all', label: pageCount > 1 ? `All ${pageCount} pages` : 'The page' },
-    ...(pageCount > 1 ? [{ value: 'current', label: `Page ${activePage + 1}` }] : []),
-    ...(several ? [{ value: 'selected', label: `${selectedPages.length} selected` }] : []),
+    { value: 'all', label: pageCount > 1 ? tr("All {pageCount} pages", { pageCount }) : tr("The page") },
+    ...(pageCount > 1 ? [{ value: 'current', label: tr("Page {v1}", { v1: activePage + 1 }) }] : []),
+    ...(several ? [{ value: 'selected', label: tr("{v1} selected", { v1: selectedPages.length }) }] : []),
   ];
   const chosen = scopes.some(item => item.value === scope) ? scope : 'all';
   const indices = chosen === 'current' ? [activePage]
@@ -74,22 +75,22 @@ export function PageImageExportPanel({ pageCount, activePage, selectedPages = []
   const pixels = firstPageSize
     ? `${Math.ceil(firstPageSize.width * scale - 1e-6)} × ${Math.ceil(firstPageSize.height * scale - 1e-6)} px` : '';
   return <>
-    <Field label="Format">
-      <Segmented label="Image format" value={format} options={PAGE_IMAGE_FORMATS} onChange={onFormat} disabled={disabled} />
+    <Field label={tr("Format")}>
+      <Segmented label={tr("Image format")} value={format} options={PAGE_IMAGE_FORMATS} onChange={onFormat} disabled={disabled} />
     </Field>
-    <Field label="Resolution">
-      <Segmented label="Resolution" value={dpi} options={PAGE_IMAGE_DPIS} onChange={onDpi} disabled={disabled} />
+    <Field label={tr("Resolution")}>
+      <Segmented label={tr("Resolution")} value={dpi} options={PAGE_IMAGE_DPIS} onChange={onDpi} disabled={disabled} />
     </Field>
-    {scopes.length > 1 && <Field label="Pages">
-      <Segmented label="Pages to export" value={chosen} options={scopes} onChange={onScope} disabled={disabled} />
+    {scopes.length > 1 && <Field label={tr("Pages")}>
+      <Segmented label={tr("Pages to export")} value={chosen} options={scopes} onChange={onScope} disabled={disabled} />
     </Field>}
-    <p className="oo-pdf-panel-hint" aria-label="Image size">
-      {pixels && `${indices.length === 1 ? 'Image' : `Page ${indices[0] + 1}`}: ${pixels}. `}
-      {indices.length > 1 ? `${indices.length} images, saved as one zip.` : 'One image file.'}
+    <p className="oo-pdf-panel-hint" aria-label={tr("Image size")}>
+      {pixels && `${indices.length === 1 ? tr("Image") : tr("Page {v1}", { v1: indices[0] + 1 })}: ${pixels}. `}
+      {indices.length > 1 ? tr("{v1} images, saved as one zip.", { v1: indices.length }) : tr("One image file.")}
     </p>
     <Button variant="primary" icon="download" block busy={busy} disabled={disabled || !indices.length}
       onClick={() => onExport?.({ format, dpi, indices })}>
-      {indices.length > 1 ? `Export ${indices.length} images` : `Export ${format === 'jpg' ? 'JPG' : 'PNG'}`}
+      {indices.length > 1 ? tr("Export {v1} images", { v1: indices.length }) : tr("Export {v1}", { v1: format === 'jpg' ? 'JPG' : 'PNG' })}
     </Button>
   </>;
 }

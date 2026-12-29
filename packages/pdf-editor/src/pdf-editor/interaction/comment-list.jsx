@@ -3,6 +3,7 @@
 // the shell supplies the actions through measureStore (loadComments, reply, setStatus, reveal, exportXfdf,
 // importXfdf).
 
+import { t as tr, locale as pdfLocale } from '../i18n.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { icon } from '../../../../web-kit/src/icons.js';
 import { REVIEW_STATES } from '../engine/comment-index.js';
@@ -18,9 +19,9 @@ const TYPE_ICONS = {
   Highlight: 'highlighter', Underline: 'underline', Strikethrough: 'strikethrough', Stamp: 'stamp', Redaction: 'scissors',
   Distance: 'measure-distance', 'Dimension chain': 'measure-chain', Perimeter: 'measure-perimeter', Area: 'measure-area',
 };
-const STATUS_LABEL = { None: 'No status', Accepted: 'Accepted', Rejected: 'Rejected', Cancelled: 'Cancelled', Completed: 'Completed' };
+const STATUS_LABEL = { get None() { return tr("No status"); }, get Accepted() { return tr("Accepted"); }, get Rejected() { return tr("Rejected"); }, get Cancelled() { return tr("Cancelled"); }, get Completed() { return tr("Completed"); } };
 
-function formatDate(value, locale) {
+function formatDate(value, locale = pdfLocale()) {
   if (!value) return '';
   try {
     return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
@@ -44,11 +45,11 @@ function CommentRow({ comment, author, onReveal, onReply, onRemoveReply, onStatu
   };
   return (
     <li className={`oo-pdf-comment-row status-${comment.status.toLowerCase()}`}>
-      <button type="button" className="oo-pdf-comment-main" onClick={() => onReveal(comment)} title="Show on the page">
+      <button type="button" className="oo-pdf-comment-main" onClick={() => onReveal(comment)} title={tr("Show on the page")}>
         <span className="oo-pdf-comment-swatch" style={{ color: comment.color || undefined }}><Icon name={TYPE_ICONS[comment.type] || 'message-square'} /></span>
         <span className="oo-pdf-comment-text">
           <span className="oo-pdf-comment-meta">
-            <strong>{comment.type}</strong>
+            <strong>{tr(comment.type)}</strong>
             <span>p. {comment.pageNumber}</span>
             {comment.author && <span>{comment.author}</span>}
             {(comment.modified || comment.created) && <span>{formatDate(comment.modified || comment.created)}</span>}
@@ -57,11 +58,11 @@ function CommentRow({ comment, author, onReveal, onReply, onRemoveReply, onStatu
         </span>
       </button>
       {comment.replies.length > 0 && (
-        <ul className="oo-pdf-comment-replies" aria-label="Replies">
+        <ul className="oo-pdf-comment-replies" aria-label={tr("Replies")}>
           {comment.replies.map((reply, index) => (
             <li key={reply.objectNumber ?? index}>
-              <span className="oo-pdf-comment-meta"><strong>{reply.author || 'Reply'}</strong><span>{formatDate(reply.modified)}</span>
-                {reply.removable && <IconButton icon="trash-2" size="sm" label="Delete reply" disabled={busy}
+              <span className="oo-pdf-comment-meta"><strong>{reply.author || tr("Reply")}</strong><span>{formatDate(reply.modified)}</span>
+                {reply.removable && <IconButton icon="trash-2" size="sm" label={tr("Delete reply")} disabled={busy}
                   onClick={async () => {
                     setBusy(true);
                     try { await onRemoveReply(comment, reply); }
@@ -74,23 +75,23 @@ function CommentRow({ comment, author, onReveal, onReply, onRemoveReply, onStatu
         </ul>
       )}
       <div className="oo-pdf-comment-actions">
-        <select aria-label="Review status" value={comment.status} title={comment.statusAuthor ? `Set by ${comment.statusAuthor}` : 'Review status'}
+        <select aria-label={tr("Review status")} value={comment.status} title={comment.statusAuthor ? tr("Set by {v1}", { v1: comment.statusAuthor }) : tr("Review status")}
           onChange={event => onStatus(comment, event.target.value)}>
           {REVIEW_STATES.map(state => <option key={state} value={state}>{STATUS_LABEL[state]}</option>)}
         </select>
-        {!replying && <Button onClick={() => setReplying(true)}>Reply</Button>}
+        {!replying && <Button onClick={() => setReplying(true)}>{tr("Reply")}</Button>}
       </div>
       {replying && (
         <div className="oo-pdf-comment-reply">
-          <textarea rows="2" aria-label="Reply" value={draft} autoFocus placeholder={author ? `Reply as ${author}` : 'Reply'}
+          <textarea rows="2" aria-label={tr("Reply")} value={draft} autoFocus placeholder={author ? tr("Reply as {author}", { author }) : tr("Reply")}
             onChange={event => setDraft(event.target.value)}
             onKeyDown={event => {
               if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); void send(); }
               if (event.key === 'Escape') { event.stopPropagation(); setReplying(false); }
             }} />
           <div className="oo-pdf-comment-actions">
-            <Button variant="primary" disabled={busy || !draft.trim()} onClick={send}>Send</Button>
-            <Button onClick={() => setReplying(false)}>Cancel</Button>
+            <Button variant="primary" disabled={busy || !draft.trim()} onClick={send}>{tr("Send")}</Button>
+            <Button onClick={() => setReplying(false)}>{tr("Cancel")}</Button>
           </div>
         </div>
       )}
@@ -117,7 +118,7 @@ export function CommentListPanel({ docId, revision = 0, disabled = false }) {
     const timer = setTimeout(() => {
       actions.loadComments()
         .then(list => { if (!cancelled) { setComments(list); setError(''); } })
-        .catch(loadError => { if (!cancelled) setError(loadError?.message || 'The comments could not be read.'); });
+        .catch(loadError => { if (!cancelled) setError(loadError?.message || tr("The comments could not be read.")); });
     }, 150);
     return () => { cancelled = true; clearTimeout(timer); };
   }, [actions, docId, revision]);
@@ -131,37 +132,37 @@ export function CommentListPanel({ docId, revision = 0, disabled = false }) {
 
   return (
     <div className="oo-pdf-comment-list">
-      <div className="oo-pdf-comment-filters" role="group" aria-label="Filter comments">
-        <select aria-label="Type" value={type} onChange={event => setType(event.target.value)}>
-          <option value="">All types</option>
-          {types.map(value => <option key={value} value={value}>{value}</option>)}
+      <div className="oo-pdf-comment-filters" role="group" aria-label={tr("Filter comments")}>
+        <select aria-label={tr("Type")} value={type} onChange={event => setType(event.target.value)}>
+          <option value="">{tr("All types")}</option>
+          {types.map(value => <option key={value} value={value}>{tr(value)}</option>)}
         </select>
-        <select aria-label="Author" value={author} onChange={event => setAuthor(event.target.value)}>
-          <option value="">Anyone</option>
+        <select aria-label={tr("Author")} value={author} onChange={event => setAuthor(event.target.value)}>
+          <option value="">{tr("Anyone")}</option>
           {authors.map(value => <option key={value} value={value}>{value}</option>)}
         </select>
-        <select aria-label="Status" value={status} onChange={event => setStatus(event.target.value)}>
-          <option value="">Status</option>
+        <select aria-label={tr("Status")} value={status} onChange={event => setStatus(event.target.value)}>
+          <option value="">{tr("Status")}</option>
           {REVIEW_STATES.map(value => <option key={value} value={value}>{STATUS_LABEL[value]}</option>)}
         </select>
       </div>
-      <label className="oo-pdf-comment-author">Your name <input type="text" value={settings.author} placeholder="For replies and new comments"
+      <label className="oo-pdf-comment-author">{tr("Your name")} <input type="text" value={settings.author} placeholder={tr("For replies and new comments")}
         onChange={event => commentToolStore.set({ author: event.target.value })} /></label>
       {error && <p className="oo-pdf-measure-error" role="alert">{error}</p>}
       {notice && <p className="oo-pdf-mini-stat" role="status">{notice}</p>}
-      {comments == null && !error && <p className="oo-pdf-mini-stat">Reading comments…</p>}
-      {comments && !shown.length && <p className="oo-pdf-mini-stat">{comments.length ? 'No comment matches the filter.' : 'This PDF has no comments yet.'}</p>}
-      <ul className="oo-pdf-comment-items" aria-label="Comments">
+      {comments == null && !error && <p className="oo-pdf-mini-stat">{tr("Reading comments…")}</p>}
+      {comments && !shown.length && <p className="oo-pdf-mini-stat">{comments.length ? tr("No comment matches the filter.") : tr("This PDF has no comments yet.")}</p>}
+      <ul className="oo-pdf-comment-items" aria-label={tr("Comments")}>
         {shown.map(comment => (
           <CommentRow key={`${comment.pageIndex}:${comment.objectNumber ?? comment.annotationIndex}`} comment={comment} author={settings.author}
             onReveal={value => actions.reveal?.(value)} onReply={reply} onRemoveReply={actions.removeReply} onStatus={setReviewStatus} />
         ))}
       </ul>
       <div className="oo-pdf-comment-footer">
-        <span className="oo-pdf-context-value">{comments ? `${shown.length} of ${comments.length}` : ''}</span>
+        <span className="oo-pdf-context-value">{comments ? tr("{v1} of {v2}", { v1: shown.length, v2: comments.length }) : ''}</span>
         <Button size="sm" icon="download" disabled={disabled || !comments?.length} onClick={() => actions.exportXfdf?.()}
-          title="All comments as an XFDF file (Acrobat, PDF-XChange)">Export XFDF</Button>
-        <Button size="sm" icon="folder-open" disabled={disabled} onClick={() => fileRef.current?.click()} title="Add the comments of an XFDF file">Import XFDF</Button>
+          title={tr("All comments as an XFDF file (Acrobat, PDF-XChange)")}>{tr("Export XFDF")}</Button>
+        <Button size="sm" icon="folder-open" disabled={disabled} onClick={() => fileRef.current?.click()} title={tr("Add the comments of an XFDF file")}>{tr("Import XFDF")}</Button>
         <input ref={fileRef} className="sr-only" tabIndex={-1} type="file" accept=".xfdf,application/vnd.adobe.xfdf,application/xml,text/xml"
           onChange={event => {
             const file = event.target.files?.[0];
@@ -169,7 +170,7 @@ export function CommentListPanel({ docId, revision = 0, disabled = false }) {
             if (!file) return;
             setNotice('');
             void file.text().then(content => actions.importXfdf?.(content)).then(result => {
-              if (result) setNotice(`${result.added} comment${result.added === 1 ? '' : 's'} added${result.skipped ? `, ${result.skipped} already there or not placeable` : ''}.`);
+              if (result) setNotice(tr.plural("{n} comment added{v3}.", "{n} comments added{v3}.", result.added, { v3: result.skipped ? tr(", {v1} already there or not placeable", { v1: result.skipped }) : '' }));
             }).catch(() => {});
           }} />
       </div>

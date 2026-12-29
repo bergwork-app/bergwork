@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n.js';
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { icon } from '../../../../web-kit/src/icons.js';
@@ -82,9 +83,9 @@ function flatOptions(groups) {
 }
 
 export function InspectorSelect({
-  label, value, groups = [], onChange, disabled = false, placeholder = 'Choose…', searchable = false,
-  searchLabel = 'Search', emptyText = 'No options match', className = '', fontPreview = false,
-  onUploadFile = null, uploadLabel = 'Upload font file…', uploadAccept = '.ttf,.otf,.ttc,font/ttf,font/otf',
+  label, value, groups = [], onChange, disabled = false, placeholder = tr("Choose…"), searchable = false,
+  searchLabel = tr("Search"), emptyText = tr("No options match"), className = '', fontPreview = false,
+  onUploadFile = null, uploadLabel = tr("Upload font file…"), uploadAccept = '.ttf,.otf,.ttc,font/ttf,font/otf',
   uploadDisabled = false, onOpenChange, dataValue = value, shortField = false,
 }) {
   const controlId = useId();
@@ -287,7 +288,7 @@ export function InspectorSelect({
       {fontPreview ? <PreviewLabel option={shownOption || { label: placeholder }} eager /> : <span className="oo-pdf-select-value">{shownOption?.label || placeholder}</span>}
       <UiIcon className="oo-pdf-select-chevron" name="chevron-down" />
     </button>
-    {onUploadFile && <input ref={uploadRef} hidden tabIndex={-1} type="file" aria-label="Upload font file" accept={uploadAccept}
+    {onUploadFile && <input ref={uploadRef} hidden tabIndex={-1} type="file" aria-label={tr("Upload font file")} accept={uploadAccept}
       data-upload-sequence={uploadSequence}
       disabled={uploadDisabled} onChange={event => {
         const file = event.target.files?.[0];

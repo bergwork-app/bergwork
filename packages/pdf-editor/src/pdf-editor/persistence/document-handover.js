@@ -2,6 +2,7 @@
 // it ends what is being typed, lets running edits and saves finish, stores the document and only then lets go; the other
 // one replaces its older copy by the stored state and opens a new session on it. A tab that was taken by surprise (the
 // browser had frozen it) keeps changes that did not reach the storage and opens them as a copy when it is used again.
+import { t as tr } from '../i18n.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { finishHeldEditor } from '../interaction/bar-selection-hold.js';
 import { nextFrame } from '../interaction/next-frame.js';
@@ -138,7 +139,7 @@ export function useDocumentHandover(documents, deps) {
         setGenerations(current => ({ ...current, [id]: (current[id] || 0) + 1 }));
         if (copy) {
           setDocs(docs => [...docs, copy]);
-          showToast(`This tab had changes the other one does not have. They are in “${copy.name}”.`, 'info', 0);
+          showToast(tr("This tab had changes the other one does not have. They are in “{v1}”.", { v1: copy.name }), 'info', 0);
         }
       }
       setMove(id, null);

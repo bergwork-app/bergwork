@@ -1,4 +1,5 @@
 // @ts-check
+import { t as tr } from '../i18n.js';
 // A browser storage that hangs reports no error: a backup (workspace record, command journal) then waits for good, and
 // nobody is told that the work on screen is not kept (desktop app under full load, 2026-12-26). The watch counts how long
 // the backup at the head of the queue has had no answer. It counts ticks, not the clock: a page that is itself stalled,
@@ -80,8 +81,8 @@ export class StorageWatch {
 
 /** `lastVisitKept`: the PDFs of the last visit were not read at this start and are still stored. */
 export function storageSilentNotice({ desktop = false, lastVisitKept = false } = {}) {
-  return 'Your changes cannot be backed up or saved right now: the storage on this device does not answer. ' +
-    `Please stop editing. If this message stays, ${desktop ? 'restart the app' : 'reload the page'}. ` +
-    'Changes made since the last backup are lost then.' +
-    (lastVisitKept ? ' PDFs from your last visit are kept and tried again at the next start.' : '');
+  return tr("Your changes cannot be backed up or saved right now: the storage on this device does not answer. ") +
+    tr("Please stop editing. If this message stays, {v1}. ", { v1: desktop ? tr("restart the app") : tr("reload the page") }) +
+    tr("Changes made since the last backup are lost then.") +
+    (lastVisitKept ? tr(" PDFs from your last visit are kept and tried again at the next start.") : '');
 }

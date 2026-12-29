@@ -1,6 +1,7 @@
 // The page preview of the Crop & resize panel. Shows the current page; for cropping, the kept area as a
 // rectangle with the rest dimmed: drag an edge or corner to move it, or drag on the page to draw a new one. For
 // resizing, the new page outline around the (scaled) content. The shell paints the page (`paint`).
+import { t as tr } from '../i18n.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { parseDecimal, stepNumber } from '../ui/contracts.js';
 import { Input } from '../ui/index.js';
@@ -19,7 +20,7 @@ function fitSize(width, height, maxWidth = MAX_W, maxHeight = MAX_H) {
  * resize: { width, height, scaleContent } in points as seen, or null. paint(canvas, cssWidth) draws the page.
  */
 export function PageBoxPreview({ pageSize, margins, onMargins, resize = null, paint, paintKey = '',
-  label = 'Crop area: drag an edge, or drag on the page to draw a new area' }) {
+  label = tr("Crop area: drag an edge, or drag on the page to draw a new area") }) {
   const canvasRef = useRef(null);
   const frameRef = useRef(null);
   const dragRef = useRef(null);
@@ -47,7 +48,7 @@ export function PageBoxPreview({ pageSize, margins, onMargins, resize = null, pa
     const content = { width: page.width * contentScale, height: page.height * contentScale };
     const box = { width: Math.max(target.width, content.width), height: Math.max(target.height, content.height) };
     return (
-      <figure className="oo-pdf-pagebox-preview" aria-label="Preview of the new page size">
+      <figure className="oo-pdf-pagebox-preview" aria-label={tr("Preview of the new page size")}>
         <div className="oo-pdf-pagebox-stage" style={{ width: box.width, height: box.height }}>
           <div className="oo-pdf-pagebox-content" style={{
             width: content.width, height: content.height,

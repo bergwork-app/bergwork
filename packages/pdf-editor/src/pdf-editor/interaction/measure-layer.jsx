@@ -12,6 +12,7 @@
 // The shell publishes the document's measurements and its actions through `measureStore`, so this layer needs no
 // props threaded through the page tree and re-renders only when measuring state changes.
 
+import { t as tr, locale as pdfLocale } from '../i18n.js';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -37,11 +38,11 @@ import { useScopeFreeCallback } from './scope-free-callback.js';
 export const MEASURE_TOOL_IDS = Object.freeze(['measure-distance', 'measure-chain', 'measure-perimeter', 'measure-area', 'measure-calibrate']);
 export const MEASURE_TOOL_SET = new Set(MEASURE_TOOL_IDS);
 export const MEASURE_TOOLBAR_TOOLS = Object.freeze([
-  { id: 'measure-distance', label: 'Distance', icon: 'measure-distance' },
-  { id: 'measure-chain', label: 'Dimension chain', icon: 'measure-chain' },
-  { id: 'measure-perimeter', label: 'Perimeter', icon: 'measure-perimeter' },
-  { id: 'measure-area', label: 'Area', icon: 'measure-area' },
-  { id: 'measure-calibrate', label: 'Calibrate scale', icon: 'ruler' },
+  { id: 'measure-distance', get label() { return tr("Distance"); }, icon: 'measure-distance' },
+  { id: 'measure-chain', get label() { return tr("Dimension chain"); }, icon: 'measure-chain' },
+  { id: 'measure-perimeter', get label() { return tr("Perimeter"); }, icon: 'measure-perimeter' },
+  { id: 'measure-area', get label() { return tr("Area"); }, icon: 'measure-area' },
+  { id: 'measure-calibrate', get label() { return tr("Calibrate scale"); }, icon: 'ruler' },
 ]);
 const KIND_FOR_TOOL = { 'measure-distance': 'distance', 'measure-chain': 'chain', 'measure-perimeter': 'perimeter', 'measure-area': 'area',
   'measure-calibrate': 'calibrate' };
@@ -59,10 +60,10 @@ function previewablePoints(kind, points) {
   if (points.length < minimum) return false;
   return !MEASURE_KIND_SET.has(kind) || measureRawValue(kind, points) > 1e-6;
 }
-const NO_UNIT = 'No unit in file';
+const noUnit = () => tr("No unit in file");
 /** A value worked out before the file's own scales are known, marked as not final. */
 const stillReading = (text, reading) => (reading ? `${text} …` : text);
-const MARKUP_LABELS = { polyline: 'Polyline', polygon: 'Polygon', cloud: 'Cloud', stamp: 'Stamp', callout: 'Callout' };
+const MARKUP_LABELS = { get polyline() { return tr("Polyline"); }, get polygon() { return tr("Polygon"); }, get cloud() { return tr("Cloud"); }, get stamp() { return tr("Stamp"); }, get callout() { return tr("Callout"); } };
 
 /** What a click with `tool` draws: a measure kind, a markup kind (from the comment tool settings) or ''. */
 function kindForTool(tool, comment) {
@@ -814,22 +815,22 @@ export function MeasureLayer({ page, zoom, tool, snapObjects = [], snapShapes = 
   let readout = '';
   if (!MEASURE_KIND_SET.has(readoutKind) && readoutKind !== 'calibrate' && kind !== 'calibrate' && !MEASURE_KIND_SET.has(kind)) {
     readout = edit ? ''
-      : kind === 'stamp' ? 'Click to place the stamp'
-        : draft && CLOSED_KINDS.has(draft.kind) ? (draft.touch ? 'Tap the corners, then Done' : 'Click the corners; Enter finishes')
-          : draft?.kind === 'polyline' ? (draft.touch ? 'Tap the points, then Done' : 'Click the points; Enter finishes')
-            : draft?.kind === 'callout' ? 'Click where the text goes' : kind === 'callout' ? 'Click what the callout points at' : '';
+      : kind === 'stamp' ? tr("Click to place the stamp")
+        : draft && CLOSED_KINDS.has(draft.kind) ? (draft.touch ? tr("Tap the corners, then Done") : tr("Click the corners; Enter finishes"))
+          : draft?.kind === 'polyline' ? (draft.touch ? tr("Tap the points, then Done") : tr("Click the points; Enter finishes"))
+            : draft?.kind === 'callout' ? tr("Click where the text goes") : kind === 'callout' ? tr("Click what the callout points at") : '';
   } else if (readoutKind && readoutPoints.length >= 2) {
     if (readoutKind === 'calibrate') {
       const pt = Math.hypot(readoutPoints[1].x - readoutPoints[0].x, readoutPoints[1].y - readoutPoints[0].y);
-      readout = `${formatNumber(pt * PT_IN_METERS * 1000, 1)} mm on the page`;
+      readout = tr("{v1} mm on the page", { v1: formatNumber(pt * PT_IN_METERS * 1000, 1) });
     } else {
       const scale = edit ? items.find(item => item.id === edit.id)?.scale || scaleAt(readoutPoints[0]) : scaleAt(readoutPoints[0]);
       readout = stillReading(formatMeasure(readoutKind, readoutPoints, scale), measure.reading && !edit);
-      if (readoutKind === 'area' && readoutPoints.length < 3) readout = `${draft?.touch ? 'Tap' : 'Click'} the next corner`;
-      if (scale.source === 'default' && !edit && !measure.reading) readout += ' (1:1, not calibrated)';
+      if (readoutKind === 'area' && readoutPoints.length < 3) readout = tr("{v1} the next corner", { v1: draft?.touch ? tr("Tap") : tr("Click") });
+      if (scale.source === 'default' && !edit && !measure.reading) readout += tr(" (1:1, not calibrated)");
     }
   } else if (draft?.kind === 'area' || draft?.kind === 'perimeter') {
-    readout = `${draft?.touch ? 'Tap' : 'Click'} the next corner`;
+    readout = tr("{v1} the next corner", { v1: draft?.touch ? tr("Tap") : tr("Click") });
   }
   const snapType = (draft?.hover && draft.snapped) || hoverPoint?.snapped || '';
   const snapMarker = snapType ? pdfToDisplay(page, draft?.hover || hoverPoint.point) : null;
@@ -853,7 +854,7 @@ export function MeasureLayer({ page, zoom, tool, snapObjects = [], snapShapes = 
         onLostPointerCapture={event => { if (gestureRef.current?.item && gestureRef.current.id === event.pointerId) cancelEdit(); }}
         onPointerLeave={() => setHoverPoint(null)}
         onDoubleClick={active ? drawDoubleClick : undefined}
-        aria-label={active ? `${MEASURE_LABELS[kind] || MARKUP_LABELS[kind] || 'Calibrate scale'}: click on the page` : 'Measurements and markups'}
+        aria-label={active ? tr("{v1}: click on the page", { v1: tr(MEASURE_LABELS[kind]) || MARKUP_LABELS[kind] || tr("Calibrate scale") }) : tr("Measurements and markups")}
       >
         {active && <rect className="oo-pdf-measure-capture" x="0" y="0" width={width} height={height} />}
         {items.map(item => {
@@ -883,7 +884,7 @@ export function MeasureLayer({ page, zoom, tool, snapObjects = [], snapShapes = 
                 return at && (
                   <g key={`add-${index}`} className="oo-pdf-measure-handle is-add" data-insert-at={index + 1} transform={`translate(${at.x} ${at.y})`}
                     onPointerDown={event => editDown(event, item, -1, index + 1)}>
-                    <title>Add a point</title>
+                    <title>{tr("Add a point")}</title>
                     <circle className="oo-pdf-measure-add-reach" r="9" />
                     <circle r="6" />
                     <path d="M-3 0H3M0 -3V3" />
@@ -1009,24 +1010,24 @@ function CalloutTextDialog({ anchor, onApply, onCancel }) {
   useEffect(() => { inputRef.current?.focus(); }, []);
   const submit = async event => {
     event?.preventDefault();
-    if (!value.trim()) { setError('Type the callout text.'); return; }
+    if (!value.trim()) { setError(tr("Type the callout text.")); return; }
     setBusy(true);
-    try { await onApply(value); } catch (applyError) { setError(applyError?.message || 'The callout could not be added.'); setBusy(false); }
+    try { await onApply(value); } catch (applyError) { setError(applyError?.message || tr("The callout could not be added.")); setBusy(false); }
   };
   return (
-    <form className="oo-pdf-measure-calibrate oo-pdf-callout-dialog" data-measure-ui="" onPointerDown={stopAtChip} role="dialog" aria-label="Callout text"
+    <form className="oo-pdf-measure-calibrate oo-pdf-callout-dialog" data-measure-ui="" onPointerDown={stopAtChip} role="dialog" aria-label={tr("Callout text")}
       style={{ left: Math.max(8, Math.min(anchor.x - 20, window.innerWidth - 316)), top: Math.min(anchor.y + 14, window.innerHeight - 170) }}
       onSubmit={submit}
       onKeyDown={event => {
         if (event.key === 'Escape') { event.stopPropagation(); onCancel(); }
         if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) submit(event);
       }}>
-      <strong>Callout</strong>
-      <textarea ref={inputRef} rows="3" aria-label="Callout text" value={value} placeholder="Text"
+      <strong>{tr("Callout")}</strong>
+      <textarea ref={inputRef} rows="3" aria-label={tr("Callout text")} value={value} placeholder={tr("Text")}
         onChange={event => { setValue(event.target.value); setError(''); }} />
       <div className="oo-pdf-measure-calibrate-row">
-        <Button type="submit" variant="primary" busy={busy} title="Ctrl+Enter">Add</Button>
-        <Button onClick={onCancel}>Cancel</Button>
+        <Button type="submit" variant="primary" busy={busy} title={tr("Ctrl+Enter")}>{tr("Add")}</Button>
+        <Button onClick={onCancel}>{tr("Cancel")}</Button>
       </div>
       {error && <span className="oo-pdf-measure-error" role="alert">{error}</span>}
     </form>
@@ -1095,31 +1096,31 @@ function MeasureChip({ item, page, zoom, layerRef, onRemove, onStyle }) {
   }, []);
   if (!MEASURE_KIND_SET.has(item.kind)) {
     return (
-      <div ref={chipRef} className="oo-pdf-measure-chip" data-measure-ui="" onPointerDown={stopAtChip} role="toolbar" aria-label={MARKUP_LABELS[item.kind] || 'Markup'}>
-        <strong>{MARKUP_LABELS[item.kind] || 'Markup'}</strong>
+      <div ref={chipRef} className="oo-pdf-measure-chip" data-measure-ui="" onPointerDown={stopAtChip} role="toolbar" aria-label={MARKUP_LABELS[item.kind] || tr("Markup")}>
+        <strong>{MARKUP_LABELS[item.kind] || tr("Markup")}</strong>
         {item.author && <span className="oo-pdf-measure-chip-kind">{item.author}</span>}
-        <IconButton icon="trash-2" label="Delete" shortcut="Del" size="sm" onClick={onRemove} />
+        <IconButton icon="trash-2" label={tr("Delete")} shortcut={tr("Del")} size="sm" onClick={onRemove} />
       </div>
     );
   }
   // What another program measured in a way Fernwork cannot: its own words, no number of ours.
-  const value = item.beyond ? item.contents.split(/[\r\n]/u)[0] || 'Measured by another program'
+  const value = item.beyond ? item.contents.split(/[\r\n]/u)[0] || tr("Measured by another program")
     : `${formatNumber(item.value, item.scale?.precision ?? 2)} ${item.unitLabel}`;
   return (
-    <div ref={chipRef} className="oo-pdf-measure-chip" data-measure-ui="" onPointerDown={stopAtChip} role="toolbar" aria-label={`${MEASURE_LABELS[item.kind]} measurement`}>
-      <span className="oo-pdf-measure-chip-kind">{MEASURE_LABELS[item.kind]}</span>
+    <div ref={chipRef} className="oo-pdf-measure-chip" data-measure-ui="" onPointerDown={stopAtChip} role="toolbar" aria-label={tr("{v1} measurement", { v1: tr(MEASURE_LABELS[item.kind]) })}>
+      <span className="oo-pdf-measure-chip-kind">{tr(MEASURE_LABELS[item.kind])}</span>
       <strong>{value}</strong>
       {item.kind === 'area' && !item.beyond && Number.isFinite(item.perimeter) && (
         <span>· {formatNumber(item.perimeter, item.scale?.precision ?? 2)} {item.scale?.unitLabel}</span>
       )}
-      {item.scale && (item.scale.label.trim() || !item.unitLabel.trim()) && <span className="oo-pdf-measure-chip-scale">{item.scale.label.trim() || NO_UNIT}</span>}
-      {!item.beyond && <IconButton ref={styleRef} icon="settings" label="Measurement style" size="sm" aria-expanded={styleOpen} onClick={() => setStyleOpen(open => !open)} />}
+      {item.scale && (item.scale.label.trim() || !item.unitLabel.trim()) && <span className="oo-pdf-measure-chip-scale">{item.scale.label.trim() || noUnit()}</span>}
+      {!item.beyond && <IconButton ref={styleRef} icon="settings" label={tr("Measurement style")} size="sm" aria-expanded={styleOpen} onClick={() => setStyleOpen(open => !open)} />}
       {styleOpen && <div data-measure-ui="">
         <DimensionStylePanel anchor={styleRef} kind={item.kind} value={{ ...item.dimension, color: item.color, width: item.width }}
           scaleUnit={item.scale?.unit} ratio={item.scale?.ratio} onChange={onStyle} onClose={() => setStyleOpen(false)}
           onDefault={() => measureStore.setSettings({ color: item.color, width: item.width, dimension: dimensionStyle(item.dimension) })} />
       </div>}
-      <IconButton icon="trash-2" label="Delete measurement" shortcut="Del" size="sm" onClick={onRemove} />
+      <IconButton icon="trash-2" label={tr("Delete measurement")} shortcut={tr("Del")} size="sm" onClick={onRemove} />
     </div>
   );
 }
@@ -1174,7 +1175,7 @@ function MeasureScalePopover({ anchor, mode, measure, target, pageScale, calibra
   useEffect(() => { setReal(null); setFailure(''); }, [draft?.points?.[0]?.x, draft?.points?.[0]?.y, draft?.points?.[1]?.x, draft?.points?.[1]?.y]);
 
   const [choice, setChoice] = useState(null);
-  const de = document.documentElement.lang.startsWith('de');
+  const de = pdfLocale() === 'de';
   const askScope = (title, apply, at) => {
     const items = measurementsForScale(measure.items.filter(item => item.pageId === pageId),
       { viewports: measure.viewports?.[pageId], calibration }, at);
@@ -1184,7 +1185,7 @@ function MeasureScalePopover({ anchor, mode, measure, target, pageScale, calibra
   if (choice) {
     const count = choice.ids.size;
     const finish = ids => { setChoice(null); choice.apply(ids); };
-    return <PopoverPanel anchor={anchor} align="start" title={choice.title} label="Scale" onClose={onClose}>
+    return <PopoverPanel anchor={anchor} align="start" title={choice.title} label={tr("Scale")} onClose={onClose}>
       <Button block variant="primary" autoFocus onClick={() => finish(new Set())}>
         {de ? 'Nur für neue Maße' : 'New measurements only'}
       </Button>
@@ -1206,9 +1207,9 @@ function MeasureScalePopover({ anchor, mode, measure, target, pageScale, calibra
   };
 
   if (mode === 'step1') {
-    return <PopoverPanel anchor={anchor} align="start" title="Calibrate · step 1 of 2" label="Calibrate scale" closeOnOutside={false}
-      onClose={onClose} footer={<Button onClick={() => onClose('button')}>Cancel</Button>}>
-      <Note>Draw a line on the plan whose real length you know, for example a dimension or a boundary: {touch ? 'tap' : 'click'} its start, then its end.</Note>
+    return <PopoverPanel anchor={anchor} align="start" title={tr("Calibrate · step 1 of 2")} label={tr("Calibrate scale")} closeOnOutside={false}
+      onClose={onClose} footer={<Button onClick={() => onClose('button')}>{tr("Cancel")}</Button>}>
+      <Note>{tr("Draw a line on the plan whose real length you know, for example a dimension or a boundary:")} {touch ? tr("tap") : tr("click")} {tr("its start, then its end.")}</Note>
     </PopoverPanel>;
   }
 
@@ -1225,7 +1226,7 @@ function MeasureScalePopover({ anchor, mode, measure, target, pageScale, calibra
     const deviation = result ? Math.abs(result.factor - 1) : 0;
     const impliedRatio = result ? roundRatio((real * MEASURE_UNITS[unit].meters) / (lengthPt * PT_IN_METERS)) : 0;
     const suggestScale = Boolean(result) && impliedRatio > 0 && (!pageScale || deviation > SCALE_MISMATCH);
-    const error = real != null && !(real > 0) ? 'Enter a length above 0.' : null;
+    const error = real != null && !(real > 0) ? tr("Enter a length above 0.") : null;
     const apply = (value = real) => {
       if (busy || !resultFor(value)) return;
       askScope(de ? 'Kalibrierung anwenden' : 'Apply calibration', recalculate => calibrate(value, recalculate));
@@ -1238,54 +1239,54 @@ function MeasureScalePopover({ anchor, mode, measure, target, pageScale, calibra
         await measure.actions.calibrate?.({ pageId, points: draft.points, length: value, unit, recalculate });
         onFinishCalibration();
       } catch (applyError) {
-        setFailure(applyError?.message || 'The calibration could not be computed.');
+        setFailure(applyError?.message || tr("The calibration could not be computed."));
         setBusy(false);
       }
     };
-    return <PopoverPanel anchor={anchor} align="start" title="Calibrate · step 2 of 2" label="Calibrate scale" closeOnOutside={false}
+    return <PopoverPanel anchor={anchor} align="start" title={tr("Calibrate · step 2 of 2")} label={tr("Calibrate scale")} closeOnOutside={false}
       onClose={onClose}
-      footer={<><Button onClick={() => onClose('button')}>Cancel</Button>
-        <Button variant="primary" disabled={!result} busy={busy} onClick={() => apply()}>Apply</Button></>}>
-      <ValueRow label="Measured" actions={<Button variant="quiet" size="sm" icon="rotate-ccw"
-        onClick={() => measureStore.set({ calibrationDraft: null })}>Draw again</Button>}>{measured}</ValueRow>
+      footer={<><Button onClick={() => onClose('button')}>{tr("Cancel")}</Button>
+        <Button variant="primary" disabled={!result} busy={busy} onClick={() => apply()}>{tr("Apply")}</Button></>}>
+      <ValueRow label={tr("Measured")} actions={<Button variant="quiet" size="sm" icon="rotate-ccw"
+        onClick={() => measureStore.set({ calibrationDraft: null })}>{tr("Draw again")}</Button>}>{measured}</ValueRow>
       <FieldRow>
-        <NumberField label="Real length" value={real} error={error || failure || undefined} placeholder="e.g. 24.5"
+        <NumberField label={tr("Real length")} value={real} error={error || failure || undefined} placeholder="e.g. 24.5"
           onCommit={setReal} onDraft={value => setReal(Number.isFinite(value) ? value : null)}
           onSubmit={value => { setReal(value); void apply(value); }} autoFocus />
-        <Select label="Unit" width="sm" value={unit} options={UNIT_OPTIONS}
+        <Select label={tr("Unit")} width="sm" value={unit} options={UNIT_OPTIONS}
           onChange={value => { onUnit(value); measureStore.setSettings({ unit: value }); }} />
       </FieldRow>
-      {result && !suggestScale && <Note tone="success">Correction {factorText(result.factor)}{pageScale ? ` on ${ratioLabel(pageScale.label)}` : ''}.</Note>}
+      {result && !suggestScale && <Note tone="success">{tr("Correction")} {factorText(result.factor)}{pageScale ? tr(" on {v1}", { v1: ratioLabel(pageScale.label) }) : ''}.</Note>}
       {result && suggestScale && <>
         <Note tone="warning">{pageScale
-          ? `Deviates ${Math.round(deviation * 100)} % from ${ratioLabel(pageScale.label)}. This looks like a wrong scale, not a distorted scan.`
-          : 'No scale is set. A scale is usually better than a correction on 1 : 1.'}</Note>
-        <Button block onClick={() => applyRatio(impliedRatio, unit)}>Set scale 1 : {impliedRatio} instead</Button>
+          ? tr("Deviates {v1} % from {v2}. This looks like a wrong scale, not a distorted scan.", { v1: Math.round(deviation * 100), v2: ratioLabel(pageScale.label) })
+          : tr("No scale is set. A scale is usually better than a correction on 1 : 1.")}</Note>
+        <Button block onClick={() => applyRatio(impliedRatio, unit)}>{tr("Set scale 1 :")} {impliedRatio} {tr("instead")}</Button>
       </>}
     </PopoverPanel>;
   }
 
   const ratio = pageScale?.ratio ? Number(pageScale.ratio.toPrecision(6)) : null;
-  return <PopoverPanel anchor={anchor} align="start" title="Scale" label="Scale" onClose={onClose}>
+  return <PopoverPanel anchor={anchor} align="start" title={tr("Scale")} label={tr("Scale")} onClose={onClose}>
     <FieldRow>
-      <NumberField label="Scale 1 :" labelPosition="start" width="sm" value={ratio} placeholder="e.g. 500" min={0.01}
+      <NumberField label={tr("Scale 1 :")} labelPosition="start" width="sm" value={ratio} placeholder="e.g. 500" min={0.01}
         transform={ratioFromText} onCommit={value => applyRatio(value)} />
-      <Select label="Unit" labelPosition="hidden" value={unit} options={UNIT_OPTIONS}
+      <Select label={tr("Unit")} labelPosition="hidden" value={unit} options={UNIT_OPTIONS}
         onChange={value => { if (ratio) applyRatio(ratio, value, true); else { onUnit(value); measureStore.setSettings({ unit: value }); } }} />
     </FieldRow>
-    {!pageScale && !calibrated && <Note tone="warning">Without a scale the tool measures 1 : 1 in paper units.</Note>}
+    {!pageScale && !calibrated && <Note tone="warning">{tr("Without a scale the tool measures 1 : 1 in paper units.")}</Note>}
     {target.several && <Note>{target.chosen
-      ? 'This plan has several scales. This one is for the drawing you measured or chose last; the others keep theirs.'
-      : 'This plan has several scales. To change the scale of a drawing on it, measure in that drawing first.'}</Note>}
-    {calibrated && !target.several && <Note>Changing the scale resets the calibration.</Note>}
-    {unsupported && <Note tone="warning">This page also has a {unsupported.unsupported} viewport, which {product().name} cannot measure with.</Note>}
-    <PanelSection flush title="Calibration">
+      ? tr("This plan has several scales. This one is for the drawing you measured or chose last; the others keep theirs.")
+      : tr("This plan has several scales. To change the scale of a drawing on it, measure in that drawing first.")}</Note>}
+    {calibrated && !target.several && <Note>{tr("Changing the scale resets the calibration.")}</Note>}
+    {unsupported && <Note tone="warning">{tr("This page also has a {v1} viewport, which {v2} cannot measure with.", { v1: unsupported.unsupported, v2: product().name })}</Note>}
+    <PanelSection flush title={tr("Calibration")}>
       {calibrated
-        ? <ValueRow label="Correction" actions={<Button variant="quiet" size="sm" icon="rotate-ccw"
+        ? <ValueRow label={tr("Correction")} actions={<Button variant="quiet" size="sm" icon="rotate-ccw"
           onClick={() => askScope(de ? 'Kalibrierung zurücksetzen' : 'Reset calibration',
-            recalculate => measure.actions.resetCalibration?.({ pageId, recalculate }))}>Reset</Button>}>{factorText(calibration.factor)}</ValueRow>
-        : <Note>Corrects distortion of scans and prints: draw a line of known length and enter it.</Note>}
-      <Button block icon="ruler" onClick={onCalibrate}>{calibrated ? 'Calibrate again' : 'Calibrate'}</Button>
+            recalculate => measure.actions.resetCalibration?.({ pageId, recalculate }))}>{tr("Reset")}</Button>}>{factorText(calibration.factor)}</ValueRow>
+        : <Note>{tr("Corrects distortion of scans and prints: draw a line of known length and enter it.")}</Note>}
+      <Button block icon="ruler" onClick={onCalibrate}>{calibrated ? tr("Calibrate again") : tr("Calibrate")}</Button>
     </PanelSection>
   </PopoverPanel>;
 }
@@ -1293,12 +1294,12 @@ function MeasureScalePopover({ anchor, mode, measure, target, pageScale, calibra
 /** The measurements popover: how many, line width (phones keep it out of the bar), CSV export. */
 function MeasureListPopover({ anchor, measure, pageCount, narrow, onClose }) {
   const count = measure.items.length;
-  return <PopoverPanel anchor={anchor} align="start" title="Measurements" label="Measurements" onClose={onClose} width={280}>
-    <ValueRow label="Document">{count}</ValueRow>
-    <ValueRow label="This page">{pageCount}</ValueRow>
-    {narrow && <NumberField label="Line width" width="sm" value={measure.settings.width} unit="pt" min={0.25} max={20} step={0.25}
+  return <PopoverPanel anchor={anchor} align="start" title={tr("Measurements")} label={tr("Measurements")} onClose={onClose} width={280}>
+    <ValueRow label={tr("Document")}>{count}</ValueRow>
+    <ValueRow label={tr("This page")}>{pageCount}</ValueRow>
+    {narrow && <NumberField label={tr("Line width")} width="sm" value={measure.settings.width} unit="pt" min={0.25} max={20} step={0.25}
       onCommit={width => measureStore.setSettings({ width })} />}
-    <Button block icon="download" disabled={!count} onClick={() => measure.actions.exportCsv?.()}>Export as CSV</Button>
+    <Button block icon="download" disabled={!count} onClick={() => measure.actions.exportCsv?.()}>{tr("Export as CSV")}</Button>
   </PopoverPanel>;
 }
 
@@ -1348,40 +1349,40 @@ export function MeasureOptionsBar({ tool, onToolChange }) {
   const leaveCalibration = () => { measureStore.set({ calibrationDraft: null }); onToolChange?.('measure-distance'); };
   const unsupported = viewports.find(viewport => viewport.unsupported);
   // AutoCAD writes a factor without a unit or a name for the scale: the numbers are right, in drawing units.
-  const scaleText = summary.scale.trim() ? ratioLabel(summary.scale) : pageScale ? NO_UNIT : '1 : 1';
-  const several = target.several ? 'This plan has several scales, each drawing on it its own.' : undefined;
-  const title = several || !unsupported ? several : `This page also has a ${unsupported.unsupported} viewport, which ${product().name} cannot measure with.`;
+  const scaleText = summary.scale.trim() ? ratioLabel(summary.scale) : pageScale ? noUnit() : '1 : 1';
+  const several = target.several ? tr("This plan has several scales, each drawing on it its own.") : undefined;
+  const title = several || !unsupported ? several : tr("This page also has a {v1} viewport, which {v2} cannot measure with.", { v1: unsupported.unsupported, v2: product().name });
   const count = measure.items.length;
-  const countTitle = `${count} measurement${count === 1 ? '' : 's'}${pageItems.length !== count ? ` (${pageItems.length} on this page)` : ''}`;
+  const countTitle = tr.plural("{n} measurement{v3}", "{n} measurements{v3}", count, { v3: pageItems.length !== count ? tr(" ({v1} on this page)", { v1: pageItems.length }) : '' });
   const toggleScale = () => (calibrating ? leaveCalibration() : setOpenPanel(value => (value === 'scale' ? '' : 'scale')));
   return (<>
-    <UiToolOptionsBar label={`${active?.label || 'Measure'} options`} closeLabel="Close measure tool" onClose={close} {...drawing?.confirm}
+    <UiToolOptionsBar label={tr("{v1} options", { v1: active?.label || tr("Measure") })} closeLabel={tr("Close measure tool")} onClose={close} {...drawing?.confirm}
       className={`oo-pdf-contextbar oo-pdf-measure-options tool-${tool}`}>
-      <ToolOptionsGroup label="Scale">
+      <ToolOptionsGroup label={tr("Scale")}>
         {!pageScale && !calibrated
           ? <ToolOptionsStatus ref={scaleRef} tone="warning" icon="triangle-alert" iconEnd={tight ? undefined : 'chevron-down'} open={scaleOpen}
-            title={title || 'No scale is set: distances are measured 1 : 1 in paper units. Set a scale or calibrate.'}
-            onClick={toggleScale}>{slowReading ? 'Reading scale…' : narrow ? 'No scale' : 'Scale not set'}</ToolOptionsStatus>
+            title={title || tr("No scale is set: distances are measured 1 : 1 in paper units. Set a scale or calibrate.")}
+            onClick={toggleScale}>{slowReading ? tr("Reading scale…") : narrow ? tr("No scale") : tr("Scale not set")}</ToolOptionsStatus>
           : <Button ref={scaleRef} variant="quiet" icon={tight ? undefined : 'ruler'} iconEnd={tight ? undefined : 'chevron-down'} open={scaleOpen}
-            title={title || (calibrated ? `Scale and calibration (${factorText(calibration.factor)})` : 'Scale and calibration')}
+            title={title || (calibrated ? tr("Scale and calibration ({v1})", { v1: factorText(calibration.factor) }) : tr("Scale and calibration"))}
             className="oo-pdf-measure-scale" onClick={toggleScale}>
             <b>{scaleText}</b>
-            {calibrated && !narrow ? <span className="oo-pdf-measure-factor"> · {pageScale ? factorText(calibration.factor) : 'calibrated'}</span> : null}
+            {calibrated && !narrow ? <span className="oo-pdf-measure-factor"> · {pageScale ? factorText(calibration.factor) : tr("calibrated")}</span> : null}
             {calibrated && narrow ? <span className="oo-pdf-measure-factor"> ✓</span> : null}
-            {target.several && !target.chosen && !narrow ? <span className="oo-pdf-measure-factor"> · several scales</span> : null}
+            {target.several && !target.chosen && !narrow ? <span className="oo-pdf-measure-factor"> {tr("· several scales")}</span> : null}
           </Button>}
       </ToolOptionsGroup>
-      {drawing ? drawing.group : <ToolOptionsGroup label="Line">
-        <ColorWell label="Measurement colour" value={measure.settings.color} onChange={color => measureStore.setSettings({ color })} />
-        {!narrow && <NumberField label="Line width" labelPosition="hidden" width="xs" value={measure.settings.width} unit="pt" min={0.25} max={20} step={0.25}
+      {drawing ? drawing.group : <ToolOptionsGroup label={tr("Line")}>
+        <ColorWell label={tr("Measurement colour")} value={measure.settings.color} onChange={color => measureStore.setSettings({ color })} />
+        {!narrow && <NumberField label={tr("Line width")} labelPosition="hidden" width="xs" value={measure.settings.width} unit="pt" min={0.25} max={20} step={0.25}
           onCommit={width => measureStore.setSettings({ width })} />}
-        {!calibrating && <IconButton ref={styleRef} icon="settings" label="Measurement style" aria-expanded={openPanel === 'style'}
+        {!calibrating && <IconButton ref={styleRef} icon="settings" label={tr("Measurement style")} aria-expanded={openPanel === 'style'}
           onClick={() => setOpenPanel(value => (value === 'style' ? '' : 'style'))} />}
       </ToolOptionsGroup>}
-      {!drawing && <ToolOptionsGroup label="Measurements">
+      {!drawing && <ToolOptionsGroup label={tr("Measurements")}>
         <Button ref={listRef} variant="quiet" icon="list" iconEnd={tight ? undefined : 'chevron-down'} open={openPanel === 'list'} title={countTitle}
-          aria-label={`Measurements: ${countTitle}`} onClick={() => setOpenPanel(value => (value === 'list' ? '' : 'list'))}>
-          <span className="oo-pdf-measure-count">{narrow ? count : `${count} measurement${count === 1 ? '' : 's'}`}</span>
+          aria-label={tr("Measurements: {countTitle}", { countTitle })} onClick={() => setOpenPanel(value => (value === 'list' ? '' : 'list'))}>
+          <span className="oo-pdf-measure-count">{narrow ? count : tr.plural("{n} measurement", "{n} measurements", count)}</span>
         </Button>
       </ToolOptionsGroup>}
     </UiToolOptionsBar>

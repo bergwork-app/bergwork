@@ -1,3 +1,4 @@
+import { t as tr, fmt } from '../i18n.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { icon } from '../../../../web-kit/src/icons.js';
 import { Button, Checkbox, NumberField, Select } from '../ui/index.js';
@@ -6,12 +7,12 @@ import { displayPageGuides, EMPTY_GUIDES, GUIDE_UNITS, MAX_PAGE_GUIDES, rulerTic
 
 const guideId = () => `guide-${crypto.randomUUID()}`;
 const GUIDE_UNIT_OPTIONS = [
-  { value: 'pt', label: 'Points (pt)' }, { value: 'mm', label: 'Millimeters (mm)' }, { value: 'in', label: 'Inches (in)' },
+  { value: 'pt', get label() { return tr("Points (pt)"); } }, { value: 'mm', get label() { return tr("Millimeters (mm)"); } }, { value: 'in', get label() { return tr("Inches (in)"); } },
 ];
 const dimensions = page => Math.abs(Number(page.rotation || 0) % 180) === 90
   ? { width: page.height, height: page.width } : { width: page.width, height: page.height };
-const orientation = axis => axis === 'x' ? 'Vertical' : 'Horizontal';
-const compact = value => String(Number(value.toFixed(2)));
+const orientation = axis => axis === 'x' ? tr("Vertical") : tr("Horizontal");
+const compact = value => fmt.number(value, { maximumFractionDigits: 2, useGrouping: false });
 const withGuide = (guides, next) => guides.some(guide => guide.id === next.id)
   ? guides.map(guide => guide.id === next.id ? next : guide) : [...guides, next];
 
@@ -37,33 +38,33 @@ export function PlacementSettings({ docId, page, guides = EMPTY_GUIDES, snapEnab
   const full = disabled || !page || guides.length >= MAX_PAGE_GUIDES;
   // Building blocks (ui/): a checkbox grid that cannot glue the box to its text (PDF-F13), the editor's own select,
   // fields and buttons.
-  return <div className={className} role="group" aria-label="Placement options">
+  return <div className={className} role="group" aria-label={tr("Placement options")}>
     <div className="oo-pdf-placement-toggles">
-      <Checkbox label="Snap to edges and centers" checked={snapEnabled} onChange={value => onSnapEnabledChange?.(value)}
-        title="Snap moved and resized objects to page edges, centers and other objects. Hold Alt to move freely." />
-      <Checkbox label="Show rulers" checked={rulersVisible} onChange={value => onRulersVisibleChange(value)}
-        title="Show rulers around the page. Drag from a ruler to add a guide." />
-      <Checkbox label="Show drawing guides" checked={guidesVisible} onChange={value => onGuidesVisibleChange(value)}
-        title="Show drawing guides. Guides are saved with the project and never exported." />
+      <Checkbox label={tr("Snap to edges and centers")} checked={snapEnabled} onChange={value => onSnapEnabledChange?.(value)}
+        title={tr("Snap moved and resized objects to page edges, centers and other objects. Hold Alt to move freely.")} />
+      <Checkbox label={tr("Show rulers")} checked={rulersVisible} onChange={value => onRulersVisibleChange(value)}
+        title={tr("Show rulers around the page. Drag from a ruler to add a guide.")} />
+      <Checkbox label={tr("Show drawing guides")} checked={guidesVisible} onChange={value => onGuidesVisibleChange(value)}
+        title={tr("Show drawing guides. Guides are saved with the project and never exported.")} />
     </div>
-    <Select label="Ruler units" value={unit} onChange={onUnitChange} width="full" options={GUIDE_UNIT_OPTIONS} />
-    <section className="oo-pdf-placement-guides" aria-label="Drawing guides">
-      <h3 className="oo-pdf-placement-heading">Drawing guides</h3>
+    <Select label={tr("Ruler units")} value={unit} onChange={onUnitChange} width="full" options={GUIDE_UNIT_OPTIONS} />
+    <section className="oo-pdf-placement-guides" aria-label={tr("Drawing guides")}>
+      <h3 className="oo-pdf-placement-heading">{tr("Drawing guides")}</h3>
       <div className="oo-pdf-guide-actions">
-        <Button icon="plus" block disabled={full} aria-label="Add vertical guide" title="Add a vertical guide at the page center"
-          onClick={() => add('x')}>Vertical</Button>
-        <Button icon="plus" block disabled={full} aria-label="Add horizontal guide" title="Add a horizontal guide at the page center"
-          onClick={() => add('y')}>Horizontal</Button>
+        <Button icon="plus" block disabled={full} aria-label={tr("Add vertical guide")} title={tr("Add a vertical guide at the page center")}
+          onClick={() => add('x')}>{tr("Vertical")}</Button>
+        <Button icon="plus" block disabled={full} aria-label={tr("Add horizontal guide")} title={tr("Add a horizontal guide at the page center")}
+          onClick={() => add('y')}>{tr("Horizontal")}</Button>
       </div>
       {displayed.map((guide, index) => <div className="oo-pdf-guide-setting" key={guide.id} data-guide-setting={guide.id}>
-        <NumberField label={`${orientation(guide.axis)} guide ${index + 1} (${unit})`} value={guide.position / factor}
+        <NumberField label={tr("{v1} guide {v2} ({unit})", { v1: orientation(guide.axis), v2: index + 1, unit })} value={guide.position / factor}
           min={0} max={size[guide.axis === 'x' ? 'width' : 'height'] / factor} step={unit === 'in' ? 0.1 : 1}
           key={`${docId}:${page.id}:${guide.id}:${page.rotation}:${unit}`} disabled={disabled}
           onCommit={position => replace(guide.id, guide.axis, position * factor)} />
-        <Button variant="quiet" icon="x" disabled={disabled} aria-label={`Delete ${orientation(guide.axis).toLowerCase()} guide ${index + 1}`}
-          title="Delete guide" onClick={() => onChange(docId, page.id, guides.filter(item => item.id !== guide.id))}>Delete</Button>
+        <Button variant="quiet" icon="x" disabled={disabled} aria-label={tr("Delete {v1} guide {v2}", { v1: orientation(guide.axis).toLowerCase(), v2: index + 1 })}
+          title={tr("Delete guide")} onClick={() => onChange(docId, page.id, guides.filter(item => item.id !== guide.id))}>{tr("Delete")}</Button>
       </div>)}
-      {guides.length >= MAX_PAGE_GUIDES && <p className="oo-pdf-placement-limit" role="status">Maximum of {MAX_PAGE_GUIDES} guides on this page.</p>}
+      {guides.length >= MAX_PAGE_GUIDES && <p className="oo-pdf-placement-limit" role="status">{tr("Maximum of")} {MAX_PAGE_GUIDES} {tr("guides on this page.")}</p>}
     </section>
   </div>;
 }
@@ -88,9 +89,9 @@ export function PlacementOptions(props) {
   }, []);
   const activeCount = (snapEnabled ? 1 : 0) + (rulersVisible ? 1 : 0) + (guidesVisible ? 1 : 0);
   return <details ref={host} className={`oo-pdf-placement-options ${activeCount ? 'is-active' : ''}`}>
-    <summary aria-label="Positioning: snapping, rulers and guides" title="Snapping, rulers and guides">
+    <summary aria-label={tr("Positioning: snapping, rulers and guides")} title={tr("Snapping, rulers and guides")}>
       <span className="oo-pdf-icon" aria-hidden="true" dangerouslySetInnerHTML={{ __html: summaryIcon }} />
-      <span className="oo-pdf-placement-summary-label">Positioning</span>
+      <span className="oo-pdf-placement-summary-label">{tr("Positioning")}</span>
       {activeCount > 0 && <span className="oo-pdf-placement-count" aria-hidden="true">{activeCount}</span>}
     </summary>
     <PlacementSettings {...props} />
@@ -193,8 +194,8 @@ export function PagePlacementGuides({ docId, page, zoom, guides = EMPTY_GUIDES, 
   return <div ref={host} className="oo-pdf-placement-overlay" style={{ width: size.width * zoom, height: size.height * zoom }}>
     {rulersVisible && ['x', 'y'].map(axis => <div key={axis} className={`oo-pdf-ruler axis-${axis}`}
       role="button" tabIndex={disabled ? -1 : 0} aria-disabled={disabled}
-      aria-label={`${axis === 'x' ? 'Top' : 'Left'} ruler (${unit}); drag to add ${axis === 'x' ? 'horizontal' : 'vertical'} guide`}
-      title={`Drag to add a ${axis === 'x' ? 'horizontal' : 'vertical'} guide; Enter adds one at the center`}
+      aria-label={tr("{v1} ruler ({unit}); drag to add {v3} guide", { v1: axis === 'x' ? tr("Top") : tr("Left"), unit, v3: axis === 'x' ? tr("horizontal") : tr("vertical") })}
+      title={tr("Drag to add a {v1} guide; Enter adds one at the center", { v1: axis === 'x' ? tr("horizontal") : tr("vertical") })}
       onPointerDown={event => start(event, axis === 'x' ? 'y' : 'x')} {...events}
       onKeyDown={event => {
         if (!['Enter', ' '].includes(event.key) || disabled || guides.length >= MAX_PAGE_GUIDES) return;
@@ -215,8 +216,8 @@ export function PagePlacementGuides({ docId, page, zoom, guides = EMPTY_GUIDES, 
       <div className={`oo-pdf-manual-guide axis-${guide.axis}`} data-pdf-manual-guide={guide.id} data-guide-position={guide.position}
         aria-hidden="true" style={guide.axis === 'x' ? { left: guide.position * zoom } : { top: guide.position * zoom }} />
       {(rulersVisible || draft?.id === guide.id) && <button type="button" className={`oo-pdf-guide-handle axis-${guide.axis}`}
-        disabled={disabled} aria-label={`${orientation(guide.axis)} guide at ${compact(guide.position / factor)} ${unit}`}
-        title="Drag to move; arrow keys adjust; Delete removes; Escape cancels a drag"
+        disabled={disabled} aria-label={tr("{v1} guide at {v2} {unit}", { v1: orientation(guide.axis), v2: compact(guide.position / factor), unit })}
+        title={tr("Drag to move; arrow keys adjust; Delete removes; Escape cancels a drag")}
         style={guide.axis === 'x' ? { left: Math.max(0, Math.min(size.width * zoom - 44, guide.position * zoom - 22)) }
           : { top: Math.max(0, Math.min(size.height * zoom - 44, guide.position * zoom - 22)) }}
         onPointerDown={event => start(event, guide.axis, guide)} {...events} onKeyDown={event => key(event, guide)}>

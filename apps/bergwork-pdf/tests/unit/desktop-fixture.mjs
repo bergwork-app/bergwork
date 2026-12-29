@@ -1,3 +1,4 @@
+import { t as tr } from '../../../../packages/pdf-editor/src/pdf-editor/i18n.js';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 
@@ -37,6 +38,7 @@ export function desktop() {
   const nativeFileOf = value => value;
   const useDesktopWindow = make(bridge.slice(bridge.indexOf('export function useDesktopWindow')).replace('export ', '') +
     '\nreturn useDesktopWindow', {
+    tr,
     useRef: current => ({ current }), useEffect: fn => fn(), useState: initial => [initial, noop],
     nextFrame: async () => {}, flushSync: fn => fn(), document: {}, SESSION_START_MS: 100,
   });

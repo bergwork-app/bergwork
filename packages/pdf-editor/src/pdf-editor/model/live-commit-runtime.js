@@ -8,6 +8,7 @@
 //   after a commit.
 // - Small plain helpers the shell and TextItem share with it (`clonePlain`, `firstFinite`, `selectionItemKey`,
 //   `richTextDocumentForSourceCommit`, layer keys, page geometry).
+import { t as tr } from '../i18n.js';
 import { showToast as showNotification } from '../../../../web-kit/src/toast.js';
 import { log } from '../../../../web-kit/src/debug-log.js';
 import { normalizeLayerPresentation } from './layer-presentation.js';
@@ -37,7 +38,12 @@ import { replaceRichTextPlainProjection } from './rich-text-document.js';
 export const PERSISTENT_TOAST_ACTIONS = Object.freeze(['Load again', 'Retry']);
 export function showToast(message, type = 'info', duration = undefined, options = undefined) {
   const keep = type === 'error' || PERSISTENT_TOAST_ACTIONS.includes(options?.action?.label);
-  return showNotification(message, type, keep ? 0 : duration, options);
+  const translated = options?.action ? { ...options, action: { ...options.action, label: tr(options.action.label) } } : options;
+  return showNotification(tr(message), type, keep ? 0 : duration, {
+    ...translated,
+    dismissLabel: tr("Dismiss notification"),
+    repeatLabel: n => tr("{n} notifications", { n }),
+  });
 }
 
 export const PDF_CANCEL_DEPENDENT_DRAG_EVENT = 'oo-pdf-cancel-dependent-drag';

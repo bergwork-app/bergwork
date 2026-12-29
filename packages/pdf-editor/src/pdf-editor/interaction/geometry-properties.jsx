@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n.js';
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { displayGeometryNumber, displayRestingNumber, existingDimensionMinimum } from './geometry-number.js';
 import { PropSection } from './inspector-controls.jsx';
@@ -183,7 +184,7 @@ export function GeometryNumber({ label, value, min, max, step = 1, onCommit, dis
     setDraft(draftRef.current);
     finish();
   }, sizeShortcut && !disabled);
-  const rangeMessage = invalid ? (min != null && max != null ? `Enter a number between ${min} and ${max}.` : min != null ? `Enter a number of at least ${min}.` : 'Enter a valid number.') : null;
+  const rangeMessage = invalid ? (min != null && max != null ? tr("Enter a number between {min} and {max}.", { min, max }) : min != null ? tr("Enter a number of at least {min}.", { min }) : tr("Enter a valid number.")) : null;
   return (
     <Field label={label} labelPosition={prefix || hideLabel ? 'hidden' : labelPosition} htmlFor={inputId} width={width}>
       <Input ref={inputRef} id={inputId} label={label} prefix={prefix} unit={unit} numeric size="md" onStep={stepBy}
@@ -228,9 +229,9 @@ const UNIT_OPTIONS = [{ value: 'pt', label: 'pt' }, { value: 'mm', label: 'mm' }
  */
 export function GeometrySection({ summary, fields, rotateButtons, children, className }) {
   const [unit, setUnit] = useState('pt');
-  return <PropSection sectionKey="geometry" title="Position & size" summary={summary} className={className}
-    actions={fields ? <Select label="Position units" labelPosition="hidden" size="sm" width="xs" value={unit} onChange={setUnit}
-      options={UNIT_OPTIONS} className="oo-pdf-geometry-unit" title="Measured from the page's top left corner" /> : null}>
+  return <PropSection sectionKey="geometry" title={tr("Position & size")} summary={summary} className={className}
+    actions={fields ? <Select label={tr("Position units")} labelPosition="hidden" size="sm" width="xs" value={unit} onChange={setUnit}
+      options={UNIT_OPTIONS} className="oo-pdf-geometry-unit" title={tr("Measured from the page's top left corner")} /> : null}>
     {fields && <GeometryProperties {...fields} unit={unit} rotateButtons={rotateButtons} />}
     {!fields && rotateButtons}
     {children}
@@ -251,7 +252,7 @@ export function GeometryProperties({ item, dimensions = item, text = false, keep
     setRotation('0');
   };
   const field = (key, index) => (
-    <GeometryNumber key={key} label={['X', 'Y', 'Width', 'Height'][index]} prefix={['X', 'Y', 'W', 'H'][index]}
+    <GeometryNumber key={key} label={['X', 'Y', tr("Width"), tr("Height")][index]} prefix={['X', 'Y', 'W', 'H'][index]}
       draftKey={`${draftScope}:${unit}:${key}`}
       value={Number(dimensions[key] || 0) / factor}
       step={unit === 'in' ? 0.01 : unit === 'mm' ? 0.1 : 1}
@@ -261,20 +262,20 @@ export function GeometryProperties({ item, dimensions = item, text = false, keep
   );
   const hasAngle = canRotate && Number.isFinite(orientationDegrees);
   return (
-    <fieldset className="oo-pdf-geometry" aria-label="Position and size" key={unit}>
+    <fieldset className="oo-pdf-geometry" aria-label={tr("Position and size")} key={unit}>
       <FieldRow>{field('x', 0)}{field('y', 1)}</FieldRow>
       <FieldRow className="oo-pdf-geometry-size">
         {field('w', 2)}{field('h', 3)}
-        {canKeepRatio && <ToggleButton setting label="Keep proportions" icon={lock ? 'link' : 'unlink'} pressed={lock}
+        {canKeepRatio && <ToggleButton setting label={tr("Keep proportions")} icon={lock ? 'link' : 'unlink'} pressed={lock}
           disabled={keepRatioDisabled} onPressedChange={value => { setLock(value); onKeepRatioChange?.(value); }} />}
       </FieldRow>
-      {hasAngle && <span className="oo-ui-sr-only" aria-label="Selection angle">
-        Angle: {displayNumber((orientationDegrees % 360 + 360) % 360)}°
+      {hasAngle && <span className="oo-ui-sr-only" data-pdf-action="Selection angle" aria-label={tr("Selection angle")}>
+        {tr("Angle:")} {displayNumber((orientationDegrees % 360 + 360) % 360)}°
       </span>}
       {hasAngle && <FieldRow>
         <GeometryNumber
           draftKey={`${draftScope}:angle`} prefix={<UiIcon name="rotate-cw" />} unit="°"
-          label="Angle (°)" value={(orientationDegrees % 360 + 360) % 360}
+          label={tr("Angle (°)")} value={(orientationDegrees % 360 + 360) % 360}
           onCommit={value => {
             const next = (value % 360 + 360) % 360;
             const current = (orientationDegrees % 360 + 360) % 360;
@@ -287,9 +288,9 @@ export function GeometryProperties({ item, dimensions = item, text = false, keep
       {/* "Rotate by" only where there is no Angle field to type into (e.g. a mixed selection). */}
       {canRotate && !Number.isFinite(orientationDegrees) && <form className="oo-pdf-geometry-rotation" onSubmit={applyRotation}>
         <FieldRow>
-          <Input label="Rotate by (°)" prefix={<UiIcon name="rotate-cw" />} unit="°" inputMode="decimal" numeric value={rotation}
+          <Input label={tr("Rotate by (°)")} prefix={<UiIcon name="rotate-cw" />} unit="°" inputMode="decimal" numeric value={rotation}
             onStep={(direction, modifiers) => setRotation(stepNumberText(rotation, direction, modifiers))}
-            title="Positive angles rotate clockwise" onChange={event => setRotation(event.target.value)}
+            title={tr("Positive angles rotate clockwise")} onChange={event => setRotation(event.target.value)}
             onKeyDown={event => {
               event.stopPropagation();
               if (event.key === 'Escape') {
@@ -297,7 +298,7 @@ export function GeometryProperties({ item, dimensions = item, text = false, keep
                 setRotation('0');
               }
             }} />
-          <Button type="submit" disabled={!rotation.trim() || !Number.isFinite(Number(rotation)) || Number(rotation) % 360 === 0}>Rotate</Button>
+          <Button type="submit" disabled={!rotation.trim() || !Number.isFinite(Number(rotation)) || Number(rotation) % 360 === 0}>{tr("Rotate")}</Button>
         </FieldRow>
       </form>}
     </fieldset>

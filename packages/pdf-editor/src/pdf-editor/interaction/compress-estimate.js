@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n.js';
 // The Optimize panel's expected size (C1): the chosen mode runs once in the background on the current document and
 // the panel shows the result before anything is downloaded; "Optimize" then hands out that same file when the document
 // has not changed since. Raster copies are not estimated (a page render each), they keep their confirmation card.
@@ -71,12 +72,12 @@ export function useCompressEstimate(estimate, key, enabled) {
 
 /** The panel line for an estimate, or '' when there is nothing to say. */
 export function compressEstimateText(estimate, formatFileSize) {
-  if (estimate.state === 'busy') return 'Working out the expected size…';
-  if (estimate.state === 'failed') return 'The expected size could not be worked out; Optimize still tries.';
+  if (estimate.state === 'busy') return tr('Working out the expected size…');
+  if (estimate.state === 'failed') return tr('The expected size could not be worked out; Optimize still tries.');
   if (estimate.state !== 'ready') return '';
   if (estimate.kept) {
-    return `Expected: no smaller than the original (${formatFileSize(estimate.originalSize)}). You get the original file back; a smaller image resolution or a raster copy may help.`;
+    return tr("Expected: no smaller than the original ({size}). You get the original file back; a smaller image resolution or a raster copy may help.", { size: formatFileSize(estimate.originalSize) });
   }
   const saved = estimate.originalSize ? Math.round((1 - estimate.size / estimate.originalSize) * 100) : 0;
-  return `Expected: ${formatFileSize(estimate.size)} (−${saved}% of ${formatFileSize(estimate.originalSize)}).`;
+  return tr("Expected: {size} (−{saved}% of {original}).", { size: formatFileSize(estimate.size), saved, original: formatFileSize(estimate.originalSize) });
 }

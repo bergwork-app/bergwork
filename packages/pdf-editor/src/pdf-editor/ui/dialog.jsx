@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n.js';
 import React, { useEffect, useId, useRef } from 'react';
 import { IconButton } from './button.jsx';
 import { checkLabel, checkOnClose } from './contracts.js';
@@ -8,7 +9,7 @@ import { pushLayer } from './open-layers.js';
  * The inside of a dialog: title row with Close, body, actions at the end. `Dialog` shows it modally; the gallery and
  * panels that embed the same content show it in place.
  */
-export function DialogSurface({ title, titleId, description, onClose, closeLabel = 'Close', actions, size = 'md',
+export function DialogSurface({ title, titleId, description, onClose, closeLabel = tr("Close"), actions, size = 'md',
   className, children, ...rest }) {
   return <div {...rest} className={cx('oo-ui-dialog-surface', `is-${size}`, className)}>
     <div className="oo-ui-dialog-head">

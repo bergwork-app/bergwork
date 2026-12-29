@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n.js';
 import React, { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import {
@@ -400,7 +401,7 @@ export function PdfFormEditableCombo({
           type="button"
           tabIndex={-1}
           className="oo-pdf-form-combo-toggle"
-          aria-label={`Show options for ${label}`}
+          aria-label={tr("Show options for {label}", { label })}
           aria-expanded={open}
           aria-controls={open ? listId : undefined}
           style={{ width: toggleWidth }}

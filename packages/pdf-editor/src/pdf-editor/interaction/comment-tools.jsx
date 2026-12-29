@@ -7,6 +7,7 @@
 // cannot write (/CL, /Vertices, /BE, /Stamp appearances) and are written with pdf-lib in a snapshot transaction,
 // like measurements (see measure-layer.jsx and engine/markup-annotations.js).
 
+import { t as tr } from '../i18n.js';
 import React, { useRef, useSyncExternalStore } from 'react';
 import { product } from '../brand.js';
 import { usePointDrawing } from './point-drawing.jsx';
@@ -16,28 +17,28 @@ import { Button, Checkbox, ColorWell, FONT_SIZE_PRESETS, Input, NumberField, Seg
 export const COMMENT_TOOL_IDS = Object.freeze(['textbox', 'line', 'markup-shape', 'stamp']);
 export const COMMENT_TOOL_SET = new Set(COMMENT_TOOL_IDS);
 export const COMMENT_TOOLBAR_TOOLS = Object.freeze([
-  { id: 'textbox', label: 'Text box', icon: 'text-box' },
-  { id: 'line', label: 'Line', icon: 'minus' },
-  { id: 'markup-shape', label: 'Shape', icon: 'cloud' },
-  { id: 'stamp', label: 'Stamp', icon: 'stamp' },
+  { id: 'textbox', get label() { return tr("Text box"); }, icon: 'text-box' },
+  { id: 'line', get label() { return tr("Line"); }, icon: 'minus' },
+  { id: 'markup-shape', get label() { return tr("Shape"); }, icon: 'cloud' },
+  { id: 'stamp', get label() { return tr("Stamp"); }, icon: 'stamp' },
 ]);
 
 export const TEXTBOX_STYLES = Object.freeze([
-  { id: 'box', label: 'Box' },
-  { id: 'typewriter', label: 'Typewriter' },
-  { id: 'callout', label: 'Callout' },
+  { id: 'box', get label() { return tr("Box"); } },
+  { id: 'typewriter', get label() { return tr("Typewriter"); } },
+  { id: 'callout', get label() { return tr("Callout"); } },
 ]);
 export const SHAPE_KINDS = Object.freeze([
-  { id: 'polyline', label: 'Polyline' },
-  { id: 'polygon', label: 'Polygon' },
-  { id: 'cloud', label: 'Cloud' },
+  { id: 'polyline', get label() { return tr("Polyline"); } },
+  { id: 'polygon', get label() { return tr("Polygon"); } },
+  { id: 'cloud', get label() { return tr("Cloud"); } },
 ]);
 export const STAMP_PRESETS = Object.freeze([
-  { id: 'approved', label: 'Approved', text: 'APPROVED', color: '#2b8a3e' },
-  { id: 'draft', label: 'Draft', text: 'DRAFT', color: '#1c7ed6' },
-  { id: 'confidential', label: 'Confidential', text: 'CONFIDENTIAL', color: '#c92a2a' },
-  { id: 'reviewed', label: 'Reviewed', text: 'REVIEWED', color: '#5f3dc4' },
-  { id: 'rejected', label: 'Rejected', text: 'REJECTED', color: '#c92a2a' },
+  { id: 'approved', get label() { return tr("Approved"); }, text: 'APPROVED', color: '#2b8a3e' },
+  { id: 'draft', get label() { return tr("Draft"); }, text: 'DRAFT', color: '#1c7ed6' },
+  { id: 'confidential', get label() { return tr("Confidential"); }, text: 'CONFIDENTIAL', color: '#c92a2a' },
+  { id: 'reviewed', get label() { return tr("Reviewed"); }, text: 'REVIEWED', color: '#5f3dc4' },
+  { id: 'rejected', get label() { return tr("Rejected"); }, text: 'REJECTED', color: '#c92a2a' },
 ]);
 
 const DEFAULTS = Object.freeze({
@@ -144,53 +145,53 @@ export function CommentOptionsBar({ tool, onClose }) {
   const active = COMMENT_TOOLBAR_TOOLS.find(item => item.id === tool);
   // Every comment tool's bar is built on the block (PDF-F18), in the order of all tool bars: kind → paint (colours, then
   // width or size) → more (options, author) → ✕. How to draw a shape shows at the pointer while drawing.
-  const author = <Input label="Author" title="Author" placeholder="Your name" value={settings.author} className="oo-pdf-bar-name"
+  const author = <Input label={tr("Author")} title={tr("Author")} placeholder={tr("Your name")} value={settings.author} className="oo-pdf-bar-name"
     onChange={event => set({ author: event.target.value })} />;
   const bar = (groups, after = null) => <>
-    <UiToolOptionsBar label={`${active?.label || 'Comment'} options`} closeLabel={`Close ${active?.label || 'comment'} tool`}
+    <UiToolOptionsBar label={tr("{v1} options", { v1: active?.label || tr("Comment") })} closeLabel={tr("Close {v1} tool", { v1: active?.label || 'comment' })}
       onClose={() => onClose?.()} {...drawing?.confirm} className={`oo-pdf-contextbar tool-${tool} oo-pdf-comment-options`}>
       {groups}
     </UiToolOptionsBar>
     {after}
   </>;
   if (tool === 'markup-shape') return bar(drawing ? [drawing.group] : [
-    <ToolOptionsGroup key="kind" label="Kind">
-      <Segmented label="Shape" value={settings.shapeKind} options={SHAPE_KINDS.map(kind => ({ value: kind.id, label: kind.label }))}
+    <ToolOptionsGroup key="kind" label={tr("Kind")}>
+      <Segmented label={tr("Shape")} value={settings.shapeKind} options={SHAPE_KINDS.map(kind => ({ value: kind.id, label: kind.label }))}
         onChange={shapeKind => set({ shapeKind })} />
     </ToolOptionsGroup>,
-    <ToolOptionsGroup key="paint" label="Paint">
-      <ColorWell label="Color" value={settings.shapeColor} onChange={shapeColor => set({ shapeColor })} />
-      <NumberField label="Width" labelPosition="hidden" width="sm" unit="pt" min={0.25} max={12} step={0.25}
+    <ToolOptionsGroup key="paint" label={tr("Paint")}>
+      <ColorWell label={tr("Color")} value={settings.shapeColor} onChange={shapeColor => set({ shapeColor })} />
+      <NumberField label={tr("Width")} labelPosition="hidden" width="sm" unit="pt" min={0.25} max={12} step={0.25}
         value={settings.shapeWidth} onCommit={shapeWidth => set({ shapeWidth })} />
     </ToolOptionsGroup>,
-    <ToolOptionsGroup key="more" label="Details">{author}</ToolOptionsGroup>,
+    <ToolOptionsGroup key="more" label={tr("Details")}>{author}</ToolOptionsGroup>,
   ]);
   if (tool === 'textbox') return bar([
-    <ToolOptionsGroup key="kind" label="Kind">
-      <Segmented label="Text box style" value={settings.textboxStyle} options={TEXTBOX_STYLES.map(style => ({ value: style.id, label: style.label }))}
+    <ToolOptionsGroup key="kind" label={tr("Kind")}>
+      <Segmented label={tr("Text box style")} value={settings.textboxStyle} options={TEXTBOX_STYLES.map(style => ({ value: style.id, label: style.label }))}
         onChange={textboxStyle => set({ textboxStyle })} />
     </ToolOptionsGroup>,
-    <ToolOptionsGroup key="paint" label="Paint">
-      <ColorWell label="Text color" value={settings.textColor} onChange={textColor => set({ textColor })} />
-      {settings.textboxStyle !== 'typewriter' && <ColorWell label="Border color" value={settings.borderColor} onChange={borderColor => set({ borderColor })} />}
-      <NumberField label="Size" labelPosition="hidden" width="sm" unit="pt" min={4} max={144} step={1} presets={FONT_SIZE_PRESETS}
+    <ToolOptionsGroup key="paint" label={tr("Paint")}>
+      <ColorWell label={tr("Text color")} value={settings.textColor} onChange={textColor => set({ textColor })} />
+      {settings.textboxStyle !== 'typewriter' && <ColorWell label={tr("Border color")} value={settings.borderColor} onChange={borderColor => set({ borderColor })} />}
+      <NumberField label={tr("Size")} labelPosition="hidden" width="sm" unit="pt" min={4} max={144} step={1} presets={FONT_SIZE_PRESETS}
         value={settings.fontSize} onCommit={fontSize => set({ fontSize })} />
     </ToolOptionsGroup>,
-    <ToolOptionsGroup key="more" label="Details">{author}</ToolOptionsGroup>,
+    <ToolOptionsGroup key="more" label={tr("Details")}>{author}</ToolOptionsGroup>,
   ]);
   // Stamp: the kind is the preset or an own image (chosen through the hidden file field, outside the bar).
   const stampValue = settings.stampImage && settings.stamp === 'image' ? 'image' : settings.stamp;
   return bar([
-    <ToolOptionsGroup key="kind" label="Kind">
-      <Select label="Stamp" labelPosition="hidden" width="md" value={stampValue}
+    <ToolOptionsGroup key="kind" label={tr("Kind")}>
+      <Select label={tr("Stamp")} labelPosition="hidden" width="md" value={stampValue}
         options={[...STAMP_PRESETS.map(preset => ({ value: preset.id, label: preset.label })),
-          { value: 'image', label: settings.stampImage ? `Image: ${settings.stampImage.name || 'own image'}` : 'Own image…' }]}
+          { value: 'image', label: settings.stampImage ? tr("Image: {v1}", { v1: settings.stampImage.name || tr("own image") }) : tr("Own image…") }]}
         onChange={value => (value === 'image' && !settings.stampImage ? onChooseStampImage() : set({ stamp: value }))} />
-      {settings.stamp === 'image' && <Button variant="quiet" icon="image" onClick={onChooseStampImage}>Choose image</Button>}
+      {settings.stamp === 'image' && <Button variant="quiet" icon="image" onClick={onChooseStampImage}>{tr("Choose image")}</Button>}
     </ToolOptionsGroup>,
-    <ToolOptionsGroup key="more" label="Details">
-      <Checkbox label="Date" checked={settings.stampWithDate} onChange={stampWithDate => set({ stampWithDate })} />
-      <Checkbox label="Name" checked={settings.stampWithName} onChange={stampWithName => set({ stampWithName })} />
+    <ToolOptionsGroup key="more" label={tr("Details")}>
+      <Checkbox label={tr("Date")} checked={settings.stampWithDate} onChange={stampWithDate => set({ stampWithDate })} />
+      <Checkbox label={tr("Name")} checked={settings.stampWithName} onChange={stampWithName => set({ stampWithName })} />
       {author}
     </ToolOptionsGroup>,
   ], <input ref={fileRef} className="sr-only" tabIndex={-1} type="file" accept="image/png,image/jpeg"

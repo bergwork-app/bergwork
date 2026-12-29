@@ -4,6 +4,7 @@
 //
 // The page's measure layer says what is being drawn (publishPointDrawing), the options bars read it (usePointDrawing).
 
+import { t as tr } from '../i18n.js';
 import React, { useSyncExternalStore } from 'react';
 import { IconButton, ToolOptionsGroup } from '../ui/index.js';
 
@@ -31,8 +32,8 @@ export function usePointDrawing() {
   const current = useSyncExternalStore(subscribe, () => drawing, () => null);
   if (!current) return null;
   return {
-    group: <ToolOptionsGroup key="points" label="Points">
-      <IconButton icon="undo-2" label="Remove last point" onClick={current.back} />
+    group: <ToolOptionsGroup key="points" label={tr("Points")}>
+      <IconButton icon="undo-2" label={tr("Remove last point")} onClick={current.back} />
     </ToolOptionsGroup>,
     confirm: { onConfirm: current.finish, confirmDisabled: !current.canFinish },
   };

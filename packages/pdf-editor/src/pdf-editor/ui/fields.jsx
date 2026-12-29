@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n.js';
 import React, { forwardRef, useEffect, useId, useRef, useState } from 'react';
 import { checkLabel, clampToStep, createLiveValueGather, formatDecimal, parseDecimal, readNumberDraft, reportContract, stepNumber, toggleInSet } from './contracts.js';
 import { cx, UiIcon } from './icon.jsx';
@@ -84,15 +85,15 @@ function NumberStepper({ label, onStep, disabled = false }) {
   };
   const button = (direction, name, icon) => <button type="button" tabIndex={-1} disabled={disabled}
     className={cx('oo-ui-stepper-button', direction > 0 ? 'is-up' : 'is-down')} aria-label={name}
-    title={`${name} ${label} (Shift: ×10, Alt: ×0.1)`}
+    title={tr("{name} {label} (Shift: ×10, Alt: ×0.1)", { name, label })}
     onMouseDown={event => event.preventDefault()}
     onPointerDown={press(direction)} onPointerUp={stop} onPointerCancel={stop} onPointerLeave={stop}
     onClick={event => { if (event.detail === 0 && !disabled) stepRef.current?.(direction, stepModifiers(event)); }}>
     <UiIcon name={icon} />
   </button>;
   return <span className="oo-ui-stepper" data-ui-stepper="true">
-    {button(1, 'Increase', 'chevron-up')}
-    {button(-1, 'Decrease', 'chevron-down')}
+    {button(1, tr("Increase"), 'chevron-up')}
+    {button(-1, tr("Decrease"), 'chevron-down')}
   </span>;
 }
 
@@ -106,11 +107,11 @@ function PresetButton({ label, presets, current, onPreset, disabled = false }) {
   }));
   return <>
     <button ref={button} type="button" tabIndex={-1} disabled={disabled} className="oo-ui-preset-button"
-      aria-label="Common values" title={`${label}: common values`} aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'}
+      aria-label={tr("Common values")} title={tr("{label}: common values", { label })} aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'}
       onMouseDown={event => event.preventDefault()} onClick={() => setOpen(value => !value)}>
       <UiIcon name="chevron-down" />
     </button>
-    {open && <Menu label="Common values" anchor={button} items={items} align="end" onClose={() => setOpen(false)} />}
+    {open && <Menu label={tr("Common values")} anchor={button} items={items} align="end" onClose={() => setOpen(false)} />}
   </>;
 }
 
@@ -160,7 +161,7 @@ export function NumberField({ label, labelPosition = 'top', value, onCommit, uni
       {prefix && <span className="oo-ui-input-prefix" aria-hidden="true">{prefix}</span>}
       <input {...rest} id={inputId} type="text" inputMode="decimal" autoComplete="off" spellCheck={false}
         className="oo-ui-input-native" value={text} disabled={disabled}
-        placeholder={showsMixed && draft == null ? (mixed ? 'Mixed' : placeholder) : placeholder}
+        placeholder={showsMixed && draft == null ? (mixed ? tr("Mixed") : placeholder) : placeholder}
         aria-label={position === 'hidden' ? label : undefined} aria-invalid={shownError ? 'true' : undefined}
         data-ui-number="true" data-ui-draft={draft != null || localError ? 'true' : undefined}
         onChange={event => { setDraft(event.target.value); setLocalError(null); onDraft?.(parseDecimal(transform ? transform(event.target.value) : event.target.value)); }}
@@ -260,11 +261,11 @@ export function Select({ label, labelPosition = 'top', value, options = [], onCh
   return <Field label={label} labelPosition={position} htmlFor={selectId} error={error} width={width} className={className}>
     <span className={cx('oo-ui-input', 'is-select', `is-${size === 'sm' ? 'sm' : 'md'}`, error && 'is-invalid', disabled && 'is-disabled')}
       title={error && position !== 'top' ? error : (title || chosen?.label)}>
-      <span className={cx('oo-ui-select-value', !chosen && 'is-placeholder')} aria-hidden="true">{chosen ? chosen.label : 'Mixed'}</span>
+      <span className={cx('oo-ui-select-value', !chosen && 'is-placeholder')} aria-hidden="true">{chosen ? chosen.label : tr("Mixed")}</span>
       <select {...rest} id={selectId} className="oo-ui-input-native" value={mixed ? '' : String(value ?? '')}
         disabled={disabled} aria-label={position === 'hidden' ? label : undefined} aria-invalid={error ? 'true' : undefined}
         onChange={event => onChange?.(event.target.value)}>
-        {mixed && <option value="" disabled>Mixed</option>}
+        {mixed && <option value="" disabled>{tr("Mixed")}</option>}
         {options.map(option => (Array.isArray(option?.options)
           ? <optgroup key={`group:${option.group}`} label={option.group}>
             {option.options.map(item => <option key={String(item.value)} value={String(item.value)} disabled={item.disabled}>{item.label}</option>)}
@@ -303,7 +304,7 @@ export function Segmented({ label, value, options = [], onChange, disabled = fal
       const checked = position === index;
       return <button key={String(option.value)} type="button" role="radio" aria-checked={checked ? 'true' : 'false'}
         tabIndex={checked || (index < 0 && position === 0) ? 0 : -1} disabled={disabled || option.disabled}
-        aria-label={option.iconOnly ? option.label : undefined} title={option.iconOnly ? option.label : option.title}
+        data-pdf-action={{ bold: "Bold", italic: "Italic", underline: "Underline", strike: "Strikethrough" }[option.value]} aria-label={option.iconOnly ? option.label : undefined} title={option.iconOnly ? option.label : option.title}
         className={cx('oo-ui-segment', checked && 'is-checked', option.iconOnly && 'is-icon')}
         onClick={() => { if (!checked) onChange?.(option.value); }}>
         <UiIcon name={option.icon} />
@@ -370,9 +371,9 @@ export function ColorWell({ label, value, onChange, onCommit, onChoose, disabled
   return <label className={cx('oo-ui-color', `is-${size === 'sm' ? 'sm' : 'md'}`, showValue && 'has-value', isMixed && 'is-mixed',
     disabled && 'is-disabled', className)} title={title || label}>
     <span className="oo-ui-color-swatch" aria-hidden="true" style={isMixed ? undefined : { '--oo-ui-swatch': hex }} />
-    {showValue && <span className="oo-ui-color-value">{isMixed ? 'Mixed' : hex.toUpperCase()}</span>}
+    {showValue && <span className="oo-ui-color-value">{isMixed ? tr("Mixed") : hex.toUpperCase()}</span>}
     <input ref={input} type="color" {...rest} className="oo-ui-color-native" value={hex} disabled={disabled}
-      aria-label={isMixed ? `${label} (mixed)` : label}
+      aria-label={isMixed ? tr("{label} (mixed)", { label }) : label}
       onChange={event => { gathered.input(event.target.value); onChange?.(event.target.value); }} />
   </label>;
 }
@@ -394,7 +395,7 @@ export function ToggleGroup({ label, value = [], options = [], onChange, disable
       return <button key={String(option.value)} type="button" role={option.setting ? 'checkbox' : undefined}
         aria-pressed={option.setting ? undefined : option.mixed && !on ? 'mixed' : on ? 'true' : 'false'}
         aria-checked={option.setting ? (on ? 'true' : 'false') : undefined}
-        disabled={disabled || option.disabled} aria-label={option.iconOnly ? option.label : undefined}
+        disabled={disabled || option.disabled} data-pdf-action={{ bold: "Bold", italic: "Italic", underline: "Underline", strike: "Strikethrough" }[option.value]} aria-label={option.iconOnly ? option.label : undefined}
         title={option.title ?? (option.iconOnly ? option.label : undefined)} data-ui-force={option.force}
         className={cx('oo-ui-segment', on && 'is-checked', option.mixed && !on && 'is-mixed', option.iconOnly && 'is-icon')}
         onClick={() => onChange?.(toggleInSet(value, option.value, order))}>

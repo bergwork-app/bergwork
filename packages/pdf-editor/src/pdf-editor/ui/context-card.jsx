@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n.js';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, IconButton } from './button.jsx';
@@ -68,7 +69,7 @@ function floorFor(avoid, typing = false) {
  * Contract: one card, never two layers: the card keeps clear of the bars matched by `avoid` and of the keyboard, and
  * its head (name, stack) stays at the top when it grows. While typing, Done is always in reach.
  */
-export function ContextCard({ label = 'Selection', title, icon, stack = null, detent = 'peek', onDetentChange, row,
+export function ContextCard({ label = tr("Selection"), title, icon, stack = null, detent = 'peek', onDetentChange, row,
   rowRef, drill = null, avoid = '.oo-pdf-toolbar, .oo-pdf-mobile-actionbar', inline = false, onDone = null, oneRow = null,
   onClose = null, className, children, ...rest }) {
   checkLabel('ContextCard', label);
@@ -152,27 +153,27 @@ export function ContextCard({ label = 'Selection', title, icon, stack = null, de
       drill && 'is-drilled', typing && 'is-typing', sideways && 'is-one-row', className)}
     data-drill={drill?.id || undefined} data-stack-anchor=""
     style={inline ? undefined : { bottom: place.bottom }}>
-    {!typing && <button type="button" className="oo-ui-card-grab" aria-label={expanded ? 'Show less' : 'Show properties'}
+    {!typing && <button type="button" className="oo-ui-card-grab" aria-label={expanded ? tr("Show less") : tr("Show properties")}
       onClick={() => {
         if (dragged.current) { dragged.current = false; return; }
         step(current === 'full' ? -2 : 1);
       }}
       {...grab}><span aria-hidden="true" /></button>}
     {!typing && <div className="oo-ui-card-head">
-      <span className="oo-ui-card-title"><UiIcon name={icon || 'shapes'} /><span>{title || 'Object'}</span></span>
+      <span className="oo-ui-card-title"><UiIcon name={icon || 'shapes'} /><span>{title || tr("Object")}</span></span>
       {stack}
-      <IconButton icon={expanded ? 'chevron-down' : 'chevron-up'} label={expanded ? 'Show less' : 'Show properties'}
+      <IconButton icon={expanded ? 'chevron-down' : 'chevron-up'} label={expanded ? tr("Show less") : tr("Show properties")}
         onClick={() => onDetentChange?.(expanded ? 'peek' : 'half')} />
-      {sideways && onClose && <IconButton icon="x" label="Deselect" onClick={onClose} />}
+      {sideways && onClose && <IconButton icon="x" label={tr("Deselect")} onClick={onClose} />}
     </div>}
     <div className="oo-ui-card-row">
       {drill && <span className="oo-ui-card-drill">
-        <IconButton icon="chevron-left" label="Back" onClick={drill.onBack} />
+        <IconButton icon="chevron-left" label={tr("Back")} onClick={drill.onBack} />
         <span className="oo-ui-card-drill-title">{drill.title}</span>
       </span>}
       <div className="oo-ui-card-tools" ref={rowRef}>{row}</div>
       {typing && <Button variant="primary" icon="check" className="oo-ui-card-done"
-        onPointerDown={event => event.preventDefault()} onClick={onDone}>Done</Button>}
+        onPointerDown={event => event.preventDefault()} onClick={onDone}>{tr("Done")}</Button>}
     </div>
     {expanded && children != null && <div className="oo-ui-card-body">{children}</div>}
   </section>;

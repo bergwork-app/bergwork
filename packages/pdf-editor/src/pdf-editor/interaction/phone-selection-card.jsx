@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n.js';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { lineLabel } from './selection-stack.js';
 import { afterTap } from './tap-pause.js';
@@ -106,19 +107,19 @@ export function PhoneSelectionCard({ entry, stack, onStackPick, onStackPreview, 
   }, [entry?.key, drill, viewport]);
   const row = <>
     <div ref={node => { hostRef.current = node; onHost?.(node); }} className="oo-pdf-mini-toolbar is-in-card" role="toolbar"
-      aria-label="Format" data-touch="true" />
-    {!drill && !onDone && pathEditable && <Button variant="quiet" icon="pen-tool" className="oo-pdf-card-tool" onClick={onEditPoints}>Edit points</Button>}
+      aria-label={tr("Format")} data-touch="true" />
+    {!drill && !onDone && pathEditable && <Button variant="quiet" icon="pen-tool" className="oo-pdf-card-tool" onClick={onEditPoints}>{tr("Edit points")}</Button>}
     {!drill && !onDone && opacity && <Button variant="quiet" icon="circle" className="oo-pdf-card-tool oo-pdf-card-opacity"
-      aria-label={`Opacity ${opacity}`} onClick={() => setDrill('opacity')}>{opacity}</Button>}
-    {!drill && !onDone && onDuplicate && <IconButton icon="copy" label="Duplicate" className="oo-pdf-card-tool" onClick={onDuplicate} />}
-    {!drill && !onDone && onDelete && <IconButton icon="trash-2" label="Delete" className="oo-pdf-card-tool" onClick={onDelete} />}
+      aria-label={tr("Opacity {opacity}", { opacity })} onClick={() => setDrill('opacity')}>{opacity}</Button>}
+    {!drill && !onDone && onDuplicate && <IconButton icon="copy" label={tr("Duplicate")} className="oo-pdf-card-tool" onClick={onDuplicate} />}
+    {!drill && !onDone && onDelete && <IconButton icon="trash-2" label={tr("Delete")} className="oo-pdf-card-tool" onClick={onDelete} />}
   </>;
-  return <ContextCard className={`oo-pdf-phone-card${fresh && !onDone ? ' is-fresh' : ''}`} label="Selection" title={lineTitle || entry?.label || 'Object'}
+  return <ContextCard className={`oo-pdf-phone-card${fresh && !onDone ? ' is-fresh' : ''}`} label={tr("Selection")} title={lineTitle || entry?.label || tr("Object")}
     icon={entry?.preview ? <ObjectPreview entry={entry} size={16} /> : entry?.icon}
     stack={stack?.entries?.length > 1
       ? <StackSwitcher compact shortcuts={false} items={stack.entries} index={stack.index} onPick={onStackPick} onPreview={onStackPreview} />
       : null}
     detent="peek" onDetentChange={detent => { if (detent !== 'peek') onOpenProperties?.(detent); }}
-    drill={drill ? { id: drill, title: 'Opacity', onBack: () => setDrill(null) } : null}
+    drill={drill ? { id: drill, title: tr("Opacity"), onBack: () => setDrill(null) } : null}
     row={row} onDone={onDone} onClose={onClose} />;
 }

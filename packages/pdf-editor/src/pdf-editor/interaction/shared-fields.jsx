@@ -2,6 +2,7 @@
 // list of objects: X, Y, Width, Height and Angle. A field whose objects differ shows "Mixed"; a value typed there
 // applies to every object, and in a Mixed field an entry that starts with an operator (+10, -5, *2, /2) changes
 // each object by that amount. The shell turns the result into one transaction.
+import { t as tr } from '../i18n.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { displayGeometryNumber } from './geometry-number.js';
 import { evaluateNumberInput, STEP_COMMIT_DELAY_MS } from './geometry-properties.jsx';
@@ -81,9 +82,9 @@ function SharedNumber({ label, prefix, unit, values, min, onCommit, step = 1 }) 
   };
   return (
     <Input label={label} prefix={prefix} unit={unit} numeric inputMode="decimal" onStep={stepBy}
-      value={draft} placeholder={mixed ? 'Mixed' : undefined} data-pdf-property-input="true"
+      value={draft} placeholder={mixed ? tr("Mixed") : undefined} data-pdf-property-input="true"
       invalid={invalid}
-      title={mixed ? 'Mixed: a value sets every object; +10, -10, *2 or /2 change each object' : undefined}
+      title={mixed ? tr("Mixed: a value sets every object; +10, -10, *2 or /2 change each object") : undefined}
       onChange={event => {
         changed.current = true;
         setInvalid(false);
@@ -116,22 +117,22 @@ export function SharedSelectionFields({ entries, onCommit }) {
   const angleValues = canRotate ? angles.map(angle => ((angle % 360) + 360) % 360) : [];
   const summary = ['x', 'y', 'w', 'h'].map((key, index) => {
     const { mixed, value } = sharedValue(column(key));
-    return `${['X', 'Y', 'W', 'H'][index]} ${mixed ? 'Mixed' : Math.round(value)}`;
+    return `${['X', 'Y', 'W', 'H'][index]} ${mixed ? tr("Mixed") : Math.round(value)}`;
   }).join(' · ');
   return (
-    <PropSection sectionKey="shared-geometry" title="All selected" summary={summary}
+    <PropSection sectionKey="shared-geometry" title={tr("All selected")} summary={summary}
       className="oo-pdf-prop-group-geometry oo-pdf-shared-fields">
-      <fieldset className="oo-pdf-geometry" aria-label="Position and size of all selected objects">
+      <fieldset className="oo-pdf-geometry" aria-label={tr("Position and size of all selected objects")}>
         <FieldRow>
           <SharedNumber label="X" prefix="X" values={column('x')} onCommit={resolve => onCommit('x', resolve)} />
           <SharedNumber label="Y" prefix="Y" values={column('y')} onCommit={resolve => onCommit('y', resolve)} />
         </FieldRow>
         <FieldRow>
-          <SharedNumber label="Width" prefix="W" values={column('w')} min={0.01} onCommit={resolve => onCommit('w', resolve)} />
-          <SharedNumber label="Height" prefix="H" values={column('h')} min={0.01} onCommit={resolve => onCommit('h', resolve)} />
+          <SharedNumber label={tr("Width")} prefix="W" values={column('w')} min={0.01} onCommit={resolve => onCommit('w', resolve)} />
+          <SharedNumber label={tr("Height")} prefix="H" values={column('h')} min={0.01} onCommit={resolve => onCommit('h', resolve)} />
         </FieldRow>
         {canRotate && <FieldRow>
-          <SharedNumber label="Angle (°)" prefix={<UiIcon name="rotate-cw" />} unit="°" values={angleValues} onCommit={resolve => onCommit('angle', resolve)} />
+          <SharedNumber label={tr("Angle (°)")} prefix={<UiIcon name="rotate-cw" />} unit="°" values={angleValues} onCommit={resolve => onCommit('angle', resolve)} />
         </FieldRow>}
       </fieldset>
     </PropSection>

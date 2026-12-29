@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n.js';
 import React, { Children, forwardRef, isValidElement, useEffect, useRef, useState } from 'react';
 import { Button, IconButton } from './button.jsx';
 import { checkToolOptionsBarProps } from './contracts.js';
@@ -10,7 +11,7 @@ import { cx, UiIcon } from './icon.jsx';
  * Confirm). Escape closes it. Without `onClose` it reports a contract error.
  * The editor docks a bar that also carries the class `oo-pdf-contextbar` under its top islands (shell layout).
  */
-export function ToolOptionsBar({ label, onClose, onConfirm, confirmLabel = 'Done', closeLabel = 'Close', confirmDisabled = false,
+export function ToolOptionsBar({ label, onClose, onConfirm, confirmLabel = tr("Done"), closeLabel = tr("Close"), confirmDisabled = false,
   className, children, onKeyDown, ...rest }) {
   checkToolOptionsBarProps({ onClose, label });
   const groups = Children.toArray(children).filter(child => child != null && child !== false);
@@ -58,7 +59,7 @@ export function ToolOptionsBar({ label, onClose, onConfirm, confirmLabel = 'Done
  * the editor's older option rows (Text, Rect, Highlight, Stamp …, not yet rebuilt on the block, PDF-F18) end with it too,
  * so every bar can be closed. Close puts the tool down.
  */
-export function ToolOptionsEnd({ closeLabel = 'Close', onClose, className, children }) {
+export function ToolOptionsEnd({ closeLabel = tr("Close"), onClose, className, children }) {
   return <div className={cx('oo-ui-bar-end', className)}>
     {children}
     <IconButton icon="x" label={closeLabel} shortcut="Esc" onClick={() => onClose?.()} />
@@ -80,7 +81,7 @@ export function ToolOptionsGroup({ label, showLabel = false, className, children
  * in front ("1" of a two-step flow). `onDismiss` adds a ✕ at the end ("×1.002 ✕" resets the correction).
  */
 export const ToolOptionsStatus = forwardRef(function ToolOptionsStatus({ tone = 'neutral', icon, iconEnd, step, onClick, onDismiss,
-  dismissLabel = 'Dismiss', open, title, className, children, ...rest }, ref) {
+  dismissLabel = tr("Dismiss"), open, title, className, children, ...rest }, ref) {
   const classes = cx('oo-ui-status', `is-${tone}`, onDismiss && 'has-dismiss', open && 'is-open', className);
   const content = <>
     {step != null ? <span className="oo-ui-status-step" aria-hidden="true">{step}</span> : <UiIcon name={icon} />}

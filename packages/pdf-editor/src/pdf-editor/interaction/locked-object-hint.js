@@ -1,5 +1,6 @@
 // Umbau U5b3: why a locked object opens no editor, and the request to read a page's text again. Moved verbatim out of
 // pdf-tools-shell.jsx.
+import { t as tr } from '../i18n.js';
 import { showToast } from '../model/live-commit-runtime.js';
 
 // F2 (U1d4): "Load again" on a row locked because its page's text lines could not be read: every such page.
@@ -27,8 +28,8 @@ export function showLockedObjectHint(reason = '', retryPageId = '') {
   if (retryPageId) {
     // F2 (U1d4): a row locked because its page's text could not be read offers to read it again (every page whose
     // text failed: hints of two pages are one notice, review U1d4 finding 1).
-    showToast(reason, 'info', 10_000, { action: { label: 'Load again', onClick: requestTextLinesRetry } });
+    showToast(reason, 'info', 10_000, { action: { label: tr("Load again"), onClick: requestTextLinesRetry } });
     return;
   }
-  showToast(reason || 'This object is locked. Unlock it in Layers to edit it.', 'info');
+  showToast(reason || tr("This object is locked. Unlock it in Layers to edit it."), 'info');
 }

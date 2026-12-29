@@ -1,5 +1,6 @@
 // Umbau U5b3: the rotate handle of an object on the page (kept on the page, hidden for members of a multi-selection)
 // and the quick preview of a turn. Moved verbatim out of pdf-tools-shell.jsx.
+import { t as tr } from '../i18n.js';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { interactionDraftRuntime } from '../interaction/draft-runtime.js';
 import { usePdfInteractionCancel } from '../interaction/pdf-drag-session.js';
@@ -89,7 +90,7 @@ export function useRotateHandleOnPage(handleRef, enabled = true) {
   };
 }
 
-export function ObjectRotationHandle({ onRotate, onDraft = null, label = 'Rotate object', className = '', disabled = false, style = undefined, baseAngle = 0, zoneStyles = null, restPreview = null }) {
+export function ObjectRotationHandle({ onRotate, onDraft = null, label = tr("Rotate object"), className = '', disabled = false, style = undefined, baseAngle = 0, zoneStyles = null, restPreview = null }) {
   const handleRef = useRef(null);
   const multiSelectionMember = React.useContext(MultiSelectionMemberContext);
   const pageCorrection = useRotateHandleOnPage(handleRef, !multiSelectionMember);
@@ -224,7 +225,7 @@ export function ObjectRotationHandle({ onRotate, onDraft = null, label = 'Rotate
         aria-label={label}
         disabled={disabled}
         style={pageCorrection ? { ...style, ...pageCorrection } : style}
-        title={`${label}. Drag; hold Shift for 15 degree steps. Arrow keys rotate precisely.`}
+        title={tr("{label}. Drag; hold Shift for 15 degree steps. Arrow keys rotate precisely.", { label })}
         onPointerDown={start}
         onPointerMove={move}
         onPointerUp={event => { setAngleChip(null); finish(event); }}
@@ -239,7 +240,7 @@ export function ObjectRotationHandle({ onRotate, onDraft = null, label = 'Rotate
       {/* With a mouse the frame rotates from just outside its corners (Figma); the round handle stays for
           touch and the keyboard. The zones share the handle's gesture. */}
       {!disabled && ['nw', 'ne', 'se', 'sw'].map(corner => (
-        <span key={corner} className={`oo-pdf-rotate-zone ${corner}`} style={zoneStyles?.[corner]} aria-hidden="true" title="Drag to rotate; Shift for 15° steps"
+        <span key={corner} className={`oo-pdf-rotate-zone ${corner}`} style={zoneStyles?.[corner]} aria-hidden="true" title={tr("Drag to rotate; Shift for 15° steps")}
           onPointerDown={start} onPointerMove={move} onPointerUp={event => { setAngleChip(null); finish(event); }} onPointerCancel={cancel}
           onLostPointerCapture={lostCapture} onDoubleClick={doubleClickZone} />
       ))}

@@ -1,8 +1,8 @@
 import React, { createContext, useContext, useMemo } from 'react';
 
 /**
- * Number formatting for every field of the editor, set once at the editor's root (not per field). The editor is in
- * English, so numbers show a decimal point; fields still read a typed comma. A translation sets its separator here.
+ * Number formatting for every field of the editor, set once at the editor's root (not per field). The UI language
+ * selects the displayed separator. Fields still accept both separators when typing.
  */
 const UiLocaleContext = createContext({ decimalSeparator: '.' });
 

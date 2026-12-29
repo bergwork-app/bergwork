@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n.js';
 import React, { Fragment, cloneElement, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 // Default row pitch: 44px collapsed touch target plus 6px spacing. Callers
@@ -131,7 +132,7 @@ export function VirtualLayerList({
   let previousEnd = 0;
   return (
     <div ref={listRef} className={`oo-pdf-layer-list${virtual ? ' is-windowed' : ''}`}
-      role={listRole} aria-label="PDF layers" data-layer-count={items.length}
+      role={listRole} aria-label={tr("PDF layers")} data-layer-count={items.length}
       onScroll={event => {
         const top = event.currentTarget.scrollTop;
         setViewport(current => ({ ...current, top }));

@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n.js';
 import { occurrences, SPLIT_TEXT } from './find-replace.js';
 import { findGlyphTextMatches, glyphsFromTextGlyphResult } from './redaction-geometry.js';
 import { layerPresentationFor } from './layer-presentation.js';
@@ -13,7 +14,7 @@ const bounds = ({ x, y, w, h }) => ({ x, y, w: w || 16, h: h || 16 });
 
 function layerReason(doc, key) {
   const layer = layerPresentationFor(doc.layerPresentation, key);
-  return layer.locked ? 'This layer is locked.' : layer.hidden ? 'This layer is hidden.' : '';
+  return layer.locked ? tr("This layer is locked.") : layer.hidden ? tr("This layer is hidden.") : '';
 }
 
 // The line list supplies the identity for editing. Glyphs supply the visible marks and also find a word split
@@ -36,7 +37,7 @@ export async function searchReplacements({ doc, engine, query, options, signal, 
       comments.get(entry.pageIndex).push(entry);
     }
   } catch {
-    warnings.push('Some comments could not be read.');
+    warnings.push(tr("Some comments could not be read."));
   }
   let empty = 0;
   for (const [pageIndex, page] of doc.pages.entries()) {
@@ -61,9 +62,9 @@ export async function searchReplacements({ doc, engine, query, options, signal, 
       if (item.type === 'redact' || item.generated) continue;
       const shape = hasShapeText(item), text = shape ? item.shapeText.text : item.text;
       const reason = layerReason(doc, annotationLayerKey(item.id)) ||
-        (item.pendingNativeInsert || !item.liveCommitted ? 'Finish editing this object first.'
-          : item.type === 'text' && item.imported && item.appearanceReconstructible === false ? 'Custom text appearance.'
-          : !shape && !['comment', 'text'].includes(item.type) && !item.sourceSubtype ? 'This object cannot be edited as text.' : '');
+        (item.pendingNativeInsert || !item.liveCommitted ? tr("Finish editing this object first.")
+          : item.type === 'text' && item.imported && item.appearanceReconstructible === false ? tr("Custom text appearance.")
+          : !shape && !['comment', 'text'].includes(item.type) && !item.sourceSubtype ? tr("This object cannot be edited as text.") : '');
       if (text) add({ key: 'a-' + item.id, kind: shape ? 'shape' : 'annotation', item, text,
         richTextDocument: item.richTextDocument, reason, obstacles }, item.type === 'text' && !item.imported && !item.freeTextHost);
     }
@@ -76,9 +77,9 @@ export async function searchReplacements({ doc, engine, query, options, signal, 
       if (!owned && ![left, bottom, right, top].every(Number.isFinite)) continue;
       const item = owned || displayRect(page, { left, bottom, right, top });
       const key = page.id + '-comment-' + entry.annotationIndex;
-      if (!owned && entry.contents) add({ key, item, text: entry.contents, reason: 'This comment has no editable text layer.' });
+      if (!owned && entry.contents) add({ key, item, text: entry.contents, reason: tr("This comment has no editable text layer.") });
       for (const [i, reply] of entry.replies.entries()) if (reply.contents) {
-        add({ key: key + '-reply-' + i, item, text: reply.contents, reason: 'Replies cannot be replaced.' });
+        add({ key: key + '-reply-' + i, item, text: reply.contents, reason: tr("Replies cannot be replaced.") });
       }
     }
     const inspection = await engine.inspectPage({ pageId, pageIndex: page.sourceIndex });
@@ -99,7 +100,7 @@ export async function searchReplacements({ doc, engine, query, options, signal, 
         piece.font?.name !== object?.font?.name || piece.fontSize !== object?.fontSize ||
         JSON.stringify(piece.fillColor) !== JSON.stringify(object?.fillColor));
       const reason = layerReason(doc, sourceEditLayerKey('text', sourceId)) ||
-        (item.renderMode === 3 ? 'Invisible text over a scan.' : item.identityLockedReason ||
+        (item.renderMode === 3 ? tr("Invisible text over a scan.") : item.identityLockedReason ||
         (!object || object.nested || split ? SPLIT_TEXT : ''));
       const text = item.logicalObjectCount > 1 ? item.text : object?.richTextDocument?.text ?? (object?.text || item.text);
       add({ kind: 'source', item, object, sourceId, text, key: 's-' + sourceId,
@@ -127,13 +128,13 @@ export async function searchReplacements({ doc, engine, query, options, signal, 
     if (pageIndex % 4 === 0 || pageIndex === doc.pages.length - 1) progress(pageIndex + 1, doc.pages.length);
   }
   check();
-  if (empty) warnings.push(empty + (empty === 1 ? ' page has' : ' pages have') + ' images only. Run Make searchable first.');
+  if (empty) warnings.push(empty + (empty === 1 ? tr(" page has") : tr(" pages have")) + tr(" images only. Run Make searchable first."));
   const fields = await widgets(doc);
-  if (fields.failedPageIndexes?.length) warnings.push('Some form fields could not be read.');
+  if (fields.failedPageIndexes?.length) warnings.push(tr("Some form fields could not be read."));
   for (const { widget, text } of formFieldsHolding(fields, normalizeFormValues(doc.formValues),
     value => findQueryInText(value, query, options).length)) {
     const target = { key: 'field-' + matches.length, text, pageId: widget.pageId, pageIndex: widget.pageIndex,
-      reason: 'Change form values in Forms.' };
+      reason: tr("Change form values in Forms.") };
     const hits = widget.password ? [{ ...target, id: target.key, context: text }] : occurrences(target, query, options);
     for (const hit of hits) matches.push({ ...hit, rects: [bounds(widget)] });
   }

@@ -2,6 +2,7 @@
 // with their store hooks, moved verbatim out of pdf-tools-shell.jsx. What draws a line is decided in
 // interaction/text-item-render-mode.js, its move and resize in interaction/text-item-drag.js; TextEditObject moves and
 // resizes with the same handlers (U5f).
+import { t as tr } from '../i18n.js';
 import { cloneElement, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { armPdfDrag, bindPdfDragReprojection, cancelActivePdfDrag, commitDeferredSelectionCycle, currentPdfDragMotion, preparePdfDrag, refreshPdfDragAtRelease, releasePreparedPdfDrag, selectionWasRedirected, shouldCancelPdfDrag, useActivePdfRectDraft, useCancelDependentPdfDrag, useCancelPdfDragOnUnmount, usePdfInteractionCancel } from '../interaction/pdf-drag-session.js';
 import { cancelNativeDragComposition, finishPdfInteractionDraft, holdDroppedComposition, shouldPublishPdfDragDismissal, startNativeDragComposition, updateNativeDragComposition } from '../interaction/native-drag-composition.js';
@@ -172,7 +173,7 @@ function TextNotices({ children }) {
 function phoneTextInputStyle(style, scale, oriented) {
   return {
     fontSize: 16,
-    transform: `${style?.transform || ''} scale(${scale})`.trim(),
+    transform: tr("{v1} scale({scale})", { v1: style?.transform || '', scale }).trim(),
     transformOrigin: 'top left',
     width: oriented ? style.width / scale : `${100 / scale}%`,
     height: oriented ? style.height / scale : `${100 / scale}%`,
@@ -1396,7 +1397,7 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
         tabIndex={0}
         role="button"
         aria-pressed={selected}
-        aria-label={`PDF text: ${sourceText || currentText || 'empty text'}`}
+        aria-label={tr("PDF text: {v1}", { v1: sourceText || currentText || tr("empty text") })}
         style={style}
         onFocus={(event) => {
           // PointerDown already applied the click's additive/cycling intent.
@@ -1516,7 +1517,7 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
             onPointerDown={(event) => startResize(event, handle)}
           />
         ))}
-        {selected && !editing && <ObjectRotationHandle disabled={locked} label="Rotate PDF text" style={textRotateHandleStyle(displayedDragGeometry, zoom)}
+        {selected && !editing && <ObjectRotationHandle disabled={locked} label={tr("Rotate PDF text")} style={textRotateHandleStyle(displayedDragGeometry, zoom)}
           zoneStyles={textRotateZoneStyles(displayedDragGeometry)} restPreview={rotationRestPreview(page, 'text', itemId, current)}
           onDraft={rotationDraft}
           onRotate={degrees => onMove(itemId, {
@@ -1796,7 +1797,7 @@ export function TextEditObject({ page, pages = [page], sourceId, edit, textStore
       tabIndex={0}
       role="button"
       aria-pressed={selected}
-      aria-label={`PDF text: ${sourceText || currentText || 'empty text'}`}
+      aria-label={tr("PDF text: {v1}", { v1: sourceText || currentText || tr("empty text") })}
       style={style}
       onFocus={(event) => {
         if (!event.currentTarget.matches(':active')) onSelect(selectionPayload(edit.pageId));
@@ -1874,7 +1875,7 @@ export function TextEditObject({ page, pages = [page], sourceId, edit, textStore
           onPointerDown={(event) => startResize(event, handle)}
         />
       ))}
-      {selected && !editing && <ObjectRotationHandle disabled={locked} label="Rotate PDF text" style={textRotateHandleStyle(edit, zoom)}
+      {selected && !editing && <ObjectRotationHandle disabled={locked} label={tr("Rotate PDF text")} style={textRotateHandleStyle(edit, zoom)}
         zoneStyles={textRotateZoneStyles(edit)} restPreview={rotationRestPreview(page, 'text', sourceId, edit)}
         onDraft={(degrees, phase) => drafts.rotation({ ...edit, pendingRotationDegrees: degrees }, phase)}
         onRotate={degrees => onMove(sourceId, {

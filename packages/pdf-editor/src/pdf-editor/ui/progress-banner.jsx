@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n.js';
 import React, { useCallback, useEffect, useRef } from 'react';
 import { Button } from './button.jsx';
 import { checkProgressBannerProps, createCancelOnce } from './contracts.js';
@@ -9,7 +10,7 @@ import { cx, UiIcon, UiSpinner } from './icon.jsx';
  * was closed. Pass `onCancel(reason)` (reason 'user' or 'unmount') and/or an AbortController (`controller`); each is
  * called at most once. `value`/`max` give the progress; without them the bar is indeterminate.
  */
-export function ProgressBanner({ label, detail, value, max = 1, onCancel, controller, cancelLabel = 'Cancel', done = false,
+export function ProgressBanner({ label, detail, value, max = 1, onCancel, controller, cancelLabel = tr("Cancel"), done = false,
   tone = 'neutral', className, ...rest }) {
   checkProgressBannerProps({ onCancel, controller });
   const latest = useRef({ onCancel, controller });

@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n.js';
 import React from 'react';
 import { Note, ObjectHeader, PanelSection, Skeleton, ValueRow } from '../ui/index.js';
 
@@ -28,27 +29,27 @@ export function PageProperties({ page, pageNumber, scale = '', calibration = '' 
   const format = pageFormatName(page.width, page.height);
   const size = `${mm(page.width)} × ${mm(page.height)} mm`;
   return <div className="oo-pdf-page-properties">
-    <ObjectHeader icon="file" title={`Page ${pageNumber}`} subtitle={format ? `${format} · ${size}` : size} />
-    <PanelSection title="Page">
-      {format && <ValueRow label="Format">{format}</ValueRow>}
-      <ValueRow label="Size">{size}</ValueRow>
-      <ValueRow label="Rotation">{`${((page.rotation || 0) % 360 + 360) % 360}°`}</ValueRow>
-      {scale && <ValueRow label="Scale">{scale}{calibration ? ` · ${calibration}` : ''}</ValueRow>}
+    <ObjectHeader icon="file" title={tr("Page {pageNumber}", { pageNumber })} subtitle={format ? `${format} · ${size}` : size} />
+    <PanelSection title={tr("Page")}>
+      {format && <ValueRow label={tr("Format")}>{format}</ValueRow>}
+      <ValueRow label={tr("Size")}>{size}</ValueRow>
+      <ValueRow label={tr("Rotation")}>{`${((page.rotation || 0) % 360 + 360) % 360}°`}</ValueRow>
+      {scale && <ValueRow label={tr("Scale")}>{scale}{calibration ? ` · ${calibration}` : ''}</ValueRow>}
     </PanelSection>
-    <Note icon="mouse-pointer-2" className="oo-pdf-page-hint" title="Shift+click adds more objects. Alt+click picks the object underneath when several lie on top of each other.">
-      Select an object on the page.
+    <Note icon="mouse-pointer-2" className="oo-pdf-page-hint" title={tr("Shift+click adds more objects. Alt+click picks the object underneath when several lie on top of each other.")}>
+      {tr("Select an object on the page.")}
     </Note>
   </div>;
 }
 
 /** The shape of the panel while an object's properties are still being read: rows at their final height, nothing jumps. */
 export function PropertiesSkeleton() {
-  return <div className="oo-pdf-properties-skeleton" role="status" aria-busy="true" aria-label="Reading the object's properties">
+  return <div className="oo-pdf-properties-skeleton" role="status" aria-busy="true" aria-label={tr("Reading the object's properties")}>
     <div className="oo-ui-object">
       <Skeleton shape="box" width="32px" />
       <span className="oo-ui-object-text"><Skeleton width="70%" /><Skeleton width="40%" height="10px" /></span>
     </div>
-    {['Text', 'Font', 'Position & size'].map((title, index) => <PanelSection key={title} title={title}>
+    {[tr("Text"), tr("Font"), tr("Position & size")].map((title, index) => <PanelSection key={title} title={title}>
       <Skeleton shape="box" height={index === 0 ? '64px' : undefined} />
       <div className="oo-ui-field-row"><Skeleton shape="box" /><Skeleton shape="box" /></div>
     </PanelSection>)}

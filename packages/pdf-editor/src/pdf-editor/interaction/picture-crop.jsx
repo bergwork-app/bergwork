@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n.js';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, Checkbox, IconButton, Select } from '../ui/index.js';
@@ -165,9 +166,9 @@ export function PictureCrop({ session, zoom, viewport, onFinish, applyRef }) {
         }} />)}
       </div>
     </div>, surface)}
-    <div className="oo-picture-crop-bar" ref={toolbar} tabIndex={-1} role="toolbar" aria-label="Crop picture" style={position}>
+    <div className="oo-picture-crop-bar" ref={toolbar} tabIndex={-1} role="toolbar" aria-label={tr("Crop picture")} style={position}>
       <div>
-        <Select label="Aspect ratio" labelPosition="hidden" options={ratios} value={choice} width={100} onChange={value => {
+        <Select label={tr("Aspect ratio")} labelPosition="hidden" options={ratios.map(option => ({ ...option, label: tr(option.label) }))} value={choice} width={100} onChange={value => {
           setChoice(value);
           const next = value === 'Original' ? pixels.width / pixels.height
             : ({ '1:1': 1, '4:3': 4 / 3, '16:9': 16 / 9 })[value];
@@ -175,7 +176,7 @@ export function PictureCrop({ session, zoom, viewport, onFinish, applyRef }) {
           presetBase.current ||= crop;
           setDraft({ ...draft, crop: cropAspect(presetBase.current, next, aspect) });
         }} />
-        <IconButton label="Reset crop" icon="rotate-ccw" onClick={() => {
+        <IconButton label={tr("Reset crop")} icon="rotate-ccw" onClick={() => {
           setChoice('Free');
           presetBase.current = null;
           setDiscard(false);
@@ -183,12 +184,12 @@ export function PictureCrop({ session, zoom, viewport, onFinish, applyRef }) {
           // Keyboard activation of this button resets once. The next Enter accepts the result.
           toolbar.current?.focus({ preventScroll: true });
         }} />
-        <Button variant="primary" icon="crop" onClick={() => close.current(true)}>Crop</Button>
-        <IconButton label="Cancel crop" icon="x" onClick={() => close.current(false)} />
+        <Button variant="primary" icon="crop" onClick={() => close.current(true)}>{tr("Crop")}</Button>
+        <IconButton label={tr("Cancel crop")} icon="x" onClick={() => close.current(false)} />
       </div>
-      <Checkbox label="Delete cropped areas" checked={discard && !trimReason} disabled={!!trimReason}
-        title={trimReason || 'Keep only the visible pixels of this picture.'} onChange={setDiscard} />
-      <span>{discard && !trimReason ? 'Hidden pixels will be deleted from this picture. Other copies keep their pixels.' : 'Cropped areas stay in the PDF.'}</span>
+      <Checkbox label={tr("Delete cropped areas")} checked={discard && !trimReason} disabled={!!trimReason}
+        title={trimReason || tr("Keep only the visible pixels of this picture.")} onChange={setDiscard} />
+      <span>{discard && !trimReason ? tr("Hidden pixels will be deleted from this picture. Other copies keep their pixels.") : tr("Cropped areas stay in the PDF.")}</span>
     </div>
   </>;
 }

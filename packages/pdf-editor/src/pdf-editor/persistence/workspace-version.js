@@ -1,4 +1,5 @@
 // @ts-check
+import { t as tr } from '../i18n.js';
 
 // The version of a document's entry in the workspace record (IndexedDB `oo-pdf-workbench`, the local recovery of
 // unsaved changes). Umbau U1d4 (20.11.2026): text keys are the PDFium line's (`<page>:txt:native:<stableId>`); a
@@ -58,27 +59,27 @@ export function withHeldWorkspaceDocs(docs = [], held = []) {
 function whatWasNot(entries, verb) {
   const names = entries.map(entry => String(entry?.name || '').trim()).filter(Boolean);
   return entries.length === 1
-    ? (names[0] ? `“${names[0]}” was not ${verb}` : `A PDF was not ${verb}`)
-    : `${entries.length} PDFs were not ${verb}${names.length ? ` (${names.map(name => `“${name}”`).join(', ')})` : ''}`;
+    ? (names[0] ? tr("“{v1}” was not {verb}", { v1: names[0], verb }) : tr("A PDF was not {verb}", { verb }))
+    : tr("{v1} PDFs were not {verb}{v3}", { v1: entries.length, verb, v3: names.length ? ` (${names.map(name => `“${name}”`).join(', ')})` : '' });
 }
 
 /** The notice for refused entries: what happened, and what the user can do. */
 export function refusedWorkspaceNotice(refused = []) {
   if (!refused.length) return '';
-  return `${whatWasNot(refused, 'reopened')}: ${refused.length === 1 ? 'its' : 'their'} unsaved changes come from an older ` +
-    'version of the PDF editor and cannot be taken over. Open the PDF again to keep working on it.';
+  return tr("{v1}: {v2} unsaved changes come from an older ", { v1: whatWasNot(refused, tr('reopened')), v2: refused.length === 1 ? tr('its') : tr('their') }) +
+    tr("version of the PDF editor and cannot be taken over. Open the PDF again to keep working on it.");
 }
 
 /** The notice for entries of a newer version: not opened here, and kept. */
 export function newerWorkspaceNotice(newer = []) {
   if (!newer.length) return '';
-  return `${whatWasNot(newer, 'opened here')}: ${newer.length === 1 ? 'its' : 'their'} unsaved changes come from a newer ` +
-    'version of the PDF editor. They stay saved and open again in that version.';
+  return tr("{v1}: {v2} unsaved changes come from a newer ", { v1: whatWasNot(newer, tr("opened here")), v2: newer.length === 1 ? tr('its') : tr('their') }) +
+    tr("version of the PDF editor. They stay saved and open again in that version.");
 }
 
 /** The notice for documents of the last visit that could not be read (all of them without a list): not opened, and kept. */
 export function unreadableWorkspaceNotice(unreadable = []) {
-  if (!unreadable.length) return 'The PDFs of your last visit could not be read. They stay saved and are tried again the next time the editor opens.';
-  return `${whatWasNot(unreadable, 'reopened')}: ${unreadable.length === 1 ? 'it' : 'they'} could not be read. ` +
-    `${unreadable.length === 1 ? 'It stays saved and is' : 'They stay saved and are'} tried again the next time the editor opens.`;
+  if (!unreadable.length) return tr("The PDFs of your last visit could not be read. They stay saved and are tried again the next time the editor opens.");
+  return tr("{v1}: {v2} could not be read. ", { v1: whatWasNot(unreadable, tr('reopened')), v2: unreadable.length === 1 ? tr('it') : tr('they') }) +
+    tr("{v1} tried again the next time the editor opens.", { v1: unreadable.length === 1 ? tr("It stays saved and is") : tr("They stay saved and are") });
 }

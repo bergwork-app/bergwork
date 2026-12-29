@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n.js';
 // Umbau U2b: text actions (Underline, Bold, Italic) that wait for a text object's data from PDFium. Pure: the Inspector
 // keeps the queue and the runners and acts on what `stepTextActions` returns.
 //
@@ -40,20 +41,20 @@ export const TEXT_ROW_GONE_MS = 1_000;
 export const TEXT_ACTION_QUEUE_MAX = 64;
 
 export const TEXT_ACTION_HINTS = Object.freeze({
-  gone: 'The text is no longer selected, so the change was not applied.',
+  get gone() { return tr("The text is no longer selected, so the change was not applied."); },
   // Still selected, but the controls it waited in went away (Properties closed, the text opened for writing).
-  hidden: 'The panel was closed or the text opened for writing, so the waiting change was not applied; repeat it.',
-  late: 'PDFium has not read this text yet, so the change was not applied; try again in a moment.',
-  busy: 'Another change is still running, so this one was not applied; try again in a moment.',
-  second: 'A change to this text is already waiting for the page; repeat this one once it is applied.',
-  full: 'Several changes to this text are still waiting; repeat this one once they are applied.',
-  history: 'Undo or Redo changed the text meanwhile, so the waiting change was not applied; repeat it if you still want it.',
+  get hidden() { return tr("The panel was closed or the text opened for writing, so the waiting change was not applied; repeat it."); },
+  get late() { return tr("PDFium has not read this text yet, so the change was not applied; try again in a moment."); },
+  get busy() { return tr("Another change is still running, so this one was not applied; try again in a moment."); },
+  get second() { return tr("A change to this text is already waiting for the page; repeat this one once it is applied."); },
+  get full() { return tr("Several changes to this text are still waiting; repeat this one once they are applied."); },
+  get history() { return tr("Undo or Redo changed the text meanwhile, so the waiting change was not applied; repeat it if you still want it."); },
 });
 
 /** Why Bold/Italic is not offered for a text: the hint of the disabled control, also the end of a waiting toggle. */
 export const FONT_STYLE_UNAVAILABLE_HINTS = Object.freeze({
-  bold: 'Import or upload the matching regular/bold font file to enable this real face.',
-  italic: 'Import or upload the matching upright/italic font file to enable this real face.',
+  get bold() { return tr("Import or upload the matching regular/bold font file to enable this real face."); },
+  get italic() { return tr("Import or upload the matching upright/italic font file to enable this real face."); },
 });
 
 /** The patch that toggles Bold or Italic from the object's value (`item.fontWeight` / `item.fontStyle`). */

@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n.js';
 import { uid } from '../../../../web-kit/src/utils.js';
 import { createPdfTransaction, CommandType } from './commands.js';
 import { DOES_NOT_FIT, replacementCommand, replacementGroups, tryReplacementGroups } from './find-replace.js';
@@ -118,7 +119,7 @@ export async function planReplacement(input) {
     return checked;
   } catch (error) {
     signal.throwIfAborted();
-    const reason = userFacingError(error, 'The replacement could not be verified. Nothing changed.');
+    const reason = userFacingError(error, tr("The replacement could not be verified. Nothing changed."));
     return { value: { count: 0, fonts: [], left: hits.map(hit => ({ ...hit, reason: hit.reason || reason })) } };
   }
 }
@@ -164,7 +165,7 @@ async function trial({ doc, live, hits, replacement, signal, progress, helpers }
         change.prepared = await prepare(change, doc, runtime, helpers);
         ready.push(change);
       } catch (error) {
-        left.push(...change.hits.map(hit => ({ ...hit, reason: userFacingError(error, 'Cannot edit this object.') })));
+        left.push(...change.hits.map(hit => ({ ...hit, reason: userFacingError(error, tr("Cannot edit this object.")) })));
       }
       preparedCount += change.hits.length;
       progress('Preparing', preparedCount, hits.length);
@@ -204,7 +205,7 @@ async function trial({ doc, live, hits, replacement, signal, progress, helpers }
         }
         if (!result) {
           if (engine.state !== 'open' || engine.revision !== revision) throw error;
-          throw Object.assign(new Error(failed?.reason || userFacingError(error, 'The PDF cannot write this text.')), { rejected: true });
+          throw Object.assign(new Error(failed?.reason || userFacingError(error, tr("The PDF cannot write this text."))), { rejected: true });
         }
       }
       for (const effect of result.effects || []) {

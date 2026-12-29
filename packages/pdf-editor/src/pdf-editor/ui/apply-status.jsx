@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n.js';
 import { useEffect, useLayoutEffect, useState } from 'react';
 
 // "Applying change", and after it "Updating page" for as long as a page in view still shows the picture from before the
@@ -56,7 +57,7 @@ export function ApplyStatus({ label, live, step, revision, viewportRef, rootRef 
     <div className={`oo-pdf-apply-status ${live || !label ? 'is-live-update' : ''} ${step.current ? 'is-history-step' : ''}`}
       role="status" aria-live="polite">
       <span className="oo-pdf-spinner" aria-hidden="true" />
-      <span>{label || 'Updating page'}</span>
+      <span>{label || tr("Updating page")}</span>
     </div>
   );
 }

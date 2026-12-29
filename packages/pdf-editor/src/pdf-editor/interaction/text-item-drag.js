@@ -12,6 +12,7 @@
 // A press on a handle selects with `selectionPayload` (keys and the frame's rectangle, U2c3) like every other press,
 // for TextItem too: an entry without a rectangle left the shell without the line and its edit, and Delete after a
 // handle press failed with "the page changed" (textitem-resize-selection-without-frame).
+import { t as tr } from '../i18n.js';
 import { flushSync } from 'react-dom';
 import { clonePlain } from '../model/live-commit-runtime.js';
 import { GestureKind, pageDimensions, textDisplayAngleRadians } from '../model/source-edit-commands.js';
@@ -134,7 +135,7 @@ export function createTextItemDrag({
         if (drag.armed) setDragAppearance(nativeAppearance);
       }).catch(() => {
         if (dragRef.current !== drag || drag.cancelled) return;
-        setDragPreviewStatus('Exact text preview is unavailable; moving the frame outline instead.');
+        setDragPreviewStatus(tr("Exact text preview is unavailable; moving the frame outline instead."));
       });
     }
   };
@@ -201,13 +202,13 @@ export function createTextItemDrag({
         drag.appearance = result || { ...appearance, reason: 'reflow-unavailable' };
         setDragAppearance(drag.appearance);
         setDragPreviewStatus(drag.appearance.previewKind === 'outline'
-          ? 'Exact reflow is shown after release; the frame remains resizable.' : '');
+          ? tr("Exact reflow is shown after release; the frame remains resizable.") : '');
       },
       reject: () => {
         if (dragRef.current !== drag || drag.cancelled) return;
         drag.appearance = { ...appearance, reason: 'reflow-unavailable' };
         setDragAppearance(drag.appearance);
-        setDragPreviewStatus('Exact reflow is shown after release; the frame remains resizable.');
+        setDragPreviewStatus(tr("Exact reflow is shown after release; the frame remains resizable."));
       },
     });
   };

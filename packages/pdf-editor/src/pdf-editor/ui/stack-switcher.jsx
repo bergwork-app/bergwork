@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { IconButton } from './button.jsx';
 import { reportContract } from './contracts.js';
@@ -22,7 +23,7 @@ import { AnchoredPopover } from './popover.jsx';
  * for two or more objects, and picking an object closes the list.
  */
 export function StackSwitcher({ items = [], index = 0, onPick, onPreview, compact = false, shortcuts = true,
-  label = 'Objects at this point', listLabel = 'At this point', className, ...rest }) {
+  label = tr("Objects at this point"), listLabel = tr("At this point"), className, ...rest }) {
   const group = useRef(null);
   const [open, setOpen] = useState(false);
   if (items.length < 2) return null;
@@ -39,17 +40,17 @@ export function StackSwitcher({ items = [], index = 0, onPick, onPreview, compac
   const count = `${current + 1} / ${items.length}`;
   return <div ref={group} {...rest} role="group" aria-label={label}
     className={cx('oo-ui-stack', compact && 'is-compact', open && 'is-open', className)}>
-    <IconButton icon="arrow-up" label="Object above" shortcut={shortcuts ? 'Alt+Shift+click' : undefined}
+    <IconButton icon="arrow-up" label={tr("Object above")} shortcut={shortcuts ? tr("Alt+Shift+click") : undefined}
       disabled={current === 0} onClick={() => pick(current - 1)} />
     <button type="button" className="oo-ui-stack-name" aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'}
-      aria-label={`${item?.label || 'Object'}, ${current + 1} of ${items.length}. Show all objects here`}
-      title="All objects at this point" onClick={() => { setOpen(value => !value); if (open) onPreview?.(null); }}>
+      aria-label={tr("{v1}, {v2} of {v3}. Show all objects here", { v1: item?.label || tr("Object"), v2: current + 1, v3: items.length })}
+      title={tr("All objects at this point")} onClick={() => { setOpen(value => !value); if (open) onPreview?.(null); }}>
       {!compact && <ObjectPreview entry={item} size={16} />}
-      {!compact && <span className="oo-ui-stack-label">{item?.label || 'Object'}</span>}
+      {!compact && <span className="oo-ui-stack-label">{item?.label || tr("Object")}</span>}
       <span className="oo-ui-stack-count">{count}</span>
       <UiIcon name="chevron-down" className="oo-ui-stack-chevron" />
     </button>
-    <IconButton icon="arrow-down" label="Object below" shortcut={shortcuts ? 'Alt+click' : undefined}
+    <IconButton icon="arrow-down" label={tr("Object below")} shortcut={shortcuts ? tr("Alt+click") : undefined}
       disabled={current === items.length - 1} onClick={() => pick(current + 1)} />
     {open && <AnchoredPopover anchor={group.current?.closest('[data-stack-anchor]') || group} onClose={close} role="menu"
       label={listLabel} side={compact ? 'top' : 'bottom'} align="start"
@@ -63,7 +64,7 @@ export function StackSwitcher({ items = [], index = 0, onPick, onPreview, compac
           next?.focus();
         }
       }}>
-      <StackList items={items} index={current} title={`${listLabel} (${items.length})`} hint={shortcuts ? 'Alt+click' : ''}
+      <StackList items={items} index={current} title={`${listLabel} (${items.length})`} hint={shortcuts ? tr("Alt+click") : ''}
         onPick={pick} onPreview={onPreview} autoFocus />
     </AnchoredPopover>}
   </div>;
@@ -91,11 +92,11 @@ export function StackList({ items = [], index = 0, title, hint = '', onPick, onP
       </span>
       <ObjectPreview entry={entry} size={24} />
       <span className="oo-ui-stack-row-text">
-        <span className="oo-ui-stack-row-name">{entry.label || 'Object'}</span>
+        <span className="oo-ui-stack-row-name">{entry.label || tr("Object")}</span>
         {(entry.type || entry.note) && <span className="oo-ui-stack-row-type">{[entry.type, entry.note].filter(Boolean).join(' · ')}</span>}
       </span>
       {entry.swatch && <span className="oo-ui-stack-swatch" style={{ '--_swatch': entry.swatch }} aria-hidden="true" />}
-      <span className="oo-ui-stack-row-end" aria-hidden="true">{entry.position ?? (row === 0 ? 'top' : row === items.length - 1 ? 'bottom' : '')}</span>
+      <span className="oo-ui-stack-row-end" aria-hidden="true">{entry.position ?? (row === 0 ? tr("top") : row === items.length - 1 ? tr("bottom") : '')}</span>
     </button>)}
   </div>;
 }

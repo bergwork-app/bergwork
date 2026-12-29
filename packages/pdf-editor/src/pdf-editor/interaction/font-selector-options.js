@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n.js';
 import {
   BUNDLED_FONT_LIBRARY,
   libraryFace,
@@ -19,8 +20,8 @@ export const PDF_STANDARD_FONT_OPTIONS = Object.freeze([
   { id: 'courierBold', label: 'Courier Bold', family: '"Courier New", Courier, monospace', pdf: 'courierBold' },
   { id: 'courierItalic', label: 'Courier Italic', family: '"Courier New", Courier, monospace', pdf: 'courierItalic' },
   { id: 'courierBoldItalic', label: 'Courier Bold Italic', family: '"Courier New", Courier, monospace', pdf: 'courierBoldItalic' },
-  { id: 'impact', label: 'Headline (Helvetica Bold)', family: 'Arial, Helvetica, sans-serif', pdf: 'helveticaBold' },
-  { id: 'script', label: 'Signature (Times Italic)', family: '"Times New Roman", Times, serif', pdf: 'timesItalic' },
+  { id: 'impact', get label() { return tr("Headline (Helvetica Bold)"); }, family: 'Arial, Helvetica, sans-serif', pdf: 'helveticaBold' },
+  { id: 'script', get label() { return tr("Signature (Times Italic)"); }, family: '"Times New Roman", Times, serif', pdf: 'timesItalic' },
 ]);
 
 // A native frame cannot mix embedded and standard fonts. For part of an embedded
@@ -42,9 +43,9 @@ export function buildPdfFontOptionGroups({
   standardValue = option => option.id,
   allowLibrary = false,
 } = {}) {
-  const groups = [{ label: 'This PDF', options: documentOptions }];
+  const groups = [{ label: tr("This PDF"), options: documentOptions }];
   groups.push({
-    label: 'Standard PDF fonts',
+    label: tr("Standard PDF fonts"),
     options: PDF_STANDARD_FONT_OPTIONS.map(option => ({
       value: standardValue(option),
       label: option.label,
@@ -53,7 +54,7 @@ export function buildPdfFontOptionGroups({
   });
   if (!allowLibrary) return groups;
   groups.push({
-    label: 'Fits Office fonts',
+    label: tr("Fits Office fonts"),
     options: BUNDLED_FONT_LIBRARY.filter(entry => entry.fits?.length).map(entry => {
       const face = libraryFace(entry);
       return {
@@ -65,7 +66,7 @@ export function buildPdfFontOptionGroups({
     }),
   });
   groups.push({
-    label: 'Library',
+    label: tr("Library"),
     options: BUNDLED_FONT_LIBRARY.filter(entry => !entry.fits?.length).map(entry => {
       const face = libraryFace(entry);
       const like = entry.like?.map(rule => rule.label).join(', ');
