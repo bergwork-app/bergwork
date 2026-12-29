@@ -49,6 +49,21 @@ internal class Auftraege {
   fun weg() { wach = false }
 }
 
+// Zurück vor dem Druckdialog: Android ruft dann unter Umständen weder onStart noch onFinish auf.
+// Ein verspätetes onFinish darf die Wache eines anderen Auftrags nicht beenden.
+internal class DruckBegleitung(private val beenden: () -> Unit) {
+  private var gestartet = false
+  private var beendet = false
+
+  fun start() { gestartet = true }
+  fun startfristAbgelaufen() { if (!gestartet) fertig() }
+  fun fertig() {
+    if (beendet) return
+    beendet = true
+    beenden()
+  }
+}
+
 class DruckWache : Service() {
   private val spaetestens = Runnable { gehen() }
 
@@ -109,27 +124,22 @@ class DruckWache : Service() {
     private val auftraege = Auftraege()
     private var instanz: DruckWache? = null
 
-    private fun aufHaupt(work: () -> Unit) {
-      if (Looper.myLooper() == Looper.getMainLooper()) work() else haupt.post(work)
-    }
-
     /**
      * Ab „Drucken“, VOR dem Druckdialog: nur solange die App vorne ist, erlaubt Android den Start (danach
      * „Background started FGS: Disallowed“, Emulator 28.12.). Ein verweigerter Start zählt nicht als offener Auftrag.
      */
-    fun an(context: Context) = aufHaupt {
+    fun an(context: Context): DruckBegleitung {
       auftraege.an()
       try {
         ContextCompat.startForegroundService(context, Intent(context, DruckWache::class.java))
       } catch (_: Exception) {
         // Ohne Wache druckt es trotzdem, solange der Dialog schnell genug ist.
         if (auftraege.aus()) instanz?.gehen()
+        return DruckBegleitung {}
       }
-    }
-
-    /** Ende eines Auftrags (gedruckt, abgebrochen oder fehlgeschlagen). Läuft die Wache schon, geht sie selbst. */
-    fun aus() = aufHaupt {
-      if (auftraege.aus()) instanz?.gehen()
+      val auftrag = DruckBegleitung { if (auftraege.aus()) instanz?.gehen() }
+      haupt.postDelayed({ auftrag.startfristAbgelaufen() }, 15_000L)
+      return auftrag
     }
   }
 }
