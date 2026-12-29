@@ -155,6 +155,7 @@ import { afterTap } from './pdf-editor/interaction/tap-pause.js';
 import { createWidthFit } from './pdf-editor/interaction/width-fit.js';
 import { anyPageInView, changedObjectKey, objectFramesByPage } from './pdf-editor/interaction/history-changed-object.js';
 import { editingAfterHistoryStep, historyEntryIndex, pastWithDraftOnTop, pastWithLaterEntries, redoEntriesOf, textLinesTakenBack, togetherRedoCount, togetherStepIndex, undoEntriesOf, undoStepIndex } from './pdf-editor/model/history-step.js';
+import { forgetTypingPoint, recordTyping, saveTypingPoint, typingKey } from './pdf-editor/interaction/field-save.js';
 import { beginCommentTyping, commentFieldUndoes, noteCommentTyping } from './pdf-editor/interaction/comment-field-undo.js';
 import { clearTypingExtent, finishHeldEditor, heldEditorArea, holdEditorForBars } from './pdf-editor/interaction/bar-selection-hold.js'; // Selection survives the bars
 import { handoverEdit, lineLayoutOf, openWaitingField, takeOver, typesText, waitingTextTyped } from './pdf-editor/interaction/waiting-text-field.js';
@@ -18728,11 +18729,12 @@ function App({ shell = null, siteMenu = null }) {
   const [, setFieldChanged] = useState(false);
   const changedField = id => Boolean(id) && savedField.current?.id === id && savedField.current.field.isConnected &&
     savedField.current.field.value !== savedField.current.value;
-  const takeField = field => {
+  const takeField = (field, checkpoint = false) => {
     const id = workspaceSnapshotRef.current.activeDocId;
     const value = field.value;
-    const commit = field.saveTextDraft();
+    const commit = field.saveTextDraft ? field.saveTextDraft() : flushFormDrafts({ checkpoint });
     if (commit === false) return false;
+    if (checkpoint && (field.saveTextDraft || field.matches('.is-combo-edit'))) saveTypingPoint(field);
     savedField.current = { id, field, value };
     setFieldChanged(false);
     return commit;
@@ -18746,8 +18748,10 @@ function App({ shell = null, siteMenu = null }) {
   useEffect(() => () => window.clearTimeout(recoveryTimer.current), [activeDocId, editingText]);
   const noteTyping = event => {
     const field = event.target;
+    recordTyping(field, event.nativeEvent.inputType);
     if (savedField.current?.field !== field) return;
     setFieldChanged(changedField(activeDocId));
+    if (!field.saveTextDraft) return; // form fields already have their own 350 ms timer
     window.clearTimeout(recoveryTimer.current);
     if (event.nativeEvent.isComposing) return;
     const recover = () => {
@@ -24541,6 +24545,8 @@ function App({ shell = null, siteMenu = null }) {
           fontActionWarning?.documentId === activeDoc.id && fontActionWarning.sourceId === sourceId &&
           typeof fontActionWarning.draftText === 'string') {
         setFontActionWarning(warning => warning === fontActionWarning ? null : warning);
+        if (options.keepOpen) setEditingText(current => current?.sourceId === sourceId && current.waitingForFont
+          ? { ...current, waitingForFont: false, draftText: undefined } : current);
         return result;
       }
       const explicitFontApplied = nextForCommit.fontOverride === true && (
@@ -27968,11 +27974,16 @@ function App({ shell = null, siteMenu = null }) {
       // invalid draft or an already unsafe editing session.
       const field = document.activeElement;
       const keepTyping = !requestedOptions.pages && !requestedOptions.flatten && !requestedOptions.pdfa;
-      if (keepTyping && field?.saveTextDraft) {
-        if (takeField(field) === false) throw new Error('The text could not be applied. Save again when the document is ready.');
-      }
-      else if (keepTyping && field?.matches('.oo-pdf-form-input')) flushFormDrafts({ checkpoint: true });
-      else field?.blur?.();
+      if (keepTyping && (field?.saveTextDraft || field?.matches('.oo-pdf-form-input'))) {
+        const correctingFont = editingTextRef.current?.waitingForFont;
+        const commit = takeField(field, true);
+        if (commit === false) throw new Error('The text could not be applied. Save again when the document is ready.');
+        // The outstanding question still protects the file until the worker accepts the correction.
+        if (correctingFont && commit) {
+          await commit;
+          await nextFrame();
+        }
+      } else field?.blur?.();
       requireValidPdfPropertyInputs(rootRef.current);
       requireNoPendingText(documentId);
       const initialSafety = liveRuntimeSafetyState(livePdfRuntimeRef.current, documentId);
@@ -33770,6 +33781,15 @@ function App({ shell = null, siteMenu = null }) {
             document.activeElement?.matches('.oo-pdf-form-input'))) event.preventDefault();
       }}
       onInputCapture={noteTyping}
+      onKeyDownCapture={typingKey}
+      onBlurCapture={event => {
+        const field = event.target;
+        forgetTypingPoint(field);
+        if (savedField.current?.field === field && field.matches('.oo-pdf-form-input')) {
+          savedField.current = null;
+          setFieldChanged(false);
+        }
+      }}
       /* Whether a document is open, for the host page (a site may fold its header on a phone then). */
       data-pdf-document={activeDoc ? 'open' : 'none'}
       aria-busy={Boolean(visibleLoadProgress || applyingEdits || normalizingRotation || pageStructureBusy || nativeMutationPending)}

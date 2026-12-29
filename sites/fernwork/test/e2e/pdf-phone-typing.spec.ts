@@ -419,6 +419,10 @@ test('Save in a new text box leaves the phone editor ready for the next characte
   await downloaded;
   await expect(field).toBeFocused();
   await expect(field).toHaveValue('First draft');
+  await field.press('Control+z');
+  await expect(field).toHaveValue('First');
+  await field.press('Control+y');
+  await expect(field).toHaveValue('First draft');
   await field.press('Control+Enter');
   await expect(page.locator('.oo-pdf-object textarea')).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => (window as any).__fernworkPdfSession.revision)).toBeGreaterThan(1);

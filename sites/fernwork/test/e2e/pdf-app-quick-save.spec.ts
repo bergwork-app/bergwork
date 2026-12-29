@@ -139,7 +139,17 @@ test('Save keeps the selection and typing during the write belongs to the next S
   await expect(field).toBeFocused();
   await page.keyboard.type('E');
   await expect(field).toHaveValue('Erste Zeile ABDE');
-  await expect(page.locator('.oo-pdf-doc-tab').getByLabel('Unsaved changes')).toBeAttached();
+  const mark = page.locator('.oo-pdf-doc-tab').getByLabel('Unsaved changes');
+  await expect(mark).toBeAttached();
+  await field.press('Control+z');
+  await expect(field).toHaveValue('Erste Zeile ABD');
+  await expect(mark).toHaveCount(0);
+  await field.press('Control+z');
+  await expect(field).toHaveValue('Erste Zeile ABC');
+  await expect(mark).toBeAttached();
+  await field.press('Escape');
+  await expect(page.locator('.oo-pdf-textbox[data-current-text="Erste Zeile ABD"]')).toBeVisible();
+  await expect(mark).toHaveCount(0);
 });
 
 test('Save in a form starts a new typing run for Undo and Escape', async ({ page }, info) => {
@@ -153,6 +163,11 @@ test('Save in a form starts a new typing run for Undo and Escape', async ({ page
   await expect(field).toHaveValue('AAAB');
   await page.keyboard.press('ControlOrMeta+z');
   await expect(field).toHaveValue('AAA');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(field).toHaveValue('');
+  await expect(page.locator('.oo-pdf-doc-tab').getByLabel('Unsaved changes')).toBeAttached();
+  await page.keyboard.press('ControlOrMeta+y');
+  await expect(field).toHaveValue('AAA');
   await page.keyboard.press('ControlOrMeta+y');
   await expect(field).toHaveValue('AAAB');
   await expect.poll(async () => (await state(page)).unsaved).toBe(true);
@@ -165,4 +180,23 @@ test('Save in a form starts a new typing run for Undo and Escape', async ({ page
     const pdf = await PDFDocument.load(Buffer.from(bytes));
     expect(pdf.getForm().getTextField('draft').getText()).toBe('AAA');
   }
+});
+
+test('Save accepts a corrected line after a glyph was refused while typing', async ({ page }, info) => {
+  const line = await open(page, info.outputPath('letters.pdf'));
+  await line.dblclick();
+  const field = page.locator('.oo-pdf-textbox textarea');
+  await field.press('End');
+  await page.keyboard.insertText(' AAAᚠ');
+  await field.press('Control+s');
+  await page.keyboard.type('BBB');
+  await expect(page.getByRole('alert').filter({ hasText: /font/i }).first()).toBeVisible();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('Erste Zeile AAAᚠBBB');
+  await field.press('Control+a');
+  await page.keyboard.insertText('New words');
+  await field.press('Control+s');
+  await expect.poll(() => state(page)).toMatchObject({ writes: 1, unsaved: false, saving: false });
+  const bytes = Buffer.from(await page.evaluate(() => (window as any).__disk.written[0]));
+  expect(await extractPdfText(bytes)).toContain('New words');
 });

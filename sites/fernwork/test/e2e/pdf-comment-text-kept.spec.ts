@@ -100,6 +100,10 @@ test('Save leaves a note open and backs up the next words without changing the s
   await expect(area).toBeFocused();
   await page.keyboard.type('again');
   await expect(area).toHaveValue('Check again');
+  await area.press('Control+z');
+  await expect(area).toHaveValue('Check this');
+  await area.press('Control+y');
+  await expect(area).toHaveValue('Check again');
   const before = await revision(page);
   await expect.poll(() => revision(page)).toBeGreaterThan(before);
   await expect(area).toBeFocused();

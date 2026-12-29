@@ -190,6 +190,20 @@ const TEXT_DRAG_STEPS = {
   textTargetSourceRectForPatch, trackDropPage, updateNativeDragComposition,
 };
 
+// A second Save or a blur can arrive before the first reply. Use the submitted text as
+// the tentative base, but never offer refused glyphs as the PDF's current native text.
+function keepEditOpen(baseline, saved, change, submit) {
+  const previous = baseline.current;
+  baseline.current = saved.current = change;
+  const restore = () => {
+    if (baseline.current === change) baseline.current = saved.current = previous;
+  };
+  const pending = submit();
+  if (pending === false) restore();
+  else pending?.then?.(accepted => { if (accepted === false) restore(); }, restore);
+  return pending;
+}
+
 function TextItem({ page, pages = [page], item, itemId, textStore = null, objectAspectRatios = null, zoom, zIndex, selected, editing: editingRequested, editingDraftText, editingRebased, editingRebasedText, waitingForFont = false, locked = false, previewBacked = false, onSelect, onStartEdit, onCommit, onMove, onCapture, onSampleTextAppearance, onLoadTextFrameDragPreview, onLoadTextFrameReflowPreview, onOpenInspector, onReadNeighbourObjects = null, onReadTextRunLayout = null, onTextEditPreview = null, uploadedPreviewFamilies = null, uploadedPreviewStatuses = null }) {
   countTextItemRender(itemId);
   // Umbau U2c2: this line's edit from the document's text-object store (= `doc.textEdits[itemId]`), subscribed by
@@ -1261,8 +1275,8 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
     };
     // Save takes a step in the same editing session. Only leaving the field hands the picture back to the page.
     if (keepOpen && nextText !== '') {
-      editBaselineRef.current = savedBaselineRef.current = change;
-      return onCommit(itemId, change, { ...options, keepOpen });
+      return keepEditOpen(editBaselineRef, savedBaselineRef, change,
+        () => onCommit(itemId, change, { ...options, keepOpen }));
     }
     pdfiumCommitIssuedRef.current = true;
     handoffLiveCommittedRef.current = current.liveCommitted || null;
@@ -1770,14 +1784,14 @@ export function TextEditObject({ page, pages = [page], sourceId, edit, textStore
       preserveSourceAppearance: keepSourceAppearance ? 'snapshot' : false,
     };
     const previousForCommit = editBaselineRef.current || clonePlain(edit, {});
-    if (keepOpen) editBaselineRef.current = savedBaselineRef.current = change;
-    return onCommit(sourceId, change, {
+    const submit = () => onCommit(sourceId, change, {
       keepOpen,
       commitGesture: true,
       gestureReason: 'text-commit',
       gestureKind: GestureKind.TEXT_COMMIT,
       previousForCommit,
     });
+    return keepOpen ? keepEditOpen(editBaselineRef, savedBaselineRef, change, submit) : submit();
   };
   const liveEdit = (nextText) => {
     setDraft(nextText);
