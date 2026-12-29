@@ -154,3 +154,32 @@ test('opening a new PDF leaves the previous insertion tool behind', async ({ pag
   await field.tap();
   await expect(field).toBeFocused();
 });
+
+test('phone search keeps all four touch targets below the query', async ({ page }) => {
+  await app(page);
+  await page.getByRole('button', { name: 'More document actions', exact: true }).tap();
+  await page.getByRole('button', { name: 'Find in PDF', exact: true }).tap();
+  const search = page.locator('.oo-pdf-searchbox');
+  const field = search.getByRole('searchbox');
+  await field.fill('Total');
+  const next = search.getByRole('button', { name: 'Next match' });
+  await expect(next).toBeEnabled();
+  for (const [width, height] of [[360, 800], [430, 930], [800, 360]]) {
+    await page.setViewportSize({ width, height });
+    const input = (await field.boundingBox())!;
+    const boxes = await search.getByRole('button').evaluateAll(nodes =>
+      nodes.map(node => node.getBoundingClientRect().toJSON()));
+    expect(boxes).toHaveLength(4);
+    for (const [index, box] of boxes.entries()) {
+      expect(box.top).toBeGreaterThanOrEqual(input.y + input.height);
+      expect(box.top).toBe(boxes[0].top);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.left).toBeGreaterThanOrEqual(boxes[index - 1]?.right ?? 0);
+      expect(box.right).toBeLessThanOrEqual(width);
+    }
+  }
+  await next.tap();
+  await search.getByRole('button', { name: 'Close search' }).tap();
+  await expect(search).toHaveCount(0);
+});
