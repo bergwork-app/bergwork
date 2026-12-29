@@ -503,7 +503,8 @@ type SerializedHistoryDocumentV2 = Pick<V2DocumentSource,
  */
 export async function writeArchiveStreaming(document: CanvasDocument, name: string, activeLayerId: string | null,
   residency?: RasterResidency, history?: PersistedHistoryState,
-  emitChunk?: (chunk: Uint8Array) => void | Promise<void>): Promise<{ blob: Blob; manifest: ProjectManifestV2;
+  emitChunk?: (chunk: Uint8Array) => void | Promise<void>,
+  progress?: (bytes: number) => Promise<void>): Promise<{ blob: Blob; manifest: ProjectManifestV2;
     sourceHeaders: ReadonlyMap<string, { size: number; prefix: Uint8Array }>;
     metrics: { readonly emittedChunks: number; readonly emittedBytes: number; readonly copiedBytes: number } }> {
   const context: V2BuildContext = { assets: new Map(), rasters: new Map(), binaryAssets: new Map(), deferEncoding: true };
@@ -512,6 +513,10 @@ export async function writeArchiveStreaming(document: CanvasDocument, name: stri
   if (history) manifest.history = writeHistoryStreaming(history, name, context, extraFiles);
   const sourceHeaders = new Map<string, { size: number; prefix: Uint8Array }>();
   const zip = new Zip64StreamWriter(emitChunk);
+  const drain = async () => {
+    await zip.drain();
+    await progress?.(zip.metrics.emittedBytes);
+  };
   const makeHasher = await prepareStreamingSha256();
   for (const record of [...context.assets.values()]) {
     const hash = makeHasher();
@@ -519,16 +524,27 @@ export async function writeArchiveStreaming(document: CanvasDocument, name: stri
     const binary = context.binaryAssets.get(record.id);
     await zip.add(record.path, async (input) => {
       const source = raster && retainedSource(raster);
+      const data = source?.bytes ?? binary;
       if (source) {
         sourceHeaders.set(record.path, { size: source.bytes.length, prefix: source.bytes.slice(0, 256) });
-        hash.update(source.bytes); input.push(source.bytes, true);
+      }
+      if (data) {
+        // Retained originals can be hundreds of MB. Bound both hashing and the output queue.
+        const block = 1024 * 1024;
+        for (let at = 0; at < data.length; at += block) {
+          const chunk = data.subarray(at, at + block);
+          hash.update(chunk); input.push(chunk);
+          await drain();
+        }
+        input.push(new Uint8Array(), true);
       } else if (raster) {
+        const stride = raster.width * raster.channels * (raster.format === 'rgba16' ? 2 : 1);
+        const bandRows = Math.max(1, Math.min(256, Math.floor(1024 * 1024 / stride)));
         await encodePngRasterStream(raster, (chunk) => { hash.update(chunk); input.push(chunk); },
           { bitDepth: raster.format === 'rgba16' ? 16 : 8, limits: PRO_DOCUMENT_LIMITS, residency,
-            filter: 'none', level: 1, drain: () => zip.drain() });
+            filter: 'none', level: 1, bandRows, drain });
         input.push(new Uint8Array(), true);
-      } else if (binary) { hash.update(binary); input.push(binary, true); }
-      else throw new ProjectError('missing-image', `Asset ${record.id} has no bytes.`);
+      } else throw new ProjectError('missing-image', `Asset ${record.id} has no bytes.`);
     });
     context.assets.set(record.id, { ...record, sha256: hash.digestHex() });
   }
@@ -707,7 +723,9 @@ async function unzipBlobStreaming(blob: Blob, residency?: RasterResidency,
 
 /** Check the newly written ZIP64 file in place, before releasing the journal. No raster is inflated here. */
 export async function verifyProjectSave(blob: Blob, manifest: ProjectManifestV2, limits: DocumentLimits,
-  sourceHeaders?: ReadonlyMap<string, { size: number; prefix: Uint8Array }>): Promise<VerifiedProject> {
+  sourceHeaders?: ReadonlyMap<string, { size: number; prefix: Uint8Array }>,
+  progress?: (bytes: number) => Promise<void>): Promise<VerifiedProject> {
+  let checked = 0;
   const assets = new Map(manifest.assets.map((asset) => [asset.path, asset]));
   // Distinct resources can have the same content-addressed path.
   const remaining = new Set(assets.keys());
@@ -742,7 +760,11 @@ export async function verifyProjectSave(blob: Blob, manifest: ProjectManifestV2,
       const header = new Uint8Array(await file.stored.slice(0, 256).arrayBuffer());
       // A damaged tile can have an intact image header. Check the stored bytes in bounded chunks.
       const hash = makeHasher();
-      for await (const chunk of file.chunks) hash.update(chunk);
+      for await (const chunk of file.chunks) {
+        hash.update(chunk);
+        checked += chunk.length;
+        await progress?.(checked);
+      }
       if (hash.digestHex() !== asset.sha256) invalid('saved image checksum');
       const source = sourceHeaders?.get(file.name);
       if (source) {

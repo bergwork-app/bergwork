@@ -65,6 +65,7 @@ export function CanvasPane({ controller }: { controller: EditorController }) {
       <LockNotice key={controller.workspace.selectedId} controller={controller} />
       <EightBitNotice controller={controller} />
       <SaveNotice controller={controller} />
+      <SaveProgress controller={controller} />
     </div>
   );
 }
@@ -107,6 +108,17 @@ function LockNotice({ controller }: { controller: EditorController }) {
     <div className={styles.lockNotice} role="status" data-testid="lock-notice" data-code={shown.code}>
       {shown.code === 'clone-on-mask' || shown.code === 'layer-not-pixels' || shown.code === 'layer-clear-not-pixels' ? null : <Icon name="lock" size={14} />}
       <span>{inherited ? `${t('Folder')} ${quoted} ${t(LOCK_MESSAGES[shown.code])}` : `${quoted} ${t(LOCK_MESSAGES[shown.code])}`}</span>
+    </div>
+  );
+}
+
+function SaveProgress({ controller }: { controller: EditorController }) {
+  const progress = useSessionSelector(controller.session, current => current.isSaving ? current.saveProgress : null);
+  if (!progress) return null;
+  return (
+    <div className={`${styles.lockNotice} ${styles.saveProgress}`} data-testid="save-progress">
+      <span role="status">{controller.t(progress.phase)}{progress.mb ? ` ${progress.mb} MB` : ''}</span>
+      {progress.cancel ? <button type="button" className={styles.iconButton} onClick={progress.cancel}>{controller.t('Cancel')}</button> : null}
     </div>
   );
 }

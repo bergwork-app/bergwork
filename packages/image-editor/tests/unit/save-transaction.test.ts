@@ -155,3 +155,20 @@ describe('project save transaction', () => {
     expect(controller.ui.getState().dialog).toMatchObject({ kind: 'alert', message: expect.stringContaining('abgebrochen') });
   });
 });
+
+it.each(['write', 'verify'])('cancels the %s and queued shortcuts before replacing the old project', async (phase) => {
+  const { controller, host, sink } = editor();
+  const staged = host.readSaveTarget.getMockImplementation()!;
+  const stop = vi.fn(() => controller.session.saveProgress?.cancel?.());
+  if (phase === 'write') sink.write.mockImplementationOnce(async () => { stop(); });
+  else Object.assign(sink, { readPending: async () => { stop(); return staged(); } });
+  const first = controller.save();
+  await Promise.all([first, controller.save()]);
+  expect(stop).toHaveBeenCalledOnce();
+  expect(sink.abort).toHaveBeenCalledOnce();
+  expect(sink.close).not.toHaveBeenCalled();
+  expect(host.reportError).not.toHaveBeenCalled();
+  expect(controller.session.isModified).toBe(true);
+  expect(controller.session.projectName).toBe('original');
+  expect(controller.session.saveProgress).toBeNull();
+});

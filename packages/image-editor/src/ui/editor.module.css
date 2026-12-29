@@ -490,6 +490,8 @@
   border-radius: 10px; border: 1px solid var(--cmp-border); background: var(--cmp-panel); color: var(--cmp-text); box-shadow: var(--cmp-shadow);
   font-size: 12px; font-weight: 500; pointer-events: none; z-index: 5;
 }
+.saveProgress { max-width: 95%; width: max-content; pointer-events: auto; font-variant-numeric: tabular-nums; }
+.saveProgress .iconButton { width: auto; padding: 0 8px; }
 .eye[data-label]:not([data-label="none"]) { color: #fff; border-radius: 5px; }
 .layerLock { flex: none; display: grid; place-items: center; width: 18px; color: var(--cmp-text-secondary); }
 .layerLockPartial { opacity: 0.5; }
