@@ -1,6 +1,6 @@
 [package]
 name = "fernwork-bildeditor"
-version = "0.1.6"
+version = "0.1.7"
 description = "Native shell for berg:work Image"
 authors = ["Fernwork"]
 edition = "2021"
