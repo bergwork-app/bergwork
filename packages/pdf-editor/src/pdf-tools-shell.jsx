@@ -31693,11 +31693,38 @@ function App({ shell = null, siteMenu = null }) {
     const again = () => { frame ||= requestAnimationFrame(() => { frame = 0; if (!writingPannedRef.current) revealTypingRef.current(); }); };
     const sizes = new ResizeObserver(again);
     const places = new MutationObserver(again);
-    for (const bar of rootRef.current?.querySelectorAll(PHONE_TYPING_BARS) || []) {
-      sizes.observe(bar);
-      places.observe(bar, { attributes: true, attributeFilter: ['class', 'style'] });
-    }
-    return () => { cancelAnimationFrame(frame); sizes.disconnect(); places.disconnect(); };
+    const watched = new WeakSet();
+    const watchBars = () => {
+      for (const bar of rootRef.current?.querySelectorAll(PHONE_TYPING_BARS) || []) {
+        if (watched.has(bar)) continue;
+        watched.add(bar);
+        sizes.observe(bar);
+        places.observe(bar, { attributes: true, attributeFilter: ['class', 'style'] });
+      }
+    };
+    // On a slow phone the bar itself, or the page's new layout, can come after all of that (the line stayed below the
+    // window for good in 15 of 60 tries on a busy machine). So look again for a while after the start and each resize.
+    let timer = 0, until = 0;
+    const look = () => {
+      timer = 0;
+      watchBars();
+      if (!zoomInteractionRef.current) again();
+      if (performance.now() < until) timer = window.setTimeout(look, 150);
+    };
+    const keepLooking = () => {
+      until = performance.now() + 3_000;
+      timer ||= window.setTimeout(look, 0);
+    };
+    watchBars();
+    keepLooking();
+    window.addEventListener('resize', keepLooking);
+    return () => {
+      window.removeEventListener('resize', keepLooking);
+      window.clearTimeout(timer);
+      cancelAnimationFrame(frame);
+      sizes.disconnect();
+      places.disconnect();
+    };
   }, [phoneTyping, writesInLine]);
   const bringFormFieldIntoView = useCallback((field) => {
     const textual = field.matches('.oo-pdf-form-input');
