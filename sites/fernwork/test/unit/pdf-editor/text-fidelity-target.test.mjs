@@ -61,5 +61,8 @@ test('a previous fallback or an earlier drawing of the same word cannot acknowle
   log.at(-1).paintedAt = 14;
   assert.equal(ready(from), true);
   field.dataset.textEditRenderer = 'dom';
+  field.dataset.textEditPending = 'true';
+  assert.equal(ready(log.length), false);
+  delete field.dataset.textEditPending;
   assert.equal(ready(log.length), true);
 });

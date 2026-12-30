@@ -18,7 +18,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openPdfTools, resetAppState, uploadPdf } from './util';
-import { TEXT_FIDELITY_CSS } from '../../../../packages/pdf-editor/scripts/text-fidelity-target.mjs';
+import { previewReadyInPage, TEXT_FIDELITY_CSS } from '../../../../packages/pdf-editor/scripts/text-fidelity-target.mjs';
 import { judgeEdits, loadKnownEdits } from '../support/text-edit-known.mjs';
 import { decodePng, differingOutside, glyphLine, inkDifference, judgeLine, judgeNewLine, judgeRoomBelow, judgeStyle, judgeWholeLine, letters, LIMITS, linePitch, lostGlyphs, mupdfGlyphs, normal,
   popplerPage, popplerText, popplerWords, wordGlyphs } from '../support/text-edit-measure.mjs';
@@ -132,24 +132,26 @@ for (const kind of ['ueberschrift', 'fliesstext']) for (const entry of mixed) {
       return { png, image: { ...decodePng(png), scale: zoom * DPR, ox: (x - rect.x) / zoom, oy: (y - rect.y) / zoom } };
     };
     // Two equal pictures in a row; returns the last one and how long it took until it stood.
-    const stable = async (target: Page, limit: number, ready?: () => Promise<boolean>) => {
+    const stable = async (target: Page, limit: number, ready?: () => Promise<boolean>, before = ready) => {
       const started = Date.now(); let last = await picture(target); let since = Date.now();
       while (Date.now() - started < limit) {
         await target.waitForTimeout(250);
         // Redo can finish between taking a picture of the previous revision and testing readiness (govdocs1/567674).
         // Keep checking for a font question after the shot, but only accept a picture that started idle too.
-        const idleBefore = !ready || await idle(target);
+        const readyBefore = !before || await before();
         const next = await picture(target);
         const same = next.png.equals(last.png);
         if (!same) since = Date.now();
         last = next;
-        if (same && Date.now() - since > 500 && (!ready || await ready()) && idleBefore) return { ...last, ms: since - started, ruhig: true };
+        if (same && Date.now() - since > 500 && (!ready || await ready()) && readyBefore) return { ...last, ms: since - started, ruhig: true };
       }
       return { ...last, ms: since - started, ruhig: false };
     };
     const idle = (target: Page) => target.evaluate(() => {
       const shell = document.querySelector<HTMLElement>('.oo-pdf-shell');
-      return shell?.dataset.liveCommitCount === '0' && !document.querySelector('.oo-pdf-load-overlay, .oo-pdf-textbox textarea');
+      // The history step can finish before its tiles arrive. ApplyStatus keeps the page busy until they do.
+      return shell?.dataset.liveCommitCount === '0' && !shell.dataset.picturePending &&
+        !document.querySelector('.oo-pdf-load-overlay, .oo-pdf-textbox textarea, canvas[data-text-edit-overlay]');
     });
 
     const start = async () => {
@@ -327,6 +329,8 @@ for (const kind of ['ueberschrift', 'fliesstext']) for (const entry of mixed) {
         };
         await strip('vorher');
         const depth = await historyDepth();
+        const previewStart = () => page.evaluate(() => (window as any).__fernworkTextEditPreviewLog?.length ?? 0);
+        const opening = await previewStart();
         if (operation.whole) {
           // A click on the line that is still selected from the operation before opens its text, and a step there is for the word.
           for (let count = 0; count < 2; count += 1) await page.keyboard.press('Escape');
@@ -342,9 +346,11 @@ for (const kind of ['ueberschrift', 'fliesstext']) for (const entry of mixed) {
           const node = document.activeElement as HTMLTextAreaElement | null;
           return node?.tagName === 'TEXTAREA' && node.selectionEnd > node.selectionStart;
         }, null, { timeout: 3_000 }).catch(() => {});
-        if (!operation.whole) await page.waitForTimeout(400);
+        // The first PDFium paint places the word selection using the drawn glyphs.
+        if (!operation.whole) await page.waitForFunction(previewReadyInPage, opening, { timeout: 5_000 }).catch(() => {});
         const opened = operation.whole ? null : await field();
         if (operation.whole) await operation.act(); else checks.feld_oeffnet = { ok: !!opened };
+        const from = await previewStart();
         if (opened) {
           const value = normal(opened.value);
           checks.feld_text = { ok: value === oldText, wert: letters(value) !== letters(oldText) ? 'andere Buchstaben' : value === oldText ? undefined
@@ -366,7 +372,8 @@ for (const kind of ['ueberschrift', 'fliesstext']) for (const entry of mixed) {
             wert: typed && letters(typed.value) === letters(wanted) ? 'nur Leerzeichen' : undefined };
         }
         if (opened || operation.whole) {
-          const preview = await stable(page, 5_000);
+          // Two equal pictures can both show an earlier key. A move, unlike typing, is already a committed step.
+          const preview = await stable(page, 5_000, operation.whole ? () => idle(page) : () => page.evaluate(previewReadyInPage, from));
           await strip('tippen');
           values.vorschau = await page.evaluate(() => {
             const last = ((window as any).__fernworkTextEditPreviewLog || []).at(-1);
@@ -399,7 +406,7 @@ for (const kind of ['ueberschrift', 'fliesstext']) for (const entry of mixed) {
               return false;
             }
             return idle(page);
-          });
+          }, () => idle(page));
           values.ms_bis_fertig = done.ms; values.uebernommen_ms = Date.now() - clicked;
           await strip('nachher');
           const top = word.y0 - tall(line) * 0.35; const further = operation.below && readable ? linePitch(originalGlyphs, oldLine) ?? oldLine[0].em * 1.4 : 0;
