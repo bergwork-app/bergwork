@@ -159,6 +159,9 @@ async function startFrameWatch(page: Page) {
 }
 
 async function finishFrameWatch(page: Page, info: TestInfo) {
+  // The DOM can already say R1 before the next animation frame samples it. Keep every
+  // earlier sample, including the first frame that showed the new revision on either page.
+  await page.waitForFunction(() => (window as any).__nativeAabbFrameWatch.frames.at(-1)?.pages[1]?.shownRevision === '1');
   const result = await page.evaluate(() => {
     const state = (window as any).__nativeAabbFrameWatch;
     if (!state) return [];

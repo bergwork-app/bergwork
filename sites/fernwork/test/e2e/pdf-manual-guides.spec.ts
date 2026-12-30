@@ -267,7 +267,11 @@ test.describe('Manual rulers and drawing guides', () => {
     expect(handleBox!.y + handleBox!.height).toBeLessThanOrEqual(760);
     if (width === 390) {
       const session = await page.context().newCDPSession(page);
-      const topRulerBox = await sheet.getByRole('button', { name: /Top ruler/ }).boundingBox();
+      // A raw touch does not wait for the guide insertion or the drawer's closing motion.
+      const topRuler = sheet.getByRole('button', { name: /Top ruler/ });
+      await expect(topRuler).toHaveAttribute('aria-disabled', 'false');
+      await topRuler.tap({ trial: true, position: { x: 100, y: 22 } });
+      const topRulerBox = await topRuler.boundingBox();
       const overlay = await sheet.locator('.oo-pdf-placement-overlay').boundingBox();
       expect(topRulerBox && overlay).toBeTruthy();
       const start = { x: topRulerBox!.x + 100, y: topRulerBox!.y + 22 };

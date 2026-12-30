@@ -118,6 +118,7 @@ for (const variant of variants) {
         ? layer.complete && layer.naturalWidth > 0
         : layer instanceof HTMLCanvasElement && layer.width > 0 && layer.height > 0)),
     { timeout: 30_000 }).toBe(true);
+    await expect(surface.locator('.oo-pdf-page-canvas')).toHaveAttribute('data-render-engine', 'pdfium-session');
     const surfaceBox = await surface.boundingBox();
     const targetBox = await target.boundingBox();
     expect(surfaceBox && targetBox).toBeTruthy();
