@@ -12,6 +12,7 @@ gebauten Version in `latest.json` und bricht ab, wenn er fehlt. Ablauf: docs/REL
 - Ein unsicherer Rückweg zur vorigen Version lässt sich für ein Update sperren.
 - Große DWG-Vorschauen brauchen unter Windows weniger Arbeitsspeicher.
 - Bei langsamer Festplatte können Versand und Abgleich früher weiterlaufen.
+- Fehlerberichte schwärzen mehr Namen, Pfade und Zugangsdaten.
 
 ### English
 
@@ -19,6 +20,7 @@ gebauten Version in `latest.json` und bricht ab, wenn er fehlt. Ablauf: docs/REL
 - Updates can disable rollback when the previous version is unsafe.
 - Large DWG previews use less memory on Windows.
 - Sending and syncing can resume sooner on slow disks.
+- Error reports hide more names, paths and credentials.
 
 ## 0.1.107 – 2026-12-29
 
