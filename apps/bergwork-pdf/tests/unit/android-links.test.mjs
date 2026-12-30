@@ -39,7 +39,7 @@ test('missing Android handlers give visible feedback without a browser retry', a
 test('PDF annotations use the host opener only for safe URLs and retain the web fallback', async () => {
   const src = readFileSync(new URL('../../../../packages/pdf-editor/src/pdf-tools-shell.jsx', import.meta.url), 'utf8');
   const section = (start, end) => src.slice(src.indexOf(start), src.indexOf(end, src.indexOf(start)));
-  const make = Function('host', 'window', 'workspaceSnapshotRef', 'showToast',
+  const make = Function('host', 'window', 'workspaceSnapshotRef', 'showToast', 'tr',
     section('function normalizeShellHost(', 'export function mount(') +
     section('const SAFE_LINK_PROTOCOLS', 'function linkViewportBox(') +
     'const shell = normalizeShellHost(host);' +
@@ -48,7 +48,7 @@ test('PDF annotations use the host opener only for safe URLs and retain the web 
   const seen = [];
   for (const host of [{ version: 1, openExternal: url => seen.push(['host', url]) }, null]) {
     const follow = make(host, { open: url => seen.push(['browser', url]) },
-      { current: { docs: [{ id: 'a' }] } }, () => seen.push('blocked'));
+      { current: { docs: [{ id: 'a' }] } }, () => seen.push('blocked'), createI18n(de, 'en').t);
     for (const url of ['https://example.org/', 'file:///example']) await follow({ detail: { documentId: 'a', url } });
   }
   assert.deepEqual(seen, [['host', 'https://example.org/'], 'blocked', ['browser', 'https://example.org/'], 'blocked']);
