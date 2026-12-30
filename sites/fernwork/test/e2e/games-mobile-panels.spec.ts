@@ -23,6 +23,18 @@ async function swipeToEnd(page:Page,clip:Locator,button:Locator){
  await reachable(button,clip);
 }
 
+// Only the instructions scroll. Both ways out stay in view, even on a short phone.
+async function readHelp(page:Page,help:Locator){
+ const body=help.locator('.gm-help__body'),done=help.locator('.gm-help__done'),close=help.locator('.gm-help__close');
+ await reachable(close,help);await reachable(done,help);
+ expect(await body.evaluate(e=>e.scrollTop)).toBe(0);
+ await swipe(page,body);
+ expect(await body.evaluate(e=>e.scrollTop)).toBeGreaterThan(0);
+ await swipeToEnd(page,body,help.locator('.gm-help__rules .gm-help__row').last());
+ await reachable(close,help);await reachable(done,help);
+ expect(await help.evaluate(e=>e.scrollTop)).toBe(0);
+}
+
 for(const id of['momo','pips-tower','tanks'])test(`${id}: phone pause controls and diagnostic result/help panels support real touch scrolling`,async({page})=>{
  test.setTimeout(150000);
  await page.addInitScript(()=>{localStorage.setItem('oo-cookie-dismissed-v1','1');localStorage.setItem('fw:games:help','{"intro":{"*":1},"tips":{},"off":true}');});
@@ -36,8 +48,7 @@ for(const id of['momo','pips-tower','tanks'])test(`${id}: phone pause controls a
   await page.screenshot({path:test.info().outputPath(`pause-${id}-${size.width}x${size.height}.png`)});
   const sound=pause.locator('[data-act="sound"]'),before=await sound.getAttribute('aria-pressed');await sound.tap();await expect(sound).toHaveAttribute('aria-pressed',before==='true'?'false':'true');
   await pause.locator('[data-act="help"]').tap();const help=game.locator('.gm-help');await expect(help).toBeVisible();
-  const initial=await help.evaluate(e=>e.scrollTop);await reachable(help.locator('.gm-help__close'),help);
-  await swipeToEnd(page,help,help.locator('.gm-help__done'));expect(await help.evaluate(e=>e.scrollTop)).toBeGreaterThan(initial);
+  await readHelp(page,help);
   await page.screenshot({path:test.info().outputPath(`help-scrolled-${id}-${size.width}x${size.height}.png`)});
   await help.locator('.gm-help__done').tap();await expect(help).toBeHidden();await expect(pause).toBeVisible();
   await pause.locator('[data-act="restart"]').tap();await expect.poll(()=>page.evaluate(id=>(window as any).__fwGames[id].screen,id)).toBe('play');
@@ -63,8 +74,7 @@ test('help opened from active play scrolls with touch without advancing the game
  await game.locator('.gm-hud [data-act="help"]').tap();await expect(help).toBeVisible();
  expect(await page.evaluate(()=>(window as any).__fwGames.momo.screen)).toBe('play');
  const time=await page.evaluate(()=>(window as any).__fwGames.momo.session.t);
- await swipe(page,help);expect(await help.evaluate(e=>e.scrollTop)).toBeGreaterThan(0);
- await swipeToEnd(page,help,help.locator('.gm-help__done'));
+ await readHelp(page,help);
  expect(await page.evaluate(()=>(window as any).__fwGames.momo.session.t)).toBe(time);
  await page.screenshot({path:test.info().outputPath('help-from-play-scrolled.png')});
  await help.locator('.gm-help__done').tap();await expect(help).toBeHidden();

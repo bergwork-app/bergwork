@@ -368,15 +368,15 @@ html.gm-max-open, html.gm-max-open body { overflow: hidden; }
 .gm-help {
   position: absolute; inset: 0; z-index: 5;
   display: flex; padding: var(--space-3);
-  overflow: auto; overscroll-behavior: contain;
+  container-type: size;
   background: color-mix(in srgb, var(--bg) 45%, transparent);
   backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
   touch-action: pan-y;
 }
 .gm-help[hidden] { display: none; }
 .gm-help__card {
-  margin: auto; /* centred, and still scrollable from the top when taller than the stage */
-  width: min(480px, 100%);
+  margin: auto;
+  box-sizing: border-box; width: min(480px, 100%); max-height: 100%; min-width: 0;
   display: flex; flex-direction: column; gap: var(--space-3);
   padding: var(--space-5);
   border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
@@ -384,6 +384,14 @@ html.gm-max-open, html.gm-max-open body { overflow: hidden; }
   font-family: var(--font-ui); font-size: var(--text-md); line-height: var(--lh-md);
   animation: gm-card-in var(--dur-3) var(--ease-out) both;
 }
+/* The close and play buttons stay accessible while the instructions scroll. */
+.gm-help__head, .gm-help__foot { flex: none; }
+.gm-help__body {
+  min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: inherit;
+}
+.gm-help__body:focus-visible { box-shadow: var(--focus-ring); }
+.gm-help__controls { display: flex; flex-direction: column; gap: inherit; }
 .gm-help__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
 .gm-help__kicker { margin: 0; color: var(--text-3); font-size: var(--text-xs); line-height: var(--lh-xs); text-transform: uppercase; letter-spacing: .06em; }
 .gm-help__title { margin: 0; font-size: var(--text-xl); line-height: var(--lh-xl); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-tight); }
@@ -396,7 +404,7 @@ html.gm-max-open, html.gm-max-open body { overflow: hidden; }
 .gm-help__rules { padding-top: var(--space-3); border-top: 1px solid var(--border-subtle); color: var(--text-2); }
 .gm-help__row { display: flex; align-items: center; gap: var(--space-3); min-height: var(--hit-min); }
 .gm-help__icon {
-  flex: none; width: 64px; min-height: 40px;
+  flex: none; width: 64px; min-width: max-content; min-height: 40px;
   display: inline-flex; align-items: center; justify-content: center; gap: 3px;
   border-radius: var(--radius-sm); background: var(--surface-sunken); color: var(--text-1);
 }
@@ -413,6 +421,13 @@ html.gm-max-open, html.gm-max-open body { overflow: hidden; }
 .gm-help__opt.fw-check { min-height: var(--hit-min); align-items: center; color: var(--text-2); font-size: var(--text-md); line-height: var(--lh-md); }
 .gm-help__opt.fw-check input { margin-top: 0; }
 .gm-help__done.fw-btn { min-width: 128px; min-height: var(--hit-min); justify-content: center; }
+
+@container (min-width: 768px) {
+  .gm-help__card { width: min(880px, 100%); }
+  .gm-help__body { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-5); }
+  .gm-help__goal { grid-column: 1 / -1; }
+  .gm-help__rules { padding: 0 0 0 var(--space-5); border-top: 0; border-left: 1px solid var(--border-subtle); }
+}
 
 .gm-tip {
   position: absolute; left: 50%; top: calc(var(--hit-min) + var(--space-4)); z-index: 2;
@@ -446,9 +461,20 @@ html.gm-max-open, html.gm-max-open body { overflow: hidden; }
   .gm-help__head { margin-bottom: calc(-1 * var(--space-1)); }
   .gm-help__goal > .gm-help__icon { display: none; }
   .gm-help__icon { width: 48px; min-height: 36px; }
+  .gm-help__controls:has(kbd) .gm-help__icon { width: 64px; }
+  .gm-help__tabs .fw-seg__opt { padding-inline: var(--space-2); }
+  .gm-help__done.fw-btn { flex-grow: 1; }
   .gm-help__rules { padding-top: var(--space-2); }
   .gm-help__row { min-height: 40px; }
   .gm-tip { top: calc(var(--hit-min) + var(--space-3)); }
+}
+@container (max-height: 400px) {
+  .gm-help__card { width: min(880px, 100%); gap: var(--space-1); padding: var(--space-1) var(--space-3); }
+  .gm-help__body { font-size: var(--text-base); line-height: var(--lh-base); gap: var(--space-2); }
+  .gm-help__head { align-items: center; }
+  .gm-help__kicker { display: none; }
+  .gm-help__title { font-size: var(--text-lg); line-height: var(--lh-lg); }
+  .gm-help__close.fw-iconbtn { margin-top: 0; }
 }
 
 /* ───────────── Bounce Brigade on a phone ─────────────

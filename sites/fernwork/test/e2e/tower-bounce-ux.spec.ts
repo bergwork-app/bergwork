@@ -14,21 +14,51 @@ test('Bounce retry retains parsed toys and its table; an aborted selection leave
     const game = (window as any).__fwGames.tanks;
     await game.start(0);
     const view = (window as any).__glView, art = view.art, table = view.tabletop;
-    const resources = art.library.resources.size, firstActor = art.actors.get(game.session.player.id);
+    const resources = art.library.resources.size, first = game.session, player = first.player;
+    const firstActor = art.actors.get(player.id);
+    const pose = (actor: any) => ({
+      position: actor.root.position.toArray(),
+      muzzle: actor.socket('MuzzleSocket').toArray(),
+      visible: actor.root.visible,
+      flashing: actor.flashing,
+    });
+    const initialPose = pose(firstActor);
+    // Same-board retries keep the expensive rig. Exercise an actual disabled pose,
+    // then a hidden tank and a reinforcement that must not survive the retry.
+    first.t = 3;
+    Object.assign(player, { x: player.x + 1, aim: .75, alive: false, disabledAt: 2.8, hitAt: 2.9, flash: 1 });
+    const extra = first.addTank({ team: 1, x: 2, y: 2, type: first.tanks[1].type });
+    view.drawTanks(first);
+    const reinforcement = art.actors.get(extra.id);
+    const disabled = firstActor.disabledAim === player.aim && firstActor.transitions.size > 0 && firstActor.flashing;
+    first.t += 3;
+    view.drawTanks(first);
+    const hidden = !firstActor.root.visible;
     await game.start(0);
+    const next = game.session.player, actor = art.actors.get(next.id);
     const retry = { art: view.art === art, table: view.tabletop === table,
       resources: art.library.resources.size === resources,
-      freshActor: art.actors.get(game.session.player.id) !== firstActor };
+      rig: actor.root === firstActor.root,
+      freshPlayer: game.session !== first && next !== player && next.alive && next.hp === next.maxHp,
+      resetMotion: actor.disabledAim === null && actor.transitions.size === 0,
+      detached: !first.visualMuzzle && !first.visualMine,
+      cleanRoster: !reinforcement.root.parent && !art.actors.has(extra.id) && art.actors.size === game.session.tanks.length };
+    const newPose = pose(actor);
     const session = game.session, sessionPath = '/tools/js/games/tanks.js';
     const { TankSession } = await import(sessionPath);
     const controller = new AbortController(); controller.abort();
     let aborted = false;
     try { await view.prepare(new TankSession(11), { signal: controller.signal }); }
     catch (error) { aborted = (error as Error).name === 'AbortError'; }
-    return { retry, aborted, intact: view.prepared === session && view.tabletop === table,
+    return { disabled, hidden, initialPose, newPose, retry, aborted, intact: view.prepared === session && view.tabletop === table,
       hooks: typeof session.visualMuzzle === 'function' && typeof session.visualMine === 'function' };
   });
-  expect(result.retry).toEqual({ art: true, table: true, resources: true, freshActor: true });
+  expect(result.disabled).toBe(true);
+  expect(result.hidden).toBe(true);
+  expect(result.initialPose).toMatchObject({ visible: true, flashing: false });
+  expect(result.newPose).toEqual(result.initialPose);
+  expect(result.retry).toEqual({ art: true, table: true, resources: true, rig: true,
+    freshPlayer: true, resetMotion: true, detached: true, cleanRoster: true });
   expect(result.aborted).toBe(true); expect(result.intact).toBe(true); expect(result.hooks).toBe(true);
   await page.keyboard.down('d'); await page.keyboard.press('Escape'); await page.keyboard.up('d');
   await expect(page.locator('.gm-host[data-game="tanks"] .gm-pause')).toBeVisible();

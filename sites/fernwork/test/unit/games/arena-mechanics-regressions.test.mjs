@@ -2,6 +2,47 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MomoSession, ENEMY } from '../../../tools/js/games/momo.js';
 
+test('pausing a walk clears steering drift on both axes before the next frame', () => {
+  for (const input of ['keys', 'touch']) {
+    const s = new MomoSession(0, { trials: true });
+    if (input === 'keys') {
+      s.key('KeyD', true);
+      s.key('KeyW', true);
+    } else {
+      s.pointer('down', 80, 90, { pointerType: 'touch' });
+      s.pointer('move', 120, 50, { pointerType: 'touch' });
+    }
+    for (let i = 0; i < 9; i++) s.update(1 / 60);
+    assert.ok(s.vx > 0 && s.vy < 0);
+    const parked = [s.x, s.y];
+    s.cancelInput();
+    const previousFrame = [s.px, s.py];
+    for (let i = 0; i < 18; i++) s.update(1 / 60);
+    assert.deepEqual([s.x, s.y], parked, input);
+    assert.deepEqual(previousFrame, parked, input);
+    s.key('KeyA', true);
+    s.update(1 / 60);
+    assert.ok(s.x < parked[0], input);
+  }
+});
+
+test('pausing does not cancel ice, knockback or an active dash', () => {
+  for (const effect of ['ice', 'hit', 'dash']) {
+    const s = new MomoSession(0, { trials: true });
+    s.key('KeyD', true);
+    if (effect === 'ice') s.ice.push({ x: s.x, y: s.y, r: 3 });
+    s.update(1 / 60);
+    if (effect === 'hit') s.hurt(1, s.x, s.y + 1);
+    if (effect === 'dash') s.key('Space', true);
+    s.update(1 / 60);
+    assert.ok(effect === 'ice' ? s.onIce : effect === 'hit' ? s.vy < 0 : s.trials.dashT > 0);
+    const velocity = [s.vx, s.vy];
+    s.cancelInput();
+    assert.deepEqual([s.vx, s.vy], velocity, effect);
+    assert.equal(s.keys.r, false);
+  }
+});
+
 // Reproduces the pre-port combat contract: clearing a Blorb in worlds 3/4
 // leaves two immediate nearby threats. The freed original is only a visual.
 for (const level of [22, 33]) test(`level ${level + 1}: reinforcements preserve the original local pressure`, () => {

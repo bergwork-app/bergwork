@@ -62,10 +62,22 @@ test.describe('Fernwork Games help', () => {
     await expect(tab).toHaveAttribute('data-mode', isMobile ? 'touch' : 'keys');
     await expect(help.locator('.gm-help__list').first()).toContainText(isMobile ? 'MINE button' : 'right-click');
     await expect(help.locator('.gm-help__done')).toBeFocused();
-    // the card fits on one phone screen
+    // The full card and its primary action fit before a click can scroll them into view.
     const card = (await help.locator('.gm-help__card').boundingBox())!;
     const stage = (await game.locator('.gm-stage').boundingBox())!;
     expect(card.height).toBeLessThanOrEqual(stage.height + 1);
+    expect(card.y).toBeGreaterThanOrEqual(stage.y - 1);
+    expect(card.y + card.height).toBeLessThanOrEqual(stage.y + stage.height + 1);
+    // WebKit can round the intersection ratio below 1 for a fractional width.
+    // Check the actual edges and hit targets before a tap can change the scroll.
+    await expect.poll(() => help.locator('.gm-help__done').evaluate(button => {
+      const { left, top, right, bottom } = button.getBoundingClientRect();
+      const x = (left + right) / 2, y = (top + bottom) / 2;
+      return left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight &&
+        [[x, y], [left + 1, y], [right - 1, y], [x, top + 1], [x, bottom - 1]].every(
+          ([px, py]) => button.contains(document.elementFromPoint(px, py)));
+    })).toBe(true);
+    await expect(help.locator('.gm-help__rules')).not.toContainText(/Encore|Trickshot/);
     // the level waits under the card
     expect(await hook(page, 'g.helpOpen')).toBe(true);
     await page.waitForTimeout(600);
@@ -146,9 +158,25 @@ test.describe('Fernwork Games help', () => {
     await page.keyboard.press('ArrowLeft');
     await expect(help.locator('[role="tab"][data-mode="touch"]')).toHaveAttribute('aria-selected', 'true');
     await expect(help.locator('[role="tab"][data-mode="touch"]')).toBeFocused();
+    // At low heights keyboard users can reach the last rule without moving the actions.
+    await page.setViewportSize({ width: 568, height: 320 });
+    const body = help.locator('.gm-help__body');
+    await page.keyboard.press('Shift+Tab');
+    await expect(body).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(help.locator('.gm-help__rules li').last()).toBeInViewport({ ratio: 1 });
+    await expect(help.locator('.gm-help__done')).toBeInViewport({ ratio: 1 });
     await page.keyboard.press('Escape');
     await expect(help).toBeHidden();
     expect(await hook(page, 'g.screen')).toBe('play');
+    await page.keyboard.press('h');
+    await expect(help).toBeVisible();
+    expect(await body.evaluate(el => el.scrollTop)).toBe(0);
+    // Narrow keyboard layouts still need room for the entire WASD group.
+    await page.setViewportSize({ width: 320, height: 480 });
+    await expect(help.locator('.gm-help__wasd')).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Escape');
+    await expect(help).toBeHidden();
   });
 
   test('Bounce Brigade shows the mine tip once, with the controls of the device', async ({ page, isMobile }) => {
