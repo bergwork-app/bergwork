@@ -1,5 +1,5 @@
 import type { PixelArray, RasterFormat } from '../pixel/format';
-import { sha256Hex } from '../../io/sha256';
+import { digestSha256, sha256Hex } from '../../io/sha256';
 
 /** Engine-side storage contract; browser and native hosts implement it outside the engine package. */
 export interface TileScratchHost {
@@ -51,6 +51,8 @@ interface Entry extends TileAsset {
  * hashes only what the edit replaced: hashing a whole 24-megapixel photo again took 1.6 s after each stroke.
  */
 const tileHashes = new WeakMap<PixelArray, string>();
+const hashing = new WeakMap<PixelArray, Promise<string>>();
+
 function hashOf(tile: PixelArray): string {
   let hash = tileHashes.get(tile);
   if (!hash) { hash = sha256Hex(bytesOf(tile)); tileHashes.set(tile, hash); }
@@ -86,6 +88,17 @@ export class TileCache {
 
   /** Registers immutable tile bytes and returns their content-addressed storage identity. */
   async store(tile: PixelArray, format: RasterFormat, binding?: TileBinding): Promise<TileAsset> {
+    // Background registration should leave the main thread free for painting. Small edge
+    // tiles cost less to hash in place than to send through the asynchronous API.
+    if (tile.byteLength >= 64 * 1024 && !tileHashes.has(tile) && globalThis.crypto?.subtle) {
+      let pending = hashing.get(tile);
+      if (!pending) {
+        pending = digestSha256(bytesOf(tile)).catch(() => hashOf(tile));
+        hashing.set(tile, pending);
+      }
+      try { tileHashes.set(tile, await pending); }
+      finally { hashing.delete(tile); }
+    }
     const { key } = this.register(tile, format, binding);
     await this.evict();
     return { key, format, byteLength: tile.byteLength };
