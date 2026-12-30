@@ -389,7 +389,12 @@ fn install_downloaded(updates: &Updates) -> Result<(), String> {
 /// Windows: the installer runs per user without questions, ends the app and starts it again.
 pub fn install<R: Runtime>(app: &AppHandle<R>, updates: &Updates) -> Result<(), String> {
     install_downloaded(updates)?;
-    app.restart()
+    // Not `restart()`: called on the main thread (a synchronous command) it starts the new process at once, without
+    // `RunEvent::Exit`. The single-instance plugin still holds its D-Bus name then, the new app hands over to the old
+    // one and ends, and none is left (Linux/AppImage; berg:work Projects had it in 1 of 8 updates on a busy computer).
+    // `request_restart()` ends the app the regular way first, plugins included, and starts the new one after that.
+    app.request_restart();
+    Ok(())
 }
 
 /// Install when the app ends: the app then closes its windows the way it always quits (berg:work PDF: every window
