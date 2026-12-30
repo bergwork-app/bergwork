@@ -4,6 +4,16 @@ Versionshinweise für das Update-Fenster der App. Je Version ein Abschnitt `## <
 und `### English` (Zeilen mit `- ` werden Aufzählungspunkte). `scripts/release.mjs` übernimmt den Abschnitt der
 gebauten Version in `latest.json` und bricht ab, wenn er fehlt. Ablauf: docs/RELEASE.md.
 
+## 0.1.108 – 2026-12-30
+
+### Deutsch
+
+- Der Hinweis zur fehlenden Verbindung verschwindet, sobald Microsoft 365 wieder antwortet.
+
+### English
+
+- The connection warning clears as soon as Microsoft 365 responds again.
+
 ## 0.1.107 – 2026-12-29
 
 ### Deutsch
