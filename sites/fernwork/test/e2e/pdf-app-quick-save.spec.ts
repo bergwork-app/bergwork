@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { writeFileSync } from 'node:fs';
+import { statSync, writeFileSync } from 'node:fs';
 import { PDFDict, PDFDocument, PDFHexString, PDFName, PDFString, StandardFonts } from 'pdf-lib';
 import { waitIdle } from './support/editor';
 import { extractPdfText, openPdfTools, selectAllObjects, selectPdfTool, uploadPdf } from './util';
@@ -272,3 +272,30 @@ for (const kind of ['frame', 'text box', 'shape', 'comment']) {
     expect([text, ...(notes || [])].join(' ').match(/AlphaBeta/gu)).toHaveLength(1);
   });
 }
+
+test('declining a memory warning leaves the edit unsaved and a second save can write it', async ({ page }, info) => {
+  const path = info.outputPath('plan.pdf');
+  const line = await open(page, path);
+  await page.evaluate(() => {
+    const w = window as any;
+    w.__checks = [];
+    w.__appHost.capabilities.shell.desktop.confirmRoomToSave = async (name: string, bytes: number) => {
+      w.__checks.push({ name, bytes, writes: w.__disk.writing });
+      return w.__checks.length > 1;
+    };
+  });
+  await line.dblclick();
+  const field = page.locator('.oo-pdf-textbox textarea');
+  await field.fill('New words');
+  await field.press('Control+s');
+  const checks = () => page.evaluate(() => (window as any).__checks);
+  const check = { name: 'plan.pdf', bytes: statSync(path).size, writes: 0 };
+  await expect.poll(checks).toEqual([check]);
+  await expect.poll(() => state(page)).toMatchObject({ writes: 0, saving: false, unsaved: true });
+  await expect(field).toBeFocused();
+  await field.press('Control+s');
+  await expect.poll(() => state(page)).toMatchObject({ writes: 1, saving: false, unsaved: false });
+  expect(await checks()).toEqual([check, check]);
+  const bytes = Buffer.from(await page.evaluate(() => (window as any).__disk.written[0]));
+  expect(await extractPdfText(bytes)).toContain('New words');
+});
