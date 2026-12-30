@@ -197,6 +197,35 @@
 }
 
 /* Verbinden (nach der Microsoft-Anmeldung bis zum ersten Abgleich) */
+.welcome-projects {
+  min-width: 0;
+}
+.welcome-project-list {
+  height: min(432px, 48vh);
+  overflow: auto;
+}
+.welcome-project {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--ui-radius-small);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.welcome-project:hover,
+.welcome-project[aria-busy="true"] {
+  background: var(--ui-bg-control);
+}
+.welcome-project .app-ellipsis {
+  flex: 1;
+}
 .welcome-progress {
   position: relative;
   display: block;

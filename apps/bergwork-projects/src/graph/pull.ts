@@ -10,6 +10,7 @@ import { newerJoined } from "../domain/einrichtung";
 import { parseRoster, rosterPath } from "./setup-roster";
 import { readingStorage, setupHomeOf, type SetupHome } from "./setup-home";
 import { ABLAGEN_FILE, parseAblagen, type AblagenDoc } from "../domain/ablagen";
+import type { projektvorschau, OrdnerGelesen } from "./projektvorschau";
 import { readDeletions } from "./deletions-file";
 import type { Capabilities } from "./capabilities";
 import type { GraphResponse, GraphTransport, KeyValueStore } from "./types";
@@ -621,6 +622,9 @@ export interface GraphSnapshot {
 }
 
 export interface PullContext {
+  /** Erster Abgleich ohne vorhandene Projekte: Ordner direkt nach der Einrichtung lesen. */
+  projectsFirst?: boolean;
+  vorschau?: ReturnType<typeof projektvorschau>;
   /** Abschluss nach dem Übernehmen des Stands (sync.ts): Aktivitäten, die erst dann „Fertig“ sind */
   onApplied?: (() => void)[];
   /** „Erneut versuchen“ einer fehlgeschlagenen Arbeit (Abgleich neu starten) */
@@ -1130,6 +1134,51 @@ export async function pullAll(t: GraphTransport, ctx: PullContext, kv: KeyValueS
   const proposals = found && ctx.readProposals && ctx.projectsStorage?.driveId ? await guard("setupProposals", () => pullProposals(t, ctx.projectsStorage!)) : undefined;
   const home = setupHomeOf(found?.anchor, found?.doc.item);
   const snapshot: GraphSnapshot = { at: new Date().toISOString(), me, organization, team, joinedTeams: listed.ok ? joinedTeams.map(({ id, displayName, driveUrl, driveId, rootId }) => ({ id, displayName, driveUrl, driveId, rootId })) : undefined, mailboxes: [], calendars: [], contacts: [], docs, limited, setupAnchor: found?.anchor, ...(home ? { setupHome: home } : {}), ...(joinedSetup ? { joinedSetup } : {}), ...(found?.viaJoined ? { setupViaJoined: true } : {}), ...(found?.signMissing ? { signMissing: true } : {}), ...(found?.signProbed ? { signProbed: true } : {}), ...(setupTrace.sitesSearched ? { sitesSearched: true } : {}), ...(joined ? { joined } : {}), ...(roster ? { roster } : {}), ...(ablagen ? { ablagen } : {}), ...(deletions ? { deletions } : {}), ...(lost ? { setupLost: lost } : {}), ...(rival !== undefined ? { rivalSetup: rival } : {}), ...(proposals ? { proposals } : {}) };
+
+  // Team-Bibliotheken, Einrichtung, persönliche Ausnahmen und Löschungen stehen fest.
+  // Mailordner, Kanäle und Aufgaben werden erst in applySnapshot zugeordnet. Die gezielte
+  // Plan-Nachlese unten wartet weiterhin auf Projektdateien UND Planner.
+  async function readProjectDrives() {
+    // Hauptablage: aus dem Zustand, beim ersten Abruf aus der Einrichtungsdatei; persönlich immer OneDrive/Projekte
+    const setupJson = (docs.setup?.json as { setup?: { projectsStorage?: StorageLocation; projectDepth?: number } } | null)?.setup;
+    // gilt, wo die Einrichtung gefunden wurde (graph/setup-home.ts) – nie mitten im Ablagewechsel
+    let storage = readingStorage(ctx.projectsStorage ?? setupJson?.projectsStorage, home);
+    ctx.projectDepth ??= setupJson?.projectDepth;
+    if (caps.account === "personal" && storage?.kind !== "onedrive") storage = { kind: "onedrive", site: me.displayName, library: documentsLibrary(), path: projectsFolder(), url: "" };
+    // Netzlaufwerk/lokaler Ordner: liest das Gerät selbst (features/projects/localCandidates.ts), nicht Microsoft 365
+    if (caps.onedrive && storage && storage.kind !== "network" && (storage.kind === "onedrive" || caps.sharepoint)) {
+      snapshot.projectsDrive = await guard("projectsDrive", () => readingProjects("projects:main", storage!, ctx, async (p) => {
+        if (drivePause > SYNC_MAX_WAIT_MS) throw new ThrottledRead(429, throttledFor("/drives/"), "throttled", true);
+        return pullProjectsDrive(reading, storage!, ctx, undefined, p, snapshot);
+      }));
+      if (snapshot.projectsDrive) snapshot.projectsDriveOf = storage;
+      else ctx.vorschau?.verwerfen();
+    }
+    // persönliche Projekt-Überordner: dieselbe Logik je Ordner, dazu wer ihn außer mir noch sieht (Freigaben)
+    if (caps.onedrive && ctx.personalBases?.length) {
+      snapshot.personalDrives = [];
+      for (const b of ctx.personalBases) {
+        if (b.storage.kind === "network" || (b.storage.kind === "sharepoint" && !caps.sharepoint)) continue;
+        const d = await guard(`projectFolder:${b.id}`, () => readingProjects(`projects:${b.id}`, b.storage, ctx, (p) => pullProjectsDrive(reading, b.storage, ctx, b.depth, p, snapshot, b.id)));
+        if (!d) {
+          ctx.vorschau?.verwerfen();
+          continue;
+        }
+        // still: Lesehilfe: bei Fehler bleibt der bekannte Stand; fehlende Rechte meldet `limited`
+        const perms = await getOrNull<{ value: { roles?: string[]; grantedToV2?: { user?: { displayName?: string; email?: string } }; grantedToIdentitiesV2?: { user?: { displayName?: string; email?: string } }[]; link?: { scope?: string } }[] }>(t, `/drives/${d.driveId}/items/${d.folderId}/permissions`).catch(() => null);
+        const others = new Set<string>();
+        for (const p of perms?.value ?? []) {
+          if (p.roles?.includes("owner")) continue;
+          // Freigabelinks als Kennung „link:anonymous“ / „link:organization“ (die Oberfläche übersetzt)
+          if (p.link?.scope === "anonymous" || p.link?.scope === "organization") others.add(`link:${p.link.scope}`);
+          for (const u of [p.grantedToV2?.user, ...(p.grantedToIdentitiesV2 ?? []).map((x) => x.user)]) if (u && (u.email ?? "").toLowerCase() !== (me.mail ?? me.userPrincipalName ?? "").toLowerCase()) others.add(u.displayName || u.email || "");
+        }
+        snapshot.personalDrives.push({ ...d, baseId: b.id, ...(perms ? { sharedWith: [...others].filter(Boolean) } : {}) });
+      }
+    }
+  }
+  if (ctx.projectsFirst) await readProjectDrives();
+
   // Verwalter-Konto noch da? (Rückmeldung 21.11.: sonst darf übernehmen, wer kann). Ohne User.Read.All über das Postfach:
   // „ErrorInvalidUser“ = es gibt das Konto nicht (fehlender Zugriff wäre 403, Konto ohne Postfach ein anderer 404-Code)
   // erster Abruf: Verwalter steht erst in der gerade gelesenen Einrichtung
@@ -1249,39 +1298,7 @@ export async function pullAll(t: GraphTransport, ctx: PullContext, kv: KeyValueS
   // während einer Drosselung verlängert sie (Rückmeldung 03./04.12.2026: 429 Grund 20166 bis zu 1.666-mal je Stunde)
   if (caps.onenote && ctx.notes !== false && !throttledFor("/me/onenote/notebooks")) snapshot.notebooks = await guard("onenote", () => pullNotebooks(t, team?.id, ctx));
 
-  // Hauptablage: aus dem Zustand, beim ersten Abruf aus der Einrichtungsdatei; persönlich immer OneDrive/Projekte
-  const setupJson = (docs.setup?.json as { setup?: { projectsStorage?: StorageLocation; projectDepth?: number } } | null)?.setup;
-  // gilt, wo die Einrichtung gefunden wurde (graph/setup-home.ts) – nie mitten im Ablagewechsel
-  let storage = readingStorage(ctx.projectsStorage ?? setupJson?.projectsStorage, home);
-  ctx.projectDepth ??= setupJson?.projectDepth;
-  if (caps.account === "personal" && storage?.kind !== "onedrive") storage = { kind: "onedrive", site: me.displayName, library: documentsLibrary(), path: projectsFolder(), url: "" };
-  // Netzlaufwerk/lokaler Ordner: liest das Gerät selbst (features/projects/localCandidates.ts), nicht Microsoft 365
-  if (caps.onedrive && storage && storage.kind !== "network" && (storage.kind === "onedrive" || caps.sharepoint)) {
-    snapshot.projectsDrive = await guard("projectsDrive", () => readingProjects("projects:main", storage!, ctx, async (p) => {
-      if (drivePause > SYNC_MAX_WAIT_MS) throw new ThrottledRead(429, throttledFor("/drives/"), "throttled", true);
-      return pullProjectsDrive(reading, storage!, ctx, undefined, p);
-    }));
-    if (snapshot.projectsDrive) snapshot.projectsDriveOf = storage;
-  }
-  // persönliche Projekt-Überordner: dieselbe Logik je Ordner, dazu wer ihn außer mir noch sieht (Freigaben)
-  if (caps.onedrive && ctx.personalBases?.length) {
-    snapshot.personalDrives = [];
-    for (const b of ctx.personalBases) {
-      if (b.storage.kind === "network" || (b.storage.kind === "sharepoint" && !caps.sharepoint)) continue;
-      const d = await guard(`projectFolder:${b.id}`, () => readingProjects(`projects:${b.id}`, b.storage, ctx, (p) => pullProjectsDrive(reading, b.storage, ctx, b.depth, p)));
-      if (!d) continue;
-      // still: Lesehilfe: bei Fehler bleibt der bekannte Stand; fehlende Rechte meldet `limited`
-      const perms = await getOrNull<{ value: { roles?: string[]; grantedToV2?: { user?: { displayName?: string; email?: string } }; grantedToIdentitiesV2?: { user?: { displayName?: string; email?: string } }[]; link?: { scope?: string } }[] }>(t, `/drives/${d.driveId}/items/${d.folderId}/permissions`).catch(() => null);
-      const others = new Set<string>();
-      for (const p of perms?.value ?? []) {
-        if (p.roles?.includes("owner")) continue;
-        // Freigabelinks als Kennung „link:anonymous“ / „link:organization“ (die Oberfläche übersetzt)
-        if (p.link?.scope === "anonymous" || p.link?.scope === "organization") others.add(`link:${p.link.scope}`);
-        for (const u of [p.grantedToV2?.user, ...(p.grantedToIdentitiesV2 ?? []).map((x) => x.user)]) if (u && (u.email ?? "").toLowerCase() !== (me.mail ?? me.userPrincipalName ?? "").toLowerCase()) others.add(u.displayName || u.email || "");
-      }
-      snapshot.personalDrives.push({ ...d, baseId: b.id, ...(perms ? { sharedWith: [...others].filter(Boolean) } : {}) });
-    }
-  }
+  if (!ctx.projectsFirst) await readProjectDrives();
   // gedrosselte Teilanfragen auslassen statt warten (#321): die Ablage pausiert, der nächste Takt liest sie neu
   if (caps.onedrive && ctx.onlineRoots.length) snapshot.files = await pullOnlineRoots(reading, ctx.onlineRoots, guard);
   // geänderte projekt.json (ein Kollege hat in berg:work etwas geändert): deren Plan noch in DIESEM Abgleich gezielt
@@ -2688,7 +2705,7 @@ type FolderRead = Pick<ProjectsDrivePull, "metas" | "indexSeen"> & Required<Pick
 };
 
 /** projekt.json, Mail-Liste, Termin-/Mail-Zuordnungen, Team, Stunden und Hinweise der gegebenen Ordner */
-async function readProjectFolders(t: GraphTransport, driveId: string, folders: GDriveItem[], ctx: PullContext, now: number, progress?: FolderProgress): Promise<FolderRead> {
+async function readProjectFolders(t: GraphTransport, driveId: string, folders: GDriveItem[], ctx: PullContext, now: number, progress?: FolderProgress, gelesen?: OrdnerGelesen): Promise<FolderRead> {
   // Fortschritt: je Ordner die projekt.json gesucht (in 20er-Paketen), dann die gefundenen gelesen
   progress?.(0, folders.length);
   const metaStatus: number[] = [];
@@ -2701,10 +2718,16 @@ async function readProjectFolders(t: GraphTransport, driveId: string, folders: G
   const metas: ProjectsDrivePull["metas"] = {};
   for (let i = 0; i < folders.length; i += 1) {
     const item = metaItems[i];
-    if (!item) continue;
+    if (!item) {
+      gelesen?.(folders[i]!, metaStatus[i]!, null, i + 1, folders.length);
+      continue;
+    }
     progress?.(folders.length, folders.length);
     item.parentReference = { ...item.parentReference, driveId };
-    metas[folders[i]!.id] = { item, json: await docContent(t, item, ctx, folders[i]!.name) };
+    const folder = folders[i]!;
+    const json = await docContent(t, item, ctx, folder.name);
+    metas[folder.id] = { item, json };
+    gelesen?.(folder, metaStatus[i]!, json, i + 1, folders.length);
   }
   const incomplete = new Set<string>();
   let throttled = false;
@@ -2844,11 +2867,11 @@ function countingTransport(t: GraphTransport): { t: GraphTransport; count: () =>
  * gemerkten Stand, nach `DRIVE_FULL_MS`, bei neuen/umbenannten/gelöschten Ordnern auf Projektebene und wenn das Delta
  * nicht auswertbar ist. Protokoll je Durchgang: wie gelesen, Grund, Anfragen an Microsoft 365.
  */
-async function pullProjectsDrive(t0: GraphTransport, loc: StorageLocation, ctx: PullContext, depth = ctx.projectDepth ?? 0, progress?: FolderProgress): Promise<ProjectsDrivePull> {
+async function pullProjectsDrive(t0: GraphTransport, loc: StorageLocation, ctx: PullContext, depth = ctx.projectDepth ?? 0, progress?: FolderProgress, snap?: GraphSnapshot, baseId?: string): Promise<ProjectsDrivePull> {
   const counter = countingTransport(t0);
   const how: DriveHow = { text: "" };
   try {
-    const out = await readProjectsDrive(counter.t, loc, ctx, depth, progress, how);
+    const out = await readProjectsDrive(counter.t, loc, ctx, depth, progress, how, snap, baseId);
     if (how.mainAt) out.mainAt = how.mainAt;
     if (how.gone?.length) out.gone = how.gone;
     // i18n-ignore (Protokoll, nicht für Nutzer)
@@ -2879,7 +2902,7 @@ function heldDrive(memo: DriveMemo, ctx: PullContext, now: number, how: { text: 
   throw new ThrottledRead(429, memo.hold!.until - now, "Projektordner pausiert (gedrosselt)");
 }
 
-async function readProjectsDrive(t: GraphTransport, loc: StorageLocation, ctx: PullContext, depth: number, progress: FolderProgress | undefined, how: DriveHow): Promise<ProjectsDrivePull> {
+async function readProjectsDrive(t: GraphTransport, loc: StorageLocation, ctx: PullContext, depth: number, progress: FolderProgress | undefined, how: DriveHow, snap?: GraphSnapshot, baseId?: string): Promise<ProjectsDrivePull> {
   const now = ctx.now?.() ?? Date.now();
   const held = (m: DriveMemo | undefined) => !!m?.hold && m.hold.until > now && now - m.at < DRIVE_FULL_MS;
   // fester Ort (IDs aus der Einrichtung): in der Pause nicht einmal den Ort prüfen
@@ -2960,7 +2983,8 @@ async function readProjectsDrive(t: GraphTransport, loc: StorageLocation, ctx: P
   }
   // i18n-ignore (Protokoll, nicht für Nutzer)
   if (unread.size) appLog("warn", "abgleich", `Hauptablage: ${unread.size} Gruppenordner nicht lesbar, ihre Projekte bleiben unverändert`);
-  const read = await readProjectFolders(t, driveId, folders, ctx, now, progress);
+  const gelesen = snap && ctx.vorschau?.leser(snap, loc, driveId, groups, baseId);
+  const read = await readProjectFolders(t, driveId, folders, ctx, now, progress, gelesen);
   const out: ProjectsDrivePull = { driveId, folderId: itemId, webUrl, folders, ...(groups.length ? { groups } : {}), ...(unread.size ? { unread: [...unread] } : {}), metas: read.metas, mails: read.mails, links: read.links, mailLinks: read.mailLinks, team: read.team, hours: read.hours, notices: read.notices, ...(read.indexSeen ? { indexSeen: read.indexSeen } : {}) };
   if (read.incomplete.size) how.text += `, ${read.incomplete.size} Projektordner unvollständig`; // i18n-ignore (Protokoll)
   // fürs nächste Mal merken. Unvollständige Projektordner liest der nächste Takt gezielt nach (gedrosselt: nach einer

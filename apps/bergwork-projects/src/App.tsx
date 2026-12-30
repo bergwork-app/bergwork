@@ -1,6 +1,6 @@
-import { memo, useEffect, useLayoutEffect, type ComponentType, type ReactNode } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, type ComponentType, type ReactNode } from "react";
 import { nachladen, type Nachgeladen } from "./ui/nachladen";
-import { getState, mutate, redo, startHydration, undo, useSelect, whenHydrated } from "./store/store";
+import { getMode, getState, mutate, redo, startHydration, undo, useSelect, whenHydrated } from "./store/store";
 import type { ID } from "./domain/types";
 import { TAB_LABEL, getNav, revalidateTab, setTabFilter, useNav, useTabsWanted, canOpenTabs, openInTab, PaneSlackProvider, useMainSlack, warmTabs } from "./store/nav";
 import { useDrag } from "./ui/dnd";
@@ -112,6 +112,7 @@ function MainApp() {
     // Mit Microsoft-Konto zählt erst der erste vollständige Abgleich (`graph.lastSync`) – ein abgebrochener erster
     // Abgleich (Fenster zu, Absturz) führt beim nächsten Start wieder auf die Verbindungsseite statt in eine halbe Hülle
     ready: shellReady(s),
+    demoPerson: getMode() === "demo" ? s.people.find((p) => p.id === s.me) : undefined,
     // Projektfenster: nur das Projekt mit seinen Reitern – Stempeluhr, Seitenleiste, Einrichtung bleiben im Hauptfenster
     timeBar: timeTrackingEnabled(s) && !isOwnWindow,
     // Stempeluhr bis 0.1.19 still ausgeschaltet (domain/onboarding.ts `needsTimeClockRestore`): einmal melden
@@ -127,6 +128,13 @@ function MainApp() {
   }));
   const ui = { propsPeek: useUIValue("propsPeek"), drawer: useUIValue("drawer") };
   const firstRunPending = useUIValue("firstRunPending");
+  // Eine bereits geöffnete Demo bleibt beim Einlesen von Ordnern bedienbar.
+  // Eine Anmeldung setzt den Stand neu auf und wechselt in den echten Modus.
+  const offeneDemo = useRef<typeof app.demoPerson>(undefined);
+  useLayoutEffect(() => {
+    if (!app.signedIn || firstRunPending || !app.demoPerson) offeneDemo.current = undefined;
+    else if (app.ready) offeneDemo.current = app.demoPerson;
+  }, [app.signedIn, app.ready, app.demoPerson, firstRunPending]);
   const mobile = useMobile();
   // schmales Desktop-Fenster: Projektleiste als Symbolleiste, keine Handy-Darstellung (#320)
   const rail = useRail() && !mobile;
@@ -294,7 +302,8 @@ function MainApp() {
   const showPeek = !!project && ui.propsPeek;
 
   // Nach der Anmeldung: Verbindungsseite, bis feststeht, ob die Einrichtung kommt (firstrun/Connect.tsx `afterSignIn`)
-  if (!app.signedIn || !app.ready || firstRunPending)
+  const demoOffen = app.demoPerson && app.demoPerson === offeneDemo.current;
+  if (!app.signedIn || (!app.ready && !demoOffen) || firstRunPending)
     return (
       <>
         <SignIn connecting={app.signedIn} />

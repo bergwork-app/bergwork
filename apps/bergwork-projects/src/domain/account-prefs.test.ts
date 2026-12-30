@@ -243,3 +243,123 @@ it("verspätete Speicherereignisse von A erreichen B nicht", () => {
   b.switchAccount("a");
   expect(b.get("chat.draft.team")).toEqual({ text: "Nur A" });
 });
+
+describe("Einstellungen vor dem nächsten Timer und zwischen Fenstern (#455)", () => {
+  const key = "bergwork-projects:prefs";
+  const shared = () => memory({ [key]: JSON.stringify({ e: {} }) });
+
+  it("auch die Rückkehr zur Systemsprache bleibt samt Abgleichauftrag beim Schließen erhalten", async () => {
+    const storage = shared();
+    const a = createPrefStore(storage, "desktop");
+    a.set("lang", "de");
+    await tick();
+    a.clean("ansichten", a.stamp("ansichten"));
+    await tick();
+    a.remove("lang");
+    await Promise.resolve();
+    const neu = createPrefStore(storage, "desktop");
+    expect(neu.get("lang")).toBeUndefined();
+    expect(neu.dirty()).toContain("ansichten");
+  });
+
+  it("zwei Fenster vor der Zustellung der Speicherereignisse behalten beide Änderungen", async () => {
+    const storage = shared();
+    const a = createPrefStore(storage, "desktop");
+    const b = createPrefStore(storage, "desktop");
+    a.set("lang", "de");
+    b.set("theme", "light");
+    await tick();
+    const neu = createPrefStore(storage, "desktop");
+    expect(neu.get("lang")).toBe("de");
+    expect(neu.get("theme")).toBe("light");
+  });
+
+  it("ein verspätetes Ereignis macht eine neuere Wahl im selben Konto nicht rückgängig", async () => {
+    const storage = shared();
+    const a = createPrefStore(storage, "desktop");
+    a.switchAccount("a");
+    const b = createPrefStore(storage, "desktop");
+    a.set("lang", "en");
+    await tick();
+    const alt = storage.getItem(key + ":a");
+    b.set("lang", "de");
+    await tick();
+    b.external(alt, key + ":a");
+    expect(b.get("lang")).toBe("de");
+  });
+
+  it("ein laufender Abgleich darf die nächste Änderung aus dem zweiten Fenster nicht quittieren", async () => {
+    const storage = shared();
+    const a = createPrefStore(storage, "desktop");
+    a.set("theme", "light");
+    await tick();
+    const stamp = a.stamp("ansichten");
+    const erneut: string[] = [];
+    a.onDirty((f) => erneut.push(f));
+    const b = createPrefStore(storage, "desktop");
+    b.set("lang", "de");
+    await tick();
+    a.external(storage.getItem(key), key);
+    a.clean("ansichten", stamp);
+    await tick();
+    expect(erneut).toEqual(["ansichten"]);
+    expect(createPrefStore(storage, "desktop").dirty()).toContain("ansichten");
+  });
+});
+
+it("eine ältere Antwort vor dem Speicherereignis bewahrt lokale Wahl und Abgleichauftrag (#455)", async () => {
+  const storage = memory();
+  const a = createPrefStore(storage, "desktop", () => 1000);
+  await a.ready;
+  a.switchAccount("a");
+  a.set("theme", "light");
+  await tick();
+  const stamp = a.stamp("ansichten");
+  const b = createPrefStore(storage, "desktop", () => 3000);
+  b.set("lang", "de");
+  b.setLocalOnly("theme", true);
+  await tick();
+  mergeIntoPrefs(a, "ansichten", { format: 1, all: { lang: { v: "en", at: new Date(2000).toISOString() } } });
+  a.setEtag("ansichten", "v2");
+  a.clean("ansichten", stamp);
+  await tick();
+  const neu = createPrefStore(storage, "desktop");
+  expect(neu.get("lang")).toBe("de");
+  expect(neu.localOnly("theme")).toBe(true);
+  expect(neu.dirty()).toContain("ansichten");
+  expect(neu.etag("ansichten")).toBe("v2");
+});
+
+it("Nur auf diesem Gerät gilt schon vor dem Speicherereignis für beide Richtungen des Abgleichs (#455)", async () => {
+  const storage = memory();
+  const a = createPrefStore(storage, "desktop", () => 1000);
+  await a.ready;
+  a.set("lang", "de");
+  await tick();
+  const b = createPrefStore(storage, "desktop");
+  b.setLocalOnly("lang", true);
+  await tick();
+  expect(prefDoc(a, "ansichten").all?.lang).toBeUndefined();
+  mergeIntoPrefs(a, "ansichten", { format: 1, all: { lang: { v: "en", at: new Date(2000).toISOString() } } });
+  expect(a.get("lang")).toBe("de");
+});
+
+it("gekreuzte Speicherereignisse erhalten Löschungen und getrennte lokale Anhänge (#455)", async () => {
+  const storage = memory();
+  const a = createPrefStore(storage, "desktop", () => 1000);
+  await a.ready;
+  a.set("lang", "de");
+  await tick();
+  const b = createPrefStore(storage, "desktop", () => 1000);
+  const anhang = { id: "x", name: "test.txt", mime: "text/plain", size: 1 };
+  a.remove("lang");
+  a.setDraftFiles({ a: [anhang] });
+  b.setDraftFiles({ b: [anhang] });
+  b.set("theme", "light");
+  await tick();
+  const neu = createPrefStore(storage, "desktop");
+  expect(neu.get("lang")).toBeUndefined();
+  expect(neu.get("theme")).toBe("light");
+  expect(neu.draftFiles()).toEqual({ a: [anhang], b: [anhang] });
+  expect(prefDoc(neu, "chat")).toEqual({ format: 1 });
+});

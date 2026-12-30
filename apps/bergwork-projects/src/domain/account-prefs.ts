@@ -77,6 +77,8 @@ export interface PrefStore {
   localOnly(group: PrefGroup): boolean;
   setLocalOnly(group: PrefGroup, on: boolean): void;
   // ---- Abgleich (Zusammenführen selbst: graph/prefs-sync.ts, nachgeladen)
+  /** Vor dem Abgleich auch Änderungen aus noch nicht zugestellten Speicherereignissen berücksichtigen. */
+  refresh(): void;
   /** Alle Felder je Abschnitt (nur lesen) */
   fields(): Partial<Record<PrefSection, PrefFields>>;
   /** Felder übernehmen, ohne Änderungszeit neu zu setzen; `mark` = Dateien zum Schreiben vormerken */
@@ -96,23 +98,25 @@ export interface PrefStore {
 
 export function createPrefStore(storage: StorageLike | null, deviceClass: DeviceClass, clock: () => number = Date.now): PrefStore {
   let data: Persisted = { e: {} };
+  let stored: string | null = null;
   // Auch ohne verfügbaren Webspeicher beim Zurückwechseln nichts verlieren.
   const memory = new Map<string, Persisted>();
   const load = (owner: string): Persisted => {
+    stored = null;
     const cached = memory.get(owner);
     if (cached) return cached;
     try {
-      const raw = storage?.getItem(keyOf(owner));
-      const saved = raw && (JSON.parse(raw) as Persisted);
+      stored = storage?.getItem(keyOf(owner)) ?? null;
+      const saved = stored && (JSON.parse(stored) as Persisted);
       if (saved && saved.owner === owner && saved.e) return saved;
     } catch { /* privat oder beschädigt */ }
     return { e: {}, owner };
   };
   let fresh = true;
   try {
-    const raw = storage?.getItem(STORE_KEY);
-    if (raw) {
-      data = JSON.parse(raw) as Persisted;
+    stored = storage?.getItem(STORE_KEY) ?? null;
+    if (stored) {
+      data = JSON.parse(stored) as Persisted;
       fresh = false;
       if (data.owner) data = load(data.owner);
     }
@@ -128,28 +132,12 @@ export function createPrefStore(storage: StorageLike | null, deviceClass: Device
   const dirtyListeners = new Set<(f: PrefFile) => void>();
   const groups = new Map<string, Record<string, unknown>>();
   let last = "";
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let pending = false;
 
   const sec = (key: string) => sectionOf(key, deviceClass);
   const entry = (key: string) => data.e[sec(key)]?.[key];
-  const persist = () => {
-    clearTimeout(timer);
-    const value = { ...data, lo: [...lo], dirty: [...dirty] };
-    try {
-      if (storage) {
-        storage.setItem(keyOf(data.owner), JSON.stringify(value));
-        if (data.owner) memory.delete(data.owner);
-        return;
-      }
-    } catch { /* privat oder voll */ }
-    if (data.owner) memory.set(data.owner, value);
-  };
-  const save = () => {
-    clearTimeout(timer);
-    timer = setTimeout(persist, 0);
-  };
   const replace = (next: Persisted) => {
-    clearTimeout(timer);
+    pending = false;
     data = next;
     lo.clear();
     for (const g of data.lo ?? []) lo.add(g);
@@ -157,6 +145,96 @@ export function createPrefStore(storage: StorageLike | null, deviceClass: Device
     for (const f of data.dirty ?? []) dirty.add(f);
     groups.clear();
     for (const l of listeners) l();
+  };
+
+  // #455: Im anderen Fenster kann schon eine Änderung stehen, bevor sein storage-Ereignis ankommt.
+  const reconcile = (next: Persisted, writing: boolean) => {
+    const before = new Set(dirty);
+    const base: Persisted = writing && stored ? JSON.parse(stored) : { e: {} };
+    const incomingChanges = new Set<PrefFile>();
+    const keep = new Set<PrefFile>();
+    for (const section of ["all", "desktop", "phone"] as const) {
+      const mine = data.e[section] ?? {};
+      const theirs = next.e[section] ?? {};
+      for (const k of new Set([...Object.keys(mine), ...Object.keys(theirs)])) {
+        const a = mine[k], b = theirs[k];
+        if (a && b && a.at === b.at && JSON.stringify(a) === JSON.stringify(b)) continue;
+        // Bei gleichem Zeitpunkt zählt der letzte Schreibvorgang, aber nur für wirklich geänderte Felder.
+        if (a && (!b || a.at > b.at || (a.at === b.at && writing && a.at !== base.e[section]?.[k]?.at))) {
+          (next.e[section] ??= {})[k] = a;
+          keep.add(fileOf(groupOf(k)));
+        } else incomingChanges.add(fileOf(groupOf(k)));
+      }
+    }
+    if (writing) {
+      // Lokale Metadaten ohne Zeitstempel nur dort ersetzen, wo dieses Fenster sie geändert hat.
+      const local = new Set(next.lo);
+      for (const g of PREF_GROUPS) {
+        if (lo.has(g) === !!base.lo?.includes(g)) continue;
+        if (lo.has(g)) local.add(g);
+        else local.delete(g);
+      }
+      next.lo = [...local];
+      for (const k of new Set([...Object.keys(base.files ?? {}), ...Object.keys(data.files ?? {})])) {
+        const files = data.files?.[k];
+        if (JSON.stringify(files) === JSON.stringify(base.files?.[k])) continue;
+        if (files) (next.files ??= {})[k] = files;
+        else delete next.files?.[k];
+      }
+      for (const file of ["ansichten", "chat"] as const) {
+        if (data.tags?.[file] !== base.tags?.[file]) (next.tags ??= {})[file] = data.tags?.[file];
+      }
+    }
+    for (const g of lo) if (!next.lo?.includes(g)) incomingChanges.add(fileOf(g));
+    const incoming = new Set(next.dirty);
+    for (const f of before) if (writing || keep.has(f)) incoming.add(f);
+    next.dirty = [...incoming];
+    replace(next);
+    // Ein laufender Upload kennt die fremde Änderung noch nicht, auch bei bereits vorgemerkter Datei.
+    for (const f of incoming) if (!before.has(f) || incomingChanges.has(f)) touch(f);
+    // Zwei Fenster haben gleichzeitig geschrieben und das andere kannte unsere Felder noch nicht.
+    if (!writing && keep.size) save();
+  };
+
+  const persist = () => {
+    pending = false;
+    try {
+      if (storage) {
+        const key = keyOf(data.owner);
+        const raw = storage.getItem(key);
+        if (raw !== stored) {
+          if (raw) {
+            const next = JSON.parse(raw) as Persisted;
+            if (next.owner !== data.owner) return;
+            reconcile(next, true);
+          } else if (stored && data.owner) return; // inzwischen abgemeldet und gelöscht
+        }
+        const value = JSON.stringify({ ...data, lo: [...lo], dirty: [...dirty] });
+        storage.setItem(key, value);
+        stored = value;
+        if (data.owner) memory.delete(data.owner);
+        return;
+      }
+    } catch { /* privat oder voll */ }
+    if (data.owner) memory.set(data.owner, { ...data, lo: [...lo], dirty: [...dirty] });
+  };
+  // Änderungen eines Bedienvorgangs bündeln, aber noch vor Navigation oder Schließen schreiben.
+  const save = () => {
+    if (pending) return;
+    pending = true;
+    queueMicrotask(() => { if (pending) persist(); });
+  };
+  // Vor dem Abgleich und bei Speicherereignissen immer den aktuellen Stand desselben Kontos lesen.
+  const refresh = () => {
+    try {
+      const raw = storage?.getItem(keyOf(data.owner));
+      if (!raw || raw === stored) return;
+      const next = JSON.parse(raw) as Persisted;
+      if (next.owner !== data.owner) return;
+      if (pending) return persist();
+      stored = raw;
+      reconcile(next, false);
+    } catch { /* privat oder beschädigt */ }
   };
   const forget = (key: string) => {
     if (storage?.removeItem) storage.removeItem(key);
@@ -180,8 +258,9 @@ export function createPrefStore(storage: StorageLike | null, deviceClass: Device
     for (const l of dirtyListeners) l(file);
   };
   /** Zeitpunkt der Änderung, je Gerät streng steigend */
-  const now = () => {
+  const now = (previous?: string) => {
     let at = new Date(clock()).toISOString();
+    if (previous && previous > last && Number.isFinite(Date.parse(previous))) last = previous;
     if (at <= last) at = new Date(new Date(last).getTime() + 1).toISOString();
     return (last = at);
   };
@@ -244,14 +323,19 @@ export function createPrefStore(storage: StorageLike | null, deviceClass: Device
       for (const fn of leaving) fn();
       // Vor #431 gab es nur einen Stand. Er gehört zum bisher gebundenen Konto.
       const legacy = data.owner === undefined;
-      if (legacy) data.owner = previous ?? owner;
+      if (legacy) {
+        data.owner = previous ?? owner;
+        stored = null;
+      }
       if (wipe && previous) {
         memory.delete(previous);
         forget(keyOf(previous));
       } else if (data.owner) persist();
       // Der bisherige Schlüssel nennt nur noch das aktive Konto. Abgemeldet ist ein eigener, leerer Stand.
       try {
-        storage?.setItem(STORE_KEY, JSON.stringify({ e: {}, owner }));
+        const marker = JSON.stringify({ e: {}, owner });
+        storage?.setItem(STORE_KEY, marker);
+        if (!owner) stored = marker;
         if (legacy) forget(OLD_FILES);
         // Bei fast vollem Speicher passt der alte Stand erst nach dem Umzug der Schlüssel.
         if (legacy && data.owner && memory.has(data.owner)) persist();
@@ -265,12 +349,12 @@ export function createPrefStore(storage: StorageLike | null, deviceClass: Device
     set(key, value) {
       const e = entry(key);
       if (e && !e.del && JSON.stringify(e.v) === JSON.stringify(value)) return;
-      put(key, { v: value, at: now() });
+      put(key, { v: value, at: now(e?.at) });
     },
     remove(key) {
       const e = entry(key);
       if (!e || e.del) return;
-      put(key, { at: now(), del: 1 });
+      put(key, { at: now(e.at), del: 1 });
     },
     group(prefix) {
       let g = groups.get(prefix);
@@ -295,6 +379,7 @@ export function createPrefStore(storage: StorageLike | null, deviceClass: Device
       // wieder im Konto: beim nächsten Abgleich zusammenführen (neuere Änderung gewinnt)
       if (!on) touch(fileOf(g));
     },
+    refresh,
     fields: () => data.e,
     adopt,
     ready,
@@ -309,21 +394,21 @@ export function createPrefStore(storage: StorageLike | null, deviceClass: Device
       return () => void dirtyListeners.delete(l);
     },
     external(raw, key) {
-      if (key && key !== STORE_KEY && (key !== keyOf(data.owner) || !raw)) return;
-      let next: Persisted;
-      try {
-        next = raw ? (JSON.parse(raw) as Persisted) : { e: {} };
-        if (key === STORE_KEY && next.owner) next = load(next.owner);
-        if (key && key !== STORE_KEY && next.owner !== data.owner) return;
-      } catch {
+      if (key && key !== STORE_KEY) {
+        if (key === keyOf(data.owner) && raw) refresh();
         return;
       }
-      const before = new Set(dirty);
-      const switched = data.owner !== next.owner;
-      replace(next);
-      if (switched) return;
-      // im anderen Fenster geändert: der Abgleich (nur im Hauptfenster) schreibt die Datei
-      for (const f of dirty) if (!before.has(f)) for (const l of dirtyListeners) l(f);
+      if (pending) persist();
+      try {
+        // Das Ereignis kann älter als unsere eigene Speicherung oder ein Kontowechsel sein.
+        if (key && storage) raw = storage.getItem(key);
+        if (key === keyOf(data.owner) && raw === stored) return;
+        let next: Persisted = raw ? JSON.parse(raw) : { e: {} };
+        if (key === STORE_KEY && next.owner) next = load(next.owner);
+        else stored = raw;
+        if (data.owner !== next.owner || !raw) replace(next);
+        else reconcile(next, false);
+      } catch { /* privat oder beschädigt */ }
     },
     etag: (file) => data.tags?.[file],
     setEtag(file, etag) {

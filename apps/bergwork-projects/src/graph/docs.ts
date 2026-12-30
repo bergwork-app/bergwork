@@ -352,7 +352,7 @@ export function withPersonalMirror(doc: Record<string, unknown>): Record<string,
 /** Format 2 (je Feld ein Schlüssel) – auch wenn jemand `format` von Hand gelöscht oder verstellt hat */
 const isFlat = (doc: object) => (doc as { format?: unknown }).format === 2 || Object.keys(doc).some((k) => k.startsWith("setup.") || k.startsWith("device."));
 
-function readPersonal(doc: PersonalDoc): { personalSetup?: PersonalSetup; devices: Device[] } {
+export function readPersonal(doc: PersonalDoc): { personalSetup?: PersonalSetup; devices: Device[] } {
   if (!isFlat(doc)) return { personalSetup: doc.personalSetup, devices: doc.devices ?? [] };
   const setup: Record<string, unknown> = {};
   const devices: Device[] = [];

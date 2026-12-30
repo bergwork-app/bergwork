@@ -8,8 +8,11 @@
 // Nachgeladen (App.tsx), angemeldete Nutzer brauchen sie nicht.
 
 import { useCallback, useEffect, useState } from "react";
+import { useVorschau } from "../store/projektvorschau";
+import { openProject } from "../store/nav";
+import { VerbindungsListe } from "../ui/Projektvorschau";
 import { ArrowRight, ChevronLeft, FolderOpen, Layers, PlayCircle, Sparkles, Cloud } from "../ui/icons";
-import { getMode, getState, mutate, resetSignedOut, startDemo, startReal, useSelect } from "../store/store";
+import { getMode, getState, mutate, resetSignedOut, startDemo, startReal, useSelect, useStateOf } from "../store/store";
 import { useSyncProgress, type SyncProgress } from "../graph/progress";
 import { lastLogReason, retryActivity, stalled, useActivities, type Activity } from "../platform/activity";
 import { fmtTime } from "../domain/dates";
@@ -41,6 +44,7 @@ const simulatedFailure = !isNative && typeof location !== "undefined" ? new URLS
 
 export default function SignIn({ connecting = false }: { connecting?: boolean }) {
   const microsoft = useMicrosoftSignIn();
+  const vorschau = useVorschau(useStateOf((s) => [s.projects, s.graph?.account]));
   const mobile = useMobile();
   // Wartet die Einrichtung auf die IT (Link bzw. Anleitung verschickt), geht es gleich dort weiter
   const [stage, setStage] = useState<"welcome" | "choose" | "connect" | "consent">(() => (canStartLocal && consentRequest() ? "consent" : canStartLocal && itRequest() ? "connect" : "welcome"));
@@ -248,7 +252,7 @@ export default function SignIn({ connecting = false }: { connecting?: boolean })
             </>
           )}
         </div>
-        {stage === "consent" && !connecting ? !mobile && <ConnectPreview guide={guide} /> : stage === "connect" && !connecting ? !mobile && <ConnectPreview /> : <TourMedia id="projects" label={t("welcome.title")} className="welcome-media" />}
+        {connecting && vorschau ? <VerbindungsListe v={vorschau} oeffnen={openProject} /> : stage === "consent" && !connecting ? !mobile && <ConnectPreview guide={guide} /> : stage === "connect" && !connecting ? !mobile && <ConnectPreview /> : <TourMedia id="projects" label={t("welcome.title")} className="welcome-media" />}
       </div>
       {/* Meldungen der Schritte (Consent/Connect: Link kopiert, Fehler …) – die angemeldete Oberfläche hat ihre eigenen */}
       <Toasts />

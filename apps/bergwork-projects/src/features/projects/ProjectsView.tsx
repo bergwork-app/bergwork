@@ -14,6 +14,8 @@ import { companyGroup, newSinceDone, openCountOf, person, progressOf, projectTit
 import { openActivity, pauseActivity, startActivity, trackedTimeByProject } from "../../domain/time";
 import { companySetup, detectFolders, ignoreFolder, storageLabel } from "../../domain/workspace";
 import { fmtDate, fmtDuration, fmtRelative } from "../../domain/dates";
+import { useVorschau } from "../../store/projektvorschau";
+import { Lesefortschritt, UebersichtVorschau } from "../../ui/Projektvorschau";
 import { Lesestand, Avatar, AvatarStack, Btn, Checkbox, Empty, IconBtn, ProgressBar, ProjectIcon, Segments, Tag, colorVar, projectColor, useMobile, useNow } from "../../ui/primitives";
 import { useMenu, type MenuEntry } from "../../ui/menu";
 import { whenDrawn } from "../../ui/whenDrawn";
@@ -70,6 +72,7 @@ export default function ProjectsView(_props: ViewProps) {
   // Tastenkürzel nur in der Seite mit Fokus (Hauptansicht bzw. Tab rechts, store/nav.ts)
   const paneHasFocus = usePaneGate();
   const s = useStateOf(BEREICHE);
+  const vorschau = useVorschau(s);
   // laufende Zeit, „gestern“ und überfällige Termine gehen auch weiter, wenn sich sonst nichts ändert
   const minute = useNow(60_000);
   const now = new Date();
@@ -506,7 +509,7 @@ export default function ProjectsView(_props: ViewProps) {
         </div>
       )}
 
-      {!rows.length ? (
+      {!rows.length && !vorschau ? (
         <Lesestand mitte bereich="projectsDrive">
           {s.projects.length ? <Empty>{t("common.noResults")}</Empty> : noStorage ? (
             <div className="pv-found">
@@ -549,7 +552,12 @@ export default function ProjectsView(_props: ViewProps) {
             </Empty>
           )}
         </Lesestand>
-      ) : view === "table" && !mobile ? (
+      ) : vorschau && mobile ? (
+        <div className="pv-mlist">
+          <UebersichtVorschau handy v={vorschau} q={q} sort={sort} oeffnen={(projectId) => navigate({ projectId, scope: "company" })} />
+          <Lesefortschritt v={vorschau} />
+        </div>
+      ) : (vorschau || view === "table") && !mobile ? (
         <div className="pv-scroll" ref={mergeRefs(tableScroll, toTop.ref)}>
           <table className="app-table pv-table" style={colWidths ? { tableLayout: "fixed", width: colWidths.reduce((a, b) => a + b, 0), minWidth: 0 } : undefined}>
             {colWidths && (
@@ -583,6 +591,7 @@ export default function ProjectsView(_props: ViewProps) {
             <tbody>
               {/* Hunderte Projekte: nur der sichtbare Ausschnitt */}
               {/* Zeile mit Tastatur-Cursor (Pfeile, Pos1/Ende) außerhalb des Ausschnitts: dorthin scrollen, damit sie gezeichnet wird */}
+              {vorschau && <UebersichtVorschau v={vorschau} q={q} sort={sort} oeffnen={(projectId) => navigate({ projectId, scope: "company" })} />}
               <Windowed count={rows.length} estimate={37} tableColumns={11} reveal={multi.sel.cursor ? rows.findIndex((r) => r.p.id === multi.sel.cursor) : undefined} render={(i) => {
                 const { p, group, progress, open, due, time, last } = rows[i]!;
                 return (
@@ -611,6 +620,7 @@ export default function ProjectsView(_props: ViewProps) {
               }} />
             </tbody>
           </table>
+          {vorschau && <Lesefortschritt v={vorschau} />}
           {toTop.button}
         </div>
       ) : view === "table" && mobile ? (

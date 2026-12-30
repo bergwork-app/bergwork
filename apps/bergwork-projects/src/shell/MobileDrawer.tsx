@@ -17,6 +17,7 @@ import { listGroups, runningKey } from "./projectGroups";
 import { areaCountMode, companyIntakeCount, personalIntakeCount } from "../domain/intake";
 import { matcher } from "../domain/fold";
 import { openActivity, pauseActivity, startActivity } from "../domain/time";
+import { LeistenVorschau } from "../ui/Projektvorschau";
 import { Lesestand, Avatar, ProgressBar, ProjectIcon, projectColor, useNow } from "../ui/primitives";
 import { useMenu, type MenuEntry } from "../ui/menu";
 import { copyItems } from "../ui/clipboard";
@@ -58,13 +59,6 @@ export default function MobileDrawer() {
   const personalOpen = areaCountMode(s) === "all" ? s.projects.filter((p) => !p.archived).reduce((n, p) => n + openCountOf(s, p.id, "personal").total, 0) : personalIntakeCount(s);
   const companyOpen = companyIntakeCount(s);
   const close = () => setDrawer(false);
-  // Zurück (Taste/Geste) und Esc schließen die Schublade; früher in App.tsx (Startpfad)
-  useBackLayer(true, close);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDrawer(false);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
   const area = (next: Scope) => {
     navigate({ scope: next });
     close();
@@ -135,15 +129,7 @@ export default function MobileDrawer() {
   };
 
   return (
-    <div className="drawer-backdrop" onClick={(e) => e.target === e.currentTarget && close()}>
-      <aside className="sidebar mdrawer" aria-label={t("common.projects")}>
-        <div className="mdrawer-brand">
-          <BrandMark />
-          <span className="mdrawer-gap" />
-          <button type="button" className="mdrawer-icon" aria-label={t("common.close")} onClick={close}>
-            <X size={22} />
-          </button>
-        </div>
+    <DrawerRahmen close={close}>
         <label className="mdrawer-search">
           <Search size={18} aria-hidden />
           <input type="search" value={q} placeholder={t("mobil3.searchProject")} aria-label={t("mobil3.searchProject")} onChange={(e) => setQ(e.target.value)} enterKeyHint="search" />
@@ -205,7 +191,11 @@ export default function MobileDrawer() {
                   </button>
                 )}
                 {expanded && g.projects.map(row)}
-                {g.label === null && !g.projects.length && (!needle || groups.every((x) => !x.projects.length)) && <p className="mdrawer-empty"><Lesestand bereich="projectsDrive">{needle ? t("common.noResults") : s.projects.length ? t("common.nothingOpen") : t("common.noProjects")}</Lesestand></p>}
+                {g.label === null && !g.projects.length && (!needle || groups.every((x) => !x.projects.length)) && (
+                  <LeistenVorschau handy q={needle} oeffnen={(id) => { openProject(id); close(); }}>
+                    <p className="mdrawer-empty"><Lesestand bereich="projectsDrive">{needle ? t("common.noResults") : s.projects.length ? t("common.nothingOpen") : t("common.noProjects")}</Lesestand></p>
+                  </LeistenVorschau>
+                )}
               </div>
             );
           })}
@@ -224,6 +214,29 @@ export default function MobileDrawer() {
           </button>
         </div>
         {menu.element}
+    </DrawerRahmen>
+  );
+}
+
+function DrawerRahmen({ close, children }: { close: () => void; children: React.ReactNode }) {
+  // Zurück (Taste/Geste) und Esc schließen die Schublade; früher in App.tsx (Startpfad)
+  useBackLayer(true, close);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [close]);
+  return (
+    <div className="drawer-backdrop" onClick={(e) => e.target === e.currentTarget && close()}>
+      <aside className="sidebar mdrawer" aria-label={t("common.projects")}>
+        <div className="mdrawer-brand">
+          <BrandMark />
+          <span className="mdrawer-gap" />
+          <button type="button" className="mdrawer-icon" aria-label={t("common.close")} onClick={close}>
+            <X size={22} />
+          </button>
+        </div>
+        {children}
       </aside>
     </div>
   );
