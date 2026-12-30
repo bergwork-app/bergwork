@@ -1,6 +1,6 @@
 {
  "about": "Known deviations of the text edit measurement, by file, operation and check (test/support/text-edit-known.mjs). Written by scripts/text-edit-offen.mjs. wackelt: red in some runs of the same code. ursachen: why one that came later is here.",
- "stand": "1ed786fdf",
+ "stand": "249757f65",
  "offen": {
   "arxiv/1301.3781v1.pdf": {
    "fliesstext/wort_fremde_zeichen": [
@@ -8,10 +8,6 @@
    ],
    "ueberschrift/wort_fett": [
     "ueberlappung"
-   ],
-   "ueberschrift/neue_zeile": [
-    "redo",
-    "rest_der_seite"
    ]
   },
   "arxiv/1312.6114v1.pdf": {
@@ -107,11 +103,6 @@
    ],
    "fliesstext/neue_zeile": [
     "poppler_text"
-   ]
-  },
-  "arxiv/math_0211159v1.pdf": {
-   "fliesstext/neue_zeile": [
-    "redo"
    ]
   },
   "arxiv/q-bio_0401001v1.pdf": {
@@ -259,6 +250,11 @@
    ],
    "ueberschrift/neue_zeile": [
     "poppler_zeile"
+   ],
+   "fliesstext/neue_zeile": [
+    "andere_zeilen",
+    "neue_zeile_da",
+    "rest_der_seite"
    ]
   },
   "govdocs1/363200.pdf": {
@@ -328,6 +324,10 @@
    ],
    "ueberschrift/wort_fett": [
     "farbe"
+   ],
+   "ueberschrift/neue_zeile": [
+    "andere_zeilen",
+    "rest_der_seite"
    ]
   },
   "govdocs1/415435.pdf": {
@@ -468,7 +468,8 @@
     "vorschau_gleich_ergebnis"
    ],
    "fliesstext/wort_gleiche_buchstaben": [
-    "vorschau_gleich_ergebnis"
+    "vorschau_gleich_ergebnis",
+    "doppelklick_wort"
    ],
    "fliesstext/alles_loeschen_neu_tippen": [
     "vorschau_gleich_ergebnis",
@@ -498,7 +499,8 @@
     "andere_zeilen",
     "groesse",
     "neue_zeile_groesse",
-    "vorschau_gleich_ergebnis"
+    "vorschau_gleich_ergebnis",
+    "doppelklick_wort"
    ],
    "fliesstext/zeile_kleiner_verschoben": [
     "andere_zeilen"
@@ -587,9 +589,7 @@
    ],
    "ueberschrift/leerzeichen": [
     "feld_nach_tippen",
-    "feld_text",
-    "vorschau_gleich_ergebnis",
-    "vorschau_neu"
+    "feld_text"
    ],
    "ueberschrift/loeschen": [
     "feld_nach_tippen",
@@ -608,9 +608,7 @@
    "ueberschrift/wort_gleiche_buchstaben": [
     "feld_nach_tippen",
     "feld_text",
-    "stil",
-    "vorschau_neu",
-    "vorschau_gleich_ergebnis"
+    "stil"
    ],
    "ueberschrift/zeile_loeschen": [
     "doppelklick_wort",
@@ -622,7 +620,10 @@
     "feld_text",
     "poppler_text",
     "text_gespeichert",
-    "vorschau_gleich_ergebnis"
+    "vorschau_gleich_ergebnis",
+    "doppelklick_wort",
+    "redo",
+    "rest_der_seite"
    ],
    "ueberschrift/wort_fett": [
     "feld_nach_tippen",
@@ -634,25 +635,29 @@
     "feld_text",
     "neue_zeile_anfang",
     "poppler_zeile",
-    "rest_der_zeile",
-    "vorschau_gleich_ergebnis"
+    "rest_der_zeile"
    ],
    "ueberschrift/zeile_kleiner_verschoben": [
     "abstaende",
     "grundlinie",
-    "ort"
+    "ort",
+    "vorschau_gleich_ergebnis"
    ],
    "ueberschrift/zeile_farbe_kleiner": [
-    "farbe",
-    "vorschau_gleich_ergebnis"
-   ],
-   "fliesstext/zeile_farbe_kleiner": [
-    "vorschau_gleich_ergebnis"
+    "farbe"
    ]
   },
   "nasa-ntrs/20150023115.pdf": {
    "fliesstext/wort_fremde_zeichen": [
     "poppler_text"
+   ],
+   "fliesstext/neue_zeile": [
+    "andere_zeilen",
+    "rest_der_seite"
+   ],
+   "ueberschrift/neue_zeile": [
+    "andere_zeilen",
+    "rest_der_seite"
    ]
   },
   "nasa-ntrs/20230013371.pdf": {
@@ -749,7 +754,8 @@
    "ueberschrift/neue_zeile": [
     "abstaende",
     "poppler_zeile",
-    "rest_der_zeile"
+    "rest_der_zeile",
+    "vorschau_gleich_ergebnis"
    ],
    "fliesstext/wort_fett": [
     "tinte_in_luecke"
@@ -759,7 +765,8 @@
     "neue_zeile_breite",
     "neue_zeile_stil",
     "poppler_zeile",
-    "rest_der_zeile"
+    "rest_der_zeile",
+    "vorschau_gleich_ergebnis"
    ]
   },
   "pdf-lib/sample_form.pdf": {
@@ -908,12 +915,6 @@
    ],
    "fliesstext/alles_loeschen_neu_tippen": [
     "doppelklick_wort",
-    "vorschau_gleich_ergebnis"
-   ],
-   "fliesstext/zeile_kleiner_verschoben": [
-    "vorschau_neu"
-   ],
-   "fliesstext/zeile_farbe_kleiner": [
     "vorschau_gleich_ergebnis"
    ]
   },
@@ -1104,7 +1105,9 @@
     "neue_zeile_breite",
     "neue_zeile_stil",
     "poppler_zeile",
-    "ueberlappung"
+    "ueberlappung",
+    "rest_der_zeile",
+    "vorschau_gleich_ergebnis"
    ],
    "fliesstext/neue_zeile": [
     "abstaende",
@@ -1354,7 +1357,8 @@
     "abstaende",
     "andere_zeilen",
     "poppler_zeile",
-    "rest_der_zeile"
+    "rest_der_zeile",
+    "rest_der_seite"
    ],
    "fliesstext/zeile_kleiner_verschoben": [
     "andere_zeilen",
@@ -1389,7 +1393,8 @@
     "abstaende",
     "andere_zeilen",
     "poppler_zeile",
-    "rest_der_zeile"
+    "rest_der_zeile",
+    "rest_der_seite"
    ],
    "fliesstext/zeile_kleiner_verschoben": [
     "andere_zeilen",
@@ -1483,34 +1488,22 @@
     "vorschau_gleich_ergebnis"
    ],
    "ueberschrift/neue_zeile": [
-    "neue_zeile_stil"
+    "neue_zeile_stil",
+    "seite_geaendert",
+    "vorschau_gleich_ergebnis"
    ],
    "ueberschrift/zeile_kleiner_verschoben": [
     "text_gespeichert"
    ]
   },
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf": {
-   "fliesstext/loeschen": [
-    "redo"
-   ],
    "fliesstext/wort_fremde_zeichen": [
-    "neu_geoeffnet",
-    "redo"
-   ],
-   "fliesstext/wort_gleiche_buchstaben": [
-    "redo"
+    "neu_geoeffnet"
    ],
    "ueberschrift/wort_fremde_zeichen": [
     "neu_geoeffnet",
     "poppler_zeile",
-    "redo",
     "rest_der_zeile"
-   ],
-   "ueberschrift/wort_gleiche_buchstaben": [
-    "redo"
-   ],
-   "ueberschrift/alles_loeschen_neu_tippen": [
-    "redo"
    ],
    "ueberschrift/wort_fett": [
     "abstaende",
@@ -1525,40 +1518,30 @@
     "neu_geoeffnet",
     "neue_zeile_stil",
     "poppler_zeile",
-    "vorschau_neu"
+    "rest_der_zeile"
    ],
    "ueberschrift/zeile_kleiner_verschoben": [
-    "neu_geoeffnet",
-    "redo"
+    "neu_geoeffnet"
    ],
    "ueberschrift/zeile_farbe_kleiner": [
     "neu_geoeffnet"
    ],
-   "fliesstext/alles_loeschen_neu_tippen": [
-    "redo"
-   ],
    "fliesstext/wort_fett": [
     "abstaende",
     "neu_geoeffnet",
-    "poppler_zeile",
-    "vorschau_neu"
+    "poppler_zeile"
    ],
    "fliesstext/neue_zeile": [
     "abstaende",
     "neu_geoeffnet",
     "poppler_zeile",
     "ueberlappung",
-    "vorschau_neu"
+    "vorschau_neu",
+    "rest_der_zeile",
+    "vorschau_gleich_ergebnis"
    ],
    "fliesstext/zeile_kleiner_verschoben": [
-    "neu_geoeffnet",
-    "redo",
-    "vorschau_neu"
-   ],
-   "fliesstext/zeile_farbe_kleiner": [
-    "neu_geoeffnet",
-    "redo",
-    "vorschau_gleich_ergebnis"
+    "neu_geoeffnet"
    ]
   },
   "wikimedia-commons/National_Guard_State_Partnership_Program_Map_21_FEB_2023.pdf": {
@@ -1737,212 +1720,19 @@
   }
  },
  "wackelt": {
-  "govdocs1/675458.pdf": {
-   "fliesstext/wort_gleiche_buchstaben": [
-    "doppelklick_wort"
-   ],
-   "fliesstext/neue_zeile": [
-    "doppelklick_wort"
-   ]
-  },
-  "govdocs1/946750.pdf": {
-   "ueberschrift/neue_zeile": [
-    "redo"
-   ]
-  },
   "irs/p17--2023.pdf": {
-   "ueberschrift/zeile_loeschen": [
-    "redo",
-    "seite_geaendert"
-   ],
-   "ueberschrift/zeile_kleiner_verschoben": [
-    "neu_geoeffnet",
-    "redo",
-    "vorschau_gleich_ergebnis"
-   ],
-   "ueberschrift/alles_loeschen_neu_tippen": [
-    "doppelklick_wort",
-    "redo",
-    "rest_der_seite"
-   ],
    "ueberschrift/neue_zeile": [
+    "vorschau_gleich_ergebnis",
     "redo",
-    "vorschau_neu",
     "neu_geoeffnet"
    ],
-   "ueberschrift/loeschen": [
-    "vorschau_gleich_ergebnis",
-    "vorschau_neu"
-   ],
-   "fliesstext/zeile_kleiner_verschoben": [
-    "vorschau_gleich_ergebnis",
-    "vorschau_neu"
-   ]
-  },
-  "pdfjs/file_pdfjs_test.pdf": {
-   "ueberschrift/neue_zeile": [
-    "redo"
-   ],
-   "fliesstext/neue_zeile": [
-    "redo",
-    "rest_der_seite"
-   ]
-  },
-  "wikimedia-commons/IPA_Kiel_2021_full_ell.pdf": {
-   "ueberschrift/neue_zeile": [
-    "neu_geoeffnet",
-    "redo",
-    "seite_geaendert",
-    "vorschau_gleich_ergebnis"
-   ]
-  },
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf": {
-   "ueberschrift/anfang_mitte_ende": [
-    "undo",
-    "redo"
-   ],
-   "ueberschrift/loeschen": [
-    "undo",
-    "vorschau_neu",
-    "redo"
-   ],
-   "fliesstext/anfang_mitte_ende": [
-    "undo",
-    "redo"
-   ],
-   "fliesstext/wort_fremde_zeichen": [
-    "undo"
-   ],
-   "ueberschrift/zeile_kleiner_verschoben": [
-    "rest_der_seite",
-    "undo",
-    "vorschau_gleich_ergebnis"
-   ],
    "ueberschrift/zeile_farbe_kleiner": [
-    "undo"
-   ],
-   "fliesstext/neue_zeile": [
-    "redo",
-    "rest_der_zeile",
-    "vorschau_gleich_ergebnis",
-    "seite_geaendert"
-   ],
-   "ueberschrift/leerzeichen": [
-    "vorschau_neu",
-    "redo"
-   ],
-   "ueberschrift/zeile_loeschen": [
-    "redo",
-    "undo"
-   ],
-   "ueberschrift/wort_fett": [
-    "undo",
-    "redo"
-   ],
-   "fliesstext/wort_fett": [
-    "redo",
-    "seite_geaendert",
-    "undo",
-    "vorschau_gleich_ergebnis",
-    "wort_anders"
-   ],
-   "fliesstext/wort_gleiche_buchstaben": [
-    "undo",
-    "vorschau_gleich_ergebnis",
-    "vorschau_neu"
-   ],
-   "fliesstext/leerzeichen": [
-    "undo",
-    "redo"
-   ],
-   "ueberschrift/neue_zeile": [
-    "redo",
-    "rest_der_zeile",
-    "seite_geaendert"
-   ],
-   "fliesstext/zeile_loeschen": [
-    "redo",
-    "undo"
-   ],
-   "fliesstext/zeile_kleiner_verschoben": [
-    "rest_der_seite",
-    "seite_geaendert",
-    "undo",
     "vorschau_gleich_ergebnis"
-   ],
-   "fliesstext/zeile_farbe_kleiner": [
-    "undo"
-   ]
-  },
-  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf": {
-   "fliesstext/zeile_farbe_kleiner": [
-    "rest_der_seite"
-   ]
-  },
-  "govdocs1/567674.pdf": {
-   "fliesstext/neue_zeile": [
-    "redo"
-   ]
-  },
-  "arxiv/math_0303109v1.pdf": {
-   "fliesstext/neue_zeile": [
-    "redo"
-   ]
-  },
-  "pdfjs/bug1937438_af_from_latex.pdf": {
-   "ueberschrift/neue_zeile": [
-    "neu_geoeffnet",
-    "redo",
-    "rest_der_zeile",
-    "vorschau_gleich_ergebnis"
-   ]
-  },
-  "govdocs1/341709.pdf": {
-   "fliesstext/neue_zeile": [
-    "andere_zeilen",
-    "neue_zeile_da",
-    "redo",
-    "rest_der_seite"
-   ]
-  },
-  "pypdf-sample-files/GeoTopo-komprimiert.pdf": {
-   "fliesstext/neue_zeile": [
-    "rest_der_seite"
-   ]
-  },
-  "ohchr-udhr/udhr-ukr.pdf": {
-   "fliesstext/neue_zeile": [
-    "neu_geoeffnet",
-    "redo",
-    "vorschau_gleich_ergebnis"
-   ],
-   "ueberschrift/neue_zeile": [
-    "neu_geoeffnet",
-    "redo",
-    "vorschau_gleich_ergebnis"
-   ]
-  },
-  "nasa-ntrs/20150023115.pdf": {
-   "fliesstext/neue_zeile": [
-    "andere_zeilen",
-    "rest_der_seite"
-   ],
-   "ueberschrift/neue_zeile": [
-    "andere_zeilen",
-    "rest_der_seite"
-   ]
-  },
-  "govdocs1/384606.pdf": {
-   "ueberschrift/neue_zeile": [
-    "andere_zeilen",
-    "rest_der_seite"
    ]
   },
   "pdfbox/pdf_GlyphLayoutDIN91379Form.pdf": {
    "fliesstext/zeile_kleiner_verschoben": [
-    "neu_geoeffnet",
-    "redo",
-    "seite_geaendert"
+    "vorschau_neu"
    ],
    "fliesstext/alles_loeschen_neu_tippen": [
     "hoehe_neue_zeichen",
@@ -1950,15 +1740,40 @@
     "tinte_in_luecke"
    ]
   },
-  "pypdf-sample-files/GeoTopo.pdf": {
-   "fliesstext/neue_zeile": [
-    "rest_der_seite"
+  "pdfcpu/CenterOfWhy.pdf": {
+   "fliesstext/zeile_loeschen": [
+    "redo"
    ]
   },
-  "pdfjs/pdfjs_wikipedia.pdf": {
+  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf": {
    "ueberschrift/neue_zeile": [
-    "neu_geoeffnet",
+    "vorschau_neu"
+   ],
+   "fliesstext/wort_fett": [
+    "vorschau_neu",
+    "vorschau_gleich_ergebnis"
+   ],
+   "fliesstext/zeile_kleiner_verschoben": [
+    "vorschau_neu",
+    "vorschau_gleich_ergebnis"
+   ],
+   "fliesstext/zeile_farbe_kleiner": [
+    "neu_geoeffnet"
+   ],
+   "fliesstext/neue_zeile": [
     "redo"
+   ],
+   "ueberschrift/wort_fett": [
+    "redo"
+   ],
+   "fliesstext/wort_gleiche_buchstaben": [
+    "vorschau_gleich_ergebnis",
+    "vorschau_neu"
+   ]
+  },
+  "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf": {
+   "fliesstext/zeile_farbe_kleiner": [
+    "rest_der_seite"
    ]
   }
  },
@@ -2047,8 +1862,6 @@
   "irs/p17--2023.pdf · ueberschrift/wort_fremde_zeichen: vorschau_gleich_ergebnis": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
   "irs/p17--2023.pdf · ueberschrift/zeile_loeschen: doppelklick_wort": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
   "irs/p17--2023.pdf · ueberschrift/zeile_loeschen: feld_text": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
-  "irs/p17--2023.pdf · ueberschrift/zeile_loeschen: redo": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
-  "irs/p17--2023.pdf · ueberschrift/zeile_loeschen: seite_geaendert": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
   "irs/p17--2023.pdf · ueberschrift/zeile_loeschen: vorschau_gleich_ergebnis": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
   "irs/p17--2023.pdf · ueberschrift/zeile_loeschen: zeile_leer": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
   "irs/p17--2023.pdf · ueberschrift/alles_loeschen_neu_tippen: feld_text": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
@@ -2064,17 +1877,11 @@
   "irs/p17--2023.pdf · ueberschrift/neue_zeile: poppler_zeile": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
   "irs/p17--2023.pdf · ueberschrift/neue_zeile: rest_der_zeile": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
   "irs/p17--2023.pdf · ueberschrift/neue_zeile: vorschau_gleich_ergebnis": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
-  "irs/p17--2023.pdf · ueberschrift/neue_zeile: vorschau_neu": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
   "irs/p17--2023.pdf · ueberschrift/zeile_kleiner_verschoben: abstaende": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
   "irs/p17--2023.pdf · ueberschrift/zeile_kleiner_verschoben: grundlinie": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
-  "irs/p17--2023.pdf · ueberschrift/zeile_kleiner_verschoben: neu_geoeffnet": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
   "irs/p17--2023.pdf · ueberschrift/zeile_kleiner_verschoben: ort": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
-  "irs/p17--2023.pdf · ueberschrift/zeile_kleiner_verschoben: redo": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
   "irs/p17--2023.pdf · ueberschrift/zeile_farbe_kleiner: farbe": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
   "irs/p17--2023.pdf · ueberschrift/zeile_farbe_kleiner: vorschau_gleich_ergebnis": "sichtbar falsch: das „T“ von „TAX GUIDE“ gilt als eigene Zeile, Änderungen treffen nur den Rest",
-  "irs/p17--2023.pdf · fliesstext/zeile_kleiner_verschoben: vorschau_gleich_ergebnis": "Kleinigkeit: das Bild beim Schreiben weicht kurz ab, das Ergebnis stimmt",
-  "irs/p17--2023.pdf · fliesstext/zeile_kleiner_verschoben: vorschau_neu": "Kleinigkeit: das Bild beim Schreiben weicht kurz ab, das Ergebnis stimmt",
-  "irs/p17--2023.pdf · fliesstext/zeile_farbe_kleiner: vorschau_gleich_ergebnis": "Kleinigkeit: das Bild beim Schreiben weicht kurz ab, das Ergebnis stimmt",
   "pdfium/bug_707673.pdf · ueberschrift/loeschen: rest_der_seite": "im Bild richtig: die Rahmen der Links in der Zeile rücken mit und zählen als Rest der Seite",
   "pdfium/bug_707673.pdf · ueberschrift/wort_fett: andere_zeilen": "im Bild richtig: beim Zurücklesen teilt die Prüfung die unveränderten Nachbarzeilen anders auf",
   "pdfium/bug_707673.pdf · ueberschrift/wort_fett: tinte_in_luecke": "im Bild richtig: die Rahmen der Links in der Zeile rücken mit und zählen als Rest der Seite",
@@ -2176,7 +1983,6 @@
   "govdocs1/974548.pdf · fliesstext/neue_zeile: neue_zeile_stil": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, kräftigeren Schreibmaschinenschrift",
   "govdocs1/974548.pdf · fliesstext/neue_zeile: poppler_zeile": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, kräftigeren Schreibmaschinenschrift",
   "govdocs1/974548.pdf · fliesstext/neue_zeile: rest_der_zeile": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, kräftigeren Schreibmaschinenschrift",
-  "govdocs1/946750.pdf · ueberschrift/neue_zeile: redo": "Kleinigkeit: nur in einem von zwei Läufen, das Bild nach Wiederholen kommt später als die Prüfung wartet",
   "pdfjs/issue10640.pdf · ueberschrift/neue_zeile: abstaende": "sichtbar falsch: nach Enter steht in „Version 1.1“ eine Lücke",
   "pdfjs/issue10640.pdf · ueberschrift/neue_zeile: neue_zeile_abstand": "sichtbar falsch: nach Enter steht in „Version 1.1“ eine Lücke",
   "pdfjs/issue10640.pdf · ueberschrift/neue_zeile: poppler_text": "sichtbar falsch: nach Enter steht in „Version 1.1“ eine Lücke",
@@ -2205,9 +2011,7 @@
   "wikimedia-commons/UNRWA_Fields_of_Operations_Map_2017.pdf · fliesstext/zeile_farbe_kleiner: undo": "Kleinigkeit: Hervorhebung des Editors um ein Nachbarobjekt unter dem Mauszeiger, die Seite ist unverändert",
   "ohchr-udhr/udhr-ukr.pdf · ueberschrift/wort_fett: tinte_in_luecke": "im Bild richtig: die Buchstaben des anderen Schnitts stehen dichter, sie berühren sich nicht",
   "ohchr-udhr/udhr-ukr.pdf · ueberschrift/neue_zeile: abstaende": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
-  "ohchr-udhr/udhr-ukr.pdf · ueberschrift/neue_zeile: neu_geoeffnet": "sichtbar falsch: die alte Zeile liegt höchstens einen Bildpunkt anders",
   "ohchr-udhr/udhr-ukr.pdf · ueberschrift/neue_zeile: poppler_zeile": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
-  "ohchr-udhr/udhr-ukr.pdf · ueberschrift/neue_zeile: redo": "sichtbar falsch: die alte Zeile liegt höchstens einen Bildpunkt anders",
   "ohchr-udhr/udhr-ukr.pdf · ueberschrift/neue_zeile: rest_der_zeile": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
   "ohchr-udhr/udhr-ukr.pdf · fliesstext/wort_fett: tinte_in_luecke": "im Bild richtig: die Buchstaben des anderen Schnitts stehen dichter, sie berühren sich nicht",
   "ohchr-udhr/udhr-ukr.pdf · fliesstext/neue_zeile: abstaende": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
@@ -2217,12 +2021,8 @@
   "ohchr-udhr/udhr-ukr.pdf · fliesstext/neue_zeile: rest_der_zeile": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
   "ohchr-udhr/udhr-ukr.pdf · fliesstext/neue_zeile: vorschau_gleich_ergebnis": "sichtbar falsch: nach Enter steht die Zeile in einer anderen, ähnlichen Schrift, der ihren fehlen Buchstaben",
   "ohchr-udhr/udhr-ger.pdf · fliesstext/wort_fett: hoehe_neue_zeichen": "im Bild richtig: das Wort hat den anderen Schnitt, die Prüfung vergleicht seine Buchstaben mit den alten der Zeile",
-  "pdfjs/pdfjs_wikipedia.pdf · ueberschrift/neue_zeile: neu_geoeffnet": "Kleinigkeit: die alte Zeile liegt höchstens einen Bildpunkt anders",
-  "pdfjs/pdfjs_wikipedia.pdf · ueberschrift/neue_zeile: redo": "Kleinigkeit: die alte Zeile liegt höchstens einen Bildpunkt anders",
   "pdfjs/pdfjs_wikipedia.pdf · fliesstext/neue_zeile: poppler_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
   "arxiv/1301.3781v1.pdf · ueberschrift/wort_fett: ueberlappung": "im Bild richtig: die Buchstaben des anderen Schnitts stehen dichter, sie berühren sich nicht",
-  "arxiv/1301.3781v1.pdf · ueberschrift/neue_zeile: redo": "Kleinigkeit: die alte Zeile liegt höchstens einen Bildpunkt anders",
-  "arxiv/1301.3781v1.pdf · ueberschrift/neue_zeile: rest_der_seite": "Kleinigkeit: die alte Zeile liegt höchstens einen Bildpunkt anders",
   "wikimedia-commons/National_Guard_State_Partnership_Program_Map_21_FEB_2023.pdf · fliesstext/alles_loeschen_neu_tippen: feld_text": "im Bild richtig: Hochzahlen oder Zeichen anderer Schrift in der Zeile sind eigene Stücke, das Feld zeigt nur das angeklickte",
   "wikimedia-commons/National_Guard_State_Partnership_Program_Map_21_FEB_2023.pdf · fliesstext/wort_fett: feld_nach_tippen": "im Bild richtig: Hochzahlen oder Zeichen anderer Schrift in der Zeile sind eigene Stücke, das Feld zeigt nur das angeklickte",
   "wikimedia-commons/National_Guard_State_Partnership_Program_Map_21_FEB_2023.pdf · fliesstext/wort_fett: feld_text": "im Bild richtig: Hochzahlen oder Zeichen anderer Schrift in der Zeile sind eigene Stücke, das Feld zeigt nur das angeklickte",
@@ -2259,9 +2059,7 @@
   "pdfjs/quadpoints.pdf · fliesstext/zeile_farbe_kleiner: rest_der_seite": "Kleinigkeit: die Markierung der Nachbarzeilen ist um einen Bildpunkt anders gezeichnet",
   "wikimedia-commons/IPA_Kiel_2021_full_ell.pdf · ueberschrift/zeile_loeschen: doppelklick_wort": "im Bild richtig: die Zeile steht am Seitenrand, was darüber hinausgeht, ist abgeschnitten",
   "wikimedia-commons/IPA_Kiel_2021_full_ell.pdf · ueberschrift/alles_loeschen_neu_tippen: vorschau_gleich_ergebnis": "im Bild richtig: die Zeile steht am Seitenrand, was darüber hinausgeht, ist abgeschnitten",
-  "wikimedia-commons/IPA_Kiel_2021_full_ell.pdf · ueberschrift/neue_zeile: neu_geoeffnet": "Kleinigkeit: die neue Zeile kommt nach Wiederholen später als die Prüfung wartet, am 26.12. mit langer Wartezeit nachgeprüft",
   "wikimedia-commons/IPA_Kiel_2021_full_ell.pdf · ueberschrift/neue_zeile: neue_zeile_stil": "Kleinigkeit: die neue Zeile kommt nach Wiederholen später als die Prüfung wartet, am 26.12. mit langer Wartezeit nachgeprüft",
-  "wikimedia-commons/IPA_Kiel_2021_full_ell.pdf · ueberschrift/neue_zeile: redo": "Kleinigkeit: die neue Zeile kommt nach Wiederholen später als die Prüfung wartet, am 26.12. mit langer Wartezeit nachgeprüft",
   "wikimedia-commons/IPA_Kiel_2021_full_ell.pdf · ueberschrift/zeile_kleiner_verschoben: text_gespeichert": "im Bild richtig: die Zeile steht am Seitenrand, was darüber hinausgeht, ist abgeschnitten",
   "pypdf/commented.pdf · ueberschrift/neue_zeile: poppler_zeile": "im Bild richtig: beide Zeilen sind kursiv, die alte liegt um einen Bruchteil eines Bildpunkts anders",
   "pypdf/commented.pdf · fliesstext/neue_zeile: poppler_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
@@ -2280,7 +2078,6 @@
   "pdfjs/bug1997343.pdf · ueberschrift/neue_zeile: rest_der_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
   "govdocs1/415435.pdf · fliesstext/wort_fett: poppler_zeile": "im Bild richtig: das Wort ist fett breiter oder schmaler, der Rest der Zeile rückt nach",
   "govdocs1/415435.pdf · fliesstext/wort_fett: rest_der_zeile": "im Bild richtig: das Wort ist fett breiter oder schmaler, der Rest der Zeile rückt nach",
-  "pdfjs/file_pdfjs_test.pdf · ueberschrift/neue_zeile: redo": "Kleinigkeit: die alte Zeile liegt höchstens einen Bildpunkt anders",
   "pdfjs/file_pdfjs_test.pdf · fliesstext/neue_zeile: abstaende": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
   "pdfjs/file_pdfjs_test.pdf · fliesstext/neue_zeile: poppler_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
   "pdfjs/file_pdfjs_test.pdf · fliesstext/neue_zeile: rest_der_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
@@ -2307,37 +2104,24 @@
   "pypdf/commented-xmp.pdf · ueberschrift/neue_zeile: poppler_zeile": "im Bild richtig: beide Zeilen sind kursiv, die alte liegt um einen Bruchteil eines Bildpunkts anders",
   "pypdf/commented-xmp.pdf · fliesstext/neue_zeile: poppler_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
   "pypdf/attachment.pdf · ueberschrift/neue_zeile: poppler_zeile": "im Bild richtig: beide Zeilen sind kursiv, die alte liegt um einen Bruchteil eines Bildpunkts anders",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/zeile_loeschen: redo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/zeile_loeschen: undo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/alles_loeschen_neu_tippen: redo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/wort_fett: abstaende": "sichtbar falsch: die Zeile steht in einer breiteren ähnlichen Schrift und läuft aus ihrem Feld",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/wort_fett: neu_geoeffnet": "sichtbar falsch: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/wort_fett: poppler_zeile": "sichtbar falsch: die Zeile steht in einer breiteren ähnlichen Schrift und läuft aus ihrem Feld",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/wort_fett: redo": "sichtbar falsch: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/wort_fett: rest_der_zeile": "sichtbar falsch: die Zeile steht in einer breiteren ähnlichen Schrift und läuft aus ihrem Feld",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/wort_fett: undo": "sichtbar falsch: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/wort_fett: vorschau_gleich_ergebnis": "sichtbar falsch: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/wort_fett: vorschau_neu": "sichtbar falsch: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/neue_zeile: abstaende": "sichtbar falsch: die Zeile steht in einer breiteren ähnlichen Schrift und läuft aus ihrem Feld",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/neue_zeile: neu_geoeffnet": "sichtbar falsch: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/neue_zeile: neue_zeile_stil": "sichtbar falsch: die Zeile steht in einer breiteren ähnlichen Schrift und läuft aus ihrem Feld",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/neue_zeile: poppler_zeile": "sichtbar falsch: die Zeile steht in einer breiteren ähnlichen Schrift und läuft aus ihrem Feld",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/neue_zeile: redo": "sichtbar falsch: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/neue_zeile: rest_der_zeile": "sichtbar falsch: die Zeile steht in einer breiteren ähnlichen Schrift und läuft aus ihrem Feld",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/neue_zeile: vorschau_neu": "sichtbar falsch: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/zeile_kleiner_verschoben: neu_geoeffnet": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/zeile_kleiner_verschoben: redo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/zeile_kleiner_verschoben: rest_der_seite": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/zeile_farbe_kleiner: neu_geoeffnet": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/zeile_farbe_kleiner: undo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/zeile_loeschen: redo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/zeile_loeschen: undo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/alles_loeschen_neu_tippen: redo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/wort_fett: abstaende": "Kleinigkeit: das Wort ist fett breiter oder schmaler, der Rest der Zeile rückt nach",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/wort_fett: neu_geoeffnet": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/wort_fett: poppler_zeile": "Kleinigkeit: das Wort ist fett breiter oder schmaler, der Rest der Zeile rückt nach",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/wort_fett: redo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/wort_fett: undo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/wort_fett: vorschau_gleich_ergebnis": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/wort_fett: vorschau_neu": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/neue_zeile: abstaende": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
@@ -2349,15 +2133,8 @@
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/neue_zeile: vorschau_gleich_ergebnis": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/neue_zeile: vorschau_neu": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/zeile_kleiner_verschoben: neu_geoeffnet": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/zeile_kleiner_verschoben: redo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/zeile_kleiner_verschoben: rest_der_seite": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/zeile_kleiner_verschoben: seite_geaendert": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/zeile_kleiner_verschoben: undo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/zeile_kleiner_verschoben: vorschau_neu": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/zeile_farbe_kleiner: neu_geoeffnet": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/zeile_farbe_kleiner: redo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/zeile_farbe_kleiner: undo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/zeile_farbe_kleiner: vorschau_gleich_ergebnis": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger als die Prüfung wartet, das Bild zeigt den Schritt davor",
   "nasa-ntrs/20240003570.pdf · ueberschrift/wort_fett: tinte_in_luecke": "im Bild richtig: die Buchstaben des anderen Schnitts stehen dichter, sie berühren sich nicht",
   "nasa-ntrs/20240003570.pdf · ueberschrift/wort_fett: wort_anders": "im Bild richtig: das Wort hat den anderen Schnitt, die Prüfung vergleicht seine Buchstaben mit den alten der Zeile",
   "nasa-ntrs/20240003570.pdf · ueberschrift/neue_zeile: abstaende": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
@@ -2456,7 +2233,6 @@
   "pdfbox/pdf_GlyphLayoutDIN91379Form.pdf · fliesstext/alles_loeschen_neu_tippen: tinte_in_luecke": "sichtbar falsch: der neue Text ist breiter als der alte und am Rand abgeschnitten, bis die Seite neu gezeichnet ist",
   "pdfbox/pdf_GlyphLayoutDIN91379Form.pdf · fliesstext/alles_loeschen_neu_tippen: vorschau_gleich_ergebnis": "sichtbar falsch: der neue Text ist breiter als der alte und am Rand abgeschnitten, bis die Seite neu gezeichnet ist",
   "pdfbox/pdf_GlyphLayoutDIN91379Form.pdf · fliesstext/zeile_kleiner_verschoben: vorschau_neu": "Kleinigkeit: das Bild beim Schreiben weicht kurz ab, das Ergebnis stimmt",
-  "pdfbox/pdf_GlyphLayoutDIN91379Form.pdf · fliesstext/zeile_farbe_kleiner: vorschau_gleich_ergebnis": "Kleinigkeit: das Bild beim Schreiben weicht kurz ab, das Ergebnis stimmt",
   "qpdf/fields-two-pages.pdf · fliesstext/wort_fett: hoehe_neue_zeichen": "im Bild richtig: das Wort hat den anderen Schnitt, die Prüfung vergleicht seine Buchstaben mit den alten der Zeile",
   "qpdf/fields-two-pages.pdf · fliesstext/neue_zeile: poppler_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
   "pdfjs/annotation-underline-without-appearance.pdf · fliesstext/wort_fett: poppler_zeile": "im Bild richtig: das Wort ist fett breiter oder schmaler, der Rest der Zeile rückt nach",
@@ -2473,13 +2249,9 @@
   "qpdf/fields-pages-out.pdf · fliesstext/wort_fett: hoehe_neue_zeichen": "im Bild richtig: das Wort hat den anderen Schnitt, die Prüfung vergleicht seine Buchstaben mit den alten der Zeile",
   "qpdf/fields-pages-out.pdf · fliesstext/neue_zeile: poppler_zeile": "Kleinigkeit: beide Zeilen stehen in einem Textrahmen mit ähnlicher Schrift, Lage und Breite ändern sich leicht",
   "pdfjs/issue17492.pdf · fliesstext/neue_zeile: neue_zeile_stil": "sichtbar falsch: die neue Zeile liegt unter dem weißen Grund der Ankreuzfelder und ist nicht zu sehen",
-  "arxiv/math_0211159v1.pdf · fliesstext/neue_zeile: redo": "Kleinigkeit: Hilfsrahmen des Editors um ein Nachbarobjekt, die Seite ist unverändert",
   "pdfjs/annotation-strikeout-without-appearance.pdf · fliesstext/wort_fett: tinte_in_luecke": "im Bild richtig: die Buchstaben des anderen Schnitts stehen dichter, sie berühren sich nicht",
   "arxiv/hep-th_9201001v1.pdf · fliesstext/wort_fett: poppler_text": "Kleinigkeit: Euro-Zeichen aus anderer Schrift, Fett etwas dicht",
   "arxiv/hep-th_9201001v1.pdf · fliesstext/neue_zeile: poppler_text": "im Bild richtig, die Prüfung ist strenger als das Auge",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/neue_zeile: seite_geaendert": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger, als die Prüfung wartet, das Bild zeigt den Schritt davor",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/zeile_kleiner_verschoben: undo": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger, als die Prüfung wartet, das Bild zeigt den Schritt davor",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/zeile_kleiner_verschoben: vorschau_gleich_ergebnis": "Kleinigkeit: die große Karte braucht nach jedem Schritt länger, als die Prüfung wartet, das Bild zeigt den Schritt davor",
   "irs/p17--2023.pdf · ueberschrift/alles_loeschen_neu_tippen: doppelklick_wort": "Kleinigkeit: die große Seite braucht länger, als die Prüfung wartet, das Bild zeigt den Schritt davor",
   "irs/p17--2023.pdf · ueberschrift/alles_loeschen_neu_tippen: redo": "Kleinigkeit: die große Seite braucht länger, als die Prüfung wartet, das Bild zeigt den Schritt davor",
   "irs/p17--2023.pdf · ueberschrift/alles_loeschen_neu_tippen: rest_der_seite": "Kleinigkeit: die große Seite braucht länger, als die Prüfung wartet, das Bild zeigt den Schritt davor",
@@ -2488,47 +2260,24 @@
   "govdocs1/675458.pdf · fliesstext/neue_zeile: doppelklick_wort": "Kleinigkeit: um einen Bruchteil eines Bildpunkts anders",
   "wikimedia-commons/IPA_Kiel_2021_full_ell.pdf · ueberschrift/neue_zeile: seite_geaendert": "Kleinigkeit: die neue Zeile erscheint später, als die Prüfung wartet, in der gespeicherten Datei steht sie",
   "wikimedia-commons/IPA_Kiel_2021_full_ell.pdf · ueberschrift/neue_zeile: vorschau_gleich_ergebnis": "Kleinigkeit: die neue Zeile erscheint später, als die Prüfung wartet, in der gespeicherten Datei steht sie",
-  "arxiv/math_0303109v1.pdf · fliesstext/neue_zeile: redo": "Kleinigkeit: ein „e“ der neuen Zeile ist nach Wiederholen anders geglättet, 22 Bildpunkte bei erlaubten 20, Text und Platz gleich",
-  "govdocs1/567674.pdf · fliesstext/neue_zeile: redo": "Kleinigkeit: das Bild nach Wiederholen kommt rund 0,3 s später als die Prüfung wartet, 28.12.",
   "irs/p17--2023.pdf · ueberschrift/neue_zeile: neu_geoeffnet": "die gespeicherte Seite ist in allen Läufen gleich, das Vergleichsbild vom Bildschirm war zu früh (Vorschau im Feld), 28.12.",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/leerzeichen: vorschau_neu": "Kleinigkeit. Das Vergleichsbild zeigt noch den Stand vor der Änderung. In der gespeicherten Datei ist die Änderung enthalten.",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/loeschen: vorschau_neu": "Kleinigkeit. Das Vergleichsbild zeigt noch den Stand vor der Änderung. In der gespeicherten Datei ist die Änderung enthalten.",
-  "pdfjs/bug1937438_af_from_latex.pdf · ueberschrift/neue_zeile: neu_geoeffnet": "Nach Enter weichen die Bilder mit der Ersatzschrift voneinander ab. Der Text ist in der Datei vollständig.",
-  "pdfjs/bug1937438_af_from_latex.pdf · ueberschrift/neue_zeile: redo": "Nach Enter weichen die Bilder mit der Ersatzschrift voneinander ab. Der Text ist in der Datei vollständig.",
   "govdocs1/341709.pdf · fliesstext/neue_zeile: andere_zeilen": "Im Bild richtig. Nach Enter rückt der Text darunter mit. Die Prüfung erwartet ihn noch an der alten Stelle. In der Datei fehlen keine Zeichen.",
   "govdocs1/341709.pdf · fliesstext/neue_zeile: neue_zeile_da": "Die Prüfung findet drei Zeilen im verschobenen Text. In der gespeicherten Datei steht die neue Zeile, alle bisherigen Zeichen sind noch da.",
-  "govdocs1/341709.pdf · fliesstext/neue_zeile: redo": "Nach dem Nachrücken weicht das Bild beim Wiederholen um 184 Pixel ab. Der Text ist vollständig.",
   "govdocs1/341709.pdf · fliesstext/neue_zeile: rest_der_seite": "Im Bild richtig. Nach Enter rückt der Text darunter mit. Die Prüfung erwartet ihn noch an der alten Stelle. In der Datei fehlen keine Zeichen.",
   "pypdf-sample-files/GeoTopo-komprimiert.pdf · fliesstext/neue_zeile: rest_der_seite": "Im Bild richtig. Nach Enter rückt der Text darunter mit. Die Prüfung erwartet ihn noch an der alten Stelle. In der Datei fehlen keine Zeichen.",
-  "ohchr-udhr/udhr-ukr.pdf · fliesstext/neue_zeile: neu_geoeffnet": "Nach Enter weichen die Bilder mit der Ersatzschrift voneinander ab. Der Text ist in der Datei vollständig.",
-  "ohchr-udhr/udhr-ukr.pdf · fliesstext/neue_zeile: redo": "Nach Enter weichen die Bilder mit der Ersatzschrift voneinander ab. Der Text ist in der Datei vollständig.",
-  "pdfjs/file_pdfjs_test.pdf · fliesstext/neue_zeile: redo": "Nach Enter rückt Text mit. Beim Wiederholen weicht das Bild um dieselben 725 Bildpunkte ab wie außerhalb der Zeile. Der Text ist vollständig.",
-  "pdfjs/file_pdfjs_test.pdf · fliesstext/neue_zeile: rest_der_seite": "Im Bild richtig. Nach Enter rückt der Text darunter mit. Die Prüfung erwartet ihn noch an der alten Stelle. In der Datei fehlen keine Zeichen.",
   "nasa-ntrs/20150023115.pdf · fliesstext/neue_zeile: andere_zeilen": "Im Bild richtig. Nach Enter rückt der Text darunter mit. Die Prüfung erwartet ihn noch an der alten Stelle. In der Datei fehlen keine Zeichen.",
   "nasa-ntrs/20150023115.pdf · fliesstext/neue_zeile: rest_der_seite": "Im Bild richtig. Nach Enter rückt der Text darunter mit. Die Prüfung erwartet ihn noch an der alten Stelle. In der Datei fehlen keine Zeichen.",
   "govdocs1/384606.pdf · ueberschrift/neue_zeile: andere_zeilen": "Im Bild richtig. Nach Enter rückt der Text darunter mit. Die Prüfung erwartet ihn noch an der alten Stelle. In der Datei fehlen keine Zeichen.",
   "govdocs1/384606.pdf · ueberschrift/neue_zeile: rest_der_seite": "Im Bild richtig. Nach Enter rückt der Text darunter mit. Die Prüfung erwartet ihn noch an der alten Stelle. In der Datei fehlen keine Zeichen.",
   "nasa-ntrs/20150023115.pdf · ueberschrift/neue_zeile: andere_zeilen": "Im Bild richtig. Nach Enter rückt der Text darunter mit. Die Prüfung erwartet ihn noch an der alten Stelle. In der Datei fehlen keine Zeichen.",
   "nasa-ntrs/20150023115.pdf · ueberschrift/neue_zeile: rest_der_seite": "Im Bild richtig. Nach Enter rückt der Text darunter mit. Die Prüfung erwartet ihn noch an der alten Stelle. In der Datei fehlen keine Zeichen.",
-  "pdfbox/pdf_GlyphLayoutDIN91379Form.pdf · fliesstext/zeile_kleiner_verschoben: neu_geoeffnet": "Kleinigkeit. Das Vergleichsbild zeigt noch den Stand vor der Änderung. In der gespeicherten Datei ist die Änderung enthalten.",
-  "pdfbox/pdf_GlyphLayoutDIN91379Form.pdf · fliesstext/zeile_kleiner_verschoben: redo": "Kleinigkeit. Das Vergleichsbild zeigt noch den Stand vor der Änderung. In der gespeicherten Datei ist die Änderung enthalten.",
-  "pdfbox/pdf_GlyphLayoutDIN91379Form.pdf · fliesstext/zeile_kleiner_verschoben: seite_geaendert": "Kleinigkeit. Das Vergleichsbild zeigt noch den Stand vor der Änderung. In der gespeicherten Datei ist die Änderung enthalten.",
   "pypdf-sample-files/GeoTopo.pdf · fliesstext/neue_zeile: rest_der_seite": "Im Bild richtig. Nach Enter rückt der Text darunter mit. Die Prüfung erwartet ihn noch an der alten Stelle. In der Datei fehlen keine Zeichen.",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/wort_fett: seite_geaendert": "Kleinigkeit. Das Vergleichsbild zeigt noch den Stand vor der Änderung. In der gespeicherten Datei ist die Änderung enthalten.",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/wort_fett: wort_anders": "Kleinigkeit. Das Vergleichsbild zeigt noch den Stand vor der Änderung. In der gespeicherten Datei ist die Änderung enthalten.",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/wort_gleiche_buchstaben: undo": "Die große Karte war nach Rückgängig im Lauf vom 28.12. rechtzeitig gezeichnet. Zuvor wich der Bildvergleich ab.",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/leerzeichen: undo": "Die große Karte war nach Rückgängig im Lauf vom 28.12. rechtzeitig gezeichnet. Zuvor wich der Bildvergleich ab.",
   "ohchr-udhr/udhr-ukr.pdf · ueberschrift/neue_zeile: vorschau_gleich_ergebnis": "Schwankt seit dem 24.12.: Nach Enter steht beim Tippen, nach dem Übernehmen und nach Redo nicht immer dieselbe Ersatzschrift. Der Text ist in der Datei vollständig. Siehe enter-shows-another-substitute-font.md.",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/leerzeichen: redo": "Die große Karte wird langsam gezeichnet, das Prüfbild kommt mal davor und mal danach. Die Änderung steht in der gespeicherten Datei (Lauf vom 28.12.).",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/anfang_mitte_ende: redo": "Die große Karte wird langsam gezeichnet, das Prüfbild kommt mal davor und mal danach. Die Änderung steht in der gespeicherten Datei (Lauf vom 28.12.).",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/loeschen: redo": "Die große Karte wird langsam gezeichnet, das Prüfbild kommt mal davor und mal danach. Die Änderung steht in der gespeicherten Datei (Lauf vom 28.12.).",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · ueberschrift/neue_zeile: seite_geaendert": "Die große Karte wird langsam gezeichnet, das Prüfbild kommt mal davor und mal danach. Die Änderung steht in der gespeicherten Datei (Lauf vom 28.12.).",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/leerzeichen: redo": "Die große Karte wird langsam gezeichnet, das Prüfbild kommt mal davor und mal danach. Die Änderung steht in der gespeicherten Datei (Lauf vom 28.12.).",
-  "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/anfang_mitte_ende: redo": "Die große Karte wird langsam gezeichnet, das Prüfbild kommt mal davor und mal danach. Die Änderung steht in der gespeicherten Datei (Lauf vom 28.12.).",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/zeile_kleiner_verschoben: vorschau_gleich_ergebnis": "Die große Karte wird langsam gezeichnet, das Prüfbild kommt mal davor und mal danach. Die Änderung steht in der gespeicherten Datei (Lauf vom 28.12.).",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/wort_gleiche_buchstaben: vorschau_gleich_ergebnis": "Die große Karte wird langsam gezeichnet, das Prüfbild kommt mal davor und mal danach. Die Änderung steht in der gespeicherten Datei (Lauf vom 28.12.).",
   "wikimedia-commons/London_Olympic_Marathon_Map_2012.pdf · fliesstext/wort_gleiche_buchstaben: vorschau_neu": "Die große Karte wird langsam gezeichnet, das Prüfbild kommt mal davor und mal danach. Die Änderung steht in der gespeicherten Datei (Lauf vom 28.12.).",
   "pdfcpu/text_annotations.pdf · ueberschrift/neue_zeile: poppler_zeile": "Kleinigkeit: Die Hervorhebung reicht seit 553565c38 wieder über die ganze Zeile (davor endete sie mitten im Wort), hat aber eckige statt runde Enden, und die Zeile steht in einer ähnlichen Schrift. Der Text ist in der Datei vollständig.",
-  "pdfcpu/text_annotations.pdf · ueberschrift/neue_zeile: rest_der_zeile": "Kleinigkeit: Die Hervorhebung reicht seit 553565c38 wieder über die ganze Zeile (davor endete sie mitten im Wort), hat aber eckige statt runde Enden, und die Zeile steht in einer ähnlichen Schrift. Der Text ist in der Datei vollständig."
+  "pdfcpu/text_annotations.pdf · ueberschrift/neue_zeile: rest_der_zeile": "Kleinigkeit: Die Hervorhebung reicht seit 553565c38 wieder über die ganze Zeile (davor endete sie mitten im Wort), hat aber eckige statt runde Enden, und die Zeile steht in einer ähnlichen Schrift. Der Text ist in der Datei vollständig.",
+  "pdfcpu/CenterOfWhy.pdf · fliesstext/zeile_loeschen: redo": "Editor highlight on a neighbouring object. The same 1,561 pixels change to exactly the same colours as in Undo. The deleted line stays empty."
  }
 }
