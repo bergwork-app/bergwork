@@ -592,6 +592,17 @@ describe('streaming project archive', () => {
     expect(opened.document.layers[0]!.raster!.toPixels()).toEqual(expected);
   });
 
+  it('reads each tile only once when saving wide photo layers', async () => {
+    const size = { width: 7200, height: 273 };
+    const raster = Raster.fromPixels(size.width, size.height, 4, new Uint8Array(size.width * size.height * 4).fill(17));
+    const layer = newLayer({ id: 'pixels', name: 'Image', raster, transform: makeTransform({ x: 0, y: 0 }, size) });
+    const document = { id: 'wide', ...size, resolution: 72, layers: [layer], selection: null };
+    const residency = new RasterResidency(new TileCache(new MemoryScratchHost()));
+    const pins = vi.spyOn(residency.cache, 'pin');
+    await writeArchiveStreaming(document, 'Photo', layer.id, residency);
+    expect(pins).toHaveBeenCalledTimes(raster.cols * raster.rows);
+  });
+
   it('keeps the v2 format compatible in both synchronous and tile-band writer directions', async () => {
     const pixels = new Uint8Array(257 * 257 * 4);
     for (let index = 0; index < pixels.length; index++) pixels[index] = (index * 29 + 17) & 255;
@@ -706,3 +717,22 @@ function tinyRgbTiff(): Uint8Array {
   bytes.set([255, 0, 0, 0, 255, 0], pixelsOffset);
   return bytes;
 }
+
+it('keeps a brush pin acquired after early eviction but before registration returns', async () => {
+  const cache = new TileCache(new MemoryScratchHost(), 1);
+  const residency = new RasterResidency(cache);
+  const raster = Raster.fromPixels(1, 1, 4, new Uint8Array([5, 6, 7, 255]));
+  const store = cache.store.bind(cache);
+  let release!: () => void;
+  vi.spyOn(cache, 'store').mockImplementationOnce(async (...args) => {
+    const asset = await store(...args);
+    expect(cache.residentTile(asset)).toBeNull();
+    release = cache.pinPixels(raster.tiles[0]!, raster.format);
+    return asset;
+  });
+  await residency.manage(raster);
+  expect(raster.pixel(0, 0)).toEqual([5, 6, 7, 255]);
+  release();
+  await cache.trim();
+  expect(raster.hasSwappedTiles).toBe(true);
+});

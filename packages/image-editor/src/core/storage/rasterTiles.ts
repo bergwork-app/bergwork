@@ -181,7 +181,7 @@ export class RasterResidency {
       slot.asset = await this.cache.store(tile, raster.format, {
         owner: slot.owner, evictionClass, evicted: () => evict(slot),
       });
-      if (early.has(slot)) evict(slot);
+      if (early.has(slot) && !this.cache.residentTile(slot.asset)) evict(slot);
       await pause();
     }
     // Keep the immutable source tile array visible until every content-addressed reference exists.
@@ -275,7 +275,7 @@ export class RasterResidency {
   }
 
   /** Hydrates independently transformed raster-local regions and pins their union for the lease. */
-  async ensureResidentRegions(regions: Iterable<RasterRegion>): Promise<ResidentLease> {
+  async ensureResidentRegions(regions: Iterable<RasterRegion>, mode: 'normal' | 'interactive' = 'normal'): Promise<ResidentLease> {
     const requested = [...regions];
     const unique = [...new Set(requested.map((item) => item.raster))];
     const indices = new Map<Raster, Set<number>>();
@@ -287,9 +287,20 @@ export class RasterResidency {
     const releases: (() => void)[] = [];
     try {
       for (const raster of unique) {
+        const wanted = indices.get(raster)!;
+        // A newly opened photo can still be registering in the background. Pin the
+        // actual pixels synchronously, before any of them can be swapped underneath us.
+        if (mode === 'interactive' && !this.managed.has(raster) &&
+          [...wanted].every(index => raster.tileResidency(index) !== 'swapped')) {
+          for (const index of wanted) {
+            const tile = raster.tiles[index];
+            if (tile) releases.push(this.cache.pinPixels(tile, raster.format));
+          }
+          continue;
+        }
         if (!this.managed.has(raster)) await this.manage(raster, 'visible');
         const storage = this.managed.get(raster)!;
-        for (const index of indices.get(raster) ?? []) {
+        for (const index of wanted) {
           const slot = storage.slots[index]!;
           if (!slot.asset) continue;
           const lease = await this.cache.pin(slot.asset);

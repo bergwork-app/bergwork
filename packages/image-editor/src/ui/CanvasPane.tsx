@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import styles from './editor.module.css';
 import { droppedFiles } from './dropFiles';
 import type { EditorController } from './controller';
@@ -132,7 +132,9 @@ function LockNotice({ controller }: { controller: EditorController }) {
 }
 
 function SaveProgress({ controller }: { controller: EditorController }) {
-  const progress = useSessionSelector(controller.session, current => current.isSaving ? current.saveProgress : null);
+  const { session } = controller;
+  const visible = useSessionSelector(session, current => current.isSaving);
+  const progress = useSyncExternalStore(session.subscribeSaveProgress, () => visible ? session.saveProgress : null);
   if (!progress) return null;
   return (
     <div className={`${styles.lockNotice} ${styles.saveProgress}`} data-testid="save-progress">

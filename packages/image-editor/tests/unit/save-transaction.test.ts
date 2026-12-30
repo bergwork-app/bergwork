@@ -220,3 +220,33 @@ it('rejects same-size damage in an embedded resource before replacing the destin
   expect(session.isModified).toBe(true);
   controller.destroy();
 });
+
+it('reports verification without redrawing the document and still lets the user cancel', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    const { controller, sink } = editor(), { session } = controller;
+    const write = sink.write.getMockImplementation()!;
+    const redraw = vi.fn(), phases: string[] = [];
+    sink.write.mockImplementationOnce(async bytes => {
+      vi.advanceTimersByTime(1100);
+      expect(session.isSaving).toBe(true);
+      session.subscribe(redraw);
+      session.subscribeSaveProgress(() => {
+        if (session.saveProgress) phases.push(session.saveProgress.phase);
+      });
+      await write(bytes);
+    });
+    Object.assign(sink, { readPending: async () => {
+      session.saveProgress?.cancel?.();
+      return null;
+    } });
+    const saving = controller.save();
+    await vi.runAllTimersAsync();
+    await saving;
+    expect(phases).toContain('Checking project…');
+    expect(sink.abort).toHaveBeenCalledOnce();
+    expect(sink.close).not.toHaveBeenCalled();
+    // Only the final dismissal of the slow-save notice notifies the whole session.
+    expect(redraw).toHaveBeenCalledTimes(1);
+  } finally { vi.useRealTimers(); }
+});

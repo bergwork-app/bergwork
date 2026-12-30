@@ -4,12 +4,15 @@ import { RasterResidency, TileCache } from '../../src/core/storage';
 import * as sha from '../../src/io/sha256';
 import { MemoryScratchHost } from '../../src/platform/memoryScratchHost';
 
-const { hashes } = vi.hoisted(() => ({ hashes: { count: 0 } }));
+const { hashes } = vi.hoisted(() => ({ hashes: { count: 0, asynchronous: 0 } }));
 vi.mock('../../src/io/sha256', async (load) => {
   const real = await load<typeof sha>();
-  return { ...real, sha256Hex: (bytes: Uint8Array) => { hashes.count++; return real.sha256Hex(bytes); } };
+  return { ...real,
+    sha256Hex: (bytes: Uint8Array) => { hashes.count++; return real.sha256Hex(bytes); },
+    digestSha256: (bytes: Uint8Array) => { hashes.count++; hashes.asynchronous++; return real.digestSha256(bytes); },
+  };
 });
-afterEach(() => { hashes.count = 0; });
+afterEach(() => { hashes.count = 0; hashes.asynchronous = 0; });
 
 /** Every tile different, so no two share a stored file. */
 function photo(width: number, height: number): Raster {
@@ -42,4 +45,29 @@ it('lets the page react while a large photo is registered', async () => {
   await residency.manage(photo(3072, 2048));
   running = false;
   expect(turns).toBeGreaterThan(3);
+});
+
+it('pins only the tiles under a stroke until commit, even if the whole photo gets registered meanwhile', async () => {
+  const residency = new RasterResidency(new TileCache(new MemoryScratchHost(), 1));
+  const raster = photo(1024, 768);
+  const rect = { x: 290, y: 310, width: 20, height: 10 };
+  const expected = raster.pixel(rect.x, rect.y);
+  const lease = await residency.ensureResidentRegions([{ raster, rect }], 'interactive');
+  try {
+    expect(hashes.count).toBe(1);
+    await residency.manage(raster);
+    expect(raster.hasSwappedTiles).toBe(true);
+    expect(raster.pixel(rect.x, rect.y)).toEqual(expected);
+  } finally { lease.release(); }
+  await residency.cache.trim();
+  expect(raster.hasSwappedTilesIn(rect)).toBe(true);
+});
+
+it('shares the pending digest when two registrations reach the same photo tile', async () => {
+  const tile = photo(256, 256).tiles[0]!;
+  const cache = new TileCache(new MemoryScratchHost());
+  const [a, b] = await Promise.all([cache.store(tile, 'rgba8'), cache.store(tile, 'rgba8')]);
+  expect(hashes.count).toBe(1);
+  expect(hashes.asynchronous).toBe(1);
+  expect(a.key).toBe(b.key);
 });

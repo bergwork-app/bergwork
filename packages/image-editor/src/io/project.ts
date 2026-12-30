@@ -503,7 +503,7 @@ const PREVIEW_LIMIT = 300_000;
 
 /** A disposable composite, never an editable layer or a historical version. Avoid building
  * full-resolution mipmaps just to sample a thumbnail. Skip unsupported live effects. */
-function projectPreview(document: CanvasDocument): Uint8Array | null {
+function projectPreview(document: CanvasDocument, level: 0 | 1): Uint8Array | null {
   if (document.width * document.height < 4_000_000 ||
     // The archive writer has no prepared vector cache. A missing mask or shape can reveal hidden pixels.
     document.layers.some(layer => layer.effects?.length || layer.filters?.length ||
@@ -516,7 +516,7 @@ function projectPreview(document: CanvasDocument): Uint8Array | null {
       sampler: (raster, sampling) => prepareSampler(raster, sampling, raster.width),
       adjust: applyAdjustment,
     });
-    return result.adjustmentsApplied ? encodePng(result.rgba, width, height, 4, { level: 1 }) : null;
+    return result.adjustmentsApplied ? encodePng(result.rgba, width, height, 4, { level }) : null;
   } catch { return null; } // A preview failure must never prevent saving the document.
 }
 
@@ -530,7 +530,7 @@ type SerializedHistoryDocumentV2 = Pick<V2DocumentSource,
 export async function writeArchiveStreaming(document: CanvasDocument, name: string, activeLayerId: string | null,
   residency?: RasterResidency, history?: PersistedHistoryState,
   emitChunk?: (chunk: Uint8Array) => void | Promise<void>,
-  progress?: (bytes: number) => Promise<void>): Promise<{ blob: Blob; manifest: ProjectManifestV2;
+  progress?: (bytes: number) => Promise<void>, previewLevel: 0 | 1 = 1): Promise<{ blob: Blob; manifest: ProjectManifestV2;
     sourceHeaders: ReadonlyMap<string, { size: number; prefix: Uint8Array }>;
     metrics: { readonly emittedChunks: number; readonly emittedBytes: number; readonly copiedBytes: number } }> {
   const context: V2BuildContext = { assets: new Map(), rasters: new Map(), binaryAssets: new Map(), deferEncoding: true };
@@ -543,7 +543,7 @@ export async function writeArchiveStreaming(document: CanvasDocument, name: stri
     await zip.drain();
     await progress?.(zip.metrics.emittedBytes);
   };
-  const preview = projectPreview(document);
+  const preview = projectPreview(document, previewLevel);
   if (preview) {
     sourceHeaders.set(PREVIEW, { size: preview.length, prefix: preview });
     await zip.add(PREVIEW, input => input.push(preview, true));
@@ -570,7 +570,10 @@ export async function writeArchiveStreaming(document: CanvasDocument, name: stri
         input.push(new Uint8Array(), true);
       } else if (raster) {
         const stride = raster.width * raster.channels * (raster.format === 'rgba16' ? 2 : 1);
-        const bandRows = Math.max(1, Math.min(256, Math.floor(1024 * 1024 / stride)));
+        // Keep ordinary photos on tile boundaries. For very wide or deep layers
+        // split the tile row evenly, keeping each uncompressed band within 8 MiB.
+        let bandRows = TILE;
+        while (bandRows > 1 && bandRows * stride > 8 * 1024 * 1024) bandRows /= 2;
         await encodePngRasterStream(raster, (chunk) => { hash.update(chunk); input.push(chunk); },
           { bitDepth: raster.format === 'rgba16' ? 16 : 8, limits: PRO_DOCUMENT_LIMITS, residency,
             filter: 'none', level: 1, bandRows, drain });
