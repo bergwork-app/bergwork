@@ -314,3 +314,27 @@ test("nach dem Wechsel: neue Versionen nur im neuen Feed, das alte Manifest blei
     rmSync(app, { recursive: true, force: true });
   }
 });
+
+test("--no-rollback sperrt nur previous.json in jedem Feed, auch beim erneuten Veröffentlichen", async () => {
+  const { app } = fakeRelease({ versions: ["0.1.9", "0.2.0"], feeds: WECHSEL, signiert: { "0.1.9": { "": ALT, k2: NEU }, "0.2.0": { "": ALT, k2: NEU } } });
+  try {
+    for (const repeat of [false, true]) {
+      const r2 = fakeR2({
+        "pdf/test/latest.json": { ...paket("test", repeat ? "0.2.0" : "0.1.9"), stateVersions: [1] },
+        "pdf/test/previous.json": { ...paket("test", "0.1.9"), stateVersions: [1] },
+        ...kanal("test", ["0.1.9"]),
+      });
+      const args = ["0.2.0", "--no-rollback", ...(repeat ? ["--allow-downgrade", "Rückweg sperren"] : [])];
+      await runPublish(product(app), args, { ...quiet, fetch: r2.fetch });
+      for (const feed of repeat ? [""] : ["", "k2/"]) {
+        const previous = r2.json(`pdf/test/${feed}previous.json`);
+        assert.deepEqual(previous.stateVersions, []);
+        assert.equal(previous.version, "0.1.9");
+        assert.ok(previous.platforms["linux-x86_64"]);
+        assert.equal(r2.json(`pdf/test/${feed}latest.json`).stateVersions, undefined);
+      }
+    }
+  } finally {
+    rmSync(app, { recursive: true, force: true });
+  }
+});

@@ -3,6 +3,7 @@
 // ihre Tests in src-tauri/src/auth/tests.rs.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { getActivities, resetActivities } from "../platform/activity";
 import { seed } from "../domain/seed";
 import type { State } from "../domain/types";
 import { canManageCompany, stewardGone } from "../domain/onboarding";
@@ -122,6 +123,33 @@ describe("Befund 1 – Token- und Netzfehler pausieren, nichts wird verworfen", 
     expect(sum?.offline).toBeTruthy();
     expect(h.sync.queue.ops[0]).toMatchObject({ attempts: 0, paused: "offline" });
     expect(h.store.getState().graph?.paused).toBe("offline");
+  });
+
+  it("erster erfolgreicher Abruf hebt die Netzpause auch während der Wiederholfrist auf", async () => {
+    resetActivities();
+    const h = await start({ capabilities: ALL_WORK });
+    const waiting = () => getActivities().find((a) => a.key === "queue")?.waiting;
+    h.ctl.tokenError = "network";
+    addEvent(h.store, "ev-net", "Netztest");
+    await h.sync.flush();
+    expect(h.store.getState().graph?.paused).toBe("offline");
+    expect(waiting()).toBeTruthy();
+    await h.sync.flush();
+    expect(h.store.getState().graph?.paused).toBe("offline");
+    h.ctl.tokenError = undefined;
+    expect((await h.sync.transport.request({ method: "GET", path: "/me" })).status).toBe(200);
+    expect(h.sync.queue.size).toBe(1);
+    expect(h.store.getState().graph?.paused).toBeUndefined();
+    expect(waiting()).toBeUndefined();
+    await h.sync.flush();
+    expect(h.store.getState().graph?.paused).toBeUndefined();
+    expect(waiting()).toBeUndefined();
+    h.ctl.tokenError = "network";
+    h.ctl.clock += 60_000;
+    await h.sync.flush();
+    expect(h.store.getState().graph?.paused).toBe("offline");
+    expect(waiting()).toBeTruthy();
+    h.sync.stop();
   });
 
   it("Netz weg (status 0) über Stunden: nie verworfen, zählt keine Versuche; danach ohne Doppel angelegt", async () => {

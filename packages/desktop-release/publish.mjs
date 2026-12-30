@@ -73,6 +73,7 @@ export async function runPublish(product, argv = process.argv.slice(2), deps = {
   };
   const positional = argv.filter((a, i) => !a.startsWith("--") && !OPTIONS.has(argv[i - 1]));
   const dryRun = argv.includes("--dry-run");
+  const noRollback = argv.includes("--no-rollback");
   const untested = argv.includes("--untested");
   const downgradeReason = argv.includes("--allow-downgrade") ? option("--allow-downgrade", "") : null;
   if (downgradeReason !== null && !downgradeReason.trim()) fail("--allow-downgrade braucht eine Begründung: --allow-downgrade \"<warum>\"");
@@ -218,6 +219,11 @@ export async function runPublish(product, argv = process.argv.slice(2), deps = {
       const before = nextPrevious(await getJson(`${prefix}/${manifestPath(feeds[i - 1], channel)}`), version);
       if (before) target.previous = manifestFor(before.version, target.feed);
     }
+    if (noRollback) {
+      // Auch bei einer erneuten Veröffentlichung darf kein alter Rückweg verfügbar bleiben.
+      const previous = target.previous ?? await getJson(target.previousKey);
+      if (previous) target.previous = { ...previous, stateVersions: [] };
+    }
   }
   for (const file of readdirSync(dir).filter((f) => f !== "latest.json")) await put(`${channelPrefix}${version}/${file}`, path.join(dir, file));
   // Reihenfolge: alle Rückwege vor den neuen Manifesten
@@ -271,6 +277,6 @@ export async function runPublish(product, argv = process.argv.slice(2), deps = {
     if (!dryRun) await call(objectUrl(key), { method: "DELETE" });
   }
 
-  log(`\n✓ ${product.name} ${version} ist im Kanal ${channel} veröffentlicht${previousVersion ? `, Rückweg auf ${previousVersion}` : ""}. Installierte Apps finden es bei der nächsten Prüfung.`);
+  log(`\n✓ ${product.name} ${version} ist im Kanal ${channel} veröffentlicht${noRollback ? ", Rückweg gesperrt" : previousVersion ? `, Rückweg auf ${previousVersion}` : ""}. Installierte Apps finden es bei der nächsten Prüfung.`);
   return { version, channel, previousVersion };
 }

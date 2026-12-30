@@ -4,7 +4,7 @@
 //! Inhalt: `app.log`, `app.1.log`, `auth.log` (schon beim Schreiben ohne Tokens/Mailadressen), `info.txt` (Version,
 //! System, Dateien im Datenordner mit Größe), `konto.json` (Mandant, Kontoart, erteilte Berechtigungen – ohne Name,
 //! Mailadresse, Benutzer-ID und ohne Tokens; Tokens liegen ohnehin nur im Schlüsselbund), `anmeldung.json`
-//! (App-Registrierung: Client-ID, Mandant, Hosts – kein Geheimnis), `zustand.json` (Übersicht aus der Oberfläche: nur
+//! (Kontotyp und Redirect-Port, keine frei eingetragenen Adressen), `zustand.json` (Übersicht aus der Oberfläche: nur
 //! Anzahlen, Arten und Fehlerstände, keine Inhalte), `anfragen.json` (Anfragen an Microsoft 365 je Stunde, Bereich und
 //! Status samt den letzten Anfragen als Schablonen ohne IDs, Namen und Pfade, graph/anfragen.ts, #329). Nie dabei: `state.json`/`state.journal`, Sicherungen, Schlüsselbund.
 //!
@@ -23,9 +23,11 @@ use std::io::Write;
 use std::path::Path;
 #[cfg(not(target_os = "android"))]
 use std::path::PathBuf;
+use std::sync::LazyLock;
 
 use flate2::write::DeflateEncoder;
 use flate2::{Compression, Crc};
+use regex::Regex;
 use serde_json::Value;
 use tauri::AppHandle;
 #[cfg(not(target_os = "android"))]
@@ -45,7 +47,7 @@ fn logs() -> Vec<String> {
 /// Ältere `app.N.log` nur, solange das ZIP darunter bleibt (Mailanhang; #330)
 const ZIP_BUDGET: usize = 8 * 1024 * 1024;
 /// Nie hineinpacken, auch nicht als Größe in `info.txt` (könnte Namen tragen): nur diese Einträge werden gelistet
-const LISTED_PREFIX: [&str; 10] = ["app", "auth", "state", "backups", "update", "graph", "device-id", "trash-index", "api", "cache"];
+const LISTED: &[&str] = &["state.json", "state.journal", "backups", "update.json", "graph-auth.json", "graph-account.json", "graph-pending.json", "device-id", "trash-index.json", "api", "cache"];
 
 /// Minimaler ZIP-Schreiber (Deflate, ohne Zip64 – Protokolle sind klein)
 struct Zip {
@@ -129,107 +131,172 @@ fn pseudonym(name: &str) -> String {
 }
 
 /// Paare von Anführungszeichen, deren Inhalt ein Name sein kann
-const QUOTES: [(char, char); 5] = [('„', '“'), ('“', '”'), ('"', '"'), ('»', '«'), ('«', '»')];
+const QUOTES: [(char, char); 6] = [('\u{27}', '\u{27}'), ('„', '“'), ('“', '”'), ('"', '"'), ('»', '«'), ('«', '»')];
 
-/// Ein Pfad beginnt hier: `C:\`, `\\server`, `/home/`, `/Users/`, `/mnt/`, `/media/`, `/run/media/`
-fn path_start(rest: &str) -> bool {
-    let b = rest.as_bytes();
-    (b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && (b[2] == b'\\' || b[2] == b'/'))
-        || rest.starts_with("\\\\")
-        || ["/home/", "/Users/", "/mnt/", "/media/", "/run/media/", "/root/"].iter().any(|p| rest.starts_with(p))
+/// Auch ältere und von anderen Stellen geschriebene Zeilen prüfen. Ein JWT kann kürzer sein
+/// als die Längengrenze. Zugangsdaten vor dem Kürzen von Namen und Pfaden vollständig entfernen.
+static SECRET: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r"(?i:bearer|(?:access|refresh|id)[_-]?token|token)[ :=\t]+[^\s,;]+|eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*|[A-Za-z0-9_~+%-][A-Za-z0-9_~+%.-]{31,}[A-Za-z0-9_~+%./=-]*"
+).unwrap());
+static MAIL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[\w.%+-]+(?:@|%40)[\w.-]+\.[\w-]+").unwrap());
+/// Freie Fehlertexte: beschriftete Namen und typische Dateinamen, auch mit Leerzeichen.
+/// Ein einzelner Name ohne Kontext ist von normalem Text nicht sicher zu unterscheiden.
+static NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r"(?i)^(?:datei(?:name)?|ordner(?:name)?|anhang|name|benutzer|empfänger|file(?:name)?|folder|attachment|user|recipient|displayname)(?:[ \t]*[:=][ \t]*|[ \t]+)"
+).unwrap());
+static FILE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r"(?i)^(?:[\p{L}\d_+-]+[ \t]+){0,8}[\p{L}\d_+.-]+\.(?:pdf|docx?|xlsx?|pptx?|od[stp]|dwg|dxf|png|jpe?g|gif|webp|heic|tiff?|zip|7z|rar|eml|msg|ics|csv|txt|xml|json|mp[34]|mov|log)\b"
+).unwrap());
+
+/// Nur bekannte Formate aus den Graph-Protokollen behalten. Eine Pfadadressierung
+/// enthält einen echten Namen, auch mitten in einer sonst technischen Anfrage.
+static GRAPH: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r#"^(?:/[\w!.-]+)*/(?:root|approot|items/[\w!.-]+):/([^:?"\n]+)"#
+).unwrap());
+
+/// Zulässige Graph-Segmente für anonymisierte Anfragen.
+fn graph_route(route: &str) -> bool {
+    static PART: LazyLock<Regex> = LazyLock::new(|| Regex::new(concat!(
+        r"^(?:…|\[mail\]|\{[a-zA-Z]{1,20}\}|me|users|drives?|items|root|approot|children|content|createUploadSession|",
+        r"groups|teams|channels|members|chats|messages|mailFolders|childFolders|delta|attachments|contacts|contactFolders|",
+        r"events|calendarView|calendars|calendar|calendarGroups|planner|plans|buckets|tasks|details|todo|lists|sites|",
+        r"permissions|versions|replies|subscriptions|onenote|notebooks|sections|pages|joinedTeams|organization|\$batch)",
+        r"(?::(?:…|\{path\}):)?$"
+    )).unwrap());
+    route.strip_prefix('/').is_some_and(|s| s.split('/').all(|part| PART.is_match(part)))
 }
 
-/// Endet ein Pfad an Stelle `i`? Windows-Pfade dürfen Leerzeichen enthalten, enden aber vor `: `, ` (`, `, `, ` – `
-fn path_ends(rest: &str, i: usize, ch: char, windows: bool) -> bool {
-    if ch == '\n' || "\"'“”„»«)]|".contains(ch) {
-        return true;
-    }
-    if !windows {
-        return ch.is_whitespace();
-    }
-    // „OneDrive - Firma“ (Bindestrich) gehört zum Pfad, der Gedankenstrich der Protokollzeilen nicht
-    [": ", " (", ", ", " – "].iter().any(|stop| rest[i..].starts_with(stop))
+fn end_of_name(rest: &str) -> usize {
+    // Auch Unix-Pfade können Leerzeichen enthalten. Technische Zusätze am Ende bleiben lesbar.
+    let end = rest.char_indices().skip(1).find(|&(i, ch)| {
+        "\r\n\"“”„»«|".contains(ch) || [": ", " (os error", " (HTTP", ", ", " – ", " HTTP ", "; "].iter().any(|stop| rest[i..].starts_with(stop))
+    }).map_or(rest.len(), |(i, _)| i);
+    rest[..end].trim_end_matches(['.', ',', ':', ';', ' ']).len().max(rest.chars().next().map_or(0, char::len_utf8))
 }
 
-/// Graph-Pfadadressierung (`…/root:/Projekte/Plan.pdf:/content`, `…/items/<id>:/Name.pdf:/createUploadSession`):
-/// Länge des Namens nach `:/` bis `:` bzw. `?`, wenn davor `root`, `approot` oder `items/<id>` steht (#330, A31)
-fn graph_name_len(before: &str, rest: &str) -> Option<usize> {
-    let after = rest.strip_prefix(":/").filter(|a| !a.starts_with('/'))?;
-    let seg_start = before.rfind(['/', ' ']).map_or(0, |i| i + 1);
-    let seg = &before[seg_start..];
-    // Schablone `items/{item}:{path}:/content` (anfragen.json): `content` ist die Aktion, kein Name
-    if seg.contains([':', '{']) {
-        return None;
-    }
-    if !(seg == "root" || seg == "approot" || (!seg.is_empty() && before[..seg_start].ends_with("/items/"))) {
-        return None;
-    }
-    // `"` beendet den Namen (JSON-Zeichenkette; in OneDrive-Namen nicht erlaubt) – sonst verliert anfragen.json sein `",`
-    let len = after.find([':', '?', '\n', '"']).unwrap_or(after.len());
-    let name = &after[..len];
-    (len > 0 && len <= 400 && !name.starts_with('#') && name != "…").then_some(len)
-}
-
-/// Namen, Pfade und URL-kodierte Mailadressen in einem Protokolltext schwärzen (Zeilen bleiben)
+/// Protokollzeilen einzeln bearbeiten. Keine Ersetzung darf in die nächste Zeile reichen.
 pub fn redact(text: &str) -> String {
-    redact_with(text, true)
-}
-
-/// Wie [`redact`]; `ascii_quotes = false` lässt "…" stehen (JSON wie `zustand.json`: dort sind es Schlüssel und Werte)
-fn redact_with(text: &str, ascii_quotes: bool) -> String {
     let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    'outer: while let Some(c) = rest.chars().next() {
-        if let Some(len) = graph_name_len(&out, rest) {
-            out.push_str(":/");
-            out.push_str(&pseudonym(&rest[2..2 + len]));
-            rest = &rest[2 + len..];
-            continue;
-        }
-        // Name in Anführungszeichen (höchstens 300 Zeichen, nicht über das Zeilenende)
-        if let Some(&(_, close)) = QUOTES.iter().find(|(open, _)| *open == c && (ascii_quotes || c != '"')) {
-            let inner = &rest[c.len_utf8()..];
-            let line_end = inner.find('\n').unwrap_or(inner.len());
-            if let Some(end) = inner[..line_end].find(close).filter(|&e| e > 0 && e <= 300) {
-                let name = &inner[..end];
-                // reine Zahlen, HTTP-Codes und kurze Kennungen ohne Buchstaben bleiben
-                if name.chars().any(char::is_alphabetic) {
-                    out.push(c);
-                    out.push_str(&pseudonym(name));
-                    out.push(close);
-                    rest = &inner[end + close.len_utf8()..];
-                    continue 'outer;
+    for line in text.split_inclusive('\n') {
+        let line = SECRET.replace_all(line, "[…]");
+        let line = if line.contains(['@', '%']) { MAIL.replace_all(&line, "[mail]") } else { line };
+        let has_dot = line.contains('.');
+        let mut rest = line.as_ref();
+        while let Some(c) = rest.chars().next() {
+            if let Some(&(_, close)) = QUOTES.iter().find(|(open, _)| *open == c) {
+                let inner = &rest[c.len_utf8()..];
+                if let Some(end) = inner.find(close) {
+                    let name = &inner[..end];
+                    if name.chars().any(char::is_alphabetic) {
+                        out.push(c);
+                        out.push_str(&pseudonym(name));
+                        out.push(close);
+                        rest = &inner[end + close.len_utf8()..];
+                        continue;
+                    }
                 }
             }
-        }
-        // Pfad: bis Zeilenende, Anführungszeichen oder Klammer zu; bei Unix-Pfaden auch bis Leerraum
-        if path_start(rest) {
-            let windows = !rest.starts_with('/');
-            let end = rest.char_indices().find(|&(i, ch)| i > 0 && path_ends(rest, i, ch, windows)).map_or(rest.len(), |(i, _)| i);
-            let path = rest[..end].trim_end_matches(['.', ',', ':', ';', ' ']);
-            out.push_str(&format!("[pfad {}]", pseudonym(path)));
-            rest = &rest[path.len()..];
-            continue;
-        }
-        // URL-kodierte Mailadresse (`%40`): ganzes Wort ersetzen
-        if c.is_alphanumeric() && (out.is_empty() || !out.ends_with(|p: char| p.is_alphanumeric() || "._%+-".contains(p))) {
-            let word_end = rest.char_indices().find(|&(_, ch)| !(ch.is_alphanumeric() || "._%+-".contains(ch))).map_or(rest.len(), |(i, _)| i);
-            let word = &rest[..word_end];
-            if let Some(at) = word.to_ascii_lowercase().find("%40") {
-                if at > 0 && word[at + 3..].contains('.') {
-                    out.push_str("[mail]");
-                    rest = &rest[word_end..];
+            if c == '/' {
+                if let Some(parts) = GRAPH.captures(rest) {
+                    out.push_str("[pfad]:/");
+                    out.push_str(&pseudonym(&parts[1]));
+                    rest = &rest[parts[0].len()..];
+                    continue;
+                }
+                let route = rest.split([' ', '\t', '\n', '?']).next().unwrap_or_default().trim_end_matches(':');
+                let endpoint = route.strip_prefix("//graph.microsoft.com/v1.0");
+                let path = endpoint.unwrap_or(route);
+                if (endpoint.is_some() && out.ends_with("https:") || path.contains('…') || path.contains("[mail]") || out.ends_with(':')) && graph_route(path) {
+                    out.push_str(route);
+                    rest = &rest[route.len()..];
                     continue;
                 }
             }
-            out.push_str(word);
-            rest = &rest[word_end..];
-            continue;
+            let b = rest.as_bytes();
+            if matches!(c, '/' | '\\') || (c.is_ascii_alphabetic() && b.get(1) == Some(&b':') && matches!(b.get(2), Some(b'/' | b'\\'))) {
+                let end = end_of_name(rest);
+                out.push_str(&format!("[pfad {}]", pseudonym(&rest[..end])));
+                rest = &rest[end..];
+                continue;
+            }
+            if c.is_alphanumeric() || c == '_' {
+                let end = rest.find(|ch: char| !ch.is_alphanumeric() && !"._+-".contains(ch)).unwrap_or(rest.len());
+                let word = &rest[..end];
+                if rest[end..].starts_with(['/', '\\']) && !rest[end..].starts_with("/…") {
+                    let n = end_of_name(rest);
+                    out.push_str(&format!("[pfad {}]", pseudonym(&rest[..n])));
+                    rest = &rest[n..];
+                    continue;
+                }
+                if let Some(label) = NAME.find(rest) {
+                    out.push_str(label.as_str());
+                    rest = &rest[label.end()..];
+                    if !rest.starts_with(['\n', '\r', '\u{27}', '"', '„', '“', '«', '»', '/', '\\']) && !rest.is_empty() {
+                        let n = end_of_name(rest);
+                        out.push_str(&pseudonym(&rest[..n]));
+                        rest = &rest[n..];
+                    }
+                    continue;
+                }
+                if has_dot && !word.chars().all(char::is_numeric) && !matches!(word, "HTTP" | "Code" | "error") {
+                    if let Some(file) = FILE.find(rest) {
+                        out.push_str(&pseudonym(file.as_str()));
+                        rest = &rest[file.end()..];
+                        continue;
+                    }
+                }
+                out.push_str(word);
+                rest = &rest[end..];
+                continue;
+            }
+            out.push(c);
+            rest = &rest[c.len_utf8()..];
         }
-        out.push(c);
-        rest = &rest[c.len_utf8()..];
     }
     out
+}
+
+/// Erst dekodieren, damit auch JSON-Escapes erfasst werden und Ersetzungen gültiges JSON ergeben.
+fn redacted_json(text: &str) -> String {
+    fn clean(v: &mut Value) {
+        match v {
+            Value::String(s) => *s = crate::applog::clean_all(&redact(s)),
+            Value::Array(items) => items.iter_mut().for_each(clean),
+            Value::Object(obj) => {
+                for (key, mut value) in std::mem::take(obj) {
+                    if matches!(key.as_str(), "name" | "displayName" | "fileName" | "path" | "token" | "accessToken" | "refreshToken") && value.is_string() {
+                        value = Value::String("[…]".into());
+                    } else if key != "tpl" || !value.as_str().is_some_and(graph_route) {
+                        clean(&mut value);
+                    }
+                    obj.insert(redact(&key), value);
+                }
+            }
+            _ => {}
+        }
+    }
+    let Ok(mut v) = serde_json::from_str(text) else { return "{}".into() };
+    clean(&mut v);
+    v.to_string()
+}
+
+/// Nur feste Werte bzw. typgeprüfte Zahlen und Versionen, keine frei konfigurierbaren Adressen oder Kennungen.
+fn config_summary(text: &str, auth: bool) -> Option<Value> {
+    let v: Value = serde_json::from_str(text).ok()?;
+    let mut out = serde_json::Map::new();
+    for (key, value) in v.as_object()? {
+        let safe = match (auth, key.as_str()) {
+            (true, "tenantId") => matches!(value.as_str(), Some("common" | "organizations" | "consumers")),
+            (true, "redirectPort") => value.as_u64().is_some_and(|p| p <= u64::from(u16::MAX)),
+            (false, "channel") => matches!(value.as_str(), Some("test" | "stable")),
+            (false, "skip") => value.as_str().is_some_and(|s| s.len() <= 24 && s.bytes().all(|c| c.is_ascii_digit() || c == b'.') && semver::Version::parse(s).is_ok()),
+            _ => false,
+        };
+        if safe {
+            out.insert(key.clone(), value.clone());
+        }
+    }
+    Some(Value::Object(out))
 }
 
 /// Konto ohne Name, Mailadresse und Benutzer-ID: Mandant, Kontoart, Berechtigungen
@@ -245,10 +312,11 @@ fn account_summary(text: &str) -> Option<Value> {
 
 fn listing(dir: &Path) -> String {
     let mut lines = Vec::new();
+    let log_names = logs();
     if let Ok(entries) = std::fs::read_dir(dir) {
         for e in entries.flatten() {
             let name = e.file_name().to_string_lossy().to_string();
-            if !LISTED_PREFIX.iter().any(|p| name.starts_with(p)) {
+            if !LISTED.contains(&name.as_str()) && !log_names.contains(&name) {
                 continue;
             }
             let meta = e.metadata().ok();
@@ -345,21 +413,20 @@ pub fn build(dir: &Path, version: &str, summary: &str, requests: Option<&str>, w
     }
     for (file, out) in [("graph-account.json", "konto.json"), ("graph-pending.json", "anmeldung-wartet.json")] {
         if let Some(v) = std::fs::read_to_string(dir.join(file)).ok().as_deref().and_then(account_summary) {
-            zip.add(out, serde_json::to_string_pretty(&v).unwrap_or_default().as_bytes());
+            zip.add(out, redacted_json(&v.to_string()).as_bytes());
         }
     }
-    if let Ok(text) = std::fs::read_to_string(dir.join("graph-auth.json")) {
-        zip.add("anmeldung.json", text.as_bytes());
-    }
-    if let Ok(text) = std::fs::read_to_string(dir.join("update.json")) {
-        zip.add("update.json", text.as_bytes());
+    for (file, out, auth) in [("graph-auth.json", "anmeldung.json", true), ("update.json", "update.json", false)] {
+        if let Some(v) = std::fs::read_to_string(dir.join(file)).ok().and_then(|text| config_summary(&text, auth)) {
+            zip.add(out, v.to_string().as_bytes());
+        }
     }
     // Übersicht aus der Oberfläche: dort schon ohne Inhalte gebaut, hier zur Sicherheit Mailadressen/Tokens weg
-    let summary = redact_with(&crate::applog::clean_all(summary), false);
+    let summary = redacted_json(summary);
     zip.add("zustand.json", summary.as_bytes());
     // Anfrage-Last (#329): schon ohne IDs/Pfade gebaut, hier zur Sicherheit wie die Übersicht geschwärzt
     if let Some(requests) = requests {
-        zip.add("anfragen.json", redact_with(&crate::applog::clean_all(requests), false).as_bytes());
+        zip.add("anfragen.json", redacted_json(requests).as_bytes());
     }
     zip.finish()
 }
@@ -400,7 +467,7 @@ pub fn app_log_bundle(app: AppHandle, summary: String, requests: Option<String>,
 /// und die letzten `lines` Zeilen aus `app.log`, geschwärzt genau wie im Protokoll-ZIP. Nichts wird gespeichert oder
 /// gesendet; die Oberfläche macht daraus Issue-Text und Link.
 pub fn report_parts(dir: &Path, summary: &str, lines: usize) -> (String, Vec<String>) {
-    let summary = redact_with(&crate::applog::clean_all(summary), false);
+    let summary = redacted_json(summary);
     let log = std::fs::read(dir.join(crate::applog::LOG_FILE)).map(|b| String::from_utf8_lossy(&b).to_string()).unwrap_or_default();
     let all: Vec<&str> = log.lines().collect();
     let tail = all[all.len().saturating_sub(lines.min(200))..].join("\n");
@@ -606,6 +673,61 @@ mod tests {
         }
         assert!(!text.contains("Huber"), "{text}");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn hides_unquoted_names_paths_and_token_strings() {
+        let token = "abCD09_-".repeat(6);
+        let jwt = ["eyJhbGci", "eyJ4Ijox", "signatur"].join(".");
+        let log = format!("2026-12-30T06:10:00Z error [fs] Datei: Entwurf Intern.pdf (HTTP 403)\n\
+            Zugriff: /storage/emulated/0/Vertraulich 42/Brief.txt (os error 5)\n\
+            Fehler: /data/app/Privat/Brief.txt\nOrdner=/srv/Vertraulich/Privat\n\
+            error [sync] Name: Testkunde Alpha – 404 itemNotFound\n\
+            id=d:3kq9zx v0.1.108 {token} {jwt}");
+        let out = redact(&log);
+        for secret in ["Entwurf", "Intern", "Vertraulich", "Brief", "Privat", "Testkunde", "Alpha", "eyJ", "signatur", "abCD09"] {
+            assert!(!out.contains(secret), "{secret} in {out}");
+        }
+        for kept in ["2026-12-30T06:10:00Z", "HTTP 403", "os error 5", "404 itemNotFound", "d:3kq9zx", "v0.1.108"] {
+            assert!(out.contains(kept), "{kept} in {out}");
+        }
+    }
+
+    #[test]
+    fn hides_names_in_errors_and_decoded_json_without_losing_codes() {
+        let out = redact("HTTP 403: Entwurf Intern.xlsx nicht lesbar\n\
+                          Zugriff auf /var/lib/test/Kopie alt.txt (os error 2)\n\
+                          Fehler in 'Bericht Intern' – 404\n\
+                          12:34:56Z error [fs] C:/Ablage/Datei A.txt: HTTP 409\n\
+                          Empfänger Testperson Beispiel nicht gefunden (HTTP 404)\n\
+                          Öffnen: Vertraulich/Skizze.txt (os error 5)\n\
+                          AADSTS65001 id=ab23cd; Bearer kurz");
+        for secret in ["Entwurf", "Intern", "Kopie", "Bericht", "Ablage", "kurz", "Datei A", "Vertraulich", "Skizze", "Testperson", "Beispiel"] {
+            assert!(!out.contains(secret), "{secret} in {out}");
+        }
+        for kept in ["HTTP 403", "os error 2", "404", "12:34:56Z", "HTTP 409", "AADSTS65001", "ab23cd"] {
+            assert!(out.contains(kept), "{kept} in {out}");
+        }
+        let input = r#"{"name":"Privat","msg":"Fehler \u002fsrv\u002fPrivat\u002fDatei","other":"C:\\Privat\\Datei","tpl":"/users/Privat/messages","token":"kurz","id":"abc123"}"#;
+        let json = redacted_json(input);
+        assert!(!json.contains("Privat") && !json.contains("kurz"), "{json}");
+        assert_eq!(serde_json::from_str::<Value>(&json).unwrap()["id"], "abc123");
+        assert_eq!(redacted_json("{"), "{}");
+        assert!(config_summary("kein JSON", true).is_none());
+        assert_eq!(config_summary(r#"{"channel":"privat","skip":"0.1.1-privat","token":"kurz"}"#, false), Some(serde_json::json!({})));
+    }
+
+    #[test]
+    fn config_exports_only_known_safe_values() {
+        let dir = std::env::temp_dir().join(format!("bw-diagzip-config-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("graph-auth.json"), r#"{"tenantId":"common","redirectPort":1234,"clientId":"/data/privat","extra":"privat"}"#).unwrap();
+        std::fs::write(dir.join("update.json"), r#"{"channel":"stable","skip":"0.1.107","extra":{"name":"privat"}}"#).unwrap();
+        let files = read_zip(&build(&dir, "0.1.108", "{}", None, When::now(None)));
+        let read = |name: &str| serde_json::from_slice::<Value>(&files.iter().find(|(n, _)| n == name).unwrap().1).unwrap();
+        assert_eq!(read("anmeldung.json"), serde_json::json!({"tenantId":"common","redirectPort":1234}));
+        assert_eq!(read("update.json"), serde_json::json!({"channel":"stable","skip":"0.1.107"}));
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

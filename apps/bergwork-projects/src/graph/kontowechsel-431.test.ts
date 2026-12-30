@@ -58,3 +58,33 @@ it("12 – Anhänge bleiben lokal beim Entwurf, auch nach Abmelden und erneutem 
   await zuA();
   expect(draftOf("team")).toBeUndefined();
 });
+
+it("Kontowechsel wartet auf die Ergebnissicherung des bisherigen Kontos", async () => {
+  const { store, sync, zuB, mock } = await zweiKonten();
+  const vorher = sync.status().account!.email;
+  let fertig!: () => void;
+  const sicherung = new Promise<void>((resolve) => { fertig = resolve; });
+  store.persistDurably = async () => {
+    if (!store.getState().graph?.aufrufe) await sicherung;
+    return true;
+  };
+  store.mutate("Test", (d) => void d.events.push({
+    id: "ev-wechsel", ownerId: d.me, title: "Test", attendeeIds: [],
+    start: new Date().toISOString(), end: new Date(Date.now() + 3_600_000).toISOString(),
+  }));
+  await sync.flush();
+  const id = sync.queue.recent.find((r) => r.op.ref === "ev-wechsel")!.op.id;
+  expect(sync.queue.erledigtSeitSicherung(id)).toBe(false);
+  let wartet!: () => void;
+  const halt = new Promise<void>((resolve) => { wartet = resolve; });
+  const idle = sync.queue.idle.bind(sync.queue);
+  vi.spyOn(sync.queue, "idle").mockImplementation(async () => { wartet(); await idle(); });
+  const wechsel = zuB();
+  await halt;
+  expect(sync.status().account!.email).toBe(vorher);
+  fertig();
+  await wechsel;
+  expect(sync.status().account!.email).not.toBe(vorher);
+  expect(sync.queue.erledigtSeitSicherung(id)).toBe(true);
+  expect(mock.allRequests().filter((r) => r.method === "POST" && r.path === "/me/events")).toHaveLength(1);
+});
