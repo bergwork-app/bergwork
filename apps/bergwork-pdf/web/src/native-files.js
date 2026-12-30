@@ -90,7 +90,7 @@ const saveFailed = (name, reason) => ((globalThis.document?.documentElement?.lan
   ? `„${name}“ konnte nicht gespeichert werden. ${reason}` : `“${name}” could not be saved. ${reason}`);
 
 let noteSize = () => {};
-/** Told the name and size of each PDF as it is opened. */
+/** Told the path, name and size of each PDF as it is opened or reloaded. */
 export function setSizeNotice(notice) {
   noteSize = notice;
 }
@@ -239,7 +239,7 @@ export async function readFile(path) {
   const stamp = await invoke('file_stamp', { path });
   const name = basename(path);
   const extension = extensionOf(name);
-  if (extension === 'pdf' && stamp) noteSize(name, stamp.size);
+  if (extension === 'pdf' && stamp) noteSize(path, name, stamp.size);
   const blocks = await receiveFile(invoke, await invoke('read_file', { path }));
   // No type for the rest: the editor knows an image by its content and answers anything else with a message.
   const file = new File(blocks, name, { type: FILE_TYPES[extension] ?? '' });

@@ -37,6 +37,19 @@ export async function roomToSave(bytes, available, ask) {
 export const roomToWork = async (bytes, available) =>
   (bytes >= LARGE && bytes <= VIEW_ONLY ? shortage(neededToWork(bytes), available) : null);
 
+// readFile also runs when another program changes a PDF. Warn at most once
+// per path in this session. A check with enough memory does not count.
+export function openMemoryNotice(available, show) {
+  const warned = new Set();
+  return async (path, name, bytes) => {
+    if (warned.has(path)) return;
+    const short = await roomToWork(bytes, available);
+    if (!short || warned.has(path)) return;
+    warned.add(path);
+    show(name, short);
+  };
+}
+
 /** In GB with one decimal: what is needed rounded up, what is free rounded down. */
 export function inGigabytes({ needed, free }, locale) {
   const say = tenths => (tenths / 10).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });

@@ -13,7 +13,7 @@ import { windowCall } from './desktopWindow';
 // @ts-expect-error plain ES module without types
 import { withSentFile } from './blocks.js';
 // @ts-expect-error plain ES module without types
-import { inGigabytes, roomToSave, roomToWork } from './memory.js';
+import { inGigabytes, openMemoryNotice, roomToSave } from './memory.js';
 // @ts-expect-error plain ES module without types
 import { editorReady, fileHandle, filesForDrop, nativeFileOf, openPaths, readFile, sameStamp, setDocumentPath, setDocumentShower, setOverwritePrompt, setReadOnlyPrompt, setSizeNotice, setUnknownStampNotice } from './native-files.js';
 
@@ -187,9 +187,7 @@ async function confirmRoomToSave(name: string, bytes: number): Promise<boolean> 
   });
 }
 
-async function noteLargeFile(name: string, bytes: number): Promise<void> {
-  const shortage: Shortage | null = await roomToWork(bytes, availableMemory);
-  if (!shortage) return;
+function noteLargeFile(name: string, shortage: Shortage): void {
   const { needed, free } = inGigabytes(shortage, locale), key = `memory:${name}`;
   showNotice({ key, text: strings.memoryOpen(name, needed, free) });
   setTimeout(() => dropNotice(key), LONG_NOTICE_MS);
@@ -504,7 +502,7 @@ function onContextMenu(event: MouseEvent): void {
 /** Call once the editor is mounted. */
 export function installDesktopDocuments(): void {
   if (!invoke) return;
-  setSizeNotice((name: string, bytes: number) => void noteLargeFile(name, bytes));
+  setSizeNotice(openMemoryNotice(availableMemory, noteLargeFile));
   setUnknownStampNotice((name: string) => showNotice({
     key: 'unknown-stamp', text: strings.unknownStamp(name), keep: () => dropNotice('unknown-stamp'),
   }));
