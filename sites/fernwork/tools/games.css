@@ -44,7 +44,7 @@ body[data-fw-cat="games"] { overflow: hidden; }
 }
 .gm-hud[hidden] { display: none; }
 .gm-hud > * { pointer-events: auto; }
-.gm-hud__status { display: flex; flex: 1 1 auto; min-width: 0; align-items: center; gap: var(--space-2); }
+.gm-hud__status { pointer-events: none; display: flex; flex: 1 1 auto; min-width: 0; align-items: center; gap: var(--space-2); }
 .gm-hud__btn.fw-iconbtn {
   flex: none; width: var(--hit-min); height: var(--hit-min);
   border-radius: var(--radius-pill);
@@ -465,7 +465,11 @@ html.gm-max-open, html.gm-max-open body { overflow: hidden; }
     padding-left: max(var(--space-2), env(safe-area-inset-left));
     padding-right: max(var(--space-2), env(safe-area-inset-right));
   }
-  .gm-game[data-game="tanks"] .gm-hud__mid { visibility: hidden; }
+  /* Keep the middle of the far wall clear for aim taps. The wide status
+     wrapper used to intercept touches even with the level card hidden. */
+  .gm-game[data-game="tanks"] .gm-hud__status { display: contents; }
+  .gm-game[data-game="tanks"] .gm-hud__mid { display: none; }
+  .gm-game[data-game="tanks"] .gm-hud [data-act="help"] { margin-inline-start: auto; }
   /* the score tucks under the full screen button, inside the right margin */
   .gm-game[data-game="tanks"] .gm-hud__score {
     position: absolute; top: calc(var(--hit-min) + var(--space-2) * 2); right: max(var(--space-2), env(safe-area-inset-right));

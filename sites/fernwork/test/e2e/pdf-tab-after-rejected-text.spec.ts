@@ -3,7 +3,7 @@ import { PDFDict, PDFName } from 'pdf-lib';
 import { expect, test, type Page } from '@playwright/test';
 import { shippedDefaults } from './support/editor';
 import { emptySpot, mouseClick, mouseDblclick, openEveryday, settle, surfaceBox } from './support/everyday';
-import { clickAndDownload, clickDocTab, extractPdfText, openLayers, parsePdf } from './util';
+import { clickAndDownload, clickDocTab, extractPdfText, openLayers, parsePdf, selectAllObjects } from './util';
 
 test.use({ storageState: async ({ baseURL }, use) => use(shippedDefaults(baseURL!)) });
 
@@ -109,10 +109,15 @@ for (const kind of ['Times', 'glyph'] as const) {
     await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled({ enabled: wordFont });
     await expect(page.getByRole('button', { name: 'Redo', exact: true })).toBeDisabled();
     expect(await order(page)).toEqual(layers);
+    // Opening the download selects Pan, and switching tabs keeps that tool (b0aa8ff).
+    await selectAllObjects(page);
     const sheet = await surfaceBox(page);
     await mouseDblclick(page, { x: sheet.x + 116, y: sheet.y + 150 });
+    const address = page.locator('.oo-pdf-textbox textarea:focus');
+    await expect(address).toHaveValue('Mühlenstraße 27');
     await page.keyboard.press('Control+a');
     await page.keyboard.insertText('Mühlenstraße 28');
+    await expect(address).toHaveValue('Mühlenstraße 28');
     await mouseClick(page, await emptySpot(page));
     await settle(page);
     await expect.poll(async () => (await command(page)).undo).toBe(true);

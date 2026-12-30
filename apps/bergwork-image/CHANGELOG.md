@@ -4,7 +4,31 @@ Versionshinweise der Desktop-App. `scripts/release.mjs` liest den Abschnitt der 
 schreibt ihn ins Update-Manifest; die App zeigt ihn vor dem Neustart. Ältere Stände (0.1.0) waren interne Builds
 ohne Updater, noch unter der Kennung `de.fernwork.bildeditor`.
 
-## 0.1.6 – noch nicht erschienen
+## 0.1.7 – 2026-12-30
+
+### Deutsch
+
+- Auf großen Bildern gehen beim Malen keine Teile eines Pinselstrichs mehr verloren.
+- Direkt nach dem Start geht kein Klick auf das Farbfeld und kein eingefügtes Bild mehr verloren.
+- Beim Speichern siehst du den Fortschritt und kannst abbrechen. Image bleibt dabei bedienbar.
+- Große Projekte zeigen beim Öffnen sofort eine Vorschau, wenn sie mit dieser Version gespeichert wurden.
+- Beim Vergrößern erscheinen keine grauen Linien mehr im Bild.
+- Beim Verschieben mit dem Finger bleibt das Bild dort, wo du loslässt.
+- In schmalen Fenstern bleibt der Knopf zum Zuschneiden erreichbar.
+- Vor dem Ersetzen der alten Datei prüft Image auch eingebettete Dateien auf Schäden.
+
+### English
+
+- Painting on large pictures no longer loses parts of a brush stroke.
+- Right after the start, a click on the color field or a pasted picture is no longer lost.
+- Saving shows its progress and can be cancelled. Image stays usable meanwhile.
+- Large projects show a preview right away when opened, if they were saved with this version.
+- Zooming in no longer shows grey lines in the picture.
+- When you move the picture with a finger, it stays where you let go.
+- The button to confirm a crop stays within reach in narrow windows.
+- Before replacing the old file, Image also checks embedded files for damage.
+
+## 0.1.6 – 2026-12-28
 
 ### Deutsch
 

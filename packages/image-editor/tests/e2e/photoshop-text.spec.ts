@@ -29,6 +29,7 @@ const moved = (box: Box, dx: number, dy: number): Box => ({ left: box.left + dx,
 for (const weight of [400, 700]) test(`text of a Photoshop file (weight ${weight}) goes along when it is dragged, stays there after saving, and does not jump when it is edited`, async ({ page }) => {
   test.slow();
   await mountForTest(page, { fileTargets: true });
+  await page.waitForFunction(() => !!(window as any).__editorForTests.canvas);
   await page.evaluate((weight) => {
     const { session } = (window as any).__editorForTests;
     session.createNewProject(500, 400, 'Plakat');
