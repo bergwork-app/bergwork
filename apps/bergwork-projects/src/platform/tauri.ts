@@ -136,17 +136,28 @@ async function inStuecken<T>(
 }
 
 /** Datei lesen; große in Stücken, bei einer Änderung unterwegs von vorn */
-async function lesen(path: string, download: boolean | null): Promise<Uint8Array> {
+async function lesen(path: string, download: boolean | null, dwg = false): Promise<Uint8Array> {
   for (let versuch = 1; ; versuch += 1) {
-    const out = await invoke<ArrayBuffer | number[] | Stamp>("files_read", { path, download, max: STUECK });
-    if (out instanceof ArrayBuffer || Array.isArray(out)) return bytesOf(out);
-    const all = new Uint8Array(out.size);
+    const id = dwg ? crypto.randomUUID() : undefined;
+    let aufraeumen = !!id;
     try {
-      for (let offset = 0; offset < out.size; offset += STUECK)
-        all.set(bytesOf(await invoke<ArrayBuffer | number[]>("files_read_part", { path, download, offset, length: Math.min(STUECK, out.size - offset), stamp: out })), offset);
+      const out = await invoke<ArrayBuffer | number[] | Stamp>(id ? "preview_dwg" : "files_read", id ? { path, id, max: STUECK } : { path, download, max: STUECK });
+      if (out instanceof ArrayBuffer || Array.isArray(out)) {
+        aufraeumen = false;
+        return bytesOf(out);
+      }
+      const all = new Uint8Array(out.size);
+      for (let offset = 0; offset < out.size; offset += STUECK) {
+        const part = { offset, length: Math.min(STUECK, out.size - offset), stamp: out };
+        const bytes = await invoke<ArrayBuffer | number[]>(id ? "transfer_read_part" : "files_read_part", id ? { id, ...part } : { path, download, ...part });
+        all.set(bytesOf(bytes), offset);
+      }
       return all;
     } catch (error) {
       if (versuch >= 3 || String(error) !== "changed") throw error;
+    } finally {
+      // still: verbleibende Zwischendateien entfernt der nächste Start
+      if (aufraeumen) await invoke("transfer_drop", { id }).catch(() => undefined);
     }
   }
 }
@@ -221,7 +232,7 @@ const files: FilesApi = {
   openDownload: (path, reveal) => invoke("downloads_open", { path, reveal: reveal ?? null }),
   readRange: (path, offset, length) => invoke<ArrayBuffer | number[]>("files_read_range", { path, offset, length }).then(bytesOf),
   preview: {
-    dwgToDxf: (path) => invoke<ArrayBuffer | number[]>("preview_dwg", { path }).then(bytesOf),
+    dwgToDxf: (path) => lesen(path, null, true),
     pointCloud: (path, size, hydrate) => invoke<PointCloudInfo>("preview_points", { path, size: size ?? null, hydrate: hydrate ?? null }),
     shellImage: (path, size) => invoke<ArrayBuffer | number[]>("preview_shell_image", { path, size: size ?? null }).then((b) => {
       const out = bytesOf(b);

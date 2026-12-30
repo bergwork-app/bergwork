@@ -1345,6 +1345,7 @@ pub fn run() {
             files_read,
             files_read_part,
             uebergabe::transfer_part,
+            uebergabe::transfer_read_part,
             uebergabe::transfer_drop,
             files_trash_index,
             files_sync_roots,

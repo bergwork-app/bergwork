@@ -10,11 +10,13 @@ gebauten Version in `latest.json` und bricht ab, wenn er fehlt. Ablauf: docs/REL
 
 - Der Hinweis zur fehlenden Verbindung verschwindet, sobald Microsoft 365 wieder antwortet.
 - Ein unsicherer Rückweg zur vorigen Version lässt sich für ein Update sperren.
+- Große DWG-Vorschauen brauchen unter Windows weniger Arbeitsspeicher.
 
 ### English
 
 - The connection warning clears as soon as Microsoft 365 responds again.
 - Updates can disable rollback when the previous version is unsafe.
+- Large DWG previews use less memory on Windows.
 
 ## 0.1.107 – 2026-12-29
 
