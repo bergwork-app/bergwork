@@ -110,21 +110,23 @@ test.describe('on a phone', () => {
     await drawn(page);
     await write(page);
     const typing = page.locator('.oo-pdf-phone-card.is-typing');
-    const tools = async (name: string) => {
-      await page.setViewportSize({ width: 412, height: 420 }); // the keyboard is open
-      for (const label of ['Bold', 'Italic', 'Text colour']) {
+    const tools = async (name: string, width = 412) => {
+      await page.setViewportSize({ width, height: 420 }); // the keyboard is open
+      for (const label of ['Save PDF', 'Bold', 'Italic', 'Text colour']) {
         const button = typing.getByRole('button', { name: label, exact: true });
         await expect(button, label).toBeInViewport({ ratio: 0.99 });
         const box = (await button.boundingBox())!;
         const covered = await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.oo-pdf-card-done, .oo-ui-button.is-primary'), [box.x + box.width / 2, box.y + box.height / 2]);
         expect(covered, `${label} is not under Done`).toBe(false);
       }
-      await expect(typing.getByLabel('Text size').first()).toBeInViewport();
+      await expect(typing.getByLabel('Text size').first()).toBeInViewport({ ratio: 0.99 });
+      await expect(typing.getByRole('button', { name: 'Done', exact: true })).toBeInViewport({ ratio: 0.99 });
       await expect(typing.getByRole('button', { name: 'Fill colour', exact: true })).toHaveCount(0);
       await page.screenshot({ path: info.outputPath(`${name}.png`) });
     };
     await page.keyboard.type('Tor');
     await tools('first');
+    await tools('narrow', 360);
     await typing.getByRole('button', { name: 'Done', exact: true }).tap();
     await page.setViewportSize({ width: 412, height: 786 });
     await expect(field(page)).toHaveCount(0);
