@@ -4,6 +4,30 @@ Versionshinweise der Desktop-App. `scripts/release.mjs` liest den Abschnitt der 
 schreibt ihn ins Update-Manifest; die App zeigt ihn im Update-Dialog. Ältere Stände (0.1.0) waren interne Builds
 ohne Updater.
 
+## 0.1.6 – 2026-12-30
+
+### Deutsch
+
+- berg:work PDF gibt es jetzt auch auf Deutsch.
+- Seiten lassen sich direkt auf eine eingetippte Seitenzahl verschieben. Das geht auch bei langen PDFs sofort.
+- Nach Strg+S bleibt das Textfeld offen, du kannst gleich weiterschreiben. Strg+Z nimmt danach auch die letzte Formatierung zurück.
+- Ein neu geöffnetes PDF startet mit der Hand. Zum Ändern „PDF bearbeiten“ wählen.
+- Rahmen um Links lassen sich ausblenden, auch wenn sie in der Datei stehen.
+- Dauert das Speichern beim Schließen lange, kannst du weiterarbeiten statt zu warten.
+- Linux: Die Ansicht mit der mittleren Maustaste zu verschieben, fügt keinen markierten Text mehr ein.
+- Android: Im Querformat sind alle Werkzeuge erreichbar. Suche und Knöpfe sind größer, Kommentare gut lesbar, und die Leisten oben und unten haben die Farbe der App.
+
+### English
+
+- berg:work PDF is now available in German too.
+- Pages can be moved straight to a page number you type. This is instant in long PDFs too.
+- After Ctrl+S the text field stays open, so you can go on typing. Ctrl+Z then takes back the last formatting too.
+- A newly opened PDF starts with the hand. Choose “Edit PDF” to change it.
+- Borders around links can be hidden, even when they are part of the file.
+- If saving takes long while closing, you can keep working instead of waiting.
+- Linux: moving the view with the middle mouse button no longer pastes marked text.
+- Android: all tools can be reached in landscape. Search and buttons are larger, comments are easy to read, and the bars at the top and bottom have the colour of the app.
+
 ## 0.1.5 – 2026-12-29
 
 ### Deutsch
