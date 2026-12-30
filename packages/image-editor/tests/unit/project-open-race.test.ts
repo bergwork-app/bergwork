@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { HostAdapter } from '../../contracts';
 import type { CanvasDocument } from '../../src/core/document';
 import { uuid } from '../../src/core/ids';
@@ -120,4 +120,20 @@ it('omits the thumbnail when a shape or vector mask could conceal pixels', async
     const archive = await writeArchiveStreaming(doc, 'Drawing', image.id);
     expect(archive.sourceHeaders.has('preview.png')).toBe(false);
   }
+});
+
+it('keeps the WebKitGTK thumbnail within the preview limit without compressing it before the layers', async () => {
+  const { writeArchiveStreaming } = await import('../../src/io/project');
+  const { decodePng } = await import('../../src/io/png');
+  vi.stubGlobal('navigator', { userAgent: 'Linux AppleWebKit/605.1.15' });
+  try {
+    const doc = { ...document('Poster'), width: 2000, height: 2000 };
+    const archive = await writeArchiveStreaming(doc, 'Poster', null);
+    const preview = archive.sourceHeaders.get('preview.png')!.prefix;
+    // Even a blank preview uses stored DEFLATE blocks and fits the bounded reader.
+    expect(preview.length).toBeGreaterThan(256 * 256 * 4);
+    expect(preview.length).toBeLessThan(300_000);
+    const decoded = decodePng(preview);
+    expect([decoded.width, decoded.height, decoded.data[3]]).toEqual([256, 256, 0]);
+  } finally { vi.unstubAllGlobals(); }
 });

@@ -36,6 +36,7 @@ import { compositeView } from '../core/composite';
 import { prepareSampler } from '../core/resample';
 import { applyAdjustment } from '../core/adjust/apply';
 import { Raster, TILE } from '../core/raster';
+import { isWebKitGtk } from '../platform/runtimeMemory';
 import { vectorPathsForShape } from '../core/shape';
 import { canStreamPng, pngDimensions, decodePng, decodePngNativeRGBA, encodePng, encodePngRasterStream } from './png';
 import type { PsdCmykTransfer } from '../core/adjust/apply';
@@ -516,7 +517,10 @@ function projectPreview(document: CanvasDocument): Uint8Array | null {
       sampler: (raster, sampling) => prepareSampler(raster, sampling, raster.width),
       adjust: applyAdjustment,
     });
-    return result.adjustmentsApplied ? encodePng(result.rgba, width, height, 4, { level: 1 }) : null;
+    // In WebKitGTK, compressing a small PNG in one pass first slows down the
+    // subsequent streaming deflater. Even stored, the preview fits PREVIEW_LIMIT.
+    const level = isWebKitGtk(globalThis.navigator?.userAgent ?? '') ? 0 : 1;
+    return result.adjustmentsApplied ? encodePng(result.rgba, width, height, 4, { level }) : null;
   } catch { return null; } // A preview failure must never prevent saving the document.
 }
 
