@@ -1,7 +1,5 @@
 // Reine Hilfsfunktionen für scripts/release.mjs (getestet in scripts/release.test.mjs).
 
-import os from "node:os";
-
 /** Nächste Version: `patch` | `minor` | `major` | `current` | `x.y.z` */
 export function nextVersion(current, bump = "patch") {
   if (/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(bump)) return bump;
@@ -125,9 +123,3 @@ export function nextPrevious(served, version) {
 export function retainedVersions(stored, keep, ...always) {
   return new Set([...[...stored].sort(compareVersions).slice(-keep), ...always.filter(Boolean)]);
 }
-
-/**
- * Quellpfade im Programm ohne Nutzernamen: rustc schreibt sonst den vollen Pfad jeder Kiste hinein (bis 0.1.103 über 1000-mal, für
- * Fehlermeldungen). Ein fester Ersatz für den ganzen Benutzerordner statt je Bauordner: Andere Angaben hießen jedes Mal alles neu bauen.
- */
-export const neutralPaths = (flags = process.env.RUSTFLAGS, home = os.homedir()) => [flags, `--remap-path-prefix=${home}=/bau`].filter(Boolean).join(" ");

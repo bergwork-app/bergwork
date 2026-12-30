@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { changelogNotes, compareVersions, fill, manifest, neutralPaths, nextVersion } from "./release-lib.mjs";
+import { changelogNotes, compareVersions, fill, manifest, nextVersion } from "./release-lib.mjs";
 
 test("Version hochzählen", () => {
   assert.equal(nextVersion("0.1.0"), "0.1.1");
@@ -92,17 +92,8 @@ test("Rückweg: previous.json nur bei echt älterer ausgelieferter Version, sie 
   assert.deepEqual([...kept].sort(), ["0.1.11", "0.1.12", "0.1.9"].sort());
 });
 
-test("Kein Nutzername in den Paketen: Quellpfade neutral, vorhandene RUSTFLAGS bleiben", () => {
-  assert.equal(neutralPaths(undefined, "/home/erika"), "--remap-path-prefix=/home/erika=/bau");
-  assert.equal(neutralPaths("-C opt-level=2", "/home/erika"), "-C opt-level=2 --remap-path-prefix=/home/erika=/bau");
-});
-
 // Bauskripte (release.mjs, appimage/) liegen absichtlich nicht im Export für den Testrechner: dort übersprungen, am PC Pflicht
 const da = (datei) => existsSync(new URL(datei, import.meta.url));
-test("Der Bau bekommt den neutralen Quellpfad", { skip: !da("./release.mjs") && "release.mjs nicht im Export" }, async () => {
-  const { projectsProduct } = await import("./release.mjs");
-  assert.match(projectsProduct().env({}).RUSTFLAGS, /--remap-path-prefix=/);
-});
 test("AppImage: Pixbuf-Ordner an festem, neutralem Ort", { skip: !da("./appimage/pkgconf") && "appimage/ nicht im Export" }, () => {
   const pkgconf = readFileSync(new URL("./appimage/pkgconf", import.meta.url), "utf8");
   assert.match(pkgconf, /fake="\/var\/tmp\/bergwork-appimage-pixbuf\//);

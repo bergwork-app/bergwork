@@ -26,6 +26,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { buildPathProblems } from "./build-paths.mjs";
 import { feedsFor, feedsOf, isManifest, isVersion, manifestPath, referencedVersions, signatureFiles, signatureProblem } from "./feeds.mjs";
 import { CHANNELS, compareVersions, forChannel, nextPrevious, retainedVersions } from "./lib.mjs";
 import { ReleaseError } from "./release.mjs";
@@ -56,7 +57,7 @@ export function cloudflareAccount(env = process.env, home = os.homedir()) {
 
 /**
  * Eine Version hochladen. `product`: `{ name, app }` (App-Ordner mit release.config.json und release-out/).
- * `deps` (Tests): `fetch`, `auth`, `log`, `sleep`, `env`, `home`.
+ * `deps` (Tests): `fetch`, `auth`, `log`, `sleep`, `env`, `home`, `paths`.
  */
 export async function runPublish(product, argv = process.argv.slice(2), deps = {}) {
   const log = deps.log ?? console.log;
@@ -134,6 +135,11 @@ export async function runPublish(product, argv = process.argv.slice(2), deps = {
 
   const targets = feedsFor(feeds, version).map((feed) => ({ feed, latest: manifestFor(version, feed) }));
   if (!targets.length) fail(`Kein Feed für ${version} (release.config.json feeds).`);
+
+  // Auch hier, nicht nur beim Bauen: Hochgeladen wird, was im Ordner liegt
+  const packages = readdirSync(dir).filter((f) => /\.(AppImage|deb|exe)$/.test(f)).map((f) => path.join(dir, f));
+  const found = (deps.paths ?? buildPathProblems)(packages, { roots: [path.resolve(app, "../..")] });
+  if (found.length) fail(`Pfade des Bau-Rechners im Paket – nichts hochgeladen:\n  ${found.join("\n  ")}`);
 
   // ---------------------------------------------------------------- Cloudflare-API
 

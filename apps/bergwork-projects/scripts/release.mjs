@@ -25,7 +25,6 @@ import { KEYRING, tauriCli } from "../../../packages/desktop-release/key-lib.mjs
 import { stateVersionsOf } from "../../../packages/desktop-release/lib.mjs";
 import { main, runRelease } from "../../../packages/desktop-release/release.mjs";
 import { fetchPdfium, pdfiumResources } from "./fetch-pdfium.mjs";
-import { neutralPaths } from "./release-lib.mjs";
 
 const app = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const cli = tauriCli(import.meta.url);
@@ -56,7 +55,7 @@ export function projectsProduct() {
       await fetchPdfium(target);
       return { ...conf, bundle: { ...conf.bundle, resources: pdfiumResources(target) } };
     },
-    env: (config) => ({ BERGWORK_BUILD_GRAPH_CLIENT_ID: config.graphClientId ?? "", BERGWORK_BUILD_GRAPH_TENANT_ID: config.graphTenantId ?? "", RUSTFLAGS: neutralPaths() }),
+    env: (config) => ({ BERGWORK_BUILD_GRAPH_CLIENT_ID: config.graphClientId ?? "", BERGWORK_BUILD_GRAPH_TENANT_ID: config.graphTenantId ?? "" }),
     stateVersions: () => stateVersionsOf(readFileSync(path.join(app, "src", "platform", "persist.ts"), "utf8")),
     publishScript: path.join(app, "scripts/release-publish.mjs"),
   };

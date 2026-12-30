@@ -41,7 +41,8 @@ async function shellInternalsPlugin(internals) {
     plugin: {
       name: 'shell-internals',
       setup(build) {
-        build.onResolve({ filter: /^bergwork-shell-internals$/ }, () => ({ path: shellPath, namespace: 'shell-internals' }));
+        // esbuild writes this path into the bundle, so only the file name
+        build.onResolve({ filter: /^bergwork-shell-internals$/ }, () => ({ path: path.basename(shellPath), namespace: 'shell-internals' }));
         build.onLoad({ filter: /.*/, namespace: 'shell-internals' }, () => ({ contents, loader: 'jsx', resolveDir: sourceDir }));
       },
     },

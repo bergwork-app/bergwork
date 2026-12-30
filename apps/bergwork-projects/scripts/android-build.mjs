@@ -18,6 +18,7 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { apkIconProblems } from "../../../packages/desktop-release/apk-icons.mjs";
+import { ANDROID_LINK_FLAGS, buildPathProblems, neutralPaths } from "../../../packages/desktop-release/build-paths.mjs";
 import { pageSizeProblems } from "../../../packages/desktop-release/page-size.mjs";
 
 const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -26,7 +27,9 @@ const opt = (name) => args.flatMap((a, i) => (a === name ? [args[i + 1]] : []));
 const targets = opt("--target").length ? opt("--target") : ["aarch64"];
 const unsigned = args.includes("--unsigned");
 const config = JSON.parse(readFileSync(join(app, "release.config.json"), "utf8"));
-const version = JSON.parse(readFileSync(join(app, "src-tauri/tauri.conf.json"), "utf8")).version;
+const conf = JSON.parse(readFileSync(join(app, "src-tauri/tauri.conf.json"), "utf8"));
+const { version } = conf;
+const repo = resolve(app, "../..");
 const out = resolve(opt("--out")[0] ?? join(homedir(), "Workspace/projects-android", version));
 const signing = process.env.BERGWORK_ANDROID_SIGNING ?? join(homedir(), ".config/bergwork-projects/android/keystore.properties");
 
@@ -35,6 +38,7 @@ if (!unsigned && !existsSync(signing)) fail(`Signaturschlüssel fehlt: ${signing
 
 const env = {
   ...process.env,
+  RUSTFLAGS: neutralPaths({ repo, link: ANDROID_LINK_FLAGS }),
   BERGWORK_BUILD_GRAPH_CLIENT_ID: config.graphClientId ?? "",
   BERGWORK_BUILD_GRAPH_TENANT_ID: config.graphTenantId ?? "",
   ...(unsigned ? {} : { BERGWORK_ANDROID_SIGNING: signing }),
@@ -52,6 +56,9 @@ const seiten = apks.flatMap((apk) => pageSizeProblems(readFileSync(apk)));
 if (seiten.length) fail(seiten.join("\n  "));
 const symbole = apks.flatMap((apk) => apkIconProblems(apk, join(app, "src-tauri/icons/android")));
 if (symbole.length) fail(symbole.join("\n  "));
+// Kein Pfad dieses Rechners in der APK; die Oberfläche liegt darin komprimiert, darum zusätzlich ihr Ordner
+const pfade = buildPathProblems([resolve(app, "src-tauri", conf.build.frontendDist), ...apks], { roots: [repo] });
+if (pfade.length) fail(`Pfade des Bau-Rechners in der APK:\n  ${pfade.join("\n  ")}`);
 mkdirSync(out, { recursive: true });
 const sums = [];
 for (const apk of apks) {

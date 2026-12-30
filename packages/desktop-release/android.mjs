@@ -21,6 +21,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { ANDROID_LINK_FLAGS, buildPathProblems, neutralPaths } from "./build-paths.mjs";
 import { pageSizeProblems } from "./page-size.mjs";
 import { cloudflareAccount, cloudflareAuth } from "./publish.mjs";
 import { ReleaseError } from "./release.mjs";
@@ -32,7 +33,7 @@ function walk(dir) {
 
 /**
  * APK bauen. `product`: `{ name, stem, app, tauriDir, cli, env?(config) }`. Ausgabe `<out>/<stamm>_<v>_android-<abi>.apk`
- * und SHA256SUMS (Vorgabe `~/Workspace/<stamm>-android/<version>`). `deps.run` (Tests).
+ * und SHA256SUMS (Vorgabe `~/Workspace/<stamm>-android/<version>`). `deps.run`, `deps.paths` (Tests).
  */
 export function runAndroidBuild(product, argv = process.argv.slice(2), deps = {}) {
   const fail = (m) => { throw new ReleaseError(m); };
@@ -41,12 +42,14 @@ export function runAndroidBuild(product, argv = process.argv.slice(2), deps = {}
   const unsigned = argv.includes("--unsigned");
   const env = deps.env ?? process.env;
   const config = JSON.parse(readFileSync(path.join(product.app, "release.config.json"), "utf8"));
-  const version = JSON.parse(readFileSync(path.join(product.tauriDir, "tauri.conf.json"), "utf8")).version;
+  const conf = JSON.parse(readFileSync(path.join(product.tauriDir, "tauri.conf.json"), "utf8"));
+  const { version } = conf;
+  const repo = product.repo ?? path.resolve(product.app, "../..");
   const out = path.resolve(opt("--out")[0] ?? path.join(os.homedir(), `Workspace/${product.stem}-android`, version));
   const signing = env.BERGWORK_ANDROID_SIGNING ?? path.join(os.homedir(), `.config/${product.stem}/android/keystore.properties`);
   for (const k of ["JAVA_HOME", "ANDROID_HOME", "NDK_HOME"]) if (!env[k]) fail(`${k} fehlt (docs/bergwork/ANDROID.md)`);
   if (!unsigned && !existsSync(signing)) fail(`Signaturschlüssel fehlt: ${signing} (docs/bergwork/ANDROID.md, „Schlüssel“)`);
-  const buildEnv = { ...env, ...(product.env?.(config) ?? {}), ...(unsigned ? {} : { BERGWORK_ANDROID_SIGNING: signing }) };
+  const buildEnv = { ...env, RUSTFLAGS: neutralPaths({ repo, flags: env.RUSTFLAGS, link: ANDROID_LINK_FLAGS }), ...(product.env?.(config) ?? {}), ...(unsigned ? {} : { BERGWORK_ANDROID_SIGNING: signing }) };
   const args = [product.cli, "android", "build", "--apk", "--split-per-abi", ...targets.flatMap((t) => ["--target", t])];
   const run = deps.run ?? ((cmd, a, o) => {
     console.log(`\n$ ${[cmd, ...a].join(" ")}`);
@@ -62,6 +65,10 @@ export function runAndroidBuild(product, argv = process.argv.slice(2), deps = {}
   const pages = (deps.pageSize ?? pageSizeProblems);
   const wrong = apks.flatMap((apk) => pages(readFileSync(apk)).map((m) => `${path.basename(apk)}: ${m}`));
   if (wrong.length) fail(`APK passt nicht zu 16-KB-Speicherseiten:\n  ${wrong.join("\n  ")}`);
+  // Die Oberfläche liegt in der Bibliothek komprimiert, darum zusätzlich ihr Ordner
+  const frontend = conf.build?.frontendDist ? [path.resolve(product.tauriDir, conf.build.frontendDist)] : [];
+  const found = (deps.paths ?? buildPathProblems)([...frontend, ...apks], { roots: [repo] });
+  if (found.length) fail(`Pfade des Bau-Rechners in der APK:\n  ${found.join("\n  ")}`);
   mkdirSync(out, { recursive: true });
   const sums = [];
   for (const apk of apks) {
@@ -160,6 +167,8 @@ export async function runApkPublish(product, argv = process.argv.slice(2), deps 
   if (!apks.length) fail(`Keine signierte APK in ${dir} – erst scripts/android-build.mjs.`);
   const wrong = apkMismatches({ dir, apks, stem: product.stem, conf, read: deps.readApk ?? ((file) => readApkVersion(file, deps.env)) });
   if (wrong.length) fail(`APK, Dateiname und tauri.conf.json passen nicht zusammen – nichts hochgeladen:\n  ${wrong.join("\n  ")}`);
+  const found = (deps.paths ?? buildPathProblems)(apks.map((name) => path.join(dir, name)), { roots: [path.resolve(product.app, "../..")] });
+  if (found.length) fail(`Pfade des Bau-Rechners in der APK – nichts hochgeladen:\n  ${found.join("\n  ")}`);
   const auth = deps.auth ?? cloudflareAuth() ?? fail("Kein Cloudflare-Zugang (CLOUDFLARE_API_TOKEN oder ~/.config/cloudflare/).");
   const api = `https://api.cloudflare.com/client/v4/accounts/${accountId}/r2/buckets/${bucket}/objects`;
   const base = `${product.androidPrefix}/${channel}`;

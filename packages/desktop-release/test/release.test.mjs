@@ -67,7 +67,7 @@ function fakeRun(root, calls) {
   };
 }
 
-const deps = (root, calls, extra = {}) => ({ run: fakeRun(root, calls), which: () => true, env: {}, platform: "linux", now: () => new Date("2026-11-15T12:00:00Z"), log: () => {}, sign: () => null, ...extra });
+const deps = (root, calls, extra = {}) => ({ run: fakeRun(root, calls), which: () => true, env: {}, platform: "linux", now: () => new Date("2026-11-15T12:00:00Z"), log: () => {}, sign: () => null, paths: () => [], ...extra });
 
 test("Befehlszeile", () => {
   assert.deepEqual(parseReleaseArgs(["0.2.0", "--targets", "linux", "--keep-files", "--out", "/tmp/r"], { platform: "linux" }), {
@@ -123,7 +123,7 @@ test("ein zweiter Lauf derselben Version ergänzt das Manifest; --keep-files lä
     await runRelease(product, ["0.1.1", "--targets", "linux", "--keep-files", "--frontend-dist", "dist"], deps(root, calls));
     assert.equal(JSON.parse(readFileSync(path.join(tauriDir, "tauri.conf.json"), "utf8")).version, "0.1.0");
     assert.deepEqual(calls.map((c) => c.cmd), ["tauri-linux"]);
-    assert.equal(JSON.parse(calls[0].args[3]).build.frontendDist, path.join(app, "dist"));
+    assert.equal(JSON.parse(calls[0].args[3]).build.frontendDist, "../dist");
     await runRelease(product, ["0.1.1", "--targets", "windows", "--keep-files", "--frontend-dist", "dist"], deps(root, calls));
     const latest = JSON.parse(readFileSync(path.join(app, "release-out/0.1.1/latest.json"), "utf8"));
     assert.deepEqual(Object.keys(latest.platforms).sort(), ["linux-x86_64", "linux-x86_64-appimage", "windows-x86_64", "windows-x86_64-nsis"]);
@@ -219,6 +219,28 @@ test("ein anderer Schlüsselpfad aus der Umgebung", async () => {
   }
 });
 
+test("Pfade des Bau-Rechners: Flags ersetzen sie, ein Treffer hält an, die Oberfläche schon vor dem Bauen", async () => {
+  const { root, app, tauriDir, product } = fakeApp();
+  try {
+    const calls = [], searched = [];
+    const paths = (files, { roots }) => { searched.push(files.map((f) => path.relative(app, f))); assert.deepEqual(roots, [root]); return []; };
+    const conf = path.join(tauriDir, "tauri.conf.json");
+    writeFileSync(conf, JSON.stringify({ ...JSON.parse(readFileSync(conf, "utf8")), build: { frontendDist: "../dist" } }));
+    await runRelease(product, ["patch"], deps(root, calls, { paths, env: { RUSTFLAGS: "-C opt-level=2" } }));
+    for (const call of calls.slice(1)) assert.equal(call.opts.env.RUSTFLAGS, `-C opt-level=2 --remap-path-prefix=${os.homedir()}=/bau --remap-path-prefix=${root}=/bau/quelle`);
+    const out = "release-out/0.1.1";
+    assert.deepEqual(searched, [["dist"], [`${out}/x_0.1.1_amd64.AppImage`, `${out}/x_0.1.1_amd64.deb`, `${out}/x_0.1.1_x64-setup.exe`]]);
+    calls.length = 0;
+    await assert.rejects(runRelease(product, ["current"], deps(root, calls, { paths: ([f]) => (f.endsWith("dist") ? ["dist: a.js: /x"] : []) })), /Pfade des Bau-Rechners im Paket:\n {2}dist: a\.js/);
+    assert.deepEqual(calls.map((c) => c.cmd), ["frontend"]);
+    calls.length = 0;
+    await assert.rejects(runRelease(product, ["current", "--publish"], deps(root, calls, { env: { CLOUDFLARE_ACCOUNT_ID: "0a".repeat(16) }, paths: ([f]) => (f.endsWith("dist") ? [] : ["x"]) })), ReleaseError);
+    assert.deepEqual(calls.map((c) => c.cmd), ["frontend", "tauri-linux", "tauri-windows"]);   // kein Hochladen
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("Lizenzseite im Installer: Texte mit BOM und Windows-Zeilenenden, außerhalb des Ausgabeordners", async () => {
   const { root, app, product } = fakeApp();
   try {
@@ -227,7 +249,9 @@ test("Lizenzseite im Installer: Texte mit BOM und Windows-Zeilenenden, außerhal
     writeFileSync(en, "Licence\n");
     const calls = [];
     await runRelease({ ...product, installerLicense: [de, en] }, ["patch", "--targets", "windows"], deps(root, calls));
-    const file = JSON.parse(calls[1].args.at(-1)).bundle.licenseFile;
+    const { licenseFile } = JSON.parse(calls[1].args.at(-1)).bundle;
+    assert.equal(licenseFile, "../release-out/.installer-license-0.1.1.txt");   // steht im Programm: kein Pfad dieses Rechners
+    const file = path.resolve(app, "src-tauri", licenseFile);
     assert.equal(path.dirname(file), path.join(app, "release-out"));
     const text = readFileSync(file, "utf8");
     assert.equal(text, installerLicenseText(["Lizenz – Kurzfassung\nZeile 2\n", "Licence\n"]));

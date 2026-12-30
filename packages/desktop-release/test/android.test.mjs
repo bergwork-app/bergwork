@@ -1,10 +1,10 @@
 // APK hochladen gegen ein nachgebildetes R2: versionierte Datei, latest.json als feste Adresse, Prüfung über die Domain.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { expectedVersionCode, parseBadging, readApkVersion, runApkPublish } from "../android.mjs";
+import { expectedVersionCode, parseBadging, readApkVersion, runAndroidBuild, runApkPublish } from "../android.mjs";
 
 /** Was aapt2 aus einer APK 0.1.1 liest */
 const readApk = () => ({ versionName: "0.1.1", versionCode: 1001 });
@@ -32,12 +32,12 @@ test("APK: versioniert hochladen, latest.json zuletzt, Prüfung über die Domain
       const v = store.get(url.replace("https://u.example/", ""));
       return v ? new Response(v) : new Response("", { status: 404 });
     };
-    await assert.rejects(runApkPublish({ name: "PDF", stem: "bergwork-pdf", app, androidPrefix: "android/pdf" }, [dir], { fetch, auth: {}, readApk, log: () => {}, env: {}, home: app }), /Kontonummer fehlt/);
+    await assert.rejects(runApkPublish({ name: "PDF", stem: "bergwork-pdf", app, androidPrefix: "android/pdf" }, [dir], { fetch, auth: {}, paths: () => [], readApk, log: () => {}, env: {}, home: app }), /Kontonummer fehlt/);
     assert.equal(puts.length, 0);
     let anfragen = 0;   // Probelauf: gar keine Anfrage, weder Hochladen noch Prüfen
-    await runApkPublish({ name: "PDF", stem: "bergwork-pdf", app, androidPrefix: "android/pdf" }, [dir, "--dry-run"], { fetch: async () => { anfragen++; return new Response("{}"); }, auth: {}, readApk, log: () => {}, env: { CLOUDFLARE_ACCOUNT_ID: "0a".repeat(16) } });
+    await runApkPublish({ name: "PDF", stem: "bergwork-pdf", app, androidPrefix: "android/pdf" }, [dir, "--dry-run"], { fetch: async () => { anfragen++; return new Response("{}"); }, auth: {}, paths: () => [], readApk, log: () => {}, env: { CLOUDFLARE_ACCOUNT_ID: "0a".repeat(16) } });
     assert.equal(anfragen, 0);
-    const manifest = await runApkPublish({ name: "PDF", stem: "bergwork-pdf", app, androidPrefix: "android/pdf" }, [dir], { fetch, auth: {}, readApk, log: () => {}, env: { CLOUDFLARE_ACCOUNT_ID: "0a".repeat(16) } });
+    const manifest = await runApkPublish({ name: "PDF", stem: "bergwork-pdf", app, androidPrefix: "android/pdf" }, [dir], { fetch, auth: {}, paths: () => [], readApk, log: () => {}, env: { CLOUDFLARE_ACCOUNT_ID: "0a".repeat(16) } });
     assert.deepEqual(puts, ["android/pdf/test/bergwork-pdf-0.1.1-arm64.apk", "android/pdf/test/SHA256SUMS", "android/pdf/test/latest.json"]);
     assert.equal(manifest.files[0].url, "https://u.example/android/pdf/test/bergwork-pdf-0.1.1-arm64.apk");
     assert.equal(JSON.parse(store.get("android/pdf/test/latest.json")).version, "0.1.1");
@@ -57,7 +57,7 @@ async function veroeffentliche({ version = "0.1.2", name = "bergwork-pdf_0.1.2_a
     mkdirSync(path.join(app, "apk"));
     for (const n of [name].flat()) writeFileSync(path.join(app, "apk", n), "apk");
     const fetch = async () => { anfragen++; return new Response("", { status: 500 }); };
-    const fehler = await runApkPublish({ name: "PDF", stem: "bergwork-pdf", app, androidPrefix: "android/pdf" }, [path.join(app, "apk"), ...args], { fetch, auth: {}, log: () => {}, env: { CLOUDFLARE_ACCOUNT_ID: "0a".repeat(16) }, ...deps }).then(() => null, (e) => e.message);
+    const fehler = await runApkPublish({ name: "PDF", stem: "bergwork-pdf", app, androidPrefix: "android/pdf" }, [path.join(app, "apk"), ...args], { fetch, auth: {}, paths: () => [], log: () => {}, env: { CLOUDFLARE_ACCOUNT_ID: "0a".repeat(16) }, ...deps }).then(() => null, (e) => e.message);
     return { fehler, anfragen };
   } finally {
     rmSync(app, { recursive: true, force: true });
@@ -109,4 +109,32 @@ test("Kopfzeile von aapt2 und versionCode wie bei Tauri", () => {
   assert.equal(expectedVersionCode({ version: "0.1.103" }), 1103);
   assert.equal(expectedVersionCode({ version: "1.2.3" }), 1002003);
   assert.equal(expectedVersionCode({ version: "0.1.1", bundle: { android: { versionCode: 7 } } }), 7);
+});
+
+test("Pfad des Bau-Rechners in der APK: keine Anfrage, nichts hochgeladen", async () => {
+  const { anfragen, fehler } = await veroeffentliche({ readApk: () => ({ versionName: "0.1.2", versionCode: 1002 }), paths: () => ["a.apk: lib/x.so: /x"] });
+  assert.match(fehler, /nichts hochgeladen:\n {2}a\.apk/);
+  assert.equal(anfragen, 0);
+});
+
+test("APK bauen: Pfade ersetzt, Tauris Linker-Flags bleiben, ein Treffer erreicht den Ausgabeordner nicht", () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "apk-bau-"));
+  try {
+    const app = path.join(root, "apps/x"), tauriDir = path.join(app, "src-tauri"), out = path.join(root, "aus");
+    const apk = path.join(tauriDir, "gen/android/app/build/outputs/apk/arm64/release/app.apk");
+    mkdirSync(path.dirname(apk), { recursive: true });
+    writeFileSync(path.join(tauriDir, "tauri.conf.json"), JSON.stringify({ version: "0.1.2", build: { frontendDist: "../dist" } }));
+    writeFileSync(path.join(app, "release.config.json"), "{}");
+    let env, searched;
+    const deps = { env: { JAVA_HOME: "j", ANDROID_HOME: "a", NDK_HOME: "n" }, pageSize: () => [], run: (_cmd, _args, opts) => { env = opts.env; writeFileSync(apk, "apk"); } };
+    const build = (paths) => runAndroidBuild({ name: "X", stem: "x", app, tauriDir, cli: "tauri" }, ["--unsigned", "--out", out], { ...deps, paths });
+    assert.throws(() => build(() => ["app.apk: lib/x.so: /x"]), /Pfade des Bau-Rechners in der APK:\n {2}app\.apk/);
+    assert.ok(!existsSync(out));
+    build((files, { roots }) => { searched = [...files, ...roots]; return []; });
+    assert.deepEqual(searched, [path.join(app, "dist"), apk, root]);
+    assert.equal(env.RUSTFLAGS, `-Clink-arg=-landroid -Clink-arg=-llog -Clink-arg=-lOpenSLES --remap-path-prefix=${os.homedir()}=/bau --remap-path-prefix=${root}=/bau/quelle`);
+    assert.equal(readFileSync(path.join(out, "x_0.1.2_android-arm64-unsigned.apk"), "utf8"), "apk");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

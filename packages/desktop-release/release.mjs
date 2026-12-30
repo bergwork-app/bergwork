@@ -25,6 +25,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { buildPathProblems, neutralPaths } from "./build-paths.mjs";
 import { feedsFor, feedsOf, keyId, manifestPath, signatureProblem } from "./feeds.mjs";
 import { cloudflareAccount } from "./publish.mjs";
 import { keyringFor, signFile, signingPassword, tauriCli, trySign } from "./key-lib.mjs";
@@ -75,9 +76,11 @@ const defaultWhich = (bin) => spawnSync(process.platform === "win32" ? "where" :
  * - `env(releaseConfig)` (optional): weitere Build-Variablen; `stateVersions()` (optional): Datenstände fürs Manifest
  * - `signingKeyEnv`: Umgebungsvariable für einen anderen Schlüsselpfad; `keyring`: Schlüsselbund-Eintrag
  *   (Standard `<stem>-updater`); `cli`: Tauri-CLI für die Probe-Signatur
+ * - `repo`: Wurzel des Repos, in den Paketen durch `/bau/quelle` ersetzt (Standard zwei Ordner über `app`, build-paths.mjs)
  * - `installerLicense`: Textdateien für die Lizenzseite im Windows-Installer (optional)
  * - `publishScript`: Skript für `--publish`
- * `deps` (Tests): `run`, `which`, `env`, `platform`, `now`, `log`, `sign` (Probe-Signatur, Fehlertext oder `null`).
+ * `deps` (Tests): `run`, `which`, `env`, `platform`, `now`, `log`, `sign` (Probe-Signatur, Fehlertext oder `null`),
+ * `paths` (Suche nach Pfaden des Bau-Rechners).
  * `signFile` (weitere Feeds, liefert die Signatur).
  * Liefert `{ version, channel, outDir, latest }`.
  */
@@ -91,6 +94,13 @@ export async function runRelease(product, argv = process.argv.slice(2), deps = {
     throw new ReleaseError(message);
   };
   const { app, tauriDir } = product;
+  const repo = product.repo ?? path.resolve(app, "../..");
+  const checkPaths = (files) => {
+    const found = (deps.paths ?? buildPathProblems)(files, { roots: [repo] });
+    if (found.length) fail(`Pfade des Bau-Rechners im Paket:\n  ${found.join("\n  ")}`);
+  };
+  // Tauri schreibt seine Konfiguration ins Programm, darum Pfade darin nur bezogen auf den Tauri-Ordner
+  const fromTauri = (file) => path.relative(tauriDir, file).split(path.sep).join("/");
 
   const args = parseReleaseArgs(argv, { platform });
   if (args.publish) cloudflareAccount(env, deps.home);   // fehlt sie, gleich hier abbrechen und nicht erst nach dem Bauen
@@ -170,14 +180,17 @@ export async function runRelease(product, argv = process.argv.slice(2), deps = {
   }
   const updaterConfig = {
     version,
-    build: { beforeBuildCommand: "", ...(args.frontendDist ? { frontendDist: path.resolve(app, args.frontendDist) } : {}) },
-    bundle: { createUpdaterArtifacts: true, ...(licenseFile ? { licenseFile } : {}) },
+    build: { beforeBuildCommand: "", ...(args.frontendDist ? { frontendDist: fromTauri(path.resolve(app, args.frontendDist)) } : {}) },
+    bundle: { createUpdaterArtifacts: true, ...(licenseFile ? { licenseFile: fromTauri(licenseFile) } : {}) },
     plugins: { updater: { endpoints: [`${config.updateBaseUrl}/${manifestPath(feed, "{{channel}}")}`] } },
   };
-  const buildEnv = { ...env, ...signingEnv, ...(product.env?.(config) ?? {}) };
+  const buildEnv = { ...env, ...signingEnv, RUSTFLAGS: neutralPaths({ repo, flags: env.RUSTFLAGS }), ...(product.env?.(config) ?? {}) };
 
   // Frontend einmal für alle Ziele; `--frontend-dist`: schon gebaut (Tests, eigener Ordner)
   if (!args.frontendDist) run(product.frontend.cmd, product.frontend.args, { cwd: app, shell: platform === "win32" });
+  // Vor dem Bauen: Im Programm liegt die Oberfläche komprimiert, dort fände die Suche nichts mehr
+  const frontendDir = args.frontendDist ? path.resolve(app, args.frontendDist) : conf.build?.frontendDist && path.resolve(tauriDir, conf.build.frontendDist);
+  if (frontendDir) checkPaths([frontendDir]);
 
   const names = packageNames(product.stem, version);
   const platforms = {};
@@ -220,6 +233,8 @@ export async function runRelease(product, argv = process.argv.slice(2), deps = {
     const bundle = path.join(targetDir, ...(cross ? ["x86_64-pc-windows-msvc"] : []), "release", "bundle", "nsis");
     collect(bundle, "-setup.exe", names.nsis, "windows-x86_64");
   }
+
+  checkPaths([...(args.targets.includes("linux") ? [names.appimage, names.deb] : []), ...(args.targets.includes("windows") ? [names.nsis] : [])].map((name) => path.join(outDir, name)));
 
   // ---------------------------------------------------------------- Manifest
 

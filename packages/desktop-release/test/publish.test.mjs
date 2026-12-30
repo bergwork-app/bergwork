@@ -63,7 +63,7 @@ function fakeR2(initial = {}) {
   return { store, calls, fetch, json };
 }
 
-const quiet = { log: () => {}, auth: { Authorization: "Bearer test" }, sleep: async () => {}, env: { CLOUDFLARE_ACCOUNT_ID: KONTO } };
+const quiet = { log: () => {}, auth: { Authorization: "Bearer test" }, sleep: async () => {}, env: { CLOUDFLARE_ACCOUNT_ID: KONTO }, paths: () => [] };
 const product = (app) => ({ name: "berg:work PDF", app });
 
 test("erst Pakete, dann latest.json; Prüfung wie eine App; alte Versionen weg, die neuesten und der Rückweg bleiben", async () => {
@@ -333,6 +333,22 @@ test("--no-rollback sperrt nur previous.json in jedem Feed, auch beim erneuten V
         assert.ok(previous.platforms["linux-x86_64"]);
         assert.equal(r2.json(`pdf/test/${feed}latest.json`).stateVersions, undefined);
       }
+    }
+  } finally {
+    rmSync(app, { recursive: true, force: true });
+  }
+});
+
+test("Pfad des Bau-Rechners im Paket: keine einzige Anfrage, auch im Probelauf", async () => {
+  const { app } = fakeRelease();
+  try {
+    for (const args of [[], ["--dry-run"]]) {
+      const r2 = fakeR2();
+      let searched;
+      const paths = (files) => { searched = files.map((f) => path.basename(f)); return ["a.AppImage: usr/bin/x: /x"]; };
+      await assert.rejects(runPublish(product(app), args, { ...quiet, paths, fetch: r2.fetch }), (e) => e instanceof ReleaseError && /nichts hochgeladen:\n {2}a\.AppImage/.test(e.message));
+      assert.deepEqual(searched, ["bergwork-pdf_0.2.0_amd64.AppImage"]);
+      assert.equal(r2.calls.length, 0);
     }
   } finally {
     rmSync(app, { recursive: true, force: true });
