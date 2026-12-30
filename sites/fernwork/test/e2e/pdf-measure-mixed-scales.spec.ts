@@ -99,6 +99,12 @@ test('a pasted measurement retains its own scale and the count includes both cop
   await page.addInitScript(() => localStorage.setItem('oo-theme', 'dark'));
   const pdf = await PDFLib.PDFDocument.create();
   pdf.addPage([800, 500]);
+  // Since 592e29a the editor owns its language. Use the same switch as the host application.
+  await page.route(/\/tools\/js\/pdf-tools-shell\.js/u, async route => {
+    const response = await route.fetch();
+    const source = await response.text();
+    await route.fulfill({ response, body: source.replace('return controller;', 'window.setPdfLocale = controller.setLocale; return controller;') });
+  });
   const input = info.outputPath('copy-line.pdf');
   writeFileSync(input, await pdf.save());
   await gotoEditor(page);
@@ -121,14 +127,16 @@ test('a pasted measurement retains its own scale and the count includes both cop
   expect(await save(page, info.outputPath('pasted.pdf'))).toEqual([[old, old]]);
   await tool(page, 'Distance');
   await page.setViewportSize({ width: 390, height: 800 });
-  await page.evaluate(() => { document.documentElement.lang = 'de'; });
   await setScale(page, '25');
-  const all = scalePopover(page).getByRole('button', { name: 'Auch die 2 vorhandenen umrechnen' });
+  await expect(scalePopover(page).getByRole('button', { name: 'Also update the 2 existing measurements' })).toBeVisible();
+  await page.evaluate(() => (window as any).setPdfLocale('de'));
+  const all = page.getByRole('dialog', { name: 'Maßstab', exact: true }).getByRole('button', { name: 'Auch die 2 vorhandenen umrechnen' });
   await expect(all).toBeVisible();
   await page.screenshot({ path: info.outputPath('mobile.png') });
   await all.click();
   await expect(scaleButton(page)).toContainText('1 : 25');
   await page.keyboard.press('Escape');
+  await page.evaluate(() => (window as any).setPdfLocale('en'));
   await page.setViewportSize({ width: 1000, height: 760 });
   const corrected = ['distance', 25, 2.5];
   expect(await save(page, info.outputPath('all.pdf'))).toEqual([[corrected, corrected]]);
