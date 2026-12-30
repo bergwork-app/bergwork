@@ -31,3 +31,19 @@ test('a live lazy-module import failure identifies its feature', async ({ page }
     .filter((error: { code?: string }) => error.code === 'feature-load-failed'));
   expect(errors).toEqual([{ code: 'feature-load-failed', message: expect.stringMatching(/^styles: /) }]);
 });
+
+test('the first swatch click opens the picker while the brush is still loading', async ({ page }) => {
+  let release!: () => void;
+  const loading = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/src/app/paintingFeature.tsx*', async route => {
+    await loading;
+    await route.continue();
+  });
+  await mountForTest(page);
+  await page.getByTestId('createCanvas').click();
+  await page.getByTestId('tool-brush').click();
+  const tools = page.getByRole('toolbar', { name: 'Tools' });
+  await tools.getByRole('button', { name: 'Foreground color' }).click();
+  release();
+  await expect(page.getByTestId('color-picker')).toBeVisible();
+});
