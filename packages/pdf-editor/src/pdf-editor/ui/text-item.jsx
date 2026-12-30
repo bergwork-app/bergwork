@@ -461,10 +461,14 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
   // What the preview cannot draw yet edits in the DOM editor below, decided by the worker's first answer
   // (`supported: false`: Form-local text, complex scripts, a missing font twin, a frame the commit would refuse).
   const [pdfiumFallback, setPdfiumFallback] = useState(null);
+  const [composing, setComposing] = useState(false);
+  // A slow page can show a settled frame between keys. The next input still belongs to the field.
+  const slowFrame = pdfiumFallback === 'settled' || pdfiumFallback === 'retry';
   // PDFium drew the line but could not say where its characters stand: the field's own caret and selection show.
   const [pdfiumCaretUnknown, setPdfiumCaretUnknown] = useState(false);
   const { pdfiumEditing, positionedEditorEligible } = textItemEditorMode({
-    editing, onTextEditPreview, pdfiumFallback, onReadTextRunLayout, richTextFrameDocument, current, page,
+    editing, onTextEditPreview, pdfiumFallback: !!pdfiumFallback && pdfiumFallback !== 'settled',
+    onReadTextRunLayout, richTextFrameDocument, current, page,
   });
   // The positioned DOM editor draws one baseline. Let the field show line breaks immediately.
   // If two slow replies caused the fallback, ask for the actual frame once typing has paused.
@@ -473,11 +477,11 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
   const retrying = multiline && pdfiumFallback === 'retry';
   const previewActive = pdfiumEditing || retrying;
   useEffect(() => {
-    if (!editing) { setPdfiumFallback(null); setPdfiumCaretUnknown(false); }
-    if (!multiline || pdfiumFallback !== 'slow') return undefined;
+    if (!editing) { setPdfiumFallback(null); setPdfiumCaretUnknown(false); setComposing(false); }
+    if (!multiline || composing || pdfiumFallback !== 'slow') return undefined;
     const timer = setTimeout(() => setPdfiumFallback('retry'), 300);
     return () => clearTimeout(timer);
-  }, [editing, multiline, pdfiumFallback, draft]);
+  }, [editing, multiline, composing, pdfiumFallback, draft]);
   const [textRunLayout, setTextRunLayout] = useState(null);
   const [positionedSelection, setPositionedSelection] = useState(null);
   const positionedCaretPointRef = useRef(null);
@@ -696,7 +700,7 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
         // A late picture of the longer draft must not widen a shortened line.
         const editor = textareaRef.current;
         if (editor && editor.value === preview.lastText) {
-          if (retrying) setPdfiumFallback(value => value === 'retry' ? null : value);
+          if (retrying) setPdfiumFallback(value => value === 'retry' ? 'settled' : value);
           keepWidth(result, editor.value);
           const glyph = seed.lineGlyphBox || sourceInk;
           const single = !glyph?.followsFrame && (glyph || !seed.textBlock) && Math.abs(textDisplayAngleRadians(seed)) < 1e-6 &&
@@ -781,6 +785,7 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
       field?.removeEventListener('compositionstart', onCompositionStart);
       field?.removeEventListener('compositionupdate', onCompositionUpdate);
       field?.removeEventListener('compositionend', onCompositionEnd);
+      if (field) delete field.dataset.composing;
       preview.close();
       const committed = pdfiumCommitIssuedRef.current;
       pdfiumCommitIssuedRef.current = false;
@@ -1335,8 +1340,8 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
   };
   const liveEdit = (nextText) => {
     // PDF-F1: ask PDFium before React renders, not in an effect after the next paint.
-    if (pdfiumEditing) pdfiumPreviewRef.current?.update(nextText);
-    else if (retrying) setPdfiumFallback('slow');
+    if (slowFrame) setPdfiumFallback('slow');
+    else if (pdfiumEditing) pdfiumPreviewRef.current?.update(nextText);
     setTypingDraft(nextText);
   };
   const textInputNaturalPx = Math.max(1, Number(current.fontSize || current.sourceFontSize || 12) * zoom);
@@ -1491,6 +1496,11 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
             data-own-caret={pdfiumEditing && pdfiumCaretUnknown ? 'true' : undefined}
             wrap="soft"
             value={draft}
+            onCompositionStart={() => {
+              setComposing(true);
+              if (slowFrame) setPdfiumFallback('slow');
+            }}
+            onCompositionEnd={() => setComposing(false)}
             onChange={(event) => liveEdit(event.target.value)}
             style={textInputStyle}
             onPointerDown={positionedEditor || pdfiumEditing ? positionedPointerDown : collapseMarkBeforePress}
