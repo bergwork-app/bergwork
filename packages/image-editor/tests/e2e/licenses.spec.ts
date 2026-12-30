@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { mountForTest } from './helpers';
 
@@ -18,7 +19,16 @@ test('About opens the complete offline licence inventory and full licence texts'
   await expect(dialog.getByTestId('license-group-optional-download')).toContainText('BiRefNet_lite 1024');
   await expect(dialog.getByTestId('license-group-opt-in-host')).toContainText('system LibRaw');
   await expect(dialog.getByTestId('license-group-tauri-runtime')).toContainText('option-ext');
-  await expect(dialog.locator('tbody tr')).toHaveCount(582);
+  const { entries } = JSON.parse(readFileSync('public/licenses.json', 'utf8')) as {
+    entries: { category: string; name: string; version: string; license: string }[];
+  };
+  await expect(dialog.locator('tbody tr')).toHaveCount(entries.length);
+  for (const category of new Set(entries.map(entry => entry.category))) {
+    const rows = dialog.getByTestId(`license-group-${category}`).locator('tbody tr');
+    const displayed = await rows.evaluateAll(items => items.map(row => Array.from(row.querySelectorAll('td'), cell => cell.textContent)));
+    const expected = entries.filter(entry => entry.category === category).map(({ name, version, license }) => [name, version, license]);
+    expect(displayed).toEqual(expected);
+  }
 
   await dialog.getByTestId('license-search').fill('option-ext');
   await expect(dialog.locator('tbody tr')).toHaveCount(1);

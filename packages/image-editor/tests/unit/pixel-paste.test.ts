@@ -90,3 +90,16 @@ it('uses only the native reader for desktop Paste, even when the clipboard is bu
     expect(read).not.toHaveBeenCalled();
   } finally { editor.destroy(); }
 });
+
+it('accepts an external image before the selection tools have loaded', async () => {
+  const editor = new EditorController({ chooseImages: async () => [], chooseProject: async () => null,
+    saveFile: async () => {}, reportError: vi.fn() }, 'en', 'dark');
+  try {
+    editor.session.createNewProject(100, 80);
+    const file = new File([new Uint8Array([1])], 'image.png', { type: 'image/png' });
+    vi.spyOn(editor, 'decodeImage').mockResolvedValue(Raster.blank(10, 20, 4));
+    expect(editor.pasteEvent?.({ clipboardData: { files: [file] } } as unknown as ClipboardEvent)).toBe(true);
+    await vi.waitFor(() => expect(editor.session.document!.layers).toHaveLength(2));
+    expect(editor.session.activeLayer!.transform.origin).toEqual({ x: 45, y: 30 });
+  } finally { editor.destroy(); }
+});

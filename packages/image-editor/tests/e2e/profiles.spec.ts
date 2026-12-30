@@ -13,15 +13,15 @@ async function mount(page: import('@playwright/test').Page, profile: 'pro' | 'li
   }, profile);
 }
 
-test('the same mount selects Lite or Pro and exposes only their configured UI', async ({ page }) => {
-  const png = solidPng(2, 2, [220, 20, 20, 255]).toString('base64');
-  for (const profile of ['lite', 'pro'] as const) {
+// A shared browser store would offer to recover the first profile's unsaved import on the next mount.
+for (const profile of ['lite', 'pro'] as const) {
+  test(`the same mount selects ${profile} and exposes only its configured UI`, async ({ page }) => {
+    const png = solidPng(2, 2, [220, 20, 20, 255]).toString('base64');
     await mount(page, profile);
     await expect(page.locator(`[data-editor-profile="${profile}"]`)).toBeVisible();
     await page.evaluate(async (base64) => {
       const bytes = Uint8Array.from(atob(base64), (value) => value.charCodeAt(0));
       await (window as any).__profileHandle.importImage(new Blob([bytes], { type: 'image/png' }), 'sample.png');
-      (window as any).__editorForTests.showDialog(null);
     }, png);
     await page.getByTestId('menu-Filter').click();
     await page.getByRole('menuitem', { name: /Remove Background/ }).click();
@@ -30,5 +30,5 @@ test('the same mount selects Lite or Pro and exposes only their configured UI', 
     await expect(page.getByRole('radio', { name: 'Best quality' })).toHaveCount(1);
     await expect(page.getByTestId('tool-cloneStamp')).toBeVisible();
     await page.evaluate(() => (window as any).__profileHandle.destroy());
-  }
-});
+  });
+}
