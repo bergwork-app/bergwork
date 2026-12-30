@@ -36,7 +36,6 @@ import { compositeView } from '../core/composite';
 import { prepareSampler } from '../core/resample';
 import { applyAdjustment } from '../core/adjust/apply';
 import { Raster, TILE } from '../core/raster';
-import { isWebKitGtk } from '../platform/runtimeMemory';
 import { vectorPathsForShape } from '../core/shape';
 import { canStreamPng, pngDimensions, decodePng, decodePngNativeRGBA, encodePng, encodePngRasterStream } from './png';
 import type { PsdCmykTransfer } from '../core/adjust/apply';
@@ -504,7 +503,7 @@ const PREVIEW_LIMIT = 300_000;
 
 /** A disposable composite, never an editable layer or a historical version. Avoid building
  * full-resolution mipmaps just to sample a thumbnail. Skip unsupported live effects. */
-function projectPreview(document: CanvasDocument): Uint8Array | null {
+function projectPreview(document: CanvasDocument, level: 0 | 1): Uint8Array | null {
   if (document.width * document.height < 4_000_000 ||
     // The archive writer has no prepared vector cache. A missing mask or shape can reveal hidden pixels.
     document.layers.some(layer => layer.effects?.length || layer.filters?.length ||
@@ -517,9 +516,6 @@ function projectPreview(document: CanvasDocument): Uint8Array | null {
       sampler: (raster, sampling) => prepareSampler(raster, sampling, raster.width),
       adjust: applyAdjustment,
     });
-    // In WebKitGTK, compressing a small PNG in one pass first slows down the
-    // subsequent streaming deflater. Even stored, the preview fits PREVIEW_LIMIT.
-    const level = isWebKitGtk(globalThis.navigator?.userAgent ?? '') ? 0 : 1;
     return result.adjustmentsApplied ? encodePng(result.rgba, width, height, 4, { level }) : null;
   } catch { return null; } // A preview failure must never prevent saving the document.
 }
@@ -534,7 +530,7 @@ type SerializedHistoryDocumentV2 = Pick<V2DocumentSource,
 export async function writeArchiveStreaming(document: CanvasDocument, name: string, activeLayerId: string | null,
   residency?: RasterResidency, history?: PersistedHistoryState,
   emitChunk?: (chunk: Uint8Array) => void | Promise<void>,
-  progress?: (bytes: number) => Promise<void>): Promise<{ blob: Blob; manifest: ProjectManifestV2;
+  progress?: (bytes: number) => Promise<void>, previewLevel: 0 | 1 = 1): Promise<{ blob: Blob; manifest: ProjectManifestV2;
     sourceHeaders: ReadonlyMap<string, { size: number; prefix: Uint8Array }>;
     metrics: { readonly emittedChunks: number; readonly emittedBytes: number; readonly copiedBytes: number } }> {
   const context: V2BuildContext = { assets: new Map(), rasters: new Map(), binaryAssets: new Map(), deferEncoding: true };
@@ -547,7 +543,7 @@ export async function writeArchiveStreaming(document: CanvasDocument, name: stri
     await zip.drain();
     await progress?.(zip.metrics.emittedBytes);
   };
-  const preview = projectPreview(document);
+  const preview = projectPreview(document, previewLevel);
   if (preview) {
     sourceHeaders.set(PREVIEW, { size: preview.length, prefix: preview });
     await zip.add(PREVIEW, input => input.push(preview, true));

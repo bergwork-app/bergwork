@@ -123,17 +123,18 @@ it('omits the thumbnail when a shape or vector mask could conceal pixels', async
 });
 
 it('keeps the WebKitGTK thumbnail within the preview limit without compressing it before the layers', async () => {
-  const { writeArchiveStreaming } = await import('../../src/io/project');
+  const { unzipSync } = await import('fflate');
+  const editor = new EditorController(host, 'en', 'dark');
   const { decodePng } = await import('../../src/io/png');
   vi.stubGlobal('navigator', { userAgent: 'Linux AppleWebKit/605.1.15' });
   try {
-    const doc = { ...document('Poster'), width: 2000, height: 2000 };
-    const archive = await writeArchiveStreaming(doc, 'Poster', null);
-    const preview = archive.sourceHeaders.get('preview.png')!.prefix;
+    editor.session.createNewProject(2000, 2000, 'Poster');
+    const archive = await editor.archive();
+    const preview = unzipSync(new Uint8Array(await archive.arrayBuffer()))['preview.png']!;
     // Even a blank preview uses stored DEFLATE blocks and fits the bounded reader.
     expect(preview.length).toBeGreaterThan(256 * 256 * 4);
     expect(preview.length).toBeLessThan(300_000);
     const decoded = decodePng(preview);
     expect([decoded.width, decoded.height, decoded.data[3]]).toEqual([256, 256, 0]);
-  } finally { vi.unstubAllGlobals(); }
+  } finally { vi.unstubAllGlobals(); editor.destroy(); }
 });

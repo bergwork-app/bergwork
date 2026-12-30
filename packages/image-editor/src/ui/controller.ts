@@ -27,7 +27,7 @@ import {
 } from '../io/project';
 import { readCompPackage, readCompZip, writeCompZip } from '../io/compPackage';
 import { unzipSync } from 'fflate';
-import { localAiMemoryBytes } from '../platform/runtimeMemory';
+import { isWebKitGtk, localAiMemoryBytes } from '../platform/runtimeMemory';
 import { isQuotaError, RecoveryStore } from '../platform/recovery';
 import { decodeImageFile, fileBaseName, ImageImportError } from '../io/imageImport';
 import { decodeImageAssetInBackground, decodeImageFileInBackground } from '../workers/imageDecodeClient';
@@ -102,6 +102,10 @@ function isCompZip(bytes: Uint8Array): boolean {
     return !!manifest && (JSON.parse(new TextDecoder().decode(manifest)) as { format?: string }).format === 'com.compositor.project';
   } catch { return false; }
 }
+
+// In WebKitGTK, compressing a small PNG first slows down the streaming deflater
+// for the layers. Even stored, the thumbnail fits the archive preview limit.
+const previewLevel = () => isWebKitGtk(globalThis.navigator?.userAgent ?? '') ? 0 : 1;
 
 const partialProjects = new WeakSet<EditorSession>();
 const copyRequired = new WeakMap<EditorSession, { sourceName: string; reason: string }>();
@@ -1202,7 +1206,7 @@ export class EditorController {
     const name = session.projectName ?? this.workspace.current.title;
     const markSaved = session.history.captureSavePoint();
     const archived = await writeArchiveStreaming(final, name, session.activeLayerId, this.residency ?? undefined,
-      this.saveHistoryWithProject ? session.history.exportState() : undefined, emitChunk, progress);
+      this.saveHistoryWithProject ? session.history.exportState() : undefined, emitChunk, progress, previewLevel());
     return { ...archived, markSaved };
   }
 
@@ -1443,7 +1447,7 @@ export class EditorController {
       }
       else {
         const archive = (await writeArchiveStreaming(document, name, session.activeLayerId, undefined,
-          session.history.exportState())).blob;
+          session.history.exportState(), undefined, undefined, previewLevel())).blob;
         if (!wanted()) { if (session.isModified) this.scheduleRecoveryCopy(tab); return; }
         await store.put({ id: tab.id, name, savedAt, size: archive.size, archive,
           ...(session.history.undoName ? { command: session.history.undoName } : {}) });
