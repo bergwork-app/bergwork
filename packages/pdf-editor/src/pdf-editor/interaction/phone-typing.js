@@ -160,16 +160,17 @@ export function typingRegion(viewport, doc = document, win = window) {
  * Rule 3 applied: scrolls the page area so the focused field (not a form field: those place themselves) is in view.
  * @param {HTMLElement} viewport the page area (`.oo-pdf-viewport`)
  * @param {Element | null} field
+ * @param {{ downOnly?: boolean }} [options] `downOnly` leaves the sideways place alone
  */
-export function revealTypingField(viewport, field, doc = document, win = window) {
+export function revealTypingField(viewport, field, { downOnly = false } = {}, doc = document, win = window) {
   if (!viewport || !(field instanceof win.HTMLElement) || !field.isConnected || !viewport.contains(field)) return false;
   const region = typingRegion(viewport, doc, win);
   if (!(region.bottom - region.top > 8)) return false;
   const box = writtenBox(field, win);
   const caret = caretLine(/** @type {HTMLTextAreaElement} */ (field), win);
   const { dx, dy } = typingFieldScroll(box, region, { line: caret.line, caretTop: caret.top });
-  if (!dx && !dy) return false;
+  if (!dy && (downOnly || !dx)) return false;
   viewport.scrollTop += dy;
-  viewport.scrollLeft += dx;
+  if (!downOnly) viewport.scrollLeft += dx;
   return true;
 }

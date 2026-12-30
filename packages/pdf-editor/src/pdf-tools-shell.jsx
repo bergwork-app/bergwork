@@ -31674,13 +31674,14 @@ function App({ shell = null, siteMenu = null }) {
       ? box.left - (left + 8 + Math.min(120, room))
       : box.left - (left + 8);
   }, []);
-  revealTypingRef.current = () => {
+  // `downOnly`: a later look at a line that was brought into view before. Sideways the caret leads by then.
+  revealTypingRef.current = (downOnly = false) => {
     const field = document.activeElement;
     const viewport = viewportRef.current;
     if (!viewport || !field?.matches?.(PHONE_TYPING_FIELD) || !window.matchMedia?.(PDF_COMPACT_QUERY).matches) return false;
-    if (field.matches(PDF_FORM_CONTROL_SELECTOR)) { keepFormFieldVisible(field); return true; }
+    if (field.matches(PDF_FORM_CONTROL_SELECTOR)) { if (!downOnly) keepFormFieldVisible(field); return true; }
     if (!viewport.contains(field)) return false;
-    revealTypingField(viewport, field);
+    revealTypingField(viewport, field, { downOnly });
     return true;
   };
   // The typing bar gets its low shape (little height: only Done) a moment after the keyboard has opened. Until then there was
@@ -31708,7 +31709,7 @@ function App({ shell = null, siteMenu = null }) {
     const look = () => {
       timer = 0;
       watchBars();
-      if (!zoomInteractionRef.current) again();
+      if (!zoomInteractionRef.current && !writingPannedRef.current) revealTypingRef.current(true);
       if (performance.now() < until) timer = window.setTimeout(look, 150);
     };
     const keepLooking = () => {
@@ -35179,8 +35180,10 @@ function PdfViewport(props) {
       first = clamp(activePage, 0, doc.pages.length - 1);
       last = first;
     }
-    // Scrolling can change the active page while a field still holds a draft.
-    const focusedPageId = viewport.ownerDocument.activeElement?.closest('.oo-pdf-sheet')?.dataset.pageId;
+    // Scrolling can change the active page while a field still holds a draft. Only a field: a chosen line has the focus too.
+    const field = viewport.ownerDocument.activeElement;
+    const focusedPageId = field?.matches('input, textarea, select, [contenteditable="true"]')
+      ? field.closest('.oo-pdf-sheet')?.dataset.pageId : undefined;
     const next = {
       focusedPageId,
       start: clamp(first - buffer, 0, doc.pages.length - 1),
