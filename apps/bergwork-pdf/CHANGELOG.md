@@ -11,6 +11,7 @@ ohne Updater.
 - berg:work PDF gibt es jetzt auch auf Deutsch.
 - Seiten lassen sich direkt auf eine eingetippte Seitenzahl verschieben. Das geht auch bei langen PDFs sofort.
 - Nach Strg+S bleibt das Textfeld offen, du kannst gleich weiterschreiben. Strg+Z nimmt danach auch die letzte Formatierung zurück.
+- Auf langsamen Rechnern steht eine neue Zeile schon beim Tippen an der richtigen Stelle.
 - Ein neu geöffnetes PDF startet mit der Hand. Zum Ändern „PDF bearbeiten“ wählen.
 - Rahmen um Links lassen sich ausblenden, auch wenn sie in der Datei stehen.
 - Dauert das Speichern beim Schließen lange, kannst du weiterarbeiten statt zu warten.
@@ -22,6 +23,7 @@ ohne Updater.
 - berg:work PDF is now available in German too.
 - Pages can be moved straight to a page number you type. This is instant in long PDFs too.
 - After Ctrl+S the text field stays open, so you can go on typing. Ctrl+Z then takes back the last formatting too.
+- On slow computers, a new line is in the right place while you type.
 - A newly opened PDF starts with the hand. Choose “Edit PDF” to change it.
 - Borders around links can be hidden, even when they are part of the file.
 - If saving takes long while closing, you can keep working instead of waiting.
