@@ -1,6 +1,6 @@
 {
   "name": "@bergwork/image",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "private": true,
   "license": "BUSL-1.1",
   "description": "berg:work Image: the image editor of packages/image-editor in berg:work's window, as the web app at bergwork.app/app/image/ and as a Tauri 2 app.",
