@@ -648,7 +648,11 @@ test.describe('inline text editor drawn by PDFium: preview = commit (PDF-F1 step
       if (end.drawnBy !== 'field') await expect.poll(caretX, { message: 'one character to the left' }).toBeLessThan(end.x - 2);
       await page.keyboard.press('End');
       if (end.drawnBy !== 'field') await expect.poll(caretX, { message: 'back at the end' }).toBeGreaterThan(end.x - 1);
+      // The browser fallback already has no PDFium overlay before committing. Reopen
+      // the line on the new page, not the draft while the worker is still writing it.
+      const revision = await page.evaluate(() => (window as any).__fernworkPdfSession.revision);
       await page.keyboard.press('Control+Enter');
+      await expect(page.locator('.oo-pdf-page-surface').first()).toHaveAttribute('data-shown-revision', String(revision + 1), { timeout: 30_000 });
       await expect(page.locator('canvas[data-text-edit-overlay]')).toHaveCount(0, { timeout: 30_000 });
       since = (await previewLog(page)).length;
       await page.locator(`.oo-pdf-textbox[data-current-text="${changed}"]`).dblclick();
