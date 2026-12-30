@@ -3257,6 +3257,7 @@ export function pullContext(s: State, caps: Capabilities, options: Pick<GraphSyn
   let hourEtags: Map<string, string> | undefined;
   return {
     caps,
+    projectsFirst: !s.graph?.lastSync && !s.projects.length,
     teamName: s.company.teamName || undefined,
     // „Ohne Team“ nur, wenn bewusst gewählt bzw. das Gerät keins kennt (domain/einrichtung.ts noTeamChosen)
     teamId: noTeamChosen(s) ? undefined : (s.setup?.teamId ?? s.graph?.docs?.team?.id),

@@ -8,7 +8,7 @@ gebauten Version in `latest.json` und bricht ab, wenn er fehlt. Ablauf: docs/REL
 
 ### Deutsch
 
-- Beim ersten Abgleich erscheinen Projekte nach und nach und lassen sich schon auswählen.
+- Beim ersten Abgleich erscheinen Projekte schon vor den Mails und lassen sich einzeln auswählen.
 - Der Hinweis zur fehlenden Verbindung verschwindet, sobald Microsoft 365 wieder antwortet.
 - Ein unsicherer Rückweg zur vorigen Version lässt sich für ein Update sperren.
 - Große DWG-Vorschauen brauchen unter Windows weniger Arbeitsspeicher.
@@ -17,7 +17,7 @@ gebauten Version in `latest.json` und bricht ab, wenn er fehlt. Ablauf: docs/REL
 
 ### English
 
-- Projects appear one by one during the first sync and can be selected right away.
+- During the first sync, projects appear before mail and can be selected as they load.
 - The connection warning clears as soon as Microsoft 365 responds again.
 - Updates can disable rollback when the previous version is unsafe.
 - Large DWG previews use less memory on Windows.
