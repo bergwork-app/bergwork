@@ -18,6 +18,15 @@ const ticks = pid => read(`/proc/${pid}/stat`).split(') ').at(-1).split(' ').sli
 const fileOf = (pid, cwd) => { const file = read(`/proc/${pid}/cmdline`).split('\0').findLast(arg => /\.test\.[cm]?[jt]s$/.test(arg)); return file ? path.relative(cwd, path.resolve(cwd, file)) : ''; };
 const kill = pid => { try { process.kill(pid, 'SIGKILL'); } catch { /* gone already */ } };
 
+// Account for one sample. Small changes in CPU time accumulate until they count as progress.
+export function checkProgress(entry, used, passed, idleS, mostS) {
+  entry.ran += passed;
+  entry.idle += passed;
+  if (Math.abs(used - entry.used) >= 20) { entry.used = used; entry.idle = 0; }
+  if (entry.idle >= idleS) return `has done nothing for ${Math.round(entry.idle)} s`;
+  return entry.ran >= mostS ? `runs for ${Math.round(entry.ran)} s` : '';
+}
+
 /** Watches the test files `runner` (a running `node --test`) starts. `hung` fills with { file, why }; call `stop` when the run is over. */
 export function watchTestFiles(runner, { cwd, idleS = 300, mostS = 1200, everyMs = 10_000, tell = console.error }) {
   const hung = [], seen = new Map();
@@ -31,9 +40,7 @@ export function watchTestFiles(runner, { cwd, idleS = 300, mostS = 1200, everyMs
       const tree = treeOf(pid), used = tree.reduce((sum, one) => sum + ticks(one), 0);
       const entry = seen.get(pid);
       if (!entry) { seen.set(pid, { used, idle: 0, ran: 0 }); continue; }
-      entry.ran += passed; entry.idle += passed;
-      if (Math.abs(used - entry.used) >= 20) { entry.used = used; entry.idle = 0; }
-      const why = entry.idle >= idleS ? `has done nothing for ${Math.round(entry.idle)} s` : pid !== runner.pid && entry.ran >= mostS ? `runs for ${Math.round(entry.ran)} s` : '';
+      const why = checkProgress(entry, used, passed, idleS, pid === runner.pid ? Infinity : mostS);
       if (!why) continue;
       const file = pid === runner.pid ? 'the test runner itself, after its last file' : fileOf(pid, cwd) || `process ${pid}`;
       hung.push({ file, why });

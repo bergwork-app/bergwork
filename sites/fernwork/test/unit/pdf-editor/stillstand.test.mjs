@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { checkProgress } from '../../support/stillstand.mjs';
 
 const script = path.resolve(import.meta.dirname, '../../../scripts/test-known.mjs');
 const skip = process.platform !== 'linux';
@@ -35,11 +36,23 @@ test('files that wait for ever are ended and named, the others still run', { ski
   assert.doesNotMatch(text, /HANGS: \S*after\.test/);
 });
 
-test('a file that computes is no standstill, but ends at the longest time', { skip, timeout: 120_000 }, async t => {
-  const busy = ms => `test('computes', () => { const end = Date.now() + ${ms}; while (Date.now() < end); });`;
-  const { code, text } = await known(t, { slow: busy(5_000) }, { FW_UNIT_IDLE_S: '3' });
-  assert.equal(code, 0, text);
-  const long = await known(t, { endless: busy(600_000) }, { FW_UNIT_MOST_S: '3' });
+// Under load a real process may get less than 20 ticks in three seconds. Feed the same samples
+// to the monitor regardless of the scheduler, including a sample exactly at the idle deadline.
+test('a file that computes is no standstill, but ends at the longest time', () => {
+  const entry = { used: 0, idle: 0, ran: 0 };
+  for (const ticks of [6, 12, 20, 32, 40]) assert.equal(checkProgress(entry, ticks, 1, 3, 6), '');
+  assert.equal(checkProgress(entry, 60, 1, 3, 6), 'runs for 6 s');
+});
+
+test('a few ticks below the progress threshold do not hide a standstill', () => {
+  const entry = { used: 100, idle: 0, ran: 0 };
+  assert.equal(checkProgress(entry, 110, 2, 3, 6), '');
+  assert.equal(checkProgress(entry, 119, 1, 3, 6), 'has done nothing for 3 s');
+});
+
+test('the runner stops and names a computing file at the longest time', { skip, timeout: 120_000 }, async t => {
+  const endless = "test('computes', () => { const end = Date.now() + 600000; while (Date.now() < end); });";
+  const long = await known(t, { endless }, { FW_UNIT_MOST_S: '3' });
   assert.equal(long.code, 1, long.text);
   assert.match(long.text, /HANGS: \S*endless\.test\.mjs runs for \d+ s; stopped/);
 });
