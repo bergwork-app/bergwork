@@ -460,12 +460,28 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
   // PDF-F1: PDFium draws the line or frame while it is edited (the default, `?textEditRenderer=dom` turns it off).
   // What the preview cannot draw yet edits in the DOM editor below, decided by the worker's first answer
   // (`supported: false`: Form-local text, complex scripts, a missing font twin, a frame the commit would refuse).
-  const [pdfiumFallback, setPdfiumFallback] = useState(false);
+  const [pdfiumFallback, setPdfiumFallback] = useState(null);
+  const [composing, setComposing] = useState(false);
+  // A slow page can show a settled frame between keys. The next input still belongs to the field.
+  const slowFrame = pdfiumFallback === 'settled' || pdfiumFallback === 'retry';
   // PDFium drew the line but could not say where its characters stand: the field's own caret and selection show.
   const [pdfiumCaretUnknown, setPdfiumCaretUnknown] = useState(false);
   const { pdfiumEditing, positionedEditorEligible } = textItemEditorMode({
-    editing, onTextEditPreview, pdfiumFallback, onReadTextRunLayout, richTextFrameDocument, current, page,
+    editing, onTextEditPreview, pdfiumFallback: !!pdfiumFallback && pdfiumFallback !== 'settled',
+    onReadTextRunLayout, richTextFrameDocument, current, page,
   });
+  // The positioned DOM editor draws one baseline. Let the field show line breaks immediately.
+  // If two slow replies caused the fallback, ask for the actual frame once typing has paused.
+  // Keep the field visible until the picture arrives, and cancel the retry on the next key.
+  const multiline = editing && /[\r\n]/u.test(draft);
+  const retrying = multiline && pdfiumFallback === 'retry';
+  const previewActive = pdfiumEditing || retrying;
+  useEffect(() => {
+    if (!editing) { setPdfiumFallback(null); setPdfiumCaretUnknown(false); setComposing(false); }
+    if (!multiline || composing || pdfiumFallback !== 'slow') return undefined;
+    const timer = setTimeout(() => setPdfiumFallback('retry'), 300);
+    return () => clearTimeout(timer);
+  }, [editing, multiline, composing, pdfiumFallback, draft]);
   const [textRunLayout, setTextRunLayout] = useState(null);
   const [positionedSelection, setPositionedSelection] = useState(null);
   const positionedCaretPointRef = useRef(null);
@@ -477,7 +493,7 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
     else positionedCaretPointRef.current = null;
   }, [editing]);
   useEffect(() => {
-    if (!positionedEditorEligible) {
+    if (!positionedEditorEligible || multiline) {
       setTextRunLayout(null);
       return undefined;
     }
@@ -490,9 +506,9 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
       setTextRunLayout(layout && layout.text === seedText && runNeedsPositionedEditor(layout, measure) ? layout : null);
     }, () => {});
     return () => { cancelled = true; };
-  }, [positionedEditorEligible]);
+  }, [positionedEditorEligible, multiline]);
   const positionedEditor = useMemo(() => {
-    if (!editing || !textRunLayout) return null;
+    if (!editing || !textRunLayout || multiline) return null;
     const measure = previewGlyphMeasurer(current, textRunLayout.fontSize);
     const viewBox = Array.isArray(page?.viewBox) && page.viewBox.length === 4
       ? page.viewBox.map(Number)
@@ -597,14 +613,14 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
     if (node && pdfiumPreviewRef.current) pdfiumPreviewRef.current.select(node.selectionStart, node.selectionEnd);
   };
   useEffect(() => {
-    if (!pdfiumEditing) return undefined;
+    if (!previewActive) return undefined;
     const seed = editBaselineRef.current || current;
     pdfiumFrameRequiredRef.current = false;
     setPdfiumHoldText(null);
     pdfiumPreviewRef.current?.clear();
     // A key, a typed letter or a click in the field before PDFium's first picture is the user's caret: the first
     // picture must not move it back to the double-click point (End, then typing, replaced the word, PDF-F44).
-    let userActed = false;
+    let userActed = retrying;
     // The transparent input scrolls in the substitute font. Only follow a user edit or
     // caret move, never an unsolicited paint after a pan, zoom or initial focus.
     let followCaret = false;
@@ -673,7 +689,7 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
       caretColor: currentColor,
       // Diagnostics: localStorage `oo-pdf-text-edit-offscreen` = `off` keeps the drawing on the main thread.
       ...(pdfiumOffscreenDisabled() ? { offscreen: false } : {}),
-      onUnsupported: () => setPdfiumFallback(true),
+      onUnsupported: reason => setPdfiumFallback(reason === 'slow' ? 'slow' : 'unsupported'),
       onCaretKnown: known => setPdfiumCaretUnknown(!known),
       // The last key's picture, still on its way at the commit, did not come: the DOM draft holds instead.
       onClosedMiss: () => { preview.clear(); setPdfiumHoldText(null); },
@@ -684,6 +700,7 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
         // A late picture of the longer draft must not widen a shortened line.
         const editor = textareaRef.current;
         if (editor && editor.value === preview.lastText) {
+          if (retrying) setPdfiumFallback(value => value === 'retry' ? 'settled' : value);
           keepWidth(result, editor.value);
           const glyph = seed.lineGlyphBox || sourceInk;
           const single = !glyph?.followsFrame && (glyph || !seed.textBlock) && Math.abs(textDisplayAngleRadians(seed)) < 1e-6 &&
@@ -768,6 +785,7 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
       field?.removeEventListener('compositionstart', onCompositionStart);
       field?.removeEventListener('compositionupdate', onCompositionUpdate);
       field?.removeEventListener('compositionend', onCompositionEnd);
+      if (field) delete field.dataset.composing;
       preview.close();
       const committed = pdfiumCommitIssuedRef.current;
       pdfiumCommitIssuedRef.current = false;
@@ -778,7 +796,7 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
         setPdfiumHoldText(preview.pendingText ?? preview.lastText);
       } else preview.clear();
     };
-  }, [pdfiumEditing]);
+  }, [previewActive]);
   // A zoom renders other tiles: the next picture goes into overlays over those. A held picture (after the commit) is
   // cut for the old tiles and goes; the tiles of the new zoom are rendered from the committed page.
   useEffect(() => {
@@ -956,7 +974,6 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
     }
     domDraftShownRef.current = domDraftVisible;
   });
-  useEffect(() => { if (!editing) { setPdfiumFallback(false); setPdfiumCaretUnknown(false); } }, [editing]);
   // A font, size or colour change made while the editor is open (mini toolbar, Properties, Ctrl+B/I/U on characters,
   // which make the line a rich frame): the preview goes on with the commit's whole command, the style included
   // (PDF-A15 step 2b, the frame route), and draws the line again at once.
@@ -1279,7 +1296,7 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
       return keepEditOpen(editBaselineRef, savedBaselineRef, change,
         () => onCommit(itemId, change, { ...options, keepOpen }));
     }
-    pdfiumCommitIssuedRef.current = true;
+    pdfiumCommitIssuedRef.current = pdfiumEditing;
     handoffLiveCommittedRef.current = current.liveCommitted || null;
     // In the same render that closes the editor: the overlays live in the layer that `pdfiumHold` keeps mounted, so
     // the hold must not wait for the effect's cleanup (one render without it removed the overlays, PDF-F6).
@@ -1323,7 +1340,8 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
   };
   const liveEdit = (nextText) => {
     // PDF-F1: ask PDFium before React renders, not in an effect after the next paint.
-    if (pdfiumEditing) pdfiumPreviewRef.current?.update(nextText);
+    if (slowFrame) setPdfiumFallback('slow');
+    else if (pdfiumEditing) pdfiumPreviewRef.current?.update(nextText);
     setTypingDraft(nextText);
   };
   const textInputNaturalPx = Math.max(1, Number(current.fontSize || current.sourceFontSize || 12) * zoom);
@@ -1359,7 +1377,7 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
     ...(pdfiumEditing ? { color: 'transparent', caretColor: pdfiumCaretUnknown ? currentColor || '#000000' : 'transparent',
       background: 'transparent', textShadow: 'none' } : {}),
     // Lines added with Enter belong to the field: a click in one of them left it, and the text was applied. The frame stays the line's.
-    ...(pdfiumEditing && !current.textBlock && !isCoarsePdfPointer() && /[\r\n]/u.test(draft) && Number.isFinite(inputEditStyle?.height) ? {
+    ...(multiline && !current.textBlock && !isCoarsePdfPointer() && Number.isFinite(inputEditStyle?.height) ? {
       height: Math.max(inputEditStyle.height, String(draft).split(/\r\n|\r|\n/u).length * 1.2 * textInputNaturalPx), borderColor: 'transparent', boxShadow: 'none' } : {}),
   };
   const selectionPayload = (pageId = current.pageId || page.id, itemPatch = current) => ({
@@ -1386,12 +1404,12 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
           style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0, overflow: 'visible', pointerEvents: 'none',
             zIndex, visibility: 'hidden' }} />
       )}
-      {(pdfiumEditing || pdfiumHold) && (
+      {(previewActive || pdfiumHold) && (
         <div ref={pdfiumCanvasRef} data-text-edit-renderer="pdfium" data-source-id={itemId} aria-hidden="true"
           style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0, overflow: 'visible', pointerEvents: 'none',
             zIndex, visibility: 'hidden' }} />
       )}
-      {pdfiumEditing && (
+      {previewActive && (
         <svg ref={pdfiumCaretRef} className="oo-pdf-positioned-text" data-text-edit-renderer="pdfium-caret"
           style={{ left: 0, top: 0, width: 1, height: 1, zIndex: zIndex + 1 }} aria-hidden="true" />
       )}
@@ -1472,11 +1490,17 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
           <textarea
             ref={node => { textareaRef.current = node; if (node) node.saveTextDraft = () => finishEdit(node.value, true); focusInlineEditorOnce(node); }}
             className={positionedEditor || pdfiumEditing ? 'is-positioned-text-input' : undefined}
+            data-text-edit-pending={multiline && (retrying || pdfiumFallback === 'slow') ? 'true' : undefined}
             data-positioned-text={positionedEditor ? 'true' : undefined}
             data-text-edit-renderer={pdfiumEditing ? 'pdfium' : undefined}
             data-own-caret={pdfiumEditing && pdfiumCaretUnknown ? 'true' : undefined}
             wrap="soft"
             value={draft}
+            onCompositionStart={() => {
+              setComposing(true);
+              if (slowFrame) setPdfiumFallback('slow');
+            }}
+            onCompositionEnd={() => setComposing(false)}
             onChange={(event) => liveEdit(event.target.value)}
             style={textInputStyle}
             onPointerDown={positionedEditor || pdfiumEditing ? positionedPointerDown : collapseMarkBeforePress}

@@ -301,6 +301,85 @@ async function expectSavedText(page: Page, text: string) {
 }
 
 test.describe('inline text editor drawn by PDFium: preview = commit (PDF-F1 step 1/2)', () => {
+  test('a slow preview keeps the next line below the first and shows the committed frame after typing stops', async ({ page }, testInfo) => {
+    test.setTimeout(120_000);
+    await adjustPreviewReplies(page, { costMs: 350 });
+    await openFixture(page, wordLikeFixture(testInfo), { pdfiumTextEdit: true });
+    const line = page.locator(`.oo-pdf-textbox[data-source-text="${WORD_LINE}"]`);
+    await zoomTo(page, line, 200);
+    await page.addStyleTag({ content: TEXT_ONLY_CSS });
+    const box = (await line.boundingBox())!;
+    const clip = { x: box.x - 4, y: box.y - 4, width: box.width + 8, height: box.height * 3 };
+    await line.dblclick();
+    await waitForPreviewOf(page, WORD_LINE);
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await previewLog(page)).some(entry => entry.reason === 'slow')).toBe(true);
+    await page.keyboard.type('Frieden');
+    const field = line.locator('textarea');
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue(`${WORD_LINE}\nFrieden`);
+    await expect(field).not.toHaveAttribute('data-positioned-text', 'true');
+    await waitForPreviewOf(page, `${WORD_LINE}\nFrieden`);
+    await page.mouse.move(2, 2);
+    const typed = await page.screenshot({ clip, animations: 'disabled', caret: 'hide' });
+    const revision = await page.evaluate(() => (window as any).__fernworkPdfSession.revision);
+    await page.keyboard.press('Control+Enter');
+    await expect.poll(() => page.evaluate(() => (window as any).__fernworkPdfSession.revision)).toBeGreaterThan(revision);
+    await expect(page.locator('canvas[data-text-edit-overlay]')).toHaveCount(0);
+    const committed = await page.screenshot({ clip, animations: 'disabled', caret: 'hide' });
+    expect(await differingPixels(page, typed, committed)).toBe(0);
+  });
+
+  test('after a slow frame has caught up, the next key stays visible and a composition can finish before the next frame', async ({ page }, testInfo) => {
+    test.setTimeout(120_000);
+    await adjustPreviewReplies(page, { costMs: 350 });
+    await openFixture(page, wordLikeFixture(testInfo), { pdfiumTextEdit: true });
+    const line = page.locator(`.oo-pdf-textbox[data-source-text="${WORD_LINE}"]`);
+    await zoomTo(page, line, 200);
+    await line.dblclick();
+    await waitForPreviewOf(page, WORD_LINE);
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await previewLog(page)).some(entry => entry.reason === 'slow')).toBe(true);
+    await page.keyboard.type('Neu');
+    const text = `${WORD_LINE}\nNeu`;
+    await waitForPreviewOf(page, text);
+    const field = line.locator('textarea');
+    await expect(field).toHaveAttribute('data-text-edit-renderer', 'pdfium');
+    // Keep the worker from drawing the new letter. The field must already show it.
+    await page.evaluate(() => {
+      const send = Worker.prototype.postMessage;
+      const held: (() => void)[] = [];
+      Worker.prototype.postMessage = function (message: any, transfer?: any) {
+        if (message?.type === 'textEditPreview' && message.payload?.op === 'render') {
+          held.push(() => send.call(this, message, transfer));
+        } else send.call(this, message, transfer);
+      };
+      (window as any).releaseDrafts = () => { Worker.prototype.postMessage = send; held.forEach(deliver => deliver()); };
+    });
+    await page.keyboard.type('e');
+    await expect(field).toHaveValue(text + 'e');
+    const visible = () => field.evaluate(node => {
+      const style = getComputedStyle(node);
+      return style.opacity !== '0' && !/^(transparent|rgba\(.*?, 0\))$/.test(style.color);
+    });
+    await expect.poll(visible).toBe(true);
+    await page.evaluate(() => (window as any).releaseDrafts());
+    await waitForPreviewOf(page, text + 'e');
+
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.imeSetComposition', { text: ' Ze', selectionStart: 3, selectionEnd: 3 });
+    await expect(field).toHaveValue(text + 'e Ze');
+    await page.waitForTimeout(600); // longer than the pause that normally starts another preview
+    expect(await visible()).toBe(true);
+    await expect(page.locator('canvas[data-text-edit-overlay]')).toHaveCount(0);
+    await cdp.send('Input.insertText', { text: ' Zeile' });
+    await waitForPreviewOf(page, text + 'e Zeile');
+    await expect(field).toHaveAttribute('data-text-edit-renderer', 'pdfium');
+    await expect(field).toBeFocused();
+  });
+
   test('letters typed into a kerned subset line: what the editor shows is what the commit writes, 0 pixels', async ({ page }, testInfo) => {
     test.setTimeout(180_000);
     await openFixture(page, wordLikeFixture(testInfo), { pdfiumTextEdit: true });

@@ -470,6 +470,7 @@ test.describe('imported FreeText appearance provenance', () => {
     await uploadPdf(page, half.path);
     await clickDocTab(page.locator('.oo-pdf-doc-tab').last());
     await expect(page.locator('.oo-pdf-viewport')).toHaveAttribute('data-pdf-session-status', 'open', { timeout: 30_000 });
+    await selectAllObjects(page);
     await selectedFreeText(page);
     const opacity = await showOpacity();
     expect(Number(await opacity.inputValue())).toBeCloseTo(0.5, 2);
