@@ -120,11 +120,12 @@ export const glyph = (name, size = 28) => `<svg class="gm-glyph" width="${size}"
 // ─────────────────────────────── How to play ───────────────────────────────
 /**
  * HELP[gameId] = { goal, touch: [row], keys: [row], rules: [row] }; row = { g: glyph, k: [keys], b: bold lead, t: text }.
+ * A goal function and optional rule.when receive the active session, or null on the map.
  * Controls come from each game's pointer()/key() code; keep them in step when the input changes.
  */
 export const HELP = {
   tanks: {
-    goal: 'Knock out every enemy tank. One hit ends a tank, yours too.',
+    goal: s => s?.cup?.goal ?? 'Knock out every enemy tank. One hit ends a tank, yours too.',
     touch: [
       { g: 'stick', b: 'Drive', t: 'drag on the left side' },
       { g: 'tap', b: 'Aim and fire', t: 'drag on the right side, let go; or tap an enemy' },
@@ -140,9 +141,9 @@ export const HELP = {
       { g: 'bounce', t: 'Shells bounce once. The aim line shows where; red means it comes back at you.' },
       { g: 'mine', t: 'Mines blow up when an enemy comes close or after 9 s. Keep clear yourself.' },
       { g: 'clash', t: 'Shoot incoming shells to intercept them.' },
-      { g: 'goal', t: 'Encore has 44 more Classic tables. Knock out every rival to win. The diamond tracks an optional style medal for this match.' },
-      { g: 'goal', t: 'Pick Trickshot on the map for 44 new boards. Flags, rings, stars and numbered bells have their own win conditions.' },
-      { g: 'bounce', t: 'Use a bank shot for blue locks and stars. Silver ramps turn shots. Violet portals carry both tanks and shots.' },
+      { g: 'goal', t: 'Encore has 44 more Classic tables. The diamond tracks an optional style medal for this match.', when: s => !s || s.encore },
+      { g: 'goal', t: 'Trickshot has 44 boards. Flags, rings, stars and numbered bells have their own win conditions.', when: s => !s || s.cup },
+      { g: 'bounce', t: 'Use a bank shot for blue locks and stars. Silver ramps turn shots. Violet portals carry both tanks and shots.', when: s => !s || s.cup },
     ],
   },
   'fern-rangers': {

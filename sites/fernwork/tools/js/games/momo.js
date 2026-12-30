@@ -261,6 +261,13 @@ export class MomoSession {
   cancelInput() {
     this.match?.cancel();
     this.trials?.disc.cancel();
+    // Drop the walk's easing tail and its interpolation frame on pause.
+    // Ice, knockback and an active dash still own their momentum.
+    if ((this.inX || this.inY) && !this.match && !this.botMove && !this.onIce && !this.hurtFlash && !this.trials?.dashT) {
+      this.vx = this.vy = this.moving = 0;
+      this.px = this.x; this.py = this.y; this.pwalk = this.walk;
+    }
+    this.inX = this.inY = 0;
     this.keys = { u: false, d: false, l: false, r: false };
     this.stick = null; this.mouse = null;
   }

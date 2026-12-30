@@ -291,13 +291,17 @@ export function mountGame(root, game) {
             <div><p class="gm-help__kicker">How to play</p><h2 class="gm-help__title" id="gm-help-${game.id}-title">${game.title}</h2></div>
             <button type="button" class="fw-iconbtn gm-help__close" data-act="help-close" aria-label="Close">${icon('x', { size: 20 })}</button>
           </header>
-          <p class="gm-help__goal"><span class="gm-help__icon">${glyph('goal')}</span><span data-ref="helpgoal"></span></p>
-          <div class="fw-seg gm-help__tabs" role="tablist" aria-label="Controls">
-            <button type="button" role="tab" class="fw-seg__opt" id="gm-help-${game.id}-touch" data-act="help-tab" data-mode="touch" aria-controls="gm-help-${game.id}-panel">${icon('hand', { size: 18 })}Touch</button>
-            <button type="button" role="tab" class="fw-seg__opt" id="gm-help-${game.id}-keys" data-act="help-tab" data-mode="keys" aria-controls="gm-help-${game.id}-panel">${icon('keyboard', { size: 18 })}Mouse &amp; keys</button>
+          <div class="gm-help__body" data-ref="helpbody" role="region" aria-label="How to play" tabindex="0">
+            <p class="gm-help__goal"><span class="gm-help__icon">${glyph('goal')}</span><span data-ref="helpgoal"></span></p>
+            <div class="gm-help__controls">
+              <div class="fw-seg gm-help__tabs" role="tablist" aria-label="Controls">
+                <button type="button" role="tab" class="fw-seg__opt" id="gm-help-${game.id}-touch" data-act="help-tab" data-mode="touch" aria-controls="gm-help-${game.id}-panel">${icon('hand', { size: 18 })}Touch</button>
+                <button type="button" role="tab" class="fw-seg__opt" id="gm-help-${game.id}-keys" data-act="help-tab" data-mode="keys" aria-controls="gm-help-${game.id}-panel">${icon('keyboard', { size: 18 })}Mouse &amp; keys</button>
+              </div>
+              <ul class="gm-help__list" role="tabpanel" id="gm-help-${game.id}-panel" data-ref="helpcontrols"></ul>
+            </div>
+            <ul class="gm-help__list gm-help__rules" aria-label="Rules" data-ref="helprules"></ul>
           </div>
-          <ul class="gm-help__list" role="tabpanel" id="gm-help-${game.id}-panel" data-ref="helpcontrols"></ul>
-          <ul class="gm-help__list gm-help__rules" aria-label="Rules" data-ref="helprules"></ul>
           <div class="gm-help__foot">
             <label class="fw-check gm-help__opt"><input type="checkbox" data-ref="helptips">Tips while playing</label>
             <button type="button" class="fw-btn fw-btn--primary gm-help__done" data-act="help-close">Got it</button>
@@ -946,7 +950,7 @@ export function mountGame(root, game) {
   function renderHelp(mode) {
     helpMode = mode;
     const helpData=helpForLevel();
-    ref('helpgoal').textContent = helpData.goal;
+    ref('helpgoal').textContent = typeof helpData.goal === 'function' ? helpData.goal(session) : helpData.goal;
     ref('helpcontrols').innerHTML = (helpData[mode] || []).map(row).join('');
     ref('helpcontrols').setAttribute('aria-labelledby', `gm-help-${game.id}-${mode}`);
     ref('helprules').innerHTML = (helpData.rules || []).filter(r=>!r.when||r.when(session)).map(row).join('');
@@ -965,7 +969,7 @@ export function mountGame(root, game) {
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
     renderHelp(inputMode);
     helpEl.hidden = false;
-    helpEl.scrollTop = 0;
+    ref('helpbody').scrollTop = 0;
     stage.classList.add('has-help');
     root.querySelector('.gm-help__done').focus({ preventScroll: true });
   }
@@ -987,7 +991,8 @@ export function mountGame(root, game) {
   function helpKey(e) {
     if (e.key === 'Escape' || ((e.code === 'KeyH') && !e.target.closest?.('input'))) { closeHelp(); e.preventDefault(); return; }
     if (e.key === 'Tab') {
-      const items = [...helpEl.querySelectorAll('button, input')].filter((el) => el.offsetParent && el.tabIndex >= 0);
+      const items = [...helpEl.querySelectorAll('button, input, [tabindex="0"]')].filter((el) =>
+        el.offsetParent && el.tabIndex >= 0 && (el !== ref('helpbody') || el.scrollHeight > el.clientHeight));
       if (!items.length) return;
       const i = items.indexOf(document.activeElement);
       const next = e.shiftKey ? (i <= 0 ? items.length - 1 : i - 1) : (i < 0 || i === items.length - 1 ? 0 : i + 1);
