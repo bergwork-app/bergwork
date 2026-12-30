@@ -151,3 +151,21 @@ test("Dateigrößen im englischen Zahlenformat (Punkt statt Komma)", async ({ pa
   await expect(page.locator(".app-prop-value").filter({ hasText: /MB$/ }).first()).toHaveText(/^\d+\.\d MB$/);
   expect(await body.innerText()).not.toMatch(/\d,\d+ (MB|GB)\b/);
 });
+
+test("Sprachwahl übersteht ein Neuladen vor dem nächsten Timer (#455)", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("#/project/p-sonnenhain/files");
+  await page.locator(".fx-item").first().waitFor();
+  await openSettings(page);
+  const deutsch = page.getByRole("radiogroup", { name: "Language" }).getByRole("radio", { name: "Deutsch" });
+  await expect(deutsch).toBeVisible();
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  // Die Navigation kommt vor dem nächsten Timer zum Zug. Die Wahl ist schon sichtbar.
+  await deutsch.dispatchEvent("click");
+  await expect(page.locator("html")).toHaveAttribute("lang", "de");
+  await page.reload();
+  await page.clock.resume();
+  await page.locator(".fx-item").first().waitFor();
+  await expect(page.locator("html")).toHaveAttribute("lang", "de");
+  await expect(tabs(page).filter({ hasText: "Dateien" })).toBeVisible();
+});

@@ -33,6 +33,7 @@ export function mergePrefDocs(a: PrefDoc | null | undefined, b: PrefDoc | null |
 
 /** Eigener Stand einer Datei (ohne „Nur auf diesem Gerät“) */
 export function prefDoc(prefs: PrefStore, file: PrefFile): PrefDoc {
+  prefs.refresh();
   const out: PrefDoc = { format: 1 };
   for (const [s, fields] of Object.entries(prefs.fields()) as [PrefSection, PrefFields][]) {
     const mine = Object.entries(fields).filter(([k]) => fileOf(groupOf(k)) === file && !prefs.localOnly(groupOf(k)));
@@ -43,6 +44,7 @@ export function prefDoc(prefs: PrefStore, file: PrefFile): PrefDoc {
 
 /** Stand aus dem Konto übernehmen: eigene Abschnitte, neuere Felder gewinnen, „Nur auf diesem Gerät“ bleibt */
 export function mergeIntoPrefs(prefs: PrefStore, file: PrefFile, remote: PrefDoc | null | undefined): boolean {
+  prefs.refresh();
   const have = prefs.fields();
   const take: [PrefSection, string, PrefEntry][] = [];
   for (const s of ["all", prefs.deviceClass] as PrefSection[]) {
