@@ -1563,9 +1563,10 @@ export class EditorController {
       let last = performance.now();
       const stage = (phase: Phase, mb = 0) => {
         signal.throwIfAborted();
+        if (phase === session.saveProgress?.phase && mb === session.saveProgress.mb) return;
         const cancellable = phase === 'Saving…' || phase === 'Checking project…';
         session.saveProgress = { phase, mb, cancel: cancellable ? cancel : undefined };
-        if (session.isSaving) session.notify('ui');
+        if (session.isSaving) session.notifySaveProgress();
       };
       const progress = async (bytes: number) => {
         signal.throwIfAborted();

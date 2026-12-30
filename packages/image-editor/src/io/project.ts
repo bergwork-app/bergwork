@@ -570,7 +570,10 @@ export async function writeArchiveStreaming(document: CanvasDocument, name: stri
         input.push(new Uint8Array(), true);
       } else if (raster) {
         const stride = raster.width * raster.channels * (raster.format === 'rgba16' ? 2 : 1);
-        const bandRows = Math.max(1, Math.min(256, Math.floor(1024 * 1024 / stride)));
+        // Keep ordinary photos on tile boundaries. For very wide or deep layers
+        // split the tile row evenly, keeping each uncompressed band within 8 MiB.
+        let bandRows = TILE;
+        while (bandRows > 1 && bandRows * stride > 8 * 1024 * 1024) bandRows /= 2;
         await encodePngRasterStream(raster, (chunk) => { hash.update(chunk); input.push(chunk); },
           { bitDepth: raster.format === 'rgba16' ? 16 : 8, limits: PRO_DOCUMENT_LIMITS, residency,
             filter: 'none', level: 1, bandRows, drain });

@@ -199,6 +199,15 @@ export class EditorSession {
   isSaving = false;
   saveProgress: { phase: 'Saving…' | 'Checking project…' | 'Finishing save…' | 'Checking saved file…';
     mb: number; cancel?: () => void } | null = null;
+  // Updating the byte count must not invalidate the canvas or the workspace.
+  private readonly saveProgressListeners = new Set<() => void>();
+  readonly subscribeSaveProgress = (listener: () => void): (() => void) => {
+    this.saveProgressListeners.add(listener);
+    return () => { this.saveProgressListeners.delete(listener); };
+  };
+  notifySaveProgress(): void {
+    for (const listener of this.saveProgressListeners) listener();
+  }
   errorMessage: string | null = null;
   /** Last structured refusal; command surfaces may translate `code` and fall back to `message`. */
   lastEditBlocker: LayerLockBlocker | null = null;
