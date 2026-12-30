@@ -1605,8 +1605,8 @@ test.describe('real PDF live-edit regressions', () => {
     await screenshotEditor(page, 'letter-text-style-reopened.png');
   });
 
-  for (const variant of pdfVariants('processing-report')) {
-  test(`replaces a selected word in a Chromium CID title without retaining the old glyphs${variant.suffix}`, async ({ page }, info) => {
+  for (const variant of pdfVariants('processing-report')) test(
+    `replaces a selected word in a Chromium CID title without retaining the old glyphs${variant.suffix}`, async ({ page }, info) => {
     await openRealPdf(page, await variant.open(page, info));
 
     const originalTitle = variant.generated ? 'Annual Review Project' : 'Untitled PhotoLab Project';
@@ -1654,5 +1654,4 @@ test.describe('real PDF live-edit regressions', () => {
     await sourceTextBox(page, replacementTitle);
     await screenshotEditor(page, 'report-title-reopened.png');
   });
-  }
 });

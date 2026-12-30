@@ -72,7 +72,7 @@ async function generate(sample: Sample, browserPage: Page, path: string) {
       for (let x = 80; x < 520; x += 40) commands.push(`${x} ${y} 20 16 re S`);
     }
   } else if (sample === 'questionnaire') {
-    commands.push('BT /F 24 Tf 40 315 Td [(Which ) -20 (option ) 15 (fits?)] TJ ET',
+    commands.push('BT /F 24 Tf 40 315 Td (Which ) Tj (option ) Tj (fits?) Tj ET',
       '40 230 20 20 re S 40 180 20 20 re S', 'BT /F 16 Tf 80 235 Td (First) Tj 0 -50 Td (Second) Tj ET');
   } else {
     commands.push('40 140 460 180 re S 40 230 m 500 230 l S 150 140 m 150 320 l S',

@@ -86,7 +86,7 @@ body *:not(:has(.oo-pdf-sheet), .oo-pdf-sheet, .oo-pdf-sheet *) { visibility: hi
 // after typing and deleting. Only this action's painted preview counts.
 export function previewReadyInPage(from) {
   const field = document.querySelector('.oo-pdf-textbox textarea');
-  if (!field) return false;
+  if (!field || field.dataset.textEditPending) return false;
   if (field.dataset.textEditRenderer !== 'pdfium') return true;
   const log = window.__fernworkTextEditPreviewLog || [];
   return log.slice(from).some(entry => entry.text === field.value && entry.supported && entry.paintedAt);

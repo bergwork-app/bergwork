@@ -1,3 +1,4 @@
+import { pdfVariants } from './support/regression-fixtures';
 import { test, expect, Locator, Page, TestInfo } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -7,8 +8,6 @@ import { openPdfTools, uploadPdf, selectAllObjects, privateText } from './util';
 // What you see while editing is what you get: a line whose glyphs are placed
 // by TJ offsets, kerning or a run of spaces keeps every unchanged glyph where
 // it was after the commit, and the inline editor paints exactly that layout.
-
-import { pdfVariants } from './support/regression-fixtures';
 
 async function positionedFixture(path: string) {
   const doc = await PDFDocument.create();
