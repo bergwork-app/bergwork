@@ -54,6 +54,8 @@ test('rulers, guides dragged from the ruler, moved and dropped back, the New Gui
   // Align two layers to their left edges through Layer › Align.
   await importThroughMenu(page, [{ name: 'a.png', mimeType: 'image/png', buffer: solidPng(40, 20, [255, 0, 0, 255]) }]);
   await importThroughMenu(page, [{ name: 'b.png', mimeType: 'image/png', buffer: solidPng(60, 30, [0, 0, 255, 255]) }]);
+  // Both imports must be committed before selecting layers. Importing selects the last image.
+  await expect.poll(async () => (await manifest(page)).layers.map((layer: any) => layer.name)).toEqual(expect.arrayContaining(['a', 'b']));
   await page.evaluate(() => {
     const s = (window as any).__editorForTests.session;
     const layers = s.document.layers.filter((l: any) => l.raster && l.name !== 'Layer 1');
@@ -63,6 +65,6 @@ test('rulers, guides dragged from the ruler, moved and dropped back, the New Gui
   await page.getByTestId('menu-Layer').click();
   await page.getByRole('menuitem', { name: 'Align' }).hover();
   await page.getByRole('menuitem', { name: 'Left Edges' }).click();
-  const xs = (await manifest(page)).layers.filter((l: any) => l.name === 'a' || l.name === 'b').map((l: any) => l.transform[4]);
-  expect(new Set(xs).size).toBe(1);
+  const positions = async () => (await manifest(page)).layers.filter((l: any) => l.name === 'a' || l.name === 'b').map((l: any) => l.transform[4]);
+  await expect.poll(positions).toEqual([30, 30]);
 });

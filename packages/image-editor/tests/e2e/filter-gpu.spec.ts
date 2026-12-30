@@ -3,6 +3,9 @@ import { mountForTest } from './helpers';
 
 test('view-space filter passes match the independent CPU bake at 1:1', async ({ page }) => {
   await mountForTest(page);
+  // CanvasView starts asynchronously. A CPU fallback would compare the reference with itself.
+  await page.waitForFunction(() => !!(window as any).__editorForTests.canvas);
+  expect(await page.evaluate(() => (window as any).__editorForTests.canvasView.rendererKind)).toBe('webgl2');
   const results = await page.evaluate(async () => {
     const load = (path: string): Promise<any> => import(/* @vite-ignore */ path);
     const [{ Raster }, { newLayer }, geometry, live] = await Promise.all([
