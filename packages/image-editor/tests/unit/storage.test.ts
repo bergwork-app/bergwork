@@ -706,3 +706,22 @@ function tinyRgbTiff(): Uint8Array {
   bytes.set([255, 0, 0, 0, 255, 0], pixelsOffset);
   return bytes;
 }
+
+it('keeps a brush pin acquired after early eviction but before registration returns', async () => {
+  const cache = new TileCache(new MemoryScratchHost(), 1);
+  const residency = new RasterResidency(cache);
+  const raster = Raster.fromPixels(1, 1, 4, new Uint8Array([5, 6, 7, 255]));
+  const store = cache.store.bind(cache);
+  let release!: () => void;
+  vi.spyOn(cache, 'store').mockImplementationOnce(async (...args) => {
+    const asset = await store(...args);
+    expect(cache.residentTile(asset)).toBeNull();
+    release = cache.pinPixels(raster.tiles[0]!, raster.format);
+    return asset;
+  });
+  await residency.manage(raster);
+  expect(raster.pixel(0, 0)).toEqual([5, 6, 7, 255]);
+  release();
+  await cache.trim();
+  expect(raster.hasSwappedTiles).toBe(true);
+});

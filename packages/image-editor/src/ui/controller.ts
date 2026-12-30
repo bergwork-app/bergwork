@@ -474,7 +474,7 @@ export class EditorController {
       const work = chain.then(async () => {
         if (failed) return;
         const lease = rect && this.residency
-          ? await this.residency.ensureResidentRegions(regions)
+          ? await this.residency.ensureResidentRegions(regions, pinBrush ? 'interactive' : 'normal')
           : await context.session.services?.residency?.ensureResident(context.session.rastersForCommand(kind));
         if (lease) leases.push(lease);
         await action();

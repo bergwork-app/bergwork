@@ -43,3 +43,19 @@ it('lets the page react while a large photo is registered', async () => {
   running = false;
   expect(turns).toBeGreaterThan(3);
 });
+
+it('pins only the tiles under a stroke until commit, even if the whole photo gets registered meanwhile', async () => {
+  const residency = new RasterResidency(new TileCache(new MemoryScratchHost(), 1));
+  const raster = photo(1024, 768);
+  const rect = { x: 290, y: 310, width: 20, height: 10 };
+  const expected = raster.pixel(rect.x, rect.y);
+  const lease = await residency.ensureResidentRegions([{ raster, rect }], 'interactive');
+  try {
+    expect(hashes.count).toBe(1);
+    await residency.manage(raster);
+    expect(raster.hasSwappedTiles).toBe(true);
+    expect(raster.pixel(rect.x, rect.y)).toEqual(expected);
+  } finally { lease.release(); }
+  await residency.cache.trim();
+  expect(raster.hasSwappedTilesIn(rect)).toBe(true);
+});

@@ -86,6 +86,23 @@ export class TileCache {
 
   /** Registers immutable tile bytes and returns their content-addressed storage identity. */
   async store(tile: PixelArray, format: RasterFormat, binding?: TileBinding): Promise<TileAsset> {
+    const { key } = this.register(tile, format, binding);
+    await this.evict();
+    return { key, format, byteLength: tile.byteLength };
+  }
+
+  /** A brush can reach a tile before the background scan. Share its pin with that future binding. */
+  pinPixels(tile: PixelArray, format: RasterFormat): () => void {
+    return this.hold(this.register(tile, format));
+  }
+
+  private hold(entry: Entry): () => void {
+    entry.pins++;
+    let released = false;
+    return () => { if (!released) { released = true; entry.pins--; } };
+  }
+
+  private register(tile: PixelArray, format: RasterFormat, binding?: TileBinding): Entry {
     const key = `tiles/${format}-${hashOf(tile)}.bin`;
     let entry = this.entries.get(key);
     if (!entry) {
@@ -104,8 +121,7 @@ export class TileCache {
       if (!owned) { owned = new Set(); this.ownerEntries.set(binding.owner, owned); }
       owned.add(entry);
     }
-    await this.evict();
-    return { key, format, byteLength: tile.byteLength };
+    return entry;
   }
 
   /** The bytes of a tile if they are in memory right now; never reads the scratch storage. */
@@ -169,10 +185,7 @@ export class TileCache {
   /** Prevents eviction while a synchronous renderer/kernel uses the returned typed array. */
   async pin(asset: TileAsset): Promise<{ readonly tile: PixelArray; release(): void }> {
     const tile = await this.load(asset);
-    const entry = this.entries.get(asset.key)!;
-    entry.pins++;
-    let released = false;
-    return { tile, release: () => { if (!released) { released = true; entry.pins--; } } };
+    return { tile, release: this.hold(this.entries.get(asset.key)!) };
   }
 
   async trim(): Promise<void> { await this.evict(); }
