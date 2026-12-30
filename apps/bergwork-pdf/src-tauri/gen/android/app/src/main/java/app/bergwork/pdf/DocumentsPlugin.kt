@@ -321,18 +321,19 @@ class DocumentsPlugin(private val activity: Activity) : Plugin(activity) {
           return@runOnUiThread invoke.reject(if (current == null) "no-activity" else "no-print-service")
         }
         // Wach bleiben, bis Android den Auftrag abgeschlossen hat (DruckWache.kt)
-        DruckWache.an(app)
+        val wache = DruckWache.an(app)
         try {
           // Papier wie die erste Seite (A4 bei A4, quer bei querer Seite), sonst Androids Vorgabe
           val attributes = PrintAttributes.Builder().apply { facts.media?.let { setMediaSize(it) } }.build()
-          manager.print(file.name, PdfPrintAdapter(file, file.name, facts.pages) {
+          val job = manager.print(file.name, PdfPrintAdapter(file, file.name, facts.pages, wache::start) {
             files.release(file)
-            DruckWache.aus()
+            wache.fertig()
           }, attributes)
+          if (job == null) throw IllegalStateException("Print dialog unavailable")
           invoke.resolve(JSObject())
         } catch (e: Exception) {
           files.release(file)
-          DruckWache.aus()
+          wache.fertig()
           invoke.reject("print-failed: ${e.message}")
         }
       }

@@ -35,4 +35,27 @@ class AuftraegeTest {
     jobs.an()
     assertFalse("ein neuer Auftrag nach dem Ende: die neue Wache ist noch nicht vorn", jobs.aus())
   }
+
+  @Test
+  fun backBeforeThePrintDialogReleasesOnlyThisJobEvenWithALateFinish() {
+    val jobs = Auftraege()
+    jobs.an()
+    jobs.an()
+    val abandoned = DruckBegleitung { jobs.aus() }
+    abandoned.startfristAbgelaufen()
+    assertEquals(1, jobs.offen)
+    abandoned.fertig()
+    assertEquals(1, jobs.offen)
+  }
+
+  @Test
+  fun anOpenDialogCanWaitForTheUserPastTheStartDeadline() {
+    var count = 0
+    val job = DruckBegleitung { count++ }
+    job.start()
+    job.startfristAbgelaufen()
+    assertEquals(0, count)
+    job.fertig()
+    assertEquals(1, count)
+  }
 }

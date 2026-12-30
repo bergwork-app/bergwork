@@ -100,6 +100,29 @@ test('the command palette finds an action by name', async ({ page }) => {
   await expect(page.locator('.oo-pdf-shortcuts-modal')).not.toBeVisible();
 });
 
+test('Escape works on the first frame of the shortcuts dialog', async ({ page }) => {
+  await openDoc(page);
+  await page.keyboard.press('Control+Shift+k');
+  const input = page.locator('.oo-pdf-command-input');
+  await expect(input).toBeFocused();
+  await input.fill('shortcuts');
+  await page.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      const dialog = document.querySelector('.oo-pdf-shortcuts-modal');
+      if (!dialog) return;
+      observer.disconnect();
+      requestAnimationFrame(() => {
+        dialog.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Escape' }));
+        document.body.dataset.shortcutEscaped = 'true';
+      });
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+  await page.keyboard.press('Enter');
+  await expect(page.locator('body')).toHaveAttribute('data-shortcut-escaped', 'true');
+  await expect(page.locator('.oo-pdf-shortcuts-modal')).toHaveCount(0);
+});
+
 test('the islands use Fernwork\'s panel colour in both themes', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('oo-theme', 'dark'));
   await openDoc(page);

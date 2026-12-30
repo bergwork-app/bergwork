@@ -1,4 +1,6 @@
 import test from 'node:test';
+import { createI18n } from '../../../../packages/web-kit/src/i18n.js';
+import de from '../../../../packages/pdf-editor/src/pdf-editor/i18n/de.js';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
@@ -37,7 +39,7 @@ test('missing Android handlers give visible feedback without a browser retry', a
 test('PDF annotations use the host opener only for safe URLs and retain the web fallback', async () => {
   const src = readFileSync(new URL('../../../../packages/pdf-editor/src/pdf-tools-shell.jsx', import.meta.url), 'utf8');
   const section = (start, end) => src.slice(src.indexOf(start), src.indexOf(end, src.indexOf(start)));
-  const make = Function('host', 'window', 'workspaceSnapshotRef', 'showToast',
+  const make = Function('host', 'window', 'workspaceSnapshotRef', 'showToast', 'tr',
     section('function normalizeShellHost(', 'export function mount(') +
     section('const SAFE_LINK_PROTOCOLS', 'function linkViewportBox(') +
     'const shell = normalizeShellHost(host);' +
@@ -46,7 +48,7 @@ test('PDF annotations use the host opener only for safe URLs and retain the web 
   const seen = [];
   for (const host of [{ version: 1, openExternal: url => seen.push(['host', url]) }, null]) {
     const follow = make(host, { open: url => seen.push(['browser', url]) },
-      { current: { docs: [{ id: 'a' }] } }, () => seen.push('blocked'));
+      { current: { docs: [{ id: 'a' }] } }, () => seen.push('blocked'), createI18n(de, 'en').t);
     for (const url of ['https://example.org/', 'file:///example']) await follow({ detail: { documentId: 'a', url } });
   }
   assert.deepEqual(seen, [['host', 'https://example.org/'], 'blocked', ['browser', 'https://example.org/'], 'blocked']);
@@ -68,4 +70,29 @@ test('Android accepts the four PDF link schemes in both the host and the opener 
     .flatMap(cap => cap.permissions.filter(p => p.identifier === 'opener:allow-open-url'))
     .flatMap(p => p.allow.map(entry => entry.url));
   assert.deepEqual(scopes.sort(), ['http://*', 'https://*', 'mailto:*', 'tel:*']);
+});
+
+test('Android explains a rejected PDF annotation without storing or dispatching its address', () => {
+  const src = readFileSync(new URL('../../../../packages/pdf-editor/src/pdf-tools-shell.jsx', import.meta.url), 'utf8');
+  const section = (start, end) => src.slice(src.indexOf(start), src.indexOf(end, src.indexOf(start)));
+  const make = Function('annotations', 'explainBlockedLinks', 'tr', 'showToast', 'window',
+    section('const SAFE_LINK_PROTOCOLS', 'function PdfPageLinks(') +
+    'const viewport = { convertToViewportRectangle: rect => rect }, page = { id: "p" }, doc = { id: "d" }, pageIndex = 0;' +
+    section('const found = [];\n      for (const [index, annotation]', '// Plain-text web addresses') +
+    'const lastFollowRef = { current: null };' +
+    section('const follow = (link, event) => {', 'return (\n    <div className={`oo-pdf-link-layer') +
+    'return { found, follow };');
+  const annotation = { id: '4R', subtype: 'Link', rect: [1, 2, 20, 40], unsafeUrl: 'ftp://example.org/ab' };
+  const notices = [];
+  assert.deepEqual(make([annotation], false).found, [], 'still omitted in the browser');
+  for (const lang of ['de', 'en']) {
+    const { found, follow } = make([annotation], true, createI18n(de, lang).t,
+      (message, type) => notices.push([message, type]), { dispatchEvent: () => assert.fail('must never follow a refused link') });
+    assert.equal(found.length, 1);
+    assert.equal(found[0].url, '');
+    assert.ok(!JSON.stringify(found).includes(annotation.unsafeUrl));
+    follow(found[0], {});
+    assert.match(notices.at(-1)[0], lang === 'de' ? /Sicherheitsgründen/ : /safety reasons/);
+    assert.equal(notices.at(-1)[1], 'warning');
+  }
 });

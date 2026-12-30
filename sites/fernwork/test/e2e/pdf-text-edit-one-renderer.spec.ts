@@ -226,7 +226,7 @@ async function differingPixels(page: Page, before: Buffer, after: Buffer) {
 
 const previewLog = (page: Page) => page.evaluate(() => ((window as any).__fernworkTextEditPreviewLog || []) as any[]);
 
-// Changes the worker's preview replies on their way to the editor: what a key cost (0 sets it to nothing, more is added),
+// Changes the worker's preview replies on their way to the editor: what a key cost (including rendering, excluding the proof),
 // and whether the caret's places come with the picture.
 async function adjustPreviewReplies(page: Page, options: { costMs: number; dropCaret?: boolean }) {
   await page.addInitScript(({ costMs, dropCaret }) => {
@@ -234,7 +234,11 @@ async function adjustPreviewReplies(page: Page, options: { costMs: number; dropC
     const change = (value: any, depth = 0): void => {
       if (!value || typeof value !== 'object' || depth > 3) return;
       if (value.timing && 'writeMs' in value.timing && 'renderMs' in value.timing) {
-        value.timing.writeMs = costMs ? value.timing.writeMs + costMs : 0;
+        // The editor measures write + render - proof. A real slow proof or render
+        // must not choose which of the two test cases we exercise.
+        value.timing.writeMs = costMs;
+        value.timing.renderMs = 0;
+        value.timing.proofMs = 0;
         if (dropCaret) value.caret = null;
       }
       for (const key of ['result', 'value', 'payload', 'data']) change(value[key], depth + 1);
@@ -570,7 +574,7 @@ test.describe('inline text editor drawn by PDFium: preview = commit (PDF-F1 step
   // On a slow machine the editor gives PDFium up for an edit (two keys in a row over 300 ms, `reason: 'slow'`) and shows the
   // browser's text (interne Notiz text-preview-gives-up-when-slow). Both ways must show the text and the caret and
   // save the same line. The reported cost of a key is set, so the machine's load does not choose the way: nothing for
-  // PDFium's picture, 350 ms more for the browser's text. The first case takes the browser's text only when the editor
+  // PDFium's picture, 350 ms for the browser's text. The first case takes the browser's text only when the editor
   // itself logged that it was too slow (the page's loading time counts too).
   for (const slow of [false, true]) {
     test(`a nearby row does not hide the caret on a reopened shaped line${slow ? ', PDFium given up as too slow' : ''}`, async ({ page }, testInfo) => {
@@ -644,7 +648,11 @@ test.describe('inline text editor drawn by PDFium: preview = commit (PDF-F1 step
       if (end.drawnBy !== 'field') await expect.poll(caretX, { message: 'one character to the left' }).toBeLessThan(end.x - 2);
       await page.keyboard.press('End');
       if (end.drawnBy !== 'field') await expect.poll(caretX, { message: 'back at the end' }).toBeGreaterThan(end.x - 1);
+      // The browser fallback already has no PDFium overlay before committing. Reopen
+      // the line on the new page, not the draft while the worker is still writing it.
+      const revision = await page.evaluate(() => (window as any).__fernworkPdfSession.revision);
       await page.keyboard.press('Control+Enter');
+      await expect(page.locator('.oo-pdf-page-surface').first()).toHaveAttribute('data-shown-revision', String(revision + 1), { timeout: 30_000 });
       await expect(page.locator('canvas[data-text-edit-overlay]')).toHaveCount(0, { timeout: 30_000 });
       since = (await previewLog(page)).length;
       await page.locator(`.oo-pdf-textbox[data-current-text="${changed}"]`).dblclick();

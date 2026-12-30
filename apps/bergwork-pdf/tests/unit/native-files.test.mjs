@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { openMemoryNotice } from '../../web/src/memory.js';
 import { BLOCK, blockHost } from './block-host.mjs';
 
 const shell = readFileSync(new URL('../../../../packages/pdf-editor/src/pdf-tools-shell.jsx', import.meta.url), 'utf8');
@@ -81,11 +82,36 @@ async function host(t, { launch = [], reverse = false, readOnly = false, changeI
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const api = await import('../../web/src/native-files.js?' + encodeURIComponent(t.name));
   await api.openDocumentsFromSystem();
-  return { api, events, writes, written, blocks, saveDialogs, delivered: delivered.promise };
+  return { api, events, writes, written, blocks, disk, saveDialogs, delivered: delivered.promise };
 }
 
 // Reading a Blob takes turns of the event loop.
 const settled = async () => { for (let turn = 0; turn < 50; turn++) await new Promise(resolve => setImmediate(resolve)); };
+
+test('external changes warn only once per PDF in a session, even with matching file names', async t => {
+  const { api, disk } = await host(t);
+  const notices = [];
+  let free = 4e9;
+  const startSession = () => api.setSizeNotice(openMemoryNotice(() => free, name => notices.push(name)));
+  const reload = async index => {
+    disk[index] = { modifiedMs: disk[index].modifiedMs + 1, size: 100_000_000 };
+    await api.readFile(paths[index]);
+    await settled();
+  };
+  startSession();
+  await reload(0);
+  assert.deepEqual(notices, []);
+  free = 500_000_000;
+  await reload(0);
+  await reload(0);
+  await reload(0);
+  assert.deepEqual(notices, ['plan.pdf']);
+  await reload(1);
+  assert.deepEqual(notices, ['plan.pdf', 'plan.pdf']);
+  startSession();
+  await reload(0);
+  assert.deepEqual(notices, ['plan.pdf', 'plan.pdf', 'plan.pdf']);
+});
 
 for (const reverse of [false, true]) {
   test('a drop keeps both originals across DataTransfer and slow parsing, reverse reads = ' + reverse, async t => {

@@ -29,6 +29,7 @@ Fernwork browser tool.
 `desktop` (`apps/bergwork-pdf/web/src/desktopDocuments.tsx`, editor side `pdf-editor/persistence/desktop-windows.js`). The host
 gives: `workspaceId` (this window's workspace record), `connect(editor)`, `detach(id)`, `newWindow()`, `newWindowId()`,
 `openWindow(id)`, `documentsChanged(paths)`, `documentShown(path)` (file of the document in front, or null: save dialogs start next to it), `recentFiles()`, `openRecent(path)`, `saveHandle(nativeFile)`,
+`confirmRoomToSave?(name, bytes)` (total input size in bytes, resolves to false to cancel before picking a destination or building the output),
 `nativeFileOf(file)`, `filesForDrop(nativeEvent)` (the original Files, even if DataTransfer wrapped them). Through `connect` the editor gives: `documents()`, `detach(id)`, `prepareClose()`, `saveUnsaved()`,
 `closeWindow({ keepSession, discard })`, `reload(id, file, { expected, discard, stillCurrent })`, `show(id, page)`, `closeActive()`, `cycle(delta)`,
 `toggleFullscreen()`. A document keeps `nativeFile: { path, stamp }` in its workspace record; a project file does not. The

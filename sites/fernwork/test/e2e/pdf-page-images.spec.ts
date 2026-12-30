@@ -2,7 +2,7 @@ import { test, expect, Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import JSZip from 'jszip';
-import { clickAndDownload, fixturePath, openPdfTools, selectDrawerTool, uploadPdf } from './util';
+import { clickAndDownload, fixturePath, openPdfTools, rotatePage, selectDrawerTool, uploadPdf } from './util';
 
 // PDF to images (start check 2026-11-13, w13-fix-pdf): pages exported as PNG or JPG at 72/150/300 dpi, several as
 // one zip, drawn by PDFium; the landing pages pdf-to-jpg / pdf-to-png lead there.
@@ -116,4 +116,26 @@ test('one page exports as a single PNG at 300 dpi', async ({ page }, testInfo) =
   expect([...png.bytes.subarray(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
   expectSamePage(await imageInk(page, png.bytes, 'image/png'),
     popplerInk(fixturePath('text-basic.pdf'), 1, 300, testInfo.outputPath('poppler-png')), 'page 1');
+});
+
+test('phone image size matches the rotated current page rather than page one', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPdfTools(page, 'document');
+  await uploadPdf(page, 'bookmarked.pdf');
+  await expect(page.locator('.oo-pdf-viewport')).toHaveAttribute('data-pdf-session-status', 'open');
+  const field = page.getByLabel('Page number', { exact: true }).first();
+  await field.fill('2');
+  await field.press('Enter');
+  await expect(field).toHaveValue('2');
+  await rotatePage(page, 'right');
+  await expect(page.locator('.oo-pdf-doc-tab').getByLabel('Unsaved changes')).toBeAttached();
+  await selectDrawerTool(page, 'Export images');
+  const drawer = page.locator('.oo-pdf-drawer');
+  await drawer.getByRole('radio', { name: 'PNG', exact: true }).click();
+  await drawer.getByRole('radio', { name: '150 dpi' }).click();
+  await drawer.getByRole('radio', { name: 'Page 2' }).click();
+  const png = await clickAndDownload(page, () => drawer.getByRole('button', { name: 'Export PNG' }).click(), 'rotated');
+  const size = await imageInk(page, png.bytes, 'image/png');
+  expect(size.width).toBeGreaterThan(size.height);
+  await expect(drawer.getByLabel('Image size')).toContainText(`${size.width} × ${size.height} px`);
 });
