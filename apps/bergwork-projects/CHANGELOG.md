@@ -9,10 +9,12 @@ gebauten Version in `latest.json` und bricht ab, wenn er fehlt. Ablauf: docs/REL
 ### Deutsch
 
 - Der Hinweis zur fehlenden Verbindung verschwindet, sobald Microsoft 365 wieder antwortet.
+- Ein unsicherer Rückweg zur vorigen Version lässt sich für ein Update sperren.
 
 ### English
 
 - The connection warning clears as soon as Microsoft 365 responds again.
+- Updates can disable rollback when the previous version is unsafe.
 
 ## 0.1.107 – 2026-12-29
 
