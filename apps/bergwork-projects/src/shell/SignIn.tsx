@@ -8,12 +8,10 @@
 // Nachgeladen (App.tsx), angemeldete Nutzer brauchen sie nicht.
 
 import { useCallback, useEffect, useState } from "react";
-import { DrawerRahmen } from "./MobileDrawer";
 import { useVorschau } from "../store/projektvorschau";
-import { navigate } from "../store/nav";
-import { LeistenVorschau, Lesefortschritt, UebersichtVorschau } from "../ui/Projektvorschau";
-import "../features/projects/projects.css";
-import { Building2, ArrowRight, ChevronLeft, FolderOpen, Layers, PlayCircle, Sparkles, Cloud } from "../ui/icons";
+import { openProject } from "../store/nav";
+import { VerbindungsListe } from "../ui/Projektvorschau";
+import { ArrowRight, ChevronLeft, FolderOpen, Layers, PlayCircle, Sparkles, Cloud } from "../ui/icons";
 import { getMode, getState, mutate, resetSignedOut, startDemo, startReal, useSelect, useStateOf } from "../store/store";
 import { useSyncProgress, type SyncProgress } from "../graph/progress";
 import { lastLogReason, retryActivity, stalled, useActivities, type Activity } from "../platform/activity";
@@ -24,7 +22,7 @@ import { useMicrosoftSignIn } from "../platform/session";
 import { toast } from "../store/ui";
 import { Toasts } from "./Overlays";
 import { useMobile } from "../ui/primitives";
-import { WindowControls, useWindowDrag } from "./WindowControls";
+import { WindowControls } from "./WindowControls";
 import { TourMedia } from "../features/onboarding/firstrun/shared";
 import { ConnectPanel, ConnectPreview, LocalStart, afterSignIn, canStartLocal, clientIdOf, itRequest, signInError, simulatedConsent } from "../features/onboarding/firstrun/Connect";
 import { ConsentPanel, LegalLine, consentApi, simulatedSignInError } from "../features/onboarding/firstrun/Consent";
@@ -128,8 +126,6 @@ export default function SignIn({ connecting = false }: { connecting?: boolean })
     startDemo();
     void afterSignIn("demo");
   };
-
-  if (connecting && vorschau) return <ErsteProjekte v={vorschau} mobile={mobile} />;
 
   return (
     <div className={`welcome${mobile ? " is-mobile" : ""}`} data-tauri-drag-region>
@@ -256,7 +252,7 @@ export default function SignIn({ connecting = false }: { connecting?: boolean })
             </>
           )}
         </div>
-        {stage === "consent" && !connecting ? !mobile && <ConnectPreview guide={guide} /> : stage === "connect" && !connecting ? !mobile && <ConnectPreview /> : <TourMedia id="projects" label={t("welcome.title")} className="welcome-media" />}
+        {connecting && vorschau ? <VerbindungsListe v={vorschau} oeffnen={openProject} /> : stage === "consent" && !connecting ? !mobile && <ConnectPreview guide={guide} /> : stage === "connect" && !connecting ? !mobile && <ConnectPreview /> : <TourMedia id="projects" label={t("welcome.title")} className="welcome-media" />}
       </div>
       {/* Meldungen der Schritte (Consent/Connect: Link kopiert, Fehler …) – die angemeldete Oberfläche hat ihre eigenen */}
       <Toasts />
@@ -343,54 +339,5 @@ function ConnectingProgress() {
         </div>
       )}
     </>
-  );
-}
-
-// Die Verbindungsseite bleibt bis zur Einrichtung aktiv. Keine Befehle der normalen
-// Arbeitsfläche einhängen, solange es noch keine Person und keinen vollständigen Stand gibt.
-function ErsteProjekte({ v, mobile }: { v: NonNullable<ReturnType<typeof useVorschau>>; mobile: boolean }) {
-  const [offen, setOffen] = useState(false);
-  const drag = useWindowDrag();
-  const oeffnen = (projectId: string) => navigate({ projectId, scope: "company" });
-  const liste = <LeistenVorschau handy={mobile} q="" oeffnen={oeffnen}>{null}</LeistenVorschau>;
-  const zeilen = <UebersichtVorschau handy={mobile} v={v} q="" sort={{ key: "number", dir: 1 }} oeffnen={oeffnen} />;
-  return (
-    <div className="app no-timebar" data-ui-root>
-      <header className="titlebar" onMouseDown={drag}>
-        {mobile ? (
-          <button type="button" className="titlebar-context" onClick={() => setOffen(true)} aria-label={t("shell.chooseAreaOrProject")}>
-            <Building2 size={16} />{t("common.projects")}
-          </button>
-        ) : <div className="brand"><BrandMark /></div>}
-        <span className="titlebar-spacer" />
-        {isNative && <WindowControls />}
-      </header>
-      <div className="workspace">
-        {!mobile ? (
-          <div className="sidebar-slot" style={{ width: 304 }}>
-            <aside className="sidebar" aria-label={t("common.projects")}>
-              <div className="sidebar-section"><div className="sidebar-head"><span className="sidebar-title">{t("common.projects")}</span></div></div>
-              <div className="sidebar-list">{liste}</div>
-            </aside>
-          </div>
-        ) : offen && (
-          <DrawerRahmen close={() => setOffen(false)}>
-            <div className="mdrawer-scroll">{liste}</div>
-          </DrawerRahmen>
-        )}
-        <main className="main" aria-label={t("common.projects")}>
-          <div className={mobile ? "pv-mlist" : "pv-scroll"}>
-            {mobile ? zeilen : (
-              <table className="app-table pv-table">
-                <thead><tr><th className="pv-col-name">{t("common.project")}</th><th>{t("shell.number")}</th><th colSpan={9} /></tr></thead>
-                <tbody>{zeilen}</tbody>
-              </table>
-            )}
-            <Lesefortschritt v={v} />
-          </div>
-          <div className="sidebar-empty"><ConnectingProgress /></div>
-        </main>
-      </div>
-    </div>
   );
 }

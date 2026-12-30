@@ -23,6 +23,30 @@ function zeilenProps(v: Vorschau, z: VorschauZeile, oeffnen: (id: string) => voi
   };
 }
 
+// Bis zur Einrichtung bleibt die Verbindungsseite stehen. Die Reihenfolge des Eingangs
+// hält die Zeilen beim Nachladen an Ort und Stelle.
+export function VerbindungsListe({ v, oeffnen }: { v: Vorschau; oeffnen: (id: string) => void }) {
+  return (
+    <div className="welcome-projects">
+      <div className="welcome-project-list" role="group" aria-label={t("common.projects")}>
+        <Windowed count={v.zeilen.length} estimate={48} render={(i) => {
+          const z = v.zeilen[i]!;
+          const props = zeilenProps(v, z, oeffnen);
+          return (
+            <button type="button" className="welcome-project" key={z.id} {...props}>
+              <ProjectIcon project={z} />
+              <span className="app-ellipsis">{z.name}</span>
+              <span className="app-secondary app-num">{z.number}</span>
+              {props["aria-busy"] && <Loading inline />}
+            </button>
+          );
+        }} />
+      </div>
+      <Lesefortschritt v={v} />
+    </div>
+  );
+}
+
 export function LeistenVorschau({ handy, q, oeffnen, children }: {
   handy?: boolean; q: string; oeffnen: (id: string) => void; children: ReactNode;
 }) {

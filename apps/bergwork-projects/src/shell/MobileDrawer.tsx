@@ -218,7 +218,7 @@ export default function MobileDrawer() {
   );
 }
 
-export function DrawerRahmen({ close, children }: { close: () => void; children: React.ReactNode }) {
+function DrawerRahmen({ close, children }: { close: () => void; children: React.ReactNode }) {
   // Zurück (Taste/Geste) und Esc schließen die Schublade; früher in App.tsx (Startpfad)
   useBackLayer(true, close);
   useEffect(() => {
