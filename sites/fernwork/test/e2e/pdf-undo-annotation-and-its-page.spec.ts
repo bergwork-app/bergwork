@@ -74,6 +74,8 @@ for (const [kind, selector] of Object.entries(KINDS)) test(`a ${kind} of the fil
   expect(wordsIn(whole.path)).toBe(3);
   await uploadPdf(page, whole.path);
   await expect(page.locator('.oo-pdf-viewport')).toHaveAttribute('data-pdf-session-status', 'open', { timeout: 60_000 });
+  // The reopened file starts in Pan (b0aa8ff). Inspect the stamp's edit target in Select as before.
+  await selectPdfTool(page, 'Select');
   await go();
   await expect(on).toHaveCount(1);
 });

@@ -478,7 +478,9 @@ export function createGraphHttp(options: GraphHttpOptions): GraphTransport {
           continue;
         }
         const out = { status: 0, headers: {}, body: networkError(error) };
-        logGraphFailure({ method: "PUT", path: "/uploadSession" }, out);
+        const req = { method: "PUT", path: "/uploadSession" } as const;
+        logGraphFailure(req, out);
+        options.onRequest?.(req, out);
         return out;
       }
       const res = timed.res;
@@ -498,7 +500,9 @@ export function createGraphHttp(options: GraphHttpOptions): GraphTransport {
       } finally {
         timed.done();
       }
-      logGraphFailure({ method: "PUT", path: "/uploadSession" }, out);
+      const req = { method: "PUT", path: "/uploadSession" } as const;
+      logGraphFailure(req, out);
+      options.onRequest?.(req, out);
       return out;
     }
   }
@@ -513,7 +517,9 @@ export function createGraphHttp(options: GraphHttpOptions): GraphTransport {
       return { status: 0, headers: {}, body: networkError(error) };
     }
     try {
-      return { status: timed.res.status, headers: pick(timed.res.headers), body: await readBody(timed.res, "json") };
+      const out = { status: timed.res.status, headers: pick(timed.res.headers), body: await readBody(timed.res, "json") };
+      options.onRequest?.({ method: "GET", path: "/uploadSession" }, out);
+      return out;
     } catch (error) {
       return { status: 0, headers: {}, body: networkError(error) };
     } finally {

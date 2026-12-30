@@ -33030,7 +33030,26 @@ function App({ shell = null, siteMenu = null }) {
     viewport.addEventListener('pointerup', up);
     viewport.addEventListener('pointercancel', up);
     viewport.addEventListener('mousedown', noAutoscroll, true);
+    // On Linux a middle click also pastes the text marked last, in any program. The button moves the view here, so that
+    // paste is dropped, unless the click went into the field being typed in. A key or another press in between: a real Paste.
+    let middlePress = false;
+    const pressed = event => {
+      const field = event.target?.closest?.('input, textarea, [contenteditable="true"]');
+      middlePress = event.button === 1 && Boolean(rootRef.current?.contains(event.target)) && !(field && field === document.activeElement);
+    };
+    const keyPressed = () => { middlePress = false; };
+    const noMiddlePaste = event => {
+      if (!middlePress) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    window.addEventListener('pointerdown', pressed, true);
+    window.addEventListener('keydown', keyPressed, true);
+    window.addEventListener('paste', noMiddlePaste, true);
     return () => {
+      window.removeEventListener('pointerdown', pressed, true);
+      window.removeEventListener('keydown', keyPressed, true);
+      window.removeEventListener('paste', noMiddlePaste, true);
       viewport.removeEventListener('pointerdown', down, true);
       viewport.removeEventListener('pointermove', move);
       viewport.removeEventListener('pointerup', up);
@@ -33897,7 +33916,11 @@ function App({ shell = null, siteMenu = null }) {
             document.activeElement?.matches('.oo-pdf-form-input'))) event.preventDefault();
       }}
       onInputCapture={noteTyping}
-      onKeyDownCapture={typingKey}
+      onKeyDownCapture={event => {
+        // Saving a restored selection creates no typing to undo. The document owns the
+        // style step until the first input removes the editor from restoredMarks.
+        if (!restoredMarks.current.has(event.target)) typingKey(event);
+      }}
       onBlurCapture={event => {
         const field = event.target;
         forgetTypingPoint(field);

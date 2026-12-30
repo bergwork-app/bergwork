@@ -175,6 +175,38 @@ describe("tauriPlatform", () => {
       expect(rufe[2]!.payload).toEqual({ id: rufe[0]!.headers["x-bergwork-transfer"] });
     });
 
+    it("holt große DXF-Vorschauen in Stücken und räumt auch bei Lesefehlern auf", async () => {
+      for (const fehler of [false, true]) {
+        const rufe = mitschneiden((cmd, p) => {
+          if (cmd === "preview_dwg") return { size: gross.length, mtimeMs: 1 };
+          if (cmd !== "transfer_read_part") return null;
+          if (fehler) throw "abgebrochen";
+          return gross.slice(p.offset as number, Number(p.offset) + Number(p.length)).buffer;
+        });
+        const lesen = tauriPlatform().files!.preview!.dwgToDxf("a.dwg");
+        if (fehler) await expect(lesen).rejects.toBe("abgebrochen");
+        else {
+          const bytes = await lesen;
+          expect(bytes.length).toBe(gross.length);
+          expect(bytes.every((v, i) => v === gross[i])).toBe(true);
+        }
+        const id = (rufe[0]!.payload as { id: string }).id;
+        expect(id).toBeTruthy();
+        expect(rufe[0]!.payload).toEqual({ path: "a.dwg", max: MIB, id });
+        expect(rufe.slice(1, -1).map((r) => r.payload)).toEqual((fehler ? [0] : [0, MIB, 2 * MIB]).map((offset) => ({
+          id, offset, length: Math.min(MIB, gross.length - offset), stamp: { size: gross.length, mtimeMs: 1 },
+        })));
+        expect(rufe.at(-1)?.cmd).toBe("transfer_drop");
+        expect(rufe.at(-1)?.payload).toEqual({ id });
+      }
+    });
+
+    it("kleine DXF-Vorschau bleibt eine einzelne Antwort", async () => {
+      const rufe = mitschneiden(() => [48, 10]);
+      expect(await tauriPlatform().files!.preview!.dwgToDxf("a.dwg")).toEqual(new Uint8Array([48, 10]));
+      expect(rufe.map((r) => r.cmd)).toEqual(["preview_dwg"]);
+    });
+
     it("liest große Dateien in Stücken und fängt bei einer Änderung von vorn an", async () => {
       let geaendert = true;
       const rufe = mitschneiden((cmd, p) => {

@@ -57,7 +57,6 @@
       "oo-pdf-zoom-host"
     ],
     "src/pdf-tools-shell.jsx": [
-      "oo-pdf-color-well-label",
       "oo-pdf-fullscreen-control",
       "oo-pdf-info-note",
       "oo-pdf-multi-group",

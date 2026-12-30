@@ -58,9 +58,9 @@ pub fn files_read_range(path: PathBuf, offset: u64, length: u64, roots: State<'_
 
 #[tauri::command(async)]
 #[allow(clippy::needless_pass_by_value)]
-pub fn preview_dwg(path: PathBuf, roots: State<'_, Roots>) -> Result<Response, String> {
+pub fn preview_dwg(path: PathBuf, id: String, max: u64, roots: State<'_, Roots>) -> Result<Response, String> {
     check(&path, &roots, false)?;
-    crate::dwg::to_dxf(&path).map(Response::new)
+    crate::uebergabe::antwort(&id, crate::dwg::to_dxf(&path)?, max).map_err(|e| e.to_string())
 }
 
 #[tauri::command(async)]

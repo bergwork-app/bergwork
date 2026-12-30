@@ -75,6 +75,9 @@ for (const pageAngle of [0, 90]) {
       }
       const object = page.locator(kind === 'text' ? '.oo-pdf-textbox' : kind === 'image' ? '.oo-pdf-imagebox' : '.oo-pdf-native-object.type-path').first();
       await object.click();
+      // The revision can precede the rotated page's hit test. Opening the panel before
+      // the click has selected its object opens Layers instead of Properties.
+      await expect(object).toHaveAttribute('aria-pressed', 'true');
       await openLayers(page);
       await openPropertySection(page.locator('.oo-pdf-layer-item.is-active'), 'Position & size');
       const input = page.getByLabel('Angle (°)').last();
