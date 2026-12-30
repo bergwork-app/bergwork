@@ -50,7 +50,7 @@ test('without a connection for that program the PDF is saved all the same, only 
   await (await download).saveAs(file);
   expect(refused, 'the program was asked for').toBeGreaterThan(0);
   expect(await extractPdfText(readFileSync(file))).toContain('KEEP A NEW');
-  await expect(page.getByText('the saved PDF is larger than usual')).toBeVisible();
+  await expect(page.getByText('The file is a little larger than usual.')).toBeVisible();
   // The larger file is a whole PDF: another program finds no fault in it, and it opens here with the change.
   expect(execFileSync('qpdf', ['--check', file], { encoding: 'utf8' })).toContain('No syntax or stream encoding errors found');
   const again = await page.context().newPage();
@@ -59,3 +59,42 @@ test('without a connection for that program the PDF is saved all the same, only 
   await selectAllObjects(again);
   await expect(again.locator('.oo-pdf-textbox[data-source-text="KEEP A NEW"]').first()).toBeVisible({ timeout: 30_000 });
 });
+
+// Hold the asynchronous start of the already compiled module. The PDFium
+// session runs in a worker and is unaffected by this page-only hook.
+for (const gtk of [true, false]) {
+  test(gtk ? 'WebKitGTK starts the packer synchronously' : 'a stalled packer still saves the changed PDF once', async ({ page }, testInfo) => {
+    await openSmall(page, testInfo);
+    await page.clock.install();
+    await page.evaluate(gtk => {
+      if (gtk) Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 Safari/605.1.15' });
+      const calls = { sync: 0, async: 0 };
+      Object.assign(window, { packStarts: calls });
+      WebAssembly.Instance = new Proxy(WebAssembly.Instance, {
+        construct(target, args) {
+          calls.sync++;
+          return Reflect.construct(target, args);
+        },
+      });
+      WebAssembly.instantiate = new Proxy(WebAssembly.instantiate, {
+        apply(target, receiver, args) {
+          if (!(args[0] instanceof WebAssembly.Module)) return Reflect.apply(target, receiver, args);
+          calls.async++;
+          return new Promise(() => {});
+        },
+      });
+    }, gtk);
+    await change(page);
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Save PDF', exact: true }).first().click();
+    await expect.poll(() => page.evaluate(() => (window as any).packStarts)).toEqual(
+      gtk ? { sync: 1, async: 0 } : { sync: 0, async: 1 },
+    );
+    if (!gtk) await page.clock.fastForward(15_001);
+    const file = testInfo.outputPath('changed.pdf');
+    await (await download).saveAs(file);
+    expect(await extractPdfText(readFileSync(file))).toContain('KEEP A NEW');
+    expect(execFileSync('qpdf', ['--check', file], { encoding: 'utf8' })).toContain('No syntax or stream encoding errors found');
+    await expect(page.getByText('The file is a little larger than usual.')).toHaveCount(gtk ? 0 : 1);
+  });
+}

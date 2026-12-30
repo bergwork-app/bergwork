@@ -106,6 +106,6 @@ for (const packed of [true, false]) test(`a note written and deleted again is no
   await settle(page);
   await expect(own).toHaveCount(1);
   const clean = await save(page, 'note-deleted');
-  if (!packed) await expect(page.getByText('the saved PDF is larger than usual').first()).toBeVisible();
+  if (!packed) await expect(page.getByText('The file is a little larger than usual.').first()).toBeVisible();
   expect(holds(clean.path, 'Notizwort4711')).toBe(false);
 });

@@ -242,7 +242,7 @@ import { standardFontFallback } from './pdf-editor/text/standard-font-fallback.j
 import { holdsTypedText, nextFontQuestion, offeredFace } from './pdf-editor/model/font-question.js';
 import { createPrintTurns } from './pdf-editor/rendering/print-turns.js';
 import { drawPdfJsLinkBorders } from './pdf-editor/rendering/pdfjs-link-borders.js';
-import { canPrintPdfNatively, printPdfAsImages, printPdfBytesNatively, printPdfThroughHost } from './pdf-editor/rendering/print-document.js';
+import { canPrintPdfNatively, isWebKitGtk, printPdfAsImages, printPdfBytesNatively, printPdfThroughHost } from './pdf-editor/rendering/print-document.js';
 import {
   FORM_CHECKED, FORM_UNCHECKED, formFieldLabel, formFieldsHolding, readableFieldName, formValueFor, formValuesWithChange, formWidgetFontSize,
   formValuesWithQueue, formWidgetFromAnnotation, hasFormValueChanges, nearbyLabelForWidget, nonFillableFormField,
@@ -11953,12 +11953,31 @@ async function materializeCurrentPdfBytes(doc, options = {}) {
 
 let pdfToolkitPromise = null;
 
+// pdfstudio 0.4 creates a fresh qpdf instance for each job. Under load
+// WebKitGTK can leave the asynchronous start pending for minutes even
+// after compilation. Change only this runner's Emscripten hook. Keep its
+// options object intact because preRun reads the filesystem from it.
+function preparePdfToolkit(toolkit) {
+  if (!isWebKitGtk(navigator.userAgent)) return toolkit;
+  const { runner } = toolkit;
+  const { createModule, compiled } = runner;
+  runner.createModule = options => {
+    options.instantiateWasm = (imports, receive) => {
+      receive(new WebAssembly.Instance(compiled, imports), compiled);
+      return {};
+    };
+    return createModule(options);
+  };
+  return toolkit;
+}
+
 async function getPdfToolkit() {
   if (!pdfToolkitPromise) {
     // Beside the scripts that ask for it, not after them: three round trips in a row are seconds on a slow line.
     void fetch(PDF_QPDF_WASM_URL).then(response => response.arrayBuffer()).catch(() => {});
     pdfToolkitPromise = import('pdfstudio')
       .then(({ createPdfToolkit }) => createPdfToolkit({ wasmUrl: PDF_QPDF_WASM_URL }))
+      .then(preparePdfToolkit)
       .catch(error => {
         pdfToolkitPromise = null;
         throw error;
@@ -11982,37 +12001,39 @@ async function mergePdfBytes(toolkit, parts) {
 // not recompressed: on a 96-page report that saved about 1 % more but made
 // the pass several times slower than the plain repair pass it replaces.
 // Bytes whose signature still matches its /ByteRange are returned untouched.
-const PACKING_LOAD_LIMIT_MS = 15_000;
-// qpdf for the end of a save, or null when it does not arrive. Usually it is there (fetched after the first change).
-async function toolkitForPacking() {
-  const notice = window.setTimeout(() => showToast('Loading a part of the editor to finish the PDF…', 'info'), 700);
-  let limit = 0;
-  try {
-    return await Promise.race([getPdfToolkit(), new Promise(resolve => { limit = window.setTimeout(() => resolve(null), PACKING_LOAD_LIMIT_MS); })]);
-  } catch (error) {
-    console.warn('[pdf] qpdf unavailable, saved without packing', error);
-    return null;
-  } finally {
-    window.clearTimeout(notice);
-    window.clearTimeout(limit);
-  }
-}
+const PACKING_LIMIT_MS = 15_000;
+const unpackedExports = new WeakSet();
 
 async function packExportPdfBytes(bytes) {
   const source = asUint8Array(bytes);
   if (!source.byteLength || pdfBytesHaveIntactSignature(source)) return source;
-  const toolkit = await toolkitForPacking();
-  if (!toolkit) {
-    // Packing only makes the file smaller. Without it the save is complete, and it does not fail for a lost connection.
-    showToast('Part of the editor could not be loaded, so the saved PDF is larger than usual. Its content is complete.', 'info', 8000);
+  const notice = window.setTimeout(() => showToast('Loading a part of the editor to finish the PDF…', 'info'), 700);
+  let limit;
+  // Only this optional, lossless pass may time out. Repair, encryption,
+  // redaction and other required operations must still succeed in full.
+  const timeout = new Promise(resolve => { limit = window.setTimeout(() => resolve(null), PACKING_LIMIT_MS); });
+  try {
+    const toolkit = await Promise.race([getPdfToolkit().catch(error => {
+      console.warn('[pdf] qpdf unavailable, saved without packing', error);
+      return null;
+    }), timeout]);
+    window.clearTimeout(notice);
+    if (toolkit) {
+      const packed = await Promise.race([toolkit.raw([source], [
+        '--compress-streams=y',
+        '--object-streams=generate',
+        '$in0',
+        '$out',
+      ]), timeout]);
+      if (packed !== null) return asUint8Array(packed);
+    }
+    // Tell the user only after the actual write or download succeeds.
+    unpackedExports.add(source);
     return source;
+  } finally {
+    window.clearTimeout(notice);
+    window.clearTimeout(limit);
   }
-  return asUint8Array(await toolkit.raw([source], [
-    '--compress-streams=y',
-    '--object-streams=generate',
-    '$in0',
-    '$out',
-  ]));
 }
 
 // PDF/A-2b (-3b with attachments) from finished export bytes. qpdf
@@ -28301,6 +28322,9 @@ function App({ shell = null, siteMenu = null }) {
       } else if (report?.summary?.xfaRemoved) {
         showToast(`${saved ? 'PDF saved' : 'Download started'}. ${pdfXfaRemovedNotice()}`, 'info', undefined, { scope: documentId });
 
+      } else if (unpackedExports.has(bytes) && !leftOut) {
+        showToast(saved ? 'Saved. The file is a little larger than usual.' : 'Download started. The file is a little larger than usual.',
+          'info', 8000, { scope: documentId });
       } else if (!leftOut) {
         showToast(saved ? 'PDF saved.' : 'Download started.', 'success', undefined, { scope: documentId });
       }
@@ -34196,6 +34220,7 @@ function App({ shell = null, siteMenu = null }) {
         ) : (
           <CommentSaveButton.Provider value={typingSave}>
           <PdfViewport
+            pagesPanelOpen={pagesPanelOpen}
             pictureCrop={pictureCrop}
             doc={activeDoc}
             zoom={zoom}
@@ -34916,6 +34941,7 @@ function AddPageDialog({ open, doc, activePage, placement: requestedPlacement = 
 
 function PdfViewport(props) {
   const {
+    pagesPanelOpen,
     pictureCrop,
     doc,
     zoom,
@@ -35089,11 +35115,17 @@ function PdfViewport(props) {
     end: Math.min(doc.pages.length - 1, PDF_RENDER_PAGE_BUFFER * 2),
   }));
 
+  // While sorting dense sheets, preloading three more editors on each side
+  // builds thousands of invisible text handles at every intermediate stop.
+  // Keep the current sheet mounted as it moves, plus the viewport and a margin.
+  const sortingDensePages = pagesPanelOpen && doc.pages.some(page =>
+    pdfiumSession.runtime?.pageInspections.get(page.id)?.objects?.length >= DENSE_NATIVE_OVERLAY_MIN_OBJECTS);
   const updateRenderRange = useCallback(() => {
     const viewport = viewportRef.current;
     if (!viewport || !doc.pages.length) return;
     const viewportRect = viewport.getBoundingClientRect();
-    const preloadPx = viewport.clientHeight * 1.8;
+    const preloadPx = viewport.clientHeight * (sortingDensePages ? 0.5 : 1.8);
+    const buffer = sortingDensePages ? 0 : PDF_RENDER_PAGE_BUFFER;
     const topLimit = viewportRect.top - preloadPx;
     const bottomLimit = viewportRect.bottom + preloadPx;
     let first = Infinity;
@@ -35110,14 +35142,17 @@ function PdfViewport(props) {
       first = clamp(activePage, 0, doc.pages.length - 1);
       last = first;
     }
+    // Scrolling can change the active page while a field still holds a draft.
+    const focusedPageId = viewport.ownerDocument.activeElement?.closest('.oo-pdf-sheet')?.dataset.pageId;
     const next = {
-      start: clamp(first - PDF_RENDER_PAGE_BUFFER, 0, doc.pages.length - 1),
-      end: clamp(last + PDF_RENDER_PAGE_BUFFER, 0, doc.pages.length - 1),
+      focusedPageId,
+      start: clamp(first - buffer, 0, doc.pages.length - 1),
+      end: clamp(last + buffer, 0, doc.pages.length - 1),
     };
     setRenderRange(current => (
-      current.start === next.start && current.end === next.end ? current : next
+      current.start === next.start && current.end === next.end && current.focusedPageId === next.focusedPageId ? current : next
     ));
-  }, [activePage, doc.pages.length, viewportRef]);
+  }, [activePage, doc.pages.length, sortingDensePages, viewportRef]);
 
   const scheduleRenderRange = useCallback(() => {
     if (virtualFrameRef.current) return;
@@ -35628,7 +35663,9 @@ function PdfViewport(props) {
           gesture's scaled preview matches the settled layout. */}
       <div className="oo-pdf-page-stack" style={{ '--pdf-page-zoom': Number.isFinite(zoom) && zoom > 0 ? zoom : 1 }}>
         {doc.pages.map((page, index) => {
-          const shouldRender = index >= renderRange.start && index <= renderRange.end;
+          const shouldRender = (index >= renderRange.start && index <= renderRange.end) ||
+            page.id === renderRange.focusedPageId ||
+            (sortingDensePages && (index === activePage || page.id === editingText?.pageId));
           if (!shouldRender) {
             return <PdfPagePlaceholder key={page.id} page={page} pageIndex={index} zoom={zoom} />;
           }
