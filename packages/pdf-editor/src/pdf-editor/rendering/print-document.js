@@ -12,7 +12,7 @@ const HOST_PRINT_MAX_PIXELS = 24e6;
 
 // WebKitGTK (the Linux app, GNOME Web) shows a PDF with a viewer of its own and says so, but a frame with a PDF never sends
 // `load` there: printing waited for it for good, without a word (measured with 2.54.3 on 2026-12-26).
-const isWebKitGtk = agent => /\b(?:Linux|X11)\b/u.test(agent) && /AppleWebKit\//u.test(agent) && !/Chrom(?:e|ium)\/|Android/u.test(agent);
+export const isWebKitGtk = agent => /\b(?:Linux|X11)\b/u.test(agent) && /AppleWebKit\//u.test(agent) && !/Chrom(?:e|ium)\/|Android/u.test(agent);
 
 // Its print puts 90 CSS pixels on an inch of paper, not 96 (a line of 100 mm came out with 106.7 mm).
 const PRINT_UNIT_WEBKITGTK = 90 / 96;
