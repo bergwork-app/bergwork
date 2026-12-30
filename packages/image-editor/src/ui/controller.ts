@@ -156,6 +156,16 @@ export class EditorController {
   statusHints: Partial<Record<Tool, (session: EditorSession) => string>> = {};
   toolIcon: ((tool: Tool) => IconName | null) | null = null;
   openColorPicker: ((background: boolean) => void) | null = null;
+
+  /** The palette is usable from the first frame, even before the painting module is installed. */
+  async showPalettePicker(background: boolean): Promise<void> {
+    const session = this.session;
+    if (!this.openColorPicker) {
+      try { await this.loadFeatureForTool?.('brush'); }
+      catch { return; } // The feature loader reports import failures.
+    }
+    if (!this.disposed && this.session === session) this.openColorPicker?.(background);
+  }
   /** Opens the app's color picker panel for any color (palette, Gradient Map ends…), provided by the painting module. */
   pickColor: ((request: ColorPickRequest) => void) | null = null;
   /** Closes the color picker panel without calling back (its owner finished meanwhile). */
@@ -251,7 +261,8 @@ export class EditorController {
   /** Handles a DOM paste event (⌘V); true when it pasted. */
   private assignedPasteEvent: ((event: ClipboardEvent) => boolean) | null = null;
   get pasteEvent(): ((event: ClipboardEvent) => boolean) | null {
-    return this.assignedPasteEvent ? this.dispatchPasteEvent : null;
+    // Files must be captured during the paste event, even before the selection module registers.
+    return this.dispatchPasteEvent;
   }
   set pasteEvent(value: ((event: ClipboardEvent) => boolean) | null) { this.assignedPasteEvent = value; }
   /** Mirrors the selection for Flip Canvas. */

@@ -40,10 +40,10 @@ export function ToolRail({ controller }: { controller: EditorController }) {
       <div className={styles.palette}>
         <button type="button" className={`${styles.swatch} ${styles.swatchBack}`} style={{ background: color(bg) }}
           aria-label={t('Background color')} title={t('Background color')} disabled={!session.canEditPalette}
-          onClick={() => controller.openColorPicker?.(true)} />
+          onClick={() => void controller.showPalettePicker(true)} />
         <button type="button" className={`${styles.swatch} ${styles.swatchFront}`} style={{ background: color(fg) }}
           aria-label={t('Foreground color')} title={t('Foreground color')} disabled={!session.canEditPalette}
-          onClick={() => controller.openColorPicker?.(false)} />
+          onClick={() => void controller.showPalettePicker(false)} />
         <button type="button" className={styles.paletteMini} style={{ left: 27, top: -3 }} aria-label={t('Swap colors')} title={`${t('Swap colors')} (X)`}
           onClick={() => session.swapPaletteColors()}><Icon name="swap" size={10} /></button>
         <button type="button" className={styles.paletteMini} style={{ left: -1, top: 27 }} aria-label={t('Default colors')} title={`${t('Default colors')} (D)`}
