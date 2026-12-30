@@ -1,17 +1,32 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { pdfVariants } from './support/regression-fixtures';
 import { expect, Page, test } from '@playwright/test';
-import { clickAndDownload, openPdfTools, REPO_ROOT, selectAllObjects, uploadPdf, MISSING_PRIVATE_PDF, privatePdf } from './util';
+import { clickAndDownload, openPdfTools, selectAllObjects, uploadPdf } from './util';
 
 const cases = [
-  { file: 'questionnaire', selectionSuffix: ':txt:64-65-66' },
-  { file: 'schedule', selectionSuffix: ':txt:24' },
-];
+  { file: 'questionnaire', text: 'Which option fits?', items: [64, 65, 66] },
+  { file: 'schedule', text: 'Opening session', items: [24] },
+] as const;
+
+// The local cases identified their line by PDF.js item indices. The DOM now
+// uses PDFium stable IDs, so read that line from the optional file at runtime.
+async function localLine(page: Page, path: string, indices: readonly number[]): Promise<string> {
+  return page.evaluate(async ({ data, indices }) => {
+    const pdf = await (window as any).pdfjsLib.getDocument({
+      data: Uint8Array.from(atob(data), c => c.charCodeAt(0)),
+    }).promise;
+    try {
+      const first = await pdf.getPage(1);
+      const content = await first.getTextContent({ wholeRuns: true });
+      return indices.map(index => content.items[index].str).join('').replace(/\s+/gu, '');
+    } finally {
+      await pdf.destroy();
+    }
+  }, { data: readFileSync(path).toString('base64'), indices });
+}
 
 const revision = (page: Page) => page.evaluate(() => Number((window as any).__fernworkPdfSession?.revision || 0));
-const historyDepth = (page: Page) => page.evaluate(
-  () => Number((window as any).__fernworkDebugLog?.snapshot?.()?.pdf?.history?.past ?? 0),
-);
+const historyDepth = async (page: Page) => Number(await page.locator('.oo-pdf-shell').getAttribute('data-history-depth'));
 
 async function committed(page: Page, action: () => Promise<void>) {
   const before = await revision(page);
@@ -65,11 +80,8 @@ async function changedPixelRatio(page: Page, baseline: Buffer, candidate: Buffer
 }
 
 test.describe('Text transform history', () => {
-  for (const { file, selectionSuffix } of cases) {
-    const fixture = privatePdf(file);
-
-    test(`undo restores the reported text object in ${file}`, async ({ page }) => {
-      test.skip(!existsSync(fixture), MISSING_PRIVATE_PDF);
+  for (const { file, text, items } of cases) for (const variant of pdfVariants(file)) {
+    test(`undo restores the reported text object in ${file}${variant.suffix}`, async ({ page }, info) => {
       test.setTimeout(120_000);
       await page.addInitScript(() => {
         localStorage.clear(); if (!globalThis.document.cookie.includes('oo-test-editor-defaults=1')) { localStorage.setItem('oo-pdf-snap', 'off'); localStorage.setItem('oo-pdf-mini-toolbar', 'off'); }
@@ -77,10 +89,22 @@ test.describe('Text transform history', () => {
         localStorage.setItem('oo-cookie-dismissed-v1', '1');
       });
       await openPdfTools(page, 'document');
-      await uploadPdf(page, fixture);
+      const path = await variant.open(page, info);
+      await uploadPdf(page, path);
       await selectAllObjects(page);
 
-      const target = page.locator(`.oo-pdf-sheet[data-page-index="0"] .oo-pdf-textbox[data-selection-key$="${selectionSuffix}"]`).first();
+      const boxes = page.locator('.oo-pdf-sheet[data-page-index="0"] .oo-pdf-textbox');
+      let selector = `[data-current-text="${text}"]`;
+      if (!variant.generated) {
+        const packed = await localLine(page, path, items);
+        expect(packed).not.toBe('');
+        const findKey = () => boxes.evaluateAll((nodes, value) =>
+          nodes.find(node => node.getAttribute('data-current-text')?.replace(/\s+/gu, '') === value)
+            ?.getAttribute('data-selection-key'), packed);
+        await expect.poll(findKey, { timeout: 30_000 }).toBeTruthy();
+        selector = `[data-selection-key="${await findKey()}"]`;
+      }
+      const target = boxes.and(page.locator(selector)).first();
       await expect(target).toBeVisible({ timeout: 30_000 });
       await target.focus();
       await target.click({ force: true });
@@ -98,6 +122,10 @@ test.describe('Text transform history', () => {
       await committed(page, () => page.keyboard.press('Shift+ArrowRight'));
 
       await expect.poll(() => historyDepth(page)).toBe(startDepth + 8);
+      if (variant.generated) {
+        const rotated = await exportPdf(page, `text-undo-rotated-${file}`);
+        expect(await changedPixelRatio(page, baseline, rotated)).toBeGreaterThan(0.002);
+      }
       const undo = page.getByRole('button', { name: 'Undo', exact: true });
       for (let index = 0; index < 8; index += 1) {
         await committed(page, () => undo.click());

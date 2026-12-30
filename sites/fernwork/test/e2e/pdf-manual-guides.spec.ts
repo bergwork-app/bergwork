@@ -267,15 +267,23 @@ test.describe('Manual rulers and drawing guides', () => {
     expect(handleBox!.y + handleBox!.height).toBeLessThanOrEqual(760);
     if (width === 390) {
       const session = await page.context().newCDPSession(page);
-      // A raw touch does not wait for the guide insertion or the drawer's closing motion.
-      const topRuler = sheet.getByRole('button', { name: /Top ruler/ });
-      await expect(topRuler).toHaveAttribute('aria-disabled', 'false');
-      await topRuler.tap({ trial: true, position: { x: 100, y: 22 } });
-      const topRulerBox = await topRuler.boundingBox();
-      const overlay = await sheet.locator('.oo-pdf-placement-overlay').boundingBox();
-      expect(topRulerBox && overlay).toBeTruthy();
-      const start = { x: topRulerBox!.x + 100, y: topRulerBox!.y + 22 };
-      const end = { x: overlay!.x + 100, y: overlay!.y + 120 };
+      // The drawer can still cover the ruler as it slides away. A trial tap retries by
+      // scrolling the ruler to the bottom, putting the second finger outside the viewport.
+      const rulerDrag = async () => {
+        const topRuler = sheet.getByRole('button', { name: /Top ruler/ });
+        await expect(topRuler).toHaveAttribute('aria-disabled', 'false');
+        await expect.poll(() => topRuler.evaluate(node => {
+          const box = node.getBoundingClientRect();
+          return node.contains(document.elementFromPoint(box.left + 100, box.top + 22));
+        })).toBe(true);
+        const box = (await topRuler.boundingBox())!;
+        const overlay = (await sheet.locator('.oo-pdf-placement-overlay').boundingBox())!;
+        const end = { x: overlay.x + 100, y: overlay.y + 120 };
+        expect(end.x + 40).toBeLessThan(width);
+        expect(end.y + 40).toBeLessThan(760);
+        return { start: { x: box.x + 100, y: box.y + 22 }, end };
+      };
+      const { start, end } = await rulerDrag();
       const beforeTouchRevision = await revision(page);
       try {
       // A second contact represents a pinch/multi-touch intent. It must cancel
@@ -304,13 +312,7 @@ test.describe('Manual rulers and drawing guides', () => {
       await expect(page.getByRole('button', { name: 'Redo', exact: true })).toHaveCount(0);
       await expect(sheet.locator('[data-pdf-manual-guide]')).toHaveCount(1);
       await expect(page.locator('.oo-pdf-shell')).not.toHaveClass(/is-live-committing/);
-      const repeatedTopRuler = sheet.getByRole('button', { name: /Top ruler/ });
-      await expect(repeatedTopRuler).toHaveAttribute('aria-disabled', 'false');
-      const repeatedTopRulerBox = await repeatedTopRuler.boundingBox();
-      const repeatedOverlay = await sheet.locator('.oo-pdf-placement-overlay').boundingBox();
-      expect(repeatedTopRulerBox && repeatedOverlay).toBeTruthy();
-      const repeatedStart = { x: repeatedTopRulerBox!.x + 100, y: repeatedTopRulerBox!.y + 22 };
-      const repeatedEnd = { x: repeatedOverlay!.x + 100, y: repeatedOverlay!.y + 120 };
+      const { start: repeatedStart, end: repeatedEnd } = await rulerDrag();
       await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...repeatedStart, id: 3 }] });
       await page.waitForTimeout(18);
       await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...repeatedEnd, id: 3 }] });

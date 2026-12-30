@@ -1,3 +1,4 @@
+import { pdfVariants } from './support/regression-fixtures';
 import { test, expect, Page, Locator } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -36,7 +37,6 @@ async function openRealPdf(page: Page, path: string) {
 
 const PLAN_PDF = privatePdf('cad-plan');
 const LETTER_PDF = privatePdf('office-letter');
-const REPORT_PDF = privatePdf('processing-report');
 const AH77_PDF = process.env.FERNWORK_AH77_PDF || '';
 const STATEFUL_PDF = join(process.cwd(), 'test', 'fixtures', 'true-edit-colored-background.pdf');
 const OUT_DIR = join(ARTIFACTS, 'live-edit-real-regressions');
@@ -1605,12 +1605,12 @@ test.describe('real PDF live-edit regressions', () => {
     await screenshotEditor(page, 'letter-text-style-reopened.png');
   });
 
-  test('replaces a selected word in a Chromium CID title without retaining the old glyphs', async ({ page }) => {
-    test.skip(!existsSync(REPORT_PDF), MISSING_PRIVATE_PDF);
-    await openRealPdf(page, REPORT_PDF);
+  for (const variant of pdfVariants('processing-report')) test(
+    `replaces a selected word in a Chromium CID title without retaining the old glyphs${variant.suffix}`, async ({ page }, info) => {
+    await openRealPdf(page, await variant.open(page, info));
 
-    const originalTitle = 'Untitled PhotoLab Project';
-    const replacementTitle = 'Untitled PhotoLab Revised';
+    const originalTitle = variant.generated ? 'Annual Review Project' : 'Untitled PhotoLab Project';
+    const replacementTitle = originalTitle.replace('Project', 'Revised');
     const target = await sourceTextBox(page, originalTitle);
     await target.scrollIntoViewIfNeeded();
     await screenshotEditor(page, 'report-title-before.png');
@@ -1646,7 +1646,7 @@ test.describe('real PDF live-edit regressions', () => {
     const exportedText = (await extractPdfText(exported.bytes)).replace(/\s+/g, ' ');
     expect(exportedText).toContain(replacementTitle);
     expect(exportedText).not.toContain(originalTitle);
-    expect(exportedText.match(/Untitled PhotoLab Revised/g) || []).toHaveLength(1);
+    expect(exportedText.split(replacementTitle)).toHaveLength(2);
 
     await uploadPdf(page, exported.path);
     await clickDocTab(page.locator('.oo-pdf-doc-tab').last());
