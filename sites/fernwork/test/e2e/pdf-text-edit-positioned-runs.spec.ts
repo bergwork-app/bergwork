@@ -1,14 +1,14 @@
 import { test, expect, Locator, Page, TestInfo } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { existsSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { PDFDocument, PDFName, StandardFonts } from 'pdf-lib';
-import { openPdfTools, uploadPdf, selectAllObjects, privatePdf, MISSING_PRIVATE_PDF, privateText } from './util';
+import { openPdfTools, uploadPdf, selectAllObjects, privateText } from './util';
 
 // What you see while editing is what you get: a line whose glyphs are placed
 // by TJ offsets, kerning or a run of spaces keeps every unchanged glyph where
 // it was after the commit, and the inline editor paints exactly that layout.
 
-const CAD_PLAN = privatePdf('site-plan');
+import { pdfVariants } from './support/regression-fixtures';
 
 async function positionedFixture(path: string) {
   const doc = await PDFDocument.create();
@@ -221,20 +221,25 @@ test.describe('positioned text runs: preview equals commit', () => {
     }, { message: 'the editor\'s font size is 5 pt at the page zoom', timeout: 10_000 }).toBeCloseTo(0, 1);
   });
 
-  test('real site plan: "(BW)" after the district keeps the column and matches the preview', async ({ page }, testInfo) => {
-    test.skip(!existsSync(CAD_PLAN), MISSING_PRIVATE_PDF);
-    test.setTimeout(300_000);
-    const original = nativeOrigins(CAD_PLAN, privateText('site-plan', 'districtPacked'));
-    await openFixture(page, CAD_PLAN);
-    const editor = await startEditing(page, privateText('site-plan', 'district'));
-    await page.keyboard.press('End');
-    await page.keyboard.type(' (BW)');
-    // A4 like the fixtures.
-    const preview = await positionedPreview(page, editor);
-    await commit(page);
-    const committed = nativeOrigins(await exportPdf(page, 'site-plan-edited', testInfo), `${privateText('site-plan', 'districtPacked')}(BW)`);
-    expectSameOrigins(committed.slice(0, original.length), original, 0.01, 'committed vs original');
-    expect(preview.positioned).toBe(true);
-    expectSameOrigins(preview.glyphs, committed, 0.05, 'preview vs committed');
-  });
+  for (const variant of pdfVariants('site-plan')) {
+    test(`plan label keeps its column and matches the preview${variant.suffix}`, async ({ page }, testInfo) => {
+      test.setTimeout(300_000);
+      const fixture = await variant.open(page, testInfo);
+      const packed = variant.generated ? 'Room:Amber' : privateText('site-plan', 'districtPacked');
+      const original = nativeOrigins(fixture, packed);
+      if (variant.generated) expect(original[5].x - original[4].x).toBeGreaterThan(30);
+      await pinDomEditor(page);
+      await openFixture(page, fixture);
+      const source = variant.generated ? 'Room: Amber' : privateText('site-plan', 'district');
+      const editor = await startEditing(page, source);
+      await page.keyboard.press('End');
+      await page.keyboard.type(' (BW)');
+      const preview = await positionedPreview(page, editor);
+      await commit(page);
+      const committed = nativeOrigins(await exportPdf(page, 'site-plan-edited', testInfo), `${packed}(BW)`);
+      expectSameOrigins(committed.slice(0, original.length), original, 0.01, 'committed vs original');
+      expect(preview.positioned).toBe(true);
+      expectSameOrigins(preview.glyphs, committed, 0.05, 'preview vs committed');
+    });
+  }
 });

@@ -1,15 +1,11 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { pdfVariants } from './support/regression-fixtures';
 import { expect, Page, test } from '@playwright/test';
-import { clickAndDownload, openPdfTools, REPO_ROOT, selectAllObjects, uploadPdf, MISSING_PRIVATE_PDF, privatePdf } from './util';
+import { clickAndDownload, openPdfTools, selectAllObjects, uploadPdf } from './util';
 
-const fixture = privatePdf('chart-page');
 const imageSamples = ['first image sample', 'midpoint image sample'];
 
 const revision = (page: Page) => page.evaluate(() => Number((window as any).__fernworkPdfSession?.revision || 0));
-const historyDepth = (page: Page) => page.evaluate(
-  () => Number((window as any).__fernworkDebugLog?.snapshot?.()?.pdf?.history?.past ?? 0),
-);
+const historyDepth = async (page: Page) => Number(await page.locator('.oo-pdf-shell').getAttribute('data-history-depth'));
 
 async function committed(page: Page, action: () => Promise<void>) {
   const before = await revision(page);
@@ -63,10 +59,8 @@ async function changedPixelRatio(page: Page, baseline: Buffer, candidate: Buffer
 }
 
 test.describe('Image transform history', () => {
-  test.skip(!existsSync(fixture), MISSING_PRIVATE_PDF);
-
-  for (const [sampleIndex, sampleName] of imageSamples.entries()) {
-    test(`undo restores the ${sampleName} to the exported pixel baseline`, async ({ page }) => {
+  for (const variant of pdfVariants('chart-page')) for (const [sampleIndex, sampleName] of imageSamples.entries()) {
+    test(`undo restores the ${sampleName} to the exported pixel baseline${variant.suffix}`, async ({ page }, info) => {
       test.setTimeout(120_000);
       await page.addInitScript(() => {
         localStorage.clear(); if (!globalThis.document.cookie.includes('oo-test-editor-defaults=1')) { localStorage.setItem('oo-pdf-snap', 'off'); localStorage.setItem('oo-pdf-mini-toolbar', 'off'); }
@@ -74,14 +68,16 @@ test.describe('Image transform history', () => {
         localStorage.setItem('oo-cookie-dismissed-v1', '1');
       });
       await openPdfTools(page, 'document');
-      await uploadPdf(page, fixture);
+      await uploadPdf(page, await variant.open(page, info));
       await selectAllObjects(page);
 
+      await expect(page.locator('.oo-pdf-sheet[data-page-index="0"] .oo-pdf-imagebox[data-selection-key]').nth(1)).toBeVisible();
       const imageKeys = await page.locator('.oo-pdf-sheet[data-page-index="0"] .oo-pdf-imagebox[data-selection-key]')
         .evaluateAll(nodes => [...new Set(nodes.filter(node => {
           const rect = node.getBoundingClientRect();
           return !node.classList.contains('is-full-page-object') && Math.max(rect.width, rect.height) >= 4;
         }).map(node => node.getAttribute('data-selection-key')).filter(Boolean))]);
+      expect(imageKeys.length).toBeGreaterThan(1);
       const imageKey = imageKeys[Math.floor(sampleIndex * imageKeys.length / imageSamples.length)];
       expect(imageKey).toBeTruthy();
       const target = page.locator(`.oo-pdf-imagebox[data-selection-key="${imageKey}"]`).first();
@@ -103,6 +99,10 @@ test.describe('Image transform history', () => {
 
       await expect.poll(() => historyDepth(page)).toBe(startDepth + 8);
       const steps = (await historyDepth(page)) - startDepth;
+      if (variant.generated) {
+        const rotated = await exportPdf(page, `image-undo-rotated-${sampleIndex}`);
+        expect(await changedPixelRatio(page, baseline, rotated)).toBeGreaterThan(0.002);
+      }
       const undo = page.getByRole('button', { name: 'Undo', exact: true });
       for (let index = 0; index < steps; index += 1) {
         await committed(page, () => undo.click());
