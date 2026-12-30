@@ -151,7 +151,7 @@ for (const kind of ['ueberschrift', 'fliesstext']) for (const entry of mixed) {
       const shell = document.querySelector<HTMLElement>('.oo-pdf-shell');
       // The history step can finish before its tiles arrive. ApplyStatus keeps the page busy until they do.
       return shell?.dataset.liveCommitCount === '0' && !shell.dataset.picturePending &&
-        !document.querySelector('.oo-pdf-load-overlay, .oo-pdf-textbox textarea');
+        !document.querySelector('.oo-pdf-load-overlay, .oo-pdf-textbox textarea, canvas[data-text-edit-overlay]');
     });
 
     const start = async () => {
