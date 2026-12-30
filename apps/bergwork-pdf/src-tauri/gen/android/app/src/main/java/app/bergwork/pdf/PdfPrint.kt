@@ -91,9 +91,12 @@ internal class PdfPrintAdapter(
   private val file: File,
   private val name: String,
   private val pages: Int,
+  private val started: () -> Unit,
   private val finished: () -> Unit,
 ) : PrintDocumentAdapter() {
   private val main = Handler(Looper.getMainLooper())
+
+  override fun onStart() = started()
 
   override fun onLayout(old: PrintAttributes?, new: PrintAttributes, cancel: CancellationSignal?,
     callback: LayoutResultCallback, extras: Bundle?) {

@@ -27520,7 +27520,7 @@ function App({ shell = null, siteMenu = null }) {
       if (!doc) return;
       if (url) {
         const safe = safeExternalLinkUrl(url);
-        if (!safe) { showToast('This link type is not opened for safety reasons.', 'warning'); return; }
+        if (!safe) { showToast(blockedPdfLinkMessage(), 'warning'); return; }
         if (shell?.openExternal) await shell.openExternal(safe);
         else window.open(safe, '_blank', 'noopener,noreferrer');
         return;
@@ -28068,6 +28068,11 @@ function App({ shell = null, siteMenu = null }) {
       if (activeDoc.protectionRemoved?.kind === 'password' && !await confirmPasswordSave(activeDoc)) {
         return { saved: false, downloaded: false, cancelled: true, documentId };
       }
+      // An app that knows the free memory asks before the bytes are built: later it is too late.
+      if (!requestedOptions.roomAsked && shell?.desktop?.confirmRoomToSave && !await shell.desktop.confirmRoomToSave(activeDoc.name,
+        (activeDoc.sources || []).reduce((sum, source) => sum + (source?.bytes?.byteLength || 0), 0))) {
+        return { saved: false, downloaded: false, cancelled: true, documentId, editVersion: Number(activeDoc.editVersion || 0) };
+      }
       // In the desktop app a document writes to the file it came from, unless Save as asks.
       const knownTarget = !nativeSaveEligible || requestedOptions.pdfa || requestedOptions.chooseTarget ? null
         : nativeSaveHandlesRef.current.get(nativeSaveKey) || shell?.desktop?.saveHandle?.(activeDoc.nativeFile) || null;
@@ -28237,7 +28242,7 @@ function App({ shell = null, siteMenu = null }) {
         if (!still) return { saved: false, downloaded: false, cancelled: true, documentId, editVersion: Number(exportDoc.editVersion || 0) };
         if (getLatestWorkspaceDocument(documentId) !== exportDoc) {
           if (nativeSaveHandle && !requestedOptions.pdfa) nativeSaveHandlesRef.current.set(nativeSaveKey, nativeSaveHandle);
-          return performPdfExport({ ...requestedOptions, chooseTarget: false });
+          return performPdfExport({ ...requestedOptions, chooseTarget: false, roomAsked: true });
         }
       }
       const committedExportCommands = exported
@@ -28288,21 +28293,24 @@ function App({ shell = null, siteMenu = null }) {
         if (!await downloadWithHost(shell, blob, downloadName)) return { saved: false, downloaded: false, cancelled: true, documentId, editVersion: exportVersion };
         downloaded = true;
       }
-      const leftOut = nameChangesLeftOut(documentId, saved ? tr("PDF saved") : tr("Download started"),
+      // A host download resolves after the file was written. It is still a copy, so keep the
+      // original document's saved revision and file binding separate from this message.
+      const written = saved || (downloaded && Boolean(shell?.download));
+      const leftOut = nameChangesLeftOut(documentId, written ? tr("PDF saved") : tr("Download started"),
         saved ? nativeSaveHandle.name || exportDoc.name : downloadName);
       if (pdfa) {
         const fonts = pdfa.report.fontsEmbedded.length;
-        showToast(tr("{v1} as PDF/A-{v2}b{v3}.", { v1: saved ? tr("Saved") : tr("Downloaded"), v2: pdfa.part, v3: pdfa.part === 3 ? tr(' (it has attachments)') : '' }) +
+        showToast(tr("{v1} as PDF/A-{v2}b{v3}.", { v1: written ? tr("Saved") : tr("Downloaded"), v2: pdfa.part, v3: pdfa.part === 3 ? tr(' (it has attachments)') : '' }) +
           `${fonts ? tr.plural(" {n} missing font was embedded.", " {n} missing fonts were embedded.", fonts) : ''}`, 'success', undefined, { scope: documentId });
       } else if (report?.summary?.appearanceFallbacks || report?.summary?.regionRasterFallbacks || report?.summary?.unsupported) {
-        showToast(saved
+        showToast(written
           ? 'PDF saved with fidelity warnings. Check the export report for details.'
           : 'Download started with fidelity warnings. Check the export report for details.', 'info', undefined, { scope: documentId });
       } else if (report?.summary?.xfaRemoved) {
-        showToast(`${saved ? 'PDF saved' : 'Download started'}. ${pdfXfaRemovedNotice()}`, 'info', undefined, { scope: documentId });
+        showToast(`${written ? 'PDF saved' : 'Download started'}. ${pdfXfaRemovedNotice()}`, 'info', undefined, { scope: documentId });
 
       } else if (!leftOut) {
-        showToast(saved ? 'PDF saved.' : 'Download started.', 'success', undefined, { scope: documentId });
+        showToast(written ? 'PDF saved.' : 'Download started.', 'success', undefined, { scope: documentId });
       }
       // A save changes the visible text only. Check the surviving attachments after writing, outside the save queue.
       if (!invoiceNoticeShown.current.has(documentId) && exportDoc.attachmentsRemovedOnExport !== 'all' &&
@@ -34196,6 +34204,7 @@ function App({ shell = null, siteMenu = null }) {
         ) : (
           <CommentSaveButton.Provider value={typingSave}>
           <PdfViewport
+            explainBlockedLinks={Boolean(shell?.openExternal)}
             pictureCrop={pictureCrop}
             doc={activeDoc}
             zoom={zoom}
@@ -35634,6 +35643,7 @@ function PdfViewport(props) {
           }
           return (
             <PdfPage
+              explainBlockedLinks={props.explainBlockedLinks}
               croppingStableId={pictureCrop?.pageId === page.id ? pictureCrop.stableId : ''}
               key={page.id}
               doc={doc}
@@ -35717,6 +35727,10 @@ function PdfPagePlaceholder({ page, pageIndex, zoom }) {
 const PDF_LINK_FOLLOW_EVENT = 'fernwork:pdf-follow-link';
 const SAFE_LINK_PROTOCOLS = new Set(['http:', 'https:', 'mailto:', 'tel:']);
 
+function blockedPdfLinkMessage() {
+  return tr("This link type is not opened for safety reasons.");
+}
+
 function safeExternalLinkUrl(value) {
   try {
     const url = new URL(String(value || ''));
@@ -35735,7 +35749,7 @@ function linkViewportBox(viewport, pdfRect) {
   };
 }
 
-function PdfPageLinks({ doc, page, pageIndex, zoom, tool, runtime = null, revision = 0 }) {
+function PdfPageLinks({ explainBlockedLinks, doc, page, pageIndex, zoom, tool, runtime = null, revision = 0 }) {
   const [links, setLinks] = useState([]);
   // Where the live document has the links now (object number → PDF rect): a moved line takes its link along
   // (moved-text-leaves-link-behind), while the file the page came from still has it at the old place.
@@ -35766,13 +35780,15 @@ function PdfPageLinks({ doc, page, pageIndex, zoom, tool, runtime = null, revisi
         const url = safeExternalLinkUrl(annotation.url || annotation.unsafeUrl);
         const dest = annotation.dest || null;
         const action = typeof annotation.action === 'string' ? annotation.action : '';
-        if (!url && !dest && !action) continue;
+        // Keep only the rectangle for a refusal notice. Never put the rejected URI into an href or event.
+        const blocked = !url && !dest && !action;
+        if (blocked && !(explainBlockedLinks && (annotation.url || annotation.unsafeUrl))) continue;
         const objectNumber = Number(/^(\d+)R/u.exec(String(annotation.id || ''))?.[1] || 0);
         found.push({
           id: `${page.id}:link:${annotation.id || index}`,
           ...linkViewportBox(viewport, annotation.rect),
           ...(objectNumber > 0 ? { objectNumber } : {}),
-          url, dest, action,
+          url, dest, action, blocked,
         });
       }
       // Plain-text web addresses without a link annotation are made clickable
@@ -35803,7 +35819,7 @@ function PdfPageLinks({ doc, page, pageIndex, zoom, tool, runtime = null, revisi
       if (!cancelled) setLinks(found);
     })().catch(() => { if (!cancelled) setLinks([]); });
     return () => { cancelled = true; };
-  }, [doc.sources, page.id, page.rotation, page.sourceId, page.sourceIndex]);
+  }, [doc.sources, page.id, page.rotation, page.sourceId, page.sourceIndex, explainBlockedLinks]);
 
   const hasLinkAnnotations = links.some(link => link.objectNumber > 0);
   const liveSessionPage = runtime?.engine && runtime.documentId === doc.id && Number.isSafeInteger(page.sourceIndex)
@@ -35841,6 +35857,7 @@ function PdfPageLinks({ doc, page, pageIndex, zoom, tool, runtime = null, revisi
     const last = lastFollowRef.current;
     if (last && last.id === link.id && now - last.at < 400) return;
     lastFollowRef.current = { id: link.id, at: now };
+    if (link.blocked) { showToast(blockedPdfLinkMessage(), 'warning'); return; }
     window.dispatchEvent(new CustomEvent(PDF_LINK_FOLLOW_EVENT, {
       detail: { documentId: doc.id, sourceId: page.sourceId, pageIndex, url: link.url, dest: link.dest, action: link.action, newTab: event.ctrlKey || event.metaKey || event.button === 1 },
     }));
@@ -35854,10 +35871,10 @@ function PdfPageLinks({ doc, page, pageIndex, zoom, tool, runtime = null, revisi
           href={link.url || undefined}
           target={link.url ? '_blank' : undefined}
           rel={link.url ? 'noopener noreferrer' : undefined}
-          role="link"
+          role={link.blocked ? 'button' : 'link'}
           tabIndex={tool === 'pan' ? 0 : -1}
           draggable="false"
-          title={`${link.url || tr("Go to the linked place in this document")}${tool === 'pan' ? '' : tr("  (Ctrl+click to follow)")}`}
+          title={link.blocked ? blockedPdfLinkMessage() : `${link.url || tr("Go to the linked place in this document")}${tool === 'pan' ? '' : tr("  (Ctrl+click to follow)")}`}
           style={{ left: link.x * zoom, top: link.y * zoom, width: Math.max(4, link.w * zoom), height: Math.max(4, link.h * zoom) }}
           onPointerDown={event => { pressRef.current = { x: event.clientX, y: event.clientY }; }}
           onClick={event => {
@@ -35870,7 +35887,7 @@ function PdfPageLinks({ doc, page, pageIndex, zoom, tool, runtime = null, revisi
             event.stopPropagation();
             follow(link, event);
           }}
-          onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); follow(link, event); } }}
+          onKeyDown={event => { if (event.key === 'Enter' || (link.blocked && event.key === ' ')) { event.preventDefault(); follow(link, event); } }}
         />
       ))}
     </div>
@@ -40356,6 +40373,7 @@ function forwardNativeOverlayPressEffect({ pageRef }) {
 }
 
 function PdfPageContent({
+  explainBlockedLinks,
   croppingStableId,
   doc,
   page,
@@ -43578,7 +43596,7 @@ function PdfPageContent({
             />
           ))}
         </div>
-        <PdfPageLinks doc={doc} page={page} pageIndex={pageIndex} zoom={zoom} tool={tool} runtime={pdfiumRuntime} revision={pdfiumRevision} />
+        <PdfPageLinks explainBlockedLinks={explainBlockedLinks} doc={doc} page={page} pageIndex={pageIndex} zoom={zoom} tool={tool} runtime={pdfiumRuntime} revision={pdfiumRevision} />
         <PdfPageFormFields doc={doc} page={page} zoom={zoom} tool={tool} onUpdateFormValue={onUpdateFormValue} />
         <div ref={drawPreviewLayerRef} aria-hidden="true" data-text-edit-renderer="pdfium-draw" className="oo-pdf-draw-preview-layer" />
         <div ref={fontHoverLayerRef} aria-hidden="true" data-text-edit-renderer="pdfium-font-hover" className="oo-pdf-font-hover-layer" />
@@ -51052,7 +51070,7 @@ function ToolDrawer(props) {
     body = (
       <PanelSection>
         <PageImageExportPanel pageCount={pageCount} activePage={clamp(activePage, 0, Math.max(0, pageCount - 1))}
-          selectedPages={selectedPages} firstPageSize={doc?.pages?.[0] ? pageDimensions(doc.pages[0]) : null}
+          selectedPages={selectedPages} pageSize={index => doc?.pages?.[index] ? pageDimensions(doc.pages[index]) : null}
           format={pageImageFormat} onFormat={setPageImageFormat} dpi={pageImageDpi} onDpi={setPageImageDpi}
           scope={pageImageScope} onScope={setPageImageScope} busy={pageImageBusy} disabled={!doc || exportBlocked}
           onExport={async request => {

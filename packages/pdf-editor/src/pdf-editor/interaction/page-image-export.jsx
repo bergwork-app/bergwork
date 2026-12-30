@@ -59,7 +59,7 @@ export async function renderPageImages({ indices, format, dpi, docName, pageCoun
 }
 
 /** The panel: format, resolution and which pages; `onExport({ format, dpi, indices })` does the work. */
-export function PageImageExportPanel({ pageCount, activePage, selectedPages = [], firstPageSize, format, onFormat, dpi, onDpi,
+export function PageImageExportPanel({ pageCount, activePage, selectedPages = [], pageSize, format, onFormat, dpi, onDpi,
   scope, onScope, busy = false, disabled = false, onExport }) {
   const several = selectedPages.length > 1;
   const scopes = [
@@ -71,6 +71,7 @@ export function PageImageExportPanel({ pageCount, activePage, selectedPages = []
   const indices = chosen === 'current' ? [activePage]
     : chosen === 'selected' ? [...selectedPages].sort((a, b) => a - b)
       : Array.from({ length: pageCount }, (_, index) => index);
+  const firstPageSize = indices.length ? pageSize(indices[0]) : null;
   const scale = firstPageSize ? pageImageScale(firstPageSize.width, firstPageSize.height, dpi) : 0;
   const pixels = firstPageSize
     ? `${Math.ceil(firstPageSize.width * scale - 1e-6)} × ${Math.ceil(firstPageSize.height * scale - 1e-6)} px` : '';
