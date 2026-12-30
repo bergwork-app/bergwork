@@ -9,6 +9,7 @@
 const MODULES = {
   "store/store": () => import("../store/store"),
   "store/lesestand": () => import("../store/lesestand"),
+  "store/projektvorschau": () => import("../store/projektvorschau"),
   "store/laden": () => import("../store/laden"),
   "store/projectPick": () => import("../store/projectPick"),
   "store/ui": () => import("../store/ui"),

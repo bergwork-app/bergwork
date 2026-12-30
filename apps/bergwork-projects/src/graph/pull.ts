@@ -10,6 +10,7 @@ import { newerJoined } from "../domain/einrichtung";
 import { parseRoster, rosterPath } from "./setup-roster";
 import { readingStorage, setupHomeOf, type SetupHome } from "./setup-home";
 import { ABLAGEN_FILE, parseAblagen, type AblagenDoc } from "../domain/ablagen";
+import type { projektvorschau, OrdnerGelesen } from "./projektvorschau";
 import { readDeletions } from "./deletions-file";
 import type { Capabilities } from "./capabilities";
 import type { GraphResponse, GraphTransport, KeyValueStore } from "./types";
@@ -621,6 +622,7 @@ export interface GraphSnapshot {
 }
 
 export interface PullContext {
+  vorschau?: ReturnType<typeof projektvorschau>;
   /** Abschluss nach dem Übernehmen des Stands (sync.ts): Aktivitäten, die erst dann „Fertig“ sind */
   onApplied?: (() => void)[];
   /** „Erneut versuchen“ einer fehlgeschlagenen Arbeit (Abgleich neu starten) */
@@ -1259,17 +1261,21 @@ export async function pullAll(t: GraphTransport, ctx: PullContext, kv: KeyValueS
   if (caps.onedrive && storage && storage.kind !== "network" && (storage.kind === "onedrive" || caps.sharepoint)) {
     snapshot.projectsDrive = await guard("projectsDrive", () => readingProjects("projects:main", storage!, ctx, async (p) => {
       if (drivePause > SYNC_MAX_WAIT_MS) throw new ThrottledRead(429, throttledFor("/drives/"), "throttled", true);
-      return pullProjectsDrive(reading, storage!, ctx, undefined, p);
+      return pullProjectsDrive(reading, storage!, ctx, undefined, p, snapshot);
     }));
     if (snapshot.projectsDrive) snapshot.projectsDriveOf = storage;
+    else ctx.vorschau?.verwerfen();
   }
   // persönliche Projekt-Überordner: dieselbe Logik je Ordner, dazu wer ihn außer mir noch sieht (Freigaben)
   if (caps.onedrive && ctx.personalBases?.length) {
     snapshot.personalDrives = [];
     for (const b of ctx.personalBases) {
       if (b.storage.kind === "network" || (b.storage.kind === "sharepoint" && !caps.sharepoint)) continue;
-      const d = await guard(`projectFolder:${b.id}`, () => readingProjects(`projects:${b.id}`, b.storage, ctx, (p) => pullProjectsDrive(reading, b.storage, ctx, b.depth, p)));
-      if (!d) continue;
+      const d = await guard(`projectFolder:${b.id}`, () => readingProjects(`projects:${b.id}`, b.storage, ctx, (p) => pullProjectsDrive(reading, b.storage, ctx, b.depth, p, snapshot, b.id)));
+      if (!d) {
+        ctx.vorschau?.verwerfen();
+        continue;
+      }
       // still: Lesehilfe: bei Fehler bleibt der bekannte Stand; fehlende Rechte meldet `limited`
       const perms = await getOrNull<{ value: { roles?: string[]; grantedToV2?: { user?: { displayName?: string; email?: string } }; grantedToIdentitiesV2?: { user?: { displayName?: string; email?: string } }[]; link?: { scope?: string } }[] }>(t, `/drives/${d.driveId}/items/${d.folderId}/permissions`).catch(() => null);
       const others = new Set<string>();
@@ -2688,7 +2694,7 @@ type FolderRead = Pick<ProjectsDrivePull, "metas" | "indexSeen"> & Required<Pick
 };
 
 /** projekt.json, Mail-Liste, Termin-/Mail-Zuordnungen, Team, Stunden und Hinweise der gegebenen Ordner */
-async function readProjectFolders(t: GraphTransport, driveId: string, folders: GDriveItem[], ctx: PullContext, now: number, progress?: FolderProgress): Promise<FolderRead> {
+async function readProjectFolders(t: GraphTransport, driveId: string, folders: GDriveItem[], ctx: PullContext, now: number, progress?: FolderProgress, gelesen?: OrdnerGelesen): Promise<FolderRead> {
   // Fortschritt: je Ordner die projekt.json gesucht (in 20er-Paketen), dann die gefundenen gelesen
   progress?.(0, folders.length);
   const metaStatus: number[] = [];
@@ -2701,10 +2707,16 @@ async function readProjectFolders(t: GraphTransport, driveId: string, folders: G
   const metas: ProjectsDrivePull["metas"] = {};
   for (let i = 0; i < folders.length; i += 1) {
     const item = metaItems[i];
-    if (!item) continue;
+    if (!item) {
+      gelesen?.(folders[i]!, metaStatus[i]!, null, i + 1, folders.length);
+      continue;
+    }
     progress?.(folders.length, folders.length);
     item.parentReference = { ...item.parentReference, driveId };
-    metas[folders[i]!.id] = { item, json: await docContent(t, item, ctx, folders[i]!.name) };
+    const folder = folders[i]!;
+    const json = await docContent(t, item, ctx, folder.name);
+    metas[folder.id] = { item, json };
+    gelesen?.(folder, metaStatus[i]!, json, i + 1, folders.length);
   }
   const incomplete = new Set<string>();
   let throttled = false;
@@ -2844,11 +2856,11 @@ function countingTransport(t: GraphTransport): { t: GraphTransport; count: () =>
  * gemerkten Stand, nach `DRIVE_FULL_MS`, bei neuen/umbenannten/gelöschten Ordnern auf Projektebene und wenn das Delta
  * nicht auswertbar ist. Protokoll je Durchgang: wie gelesen, Grund, Anfragen an Microsoft 365.
  */
-async function pullProjectsDrive(t0: GraphTransport, loc: StorageLocation, ctx: PullContext, depth = ctx.projectDepth ?? 0, progress?: FolderProgress): Promise<ProjectsDrivePull> {
+async function pullProjectsDrive(t0: GraphTransport, loc: StorageLocation, ctx: PullContext, depth = ctx.projectDepth ?? 0, progress?: FolderProgress, snap?: GraphSnapshot, baseId?: string): Promise<ProjectsDrivePull> {
   const counter = countingTransport(t0);
   const how: DriveHow = { text: "" };
   try {
-    const out = await readProjectsDrive(counter.t, loc, ctx, depth, progress, how);
+    const out = await readProjectsDrive(counter.t, loc, ctx, depth, progress, how, snap, baseId);
     if (how.mainAt) out.mainAt = how.mainAt;
     if (how.gone?.length) out.gone = how.gone;
     // i18n-ignore (Protokoll, nicht für Nutzer)
@@ -2879,7 +2891,7 @@ function heldDrive(memo: DriveMemo, ctx: PullContext, now: number, how: { text: 
   throw new ThrottledRead(429, memo.hold!.until - now, "Projektordner pausiert (gedrosselt)");
 }
 
-async function readProjectsDrive(t: GraphTransport, loc: StorageLocation, ctx: PullContext, depth: number, progress: FolderProgress | undefined, how: DriveHow): Promise<ProjectsDrivePull> {
+async function readProjectsDrive(t: GraphTransport, loc: StorageLocation, ctx: PullContext, depth: number, progress: FolderProgress | undefined, how: DriveHow, snap?: GraphSnapshot, baseId?: string): Promise<ProjectsDrivePull> {
   const now = ctx.now?.() ?? Date.now();
   const held = (m: DriveMemo | undefined) => !!m?.hold && m.hold.until > now && now - m.at < DRIVE_FULL_MS;
   // fester Ort (IDs aus der Einrichtung): in der Pause nicht einmal den Ort prüfen
@@ -2960,7 +2972,8 @@ async function readProjectsDrive(t: GraphTransport, loc: StorageLocation, ctx: P
   }
   // i18n-ignore (Protokoll, nicht für Nutzer)
   if (unread.size) appLog("warn", "abgleich", `Hauptablage: ${unread.size} Gruppenordner nicht lesbar, ihre Projekte bleiben unverändert`);
-  const read = await readProjectFolders(t, driveId, folders, ctx, now, progress);
+  const gelesen = snap && ctx.vorschau?.leser(snap, loc, driveId, groups, baseId);
+  const read = await readProjectFolders(t, driveId, folders, ctx, now, progress, gelesen);
   const out: ProjectsDrivePull = { driveId, folderId: itemId, webUrl, folders, ...(groups.length ? { groups } : {}), ...(unread.size ? { unread: [...unread] } : {}), metas: read.metas, mails: read.mails, links: read.links, mailLinks: read.mailLinks, team: read.team, hours: read.hours, notices: read.notices, ...(read.indexSeen ? { indexSeen: read.indexSeen } : {}) };
   if (read.incomplete.size) how.text += `, ${read.incomplete.size} Projektordner unvollständig`; // i18n-ignore (Protokoll)
   // fürs nächste Mal merken. Unvollständige Projektordner liest der nächste Takt gezielt nach (gedrosselt: nach einer

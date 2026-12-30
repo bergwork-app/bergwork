@@ -28,6 +28,7 @@ import { openDownloadsCount } from "../domain/downloads";
 import { kindLabel } from "../domain/status";
 import { openActivity, pauseActivity, startActivity } from "../domain/time";
 import { projectRootId } from "../domain/files";
+import { LeistenVorschau } from "../ui/Projektvorschau";
 import { Lesestand, Avatar, IconBtn, InlineText, ProjectIcon, ProgressBar, projectColor } from "../ui/primitives";
 import { AREA_EMOJI, Emoji } from "../ui/emoji";
 import { useMenu, type MenuEntry } from "../ui/menu";
@@ -483,7 +484,11 @@ export function Sidebar({ rename = null }: { rename?: ID | null } = {}) {
                   }}
                 />
               )}
-              {g.label === null && !g.projects.length && <div className="sidebar-empty"><Lesestand bereich="projectsDrive">{q ? t("common.noResults") : s.projects.length ? t("common.nothingOpen") : t("common.noProjects")}</Lesestand></div>}
+              {g.label === null && !g.projects.length && (
+                <LeistenVorschau q={q} oeffnen={openProject}>
+                  <div className="sidebar-empty"><Lesestand bereich="projectsDrive">{q ? t("common.noResults") : s.projects.length ? t("common.nothingOpen") : t("common.noProjects")}</Lesestand></div>
+                </LeistenVorschau>
+              )}
             </div>
           );
         })}

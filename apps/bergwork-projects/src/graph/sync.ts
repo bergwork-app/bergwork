@@ -37,6 +37,7 @@ import { clearMarks, sweepChat } from "./rebuild";
 import { meldeAuftrag, hinweiseTrennen, hinweiseGebunden, hinweiseNachStart, hinweiseNeuBewerten, mehrfachNachpruefen, projektordnerAbgleichen, projektordnerAnbinden } from "./auftrag-hinweis";
 import { projektordnerPruefen } from "./projektordner-pruefen";
 import { ablageFertig, ablagenOffen, ablagenStand, leseAblage, leseFehler, lesestandLeeren } from "../store/lesestand";
+import { projektvorschau } from "./projektvorschau";
 import { ladenBeginnt, ladenEndet } from "../store/laden";
 import { dateiOk, docLabel, meldeUngueltig, restoreLastValid, type DocWhere } from "./doc-file";
 import { behoben } from "../platform/hinweise";
@@ -1153,6 +1154,7 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
   let fullApplied = 0;
   /** erster Durchgang dieser Sitzung noch nicht übernommen (Ladeanzeige der Bereiche, store/laden.ts) */
   let sessionFirst = true;
+  let vorschau: ReturnType<typeof projektvorschau>;
   /** Hauptablage („driveId/itemId“, dort liegt `.bergwork`) für die Klingel (graph/klingel.ts) – dasselbe Laufwerk, dessen Delta der Puls liest */
   const bellAnchorOf = (s: State) => {
     const st = s.setup?.projectsStorage;
@@ -1613,7 +1615,8 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
       const base: PullContext = ausgelassen.size ? { ...alle, onlineRoots: alle.onlineRoots.filter((r) => !ausgelassen.has(r.rootId)) } : alle;
       const ctx: PullContext = full ? { ...base, firstMailWindowDays: 0, known: { ...base.known, task: () => undefined, plan: () => false, pageModified: () => undefined } } : base;
       // OneNote nie im Abgleich (#307): Notizen liest erst der Klick auf „Notizen“ (readNotes)
-      const snap = await pullAll(transport, { ...ctx, teamsMessages: teamsNow, notes: false, memo: pullState, now, onApplied: applied, retry: retrySync, checkSign: !signChecked && canManageCompany(s.people.find((p) => p.id === s.me), s), checkRival: !rivalChecked, readProposals: canManageCompany(s.people.find((p) => p.id === s.me), s), searchSites: !s.graph?.docs?.setup && (!lastSiteSearch || now() - lastSiteSearch >= SITE_SEARCH_MS), prefEtags: prefs ? Object.fromEntries(PREF_FILES.map((f) => [f, prefs.etag(f)])) : undefined, ...(pullDaten() ? { daten: pullDaten() } : {}) }, options.kv);
+      vorschau = projektvorschau(s);
+      const snap = await pullAll(transport, { ...ctx, vorschau, teamsMessages: teamsNow, notes: false, memo: pullState, now, onApplied: applied, retry: retrySync, checkSign: !signChecked && canManageCompany(s.people.find((p) => p.id === s.me), s), checkRival: !rivalChecked, readProposals: canManageCompany(s.people.find((p) => p.id === s.me), s), searchSites: !s.graph?.docs?.setup && (!lastSiteSearch || now() - lastSiteSearch >= SITE_SEARCH_MS), prefEtags: prefs ? Object.fromEntries(PREF_FILES.map((f) => [f, prefs.etag(f)])) : undefined, ...(pullDaten() ? { daten: pullDaten() } : {}) }, options.kv);
       if (!active) return;
       for (const b of snap.mailboxes) kopfOhne.set(b.address.toLowerCase(), b.ohneEigenschaften ?? []);
       if (dirty) flushDiff(store.getState());
@@ -1648,6 +1651,7 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
         // Hauptablage weg: nur wer sie neu wählen darf, bekommt den Hinweis
         if (snap.setupLost === "folder" && d.setup?.origin && canManageCompany(d.people.find((p) => p.id === d.me), d)) roleNotices.push({ id: `setupGone-${now()}`, kind: "setupGone", items: [], at: new Date(now()).toISOString() });
       });
+      vorschau?.uebernehmen(store.getState());
       schonInOutlook(before, store.getState(), offenePatches);
       // Bis .106 fehlte für die erste offene Frage jeder Auftrag. Gleiche Outlook-Fassung,
       // anderer lokaler Text: nur zum Kopieren aufheben. Keine Freigabe daraus ableiten.
@@ -1988,6 +1992,8 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
       const grund = offline ? t("errors.offline") : status.paused === "auth" ? signinText(text) : t("loading.failed");
       if (!uebernommen && active && !stopped) leseFehler(new Map([["*", { grund, erneut: status.paused === "auth" ? erneutAnmelden : retrySync }]]));
     } finally {
+      vorschau?.verwerfen();
+      vorschau = undefined;
       // abgebrochen nach dem Lesen: die Lese-Aktivitäten nicht offen stehen lassen
       for (const f of applied.splice(0)) f();
       touchedDuringPull = null;
@@ -2042,6 +2048,7 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
   // ------------------------------------------------------------ Anmeldung
   // Ein alter Auftrag darf auch nach einer Wartezeit kein Token des neuen Kontos bekommen.
   async function sitzungAnhalten() {
+    vorschau?.verwerfen();
     if (dirty && active) flushDiff(store.getState());
     active = false;
     sitzung++;
@@ -3158,6 +3165,7 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
     },
     queue,
     stop() {
+      vorschau?.verwerfen();
       stopped = true;
       queue.stop();
       active = false;
