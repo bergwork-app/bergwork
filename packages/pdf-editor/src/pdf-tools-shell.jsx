@@ -33897,7 +33897,11 @@ function App({ shell = null, siteMenu = null }) {
             document.activeElement?.matches('.oo-pdf-form-input'))) event.preventDefault();
       }}
       onInputCapture={noteTyping}
-      onKeyDownCapture={typingKey}
+      onKeyDownCapture={event => {
+        // Saving a restored selection creates no typing to undo. The document owns the
+        // style step until the first input removes the editor from restoredMarks.
+        if (!restoredMarks.current.has(event.target)) typingKey(event);
+      }}
       onBlurCapture={event => {
         const field = event.target;
         forgetTypingPoint(field);
