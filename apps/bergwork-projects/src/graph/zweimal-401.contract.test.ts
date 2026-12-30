@@ -438,3 +438,137 @@ describe("Gegenrichtung: nie Ausgeführtes geht hinaus, Unklares wird gefragt", 
     expect(zeilen.join("\n")).not.toMatch(/Angebot|kunde|extern/i);
   });
 });
+
+function schranke() {
+  let auf!: () => void;
+  const offen = new Promise<void>((resolve) => { auf = resolve; });
+  return { auf, offen };
+}
+
+describe("Langsame Ergebnissicherung (#449)", () => {
+  it("nächster Versand und Abruf laufen weiter, jede Freigabe gilt nur für ihren Stand", async () => {
+    const start = [schranke(), schranke()];
+    const weiter = [schranke(), schranke()];
+    let n = 0;
+    const g = await geraet(undefined, undefined, {}, { persistDurably: async (s) => {
+      if (s.mails.some((m) => m.sendAbgesetzt)) return true;
+      const i = n++;
+      start[i]!.auf();
+      await weiter[i]!.offen;
+      return true;
+    } });
+    const { h, kv } = g;
+    const liegt = () => (kv.dump().queue as QueuedOp[]).filter((o) => o.kind === "mail.send");
+    h.mock.clearPost();
+    const erster = h.change(fall("mail.send").tun);
+    await start[0]!.offen;
+    expect(h.sync.queue.busy).toBe(false);
+    await erster;
+    const a = liegt()[0]!;
+    expect(a.started).toBe(true);
+    await h.change(fall("mail.send").tun);
+    await h.pull();
+    expect(post(h)).toBe(2);
+    expect(n).toBe(1);
+    const b = liegt()[1]!;
+    expect(b.started).toBe(true);
+    weiter[0]!.auf();
+    await start[1]!.offen;
+    expect(liegt().map((o) => o.id)).toEqual([b.id]);
+    expect(kv.dump().queueErledigt).toContain(a.id);
+    expect(kv.dump().queueErledigt).not.toContain(b.id);
+    const abmelden = h.sync.logout();
+    await Promise.resolve();
+    expect(liegt()).toHaveLength(1);
+    weiter[1]!.auf();
+    await abmelden;
+    expect(liegt()).toEqual([]);
+    expect(kv.dump().queueErledigt).toContain(b.id);
+  });
+  it("auch am zwanzigsten Ergebnis geht es weiter, Rückgängig bleibt wirksam", async () => {
+    const weiter = schranke();
+    let sicherungen = 0;
+    const { h, kv } = await geraet(undefined, undefined, {}, { sendDelayMs: 10_000, persistDurably: async (s) => {
+      if (s.graph?.aufrufe) return true;
+      sicherungen++;
+      await weiter.offen;
+      return true;
+    } });
+    h.mock.clearRequests();
+    await h.change((d) => {
+      const channelId = d.channels.find((c) => c.projectId && c.graph?.id && c.kind !== "chat")!.id;
+      for (let i = 0; i < 21; i++) d.chat.push({ id: `msg-langsam-${i}`, channelId, authorId: d.me, text: `Punkt ${i}`, at: new Date().toISOString(), reactions: [] });
+    });
+    const gesendetJetzt = () => gesendet(h, /^\/teams\/.+\/messages$/);
+    expect(gesendetJetzt()).toBe(21);
+    expect(sicherungen).toBe(1);
+    await h.change(fall("mail.send").tun);
+    expect(h.sync.queue.ops.some((o) => o.kind === "mail.send")).toBe(true);
+    h.store.undo();
+    await h.sync.flush();
+    const liegt = () => kv.dump().queue as QueuedOp[];
+    expect(liegt().filter((o) => o.kind === "message.post")).toHaveLength(21);
+    expect(liegt().some((o) => o.kind === "mail.send")).toBe(false);
+    weiter.auf();
+    await h.sync.queue.idle();
+    expect(sicherungen).toBe(2);
+    expect(liegt()).toEqual([]);
+    expect(gesendetJetzt()).toBe(21);
+  });
+
+  it("Beenden während der Sicherung lässt die Warteschlange des nächsten Starts in Ruhe", async () => {
+    const weiter = schranke();
+    const { h, kv } = await geraet(undefined, undefined, {}, { persistDurably: async (s) => {
+      if (!s.mails.some((m) => m.sendAbgesetzt)) await weiter.offen;
+      return true;
+    } });
+    await h.change(fall("mail.send").tun);
+    h.sync.stop();
+    await kv.set("queue", [{ id: "neu" }]);
+    weiter.auf();
+    await h.sync.queue.idle();
+    expect(kv.dump().queue).toEqual([{ id: "neu" }]);
+  });
+
+  it("fehlende Bestätigung verhindert das Leeren beim Abmelden", async () => {
+    let ok = false;
+    const { h, kv } = await geraet(undefined, undefined, {}, { persistDurably: async (s) => ok || s.mails.some((m) => !!m.sendAbgesetzt) });
+    await h.change(fall("mail.send").tun);
+    await expect(h.sync.logout()).rejects.toThrow();
+    expect(kv.dump().queue).toMatchObject([{ kind: "mail.send", started: true }]);
+    ok = true;
+    await h.sync.logout();
+    expect(kv.dump().queue).toEqual([]);
+  });
+
+  it("Neustart vor und nach jeder Speicherbestätigung versendet keine zweite Mail", async () => {
+    const staende: { state: State; kv: Record<string, unknown> }[] = [];
+    let platte: State;
+    const g = await geraet(undefined, undefined, {}, { persistDurably: async (s) => {
+      if (platte) staende.push({ state: platte, kv: g.kv.dump() });
+      platte = structuredClone(s);
+      return true;
+    } });
+    const { h, kv } = g;
+    const set = kv.set.bind(kv);
+    kv.set = async (k, v) => {
+      if (k === "queueErledigt") staende.push({ state: platte, kv: kv.dump() });
+      await set(k, v);
+      if (k === "queueErledigt") staende.push({ state: platte, kv: kv.dump() });
+    };
+    h.mock.clearPost();
+    await h.change(fall("mail.send").tun);
+    await h.sync.queue.idle();
+    staende.push({ state: platte!, kv: kv.dump() });
+    expect(staende).toHaveLength(4);
+    expect(staende.map((s) => (s.kv.queue as QueuedOp[]).length)).toEqual([1, 1, 1, 0]);
+    for (const stand of staende) {
+      const neu = await geraet(h.mock, stand.state, stand.kv, { persistDurably: async () => true });
+      await abarbeiten(neu.h);
+      await neu.h.pull();
+      expect(post(neu.h)).toBe(1);
+      expect(neu.h.sync.queue.ops.filter((o) => o.kind === "mail.send")).toEqual([]);
+      neu.h.sync.stop();
+    }
+  });
+});

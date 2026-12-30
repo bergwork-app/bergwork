@@ -160,6 +160,9 @@ export class OpQueue {
    * harten Ende dazwischen legte der nächste Start dasselbe noch einmal an
    */
   private halten: QueuedOp[] = [];
+  private freigabe: Promise<void> | null = null;
+  private nachholen: RunHooks | null = null;
+  private beendet = false;
 
   constructor(
     private kv: KeyValueStore,
@@ -175,6 +178,7 @@ export class OpQueue {
   }
 
   async load() {
+    await this.idle();
     const saved = ((await this.kv.get<QueuedOp[]>(KEY)) ?? []).map(ohneGastfreigabe);
     this.erledigt = (await this.kv.get<string[]>(KEY_ERLEDIGT)) ?? [];
     // Abgebrochene Läufe: Ausgang unklar
@@ -216,15 +220,40 @@ export class OpQueue {
     });
   }
 
-  /** Gehaltenes gebündelt freigeben: einmal den Zustand auf die Platte, dann die Warteschlange */
-  private async freigeben(hooks: RunHooks) {
-    if (!this.halten.length) return;
-    const fertig = this.halten;
-    if (hooks.dauerhaft && !(await hooks.dauerhaft().catch(() => false))) return;
-    this.halten = this.halten.filter((o) => !fertig.includes(o));
-    this.erledigt = [...this.erledigt, ...fertig.map((o) => o.id)].slice(-ERLEDIGT_MAX);
-    await this.kv.set(KEY_ERLEDIGT, this.erledigt);
+  /** Nur eine Ergebnissicherung zugleich. Weitere Läufe melden Bedarf, ohne ganze Zustände anzustauen. */
+  private freigeben(hooks: RunHooks) {
+    if (!this.halten.length || this.beendet) return;
+    if (this.freigabe) {
+      this.nachholen = hooks;
+      return;
+    }
+    this.freigabe = this.sichern(hooks).catch(() => {
+      // still: bei Schreibfehler bleibt der Auftrag oder seine Erledigt-Kennung gespeichert
+    }).finally(() => {
+      this.freigabe = null;
+      const danach = this.nachholen;
+      this.nachholen = null;
+      if (danach) this.freigeben(danach);
+    });
+  }
+
+  private async sichern(hooks: RunHooks) {
+    // Während des Schreibens wächst halten weiter. Die Zusage gilt nur für den bisherigen Anfang.
+    const fertig = this.halten.slice();
+    if (hooks.dauerhaft && !(await hooks.dauerhaft())) return;
+    if (this.beendet) return;
+    const ids = [...this.erledigt, ...fertig.map((o) => o.id)].slice(-ERLEDIGT_MAX);
+    await this.kv.set(KEY_ERLEDIGT, ids);
+    if (this.beendet) return;
+    this.erledigt = ids;
+    this.halten.splice(0, fertig.length);
     await this.persist();
+  }
+
+  /** Nach dem Beenden darf eine verspätete Bestätigung keine neu geladene Warteschlange überschreiben. */
+  stop() {
+    this.beendet = true;
+    this.nachholen = null;
   }
 
   private persist() {
@@ -394,10 +423,17 @@ export class OpQueue {
   }
 
   async idle() {
-    await this.running;
+    while (this.running || this.freigabe) await (this.running ?? this.freigabe);
+    // Vor erneutem Laden, Kontowechsel oder Abmelden kein ungesichertes Ergebnis verwerfen.
+    if (this.halten.length && this.lastHooks && !this.beendet) {
+      this.freigeben(this.lastHooks);
+      while (this.freigabe) await this.freigabe;
+      if (this.halten.length) throw new Error(t("hw.save.failed"));
+    }
   }
 
-  clear() {
+  async clear() {
+    await this.idle();
     this.recent = [];
     this.ops = [];
     this.halten = [];
@@ -487,9 +523,10 @@ export class OpQueue {
 
   run(hooks: RunHooks): Promise<RunSummary> {
     this.lastHooks = hooks;
-    this.running ??= this.loop(hooks)
-      .finally(() => this.freigeben(hooks))
-      .finally(() => (this.running = null));
+    this.running ??= this.loop(hooks).finally(() => {
+      this.running = null;
+      this.freigeben(hooks);
+    });
     return this.running;
   }
 
@@ -718,7 +755,7 @@ export class OpQueue {
           return { ...sum, auth: result.error };
       }
       await this.persist();
-      if (this.halten.length >= HALTEN_MAX) await this.freigeben(hooks);
+      if (this.halten.length >= HALTEN_MAX) this.freigeben(hooks);
     }
     return sum;
   }

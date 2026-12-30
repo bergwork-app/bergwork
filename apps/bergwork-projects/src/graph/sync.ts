@@ -2052,7 +2052,16 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
     vergissAussenFreigaben();
     clearTimeout(personenSoon);
     if (nachleseStop) nachleseStop.ab = true;
-    await Promise.all([syncIdle(), queue.idle()]);
+    try {
+      await Promise.all([syncIdle(), queue.idle()]);
+    } catch (error) {
+      if (status.account) {
+        transport = http(config.graphBaseUrl, status.account);
+        active = true;
+      }
+      setStatus({ error: t("hw.save.failed") });
+      throw error;
+    }
   }
 
   function abrufeZuruecksetzen() {
@@ -3150,6 +3159,7 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
     queue,
     stop() {
       stopped = true;
+      queue.stop();
       active = false;
       lesestandLeeren();
       offTeamLog();
