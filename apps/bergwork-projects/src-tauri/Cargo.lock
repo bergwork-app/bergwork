@@ -322,6 +322,7 @@ dependencies = [
  "notify",
  "pdfium-render",
  "png 0.17.16",
+ "regex",
  "rust-stemmers",
  "semver",
  "serde",

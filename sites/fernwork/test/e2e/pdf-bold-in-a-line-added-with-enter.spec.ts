@@ -60,10 +60,16 @@ for (const [name, embedded] of [['a standard font', false], ['an embedded font',
     const file = await saved(page, info, 'bold');
     expect(lines(file.file)).toEqual(['Ihr Team', 'Der Vorstand']);
     expect(file.fonts).toMatch(/Bold/u);
+    await expect(page.locator('.oo-pdf-textbox textarea:focus')).toHaveCount(1);
     await page.keyboard.press('Control+z');
     await settle(page);
     const back = await saved(page, info, 'undone');
     expect(lines(back.file)).toEqual(['Ihr Team', 'Der Vorstand']);
     expect(back.fonts).not.toMatch(/Bold/u);
+    await page.keyboard.press('Control+Shift+z');
+    await settle(page);
+    const again = await saved(page, info, 'redone');
+    expect(lines(again.file)).toEqual(['Ihr Team', 'Der Vorstand']);
+    expect(again.fonts).toMatch(/Bold/u);
   });
 }

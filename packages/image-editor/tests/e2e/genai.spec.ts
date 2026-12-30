@@ -76,6 +76,8 @@ test('Remove takes a second object away while the first result is the active lay
   await mountForTest(page, { profile: 'pro' });
   await page.getByTestId('widthInput').fill('96'); await page.getByTestId('heightInput').fill('80'); await page.getByTestId('createCanvas').click();
   await importThroughMenu(page, [{ name: 'two.png', mimeType: 'image/png', buffer: Buffer.from(encodePng(data, width, height, 4)) }]);
+  // The chooser returns before decoding finishes. Count the imported photo before the first removal.
+  await expect.poll(async () => (await manifest(page)).layers.map((layer: any) => layer.name)).toContain('two');
   const layers = (await manifest(page)).layers.length;
   for (const [index, x] of [28, 68].entries()) {
     await selectRect(page, x - 7, 33, x + 7, 47);

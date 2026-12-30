@@ -3,7 +3,7 @@
 // installierte Apps das Update. Ältere Versionen des Kanals werden gelöscht (Kostenschutz). Ablauf geteilt mit berg:work
 // PDF und Image: packages/desktop-release/publish.mjs (Kanäle test/stable, Rückweg previous.json, Prüfung, Aufräumen).
 //
-//   node scripts/release-publish.mjs [version] [--channel test|stable] [--keep 5] [--out release-out] [--dry-run]
+//   node scripts/release-publish.mjs [version] [--channel test|stable] [--keep 5] [--out release-out] [--dry-run] [--no-rollback]
 //                                    [--untested]
 //
 // Zugang: Cloudflare-Schlüssel außerhalb des Repos (`~/.config/cloudflare/global-api-key` + `email`) oder

@@ -8,7 +8,7 @@
 //! Ziel, wie bisher in einem Schritt; bricht die Übergabe ab, bleibt das Ziel unberührt. Die Zwischendatei liegt nie im
 //! Zielordner (OneDrive lädt sie nicht mit hoch) und verschwindet mit dem Befehl ([`Abgelegt`]), sonst beim nächsten Start.
 //!
-//! Zurück (`files_read`): [`lesen`] und [`teil`].
+//! Zurück (`files_read`, `preview_dwg`): [`lesen`] und [`teil`].
 
 use std::borrow::Cow;
 use std::fs::File;
@@ -81,6 +81,29 @@ pub fn transfer_part(request: Request<'_>) -> Result<(), String> {
     let beginn = kopf(&request, BEGINN).and_then(|v| v.parse().ok()).ok_or("invalid offset")?;
     let bytes = crate::body_bytes(request.body()).ok_or(tr("Inhalt als Rohdaten erwartet.", "Expected content as raw data."))?;
     ablegen(&ordner(), id, beginn, &bytes).map_err(|e| e.to_string())
+}
+
+/// Erzeugte Inhalte nur einmal umwandeln. Große Antworten bleiben bis transfer_drop im privaten Cache.
+pub fn antwort(id: &str, bytes: Vec<u8>, max: u64) -> std::io::Result<Response> {
+    if bytes.len() as u64 <= max {
+        return Ok(Response::new(bytes));
+    }
+    let dir = ordner();
+    let path = pfad(&dir, id)?;
+    std::fs::create_dir_all(dir)?;
+    let mut file = File::create_new(&path)?;
+    let result = file.write_all(&bytes).and_then(|()| lesen(&path, Some(max)));
+    if result.is_err() {
+        drop(file);
+        let _ = std::fs::remove_file(path);
+    }
+    result
+}
+
+#[tauri::command(async)]
+#[allow(clippy::needless_pass_by_value)]
+pub fn transfer_read_part(id: String, offset: u64, length: u64, stamp: Stamp) -> Result<Response, String> {
+    pfad(&ordner(), &id).and_then(|p| teil(&p, offset, length, stamp)).map(Response::new).map_err(|e| e.to_string())
 }
 
 /// Abgebrochene Übergabe verwerfen
@@ -246,6 +269,32 @@ mod tests {
         assert!(crate::fsops::replace_file_with(&ziel, None, |f| weg.schreiben(f)).is_err());
         assert_eq!(std::fs::read(&ziel).unwrap(), b"alt");
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1, "keine Zwischendatei daneben");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn dwg_preview_returns_small_dxf_directly_and_large_dxf_by_id() {
+        use tauri::ipc::{InvokeResponseBody, IpcResponse};
+        let dir = temp("dwg");
+        let dwg = dir.join("test.dwg");
+        acadrust::DwgWriter::write_to_file(&dwg, &acadrust::CadDocument::new()).unwrap();
+        let bytes = crate::dwg::to_dxf(&dwg).unwrap();
+        let id = "dwg-test";
+        transfer_drop(id.into());
+        let direct = antwort(id, bytes.clone(), bytes.len() as u64).unwrap().body().unwrap();
+        assert!(matches!(direct, InvokeResponseBody::Raw(data) if data == bytes));
+        assert!(!pfad(&ordner(), id).unwrap().exists());
+        let InvokeResponseBody::Json(json) = antwort(id, bytes.clone(), 32).unwrap().body().unwrap() else { panic!() };
+        let stamp: Stamp = serde_json::from_str(&json).unwrap();
+        let mut read = Vec::new();
+        for offset in (0..stamp.size).step_by(32) {
+            let part = transfer_read_part(id.into(), offset, 32.min(stamp.size - offset), stamp).unwrap().body().unwrap();
+            let InvokeResponseBody::Raw(data) = part else { panic!() };
+            read.extend(data);
+        }
+        assert_eq!(read, bytes);
+        transfer_drop(id.into());
+        assert!(transfer_read_part(id.into(), 0, 1, stamp).is_err());
         std::fs::remove_dir_all(dir).unwrap();
     }
 

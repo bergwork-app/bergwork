@@ -407,6 +407,7 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
   /** aktive Geräte ohne Datenbibliothek laut personen.json (null = noch nicht geprüft: nachziehen) */
   let datenAlte: number | null = null;
   let sitzung = 0;
+  let trotzOfflineErreichbar = false;
   const http = (baseUrl: string, account?: GraphAccountInfo) => {
     const start = sitzung;
     const getToken = async (force: boolean) => {
@@ -415,7 +416,18 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
       if (start !== sitzung) throw new Error("no_account");
       return token;
     };
-    const t = createGraphHttp({ baseUrl, getToken, fetch: netzFetch(options.fetch, baseUrl), gate, konto: account && accountKey(account), self: () => account?.email });
+    const t = createGraphHttp({ baseUrl, getToken, fetch: netzFetch(options.fetch, baseUrl), gate, konto: account && accountKey(account), self: () => account?.email,
+      onRequest: (_, res) => {
+        if (stopped || start !== sitzung) return;
+        if (!res.status) trotzOfflineErreichbar = false;
+        if (res.status < 200 || res.status >= 300) return;
+        trotzOfflineErreichbar = typeof navigator !== "undefined" && navigator.onLine === false;
+        if (status.paused === "offline") {
+          setStatus({ paused: undefined });
+          writeInfo();
+        }
+      },
+    });
     return mitDaten ? daten.wrap(t) : t;
   };
   let transport: GraphTransport = http(config.graphBaseUrl);
@@ -1104,8 +1116,9 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
         if (Object.keys(waits).length) d.graph.waits = waits;
         else delete d.graph.waits;
       });
-    // wartet etwas? aus der Warteschlange selbst (je Eintrag), nicht nur aus diesem Lauf
-    const paused = queue.ops.find((o) => o.paused === "offline" || o.paused === "auth")?.paused as "offline" | "auth" | undefined;
+    // Die Wiederholfrist einzelner Aufträge sagt nach einer erfolgreichen Anfrage nichts mehr über das Netz.
+    const paused = queue.ops.some((o) => o.paused === "auth") ? "auth"
+      : queue.size && (sum.offline !== undefined || status.paused === "offline") ? "offline" : undefined;
     if (sum.auth) setStatus({ error: signinText(sum.auth), paused: "auth" });
     else {
       if (sum.conflicts || sum.failed) setStatus({ error: undefined });
@@ -2032,13 +2045,23 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
     if (dirty && active) flushDiff(store.getState());
     active = false;
     sitzung++;
+    trotzOfflineErreichbar = false;
     eingabeFrage = aussenFrage = Promise.resolve();
     offenePatches.clear();
     queue.fragenBeenden();
     vergissAussenFreigaben();
     clearTimeout(personenSoon);
     if (nachleseStop) nachleseStop.ab = true;
-    await Promise.all([syncIdle(), queue.idle()]);
+    try {
+      await Promise.all([syncIdle(), queue.idle()]);
+    } catch (error) {
+      if (status.account) {
+        transport = http(config.graphBaseUrl, status.account);
+        active = true;
+      }
+      setStatus({ error: t("hw.save.failed") });
+      throw error;
+    }
   }
 
   function abrufeZuruecksetzen() {
@@ -2291,10 +2314,11 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
     });
   }
 
-  const offlineNow = () => typeof navigator !== "undefined" && navigator.onLine === false;
+  const offlineNow = () => !trotzOfflineErreichbar && typeof navigator !== "undefined" && navigator.onLine === false;
   let offlineSince = 0;
   // Verbindung wieder da: Wartendes sofort senden
   const onOnline = () => {
+    trotzOfflineErreichbar = false;
     for (const o of queue.ops) if (o.paused === "offline") o.nextAt = now();
     void syncNow();
   };
@@ -3135,6 +3159,7 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
     queue,
     stop() {
       stopped = true;
+      queue.stop();
       active = false;
       lesestandLeeren();
       offTeamLog();
