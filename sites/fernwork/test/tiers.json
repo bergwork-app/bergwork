@@ -1,6 +1,12 @@
 {
   "about": "Test tiers register (docs/testing/STRATEGY.md). rules: path globs (repository-relative) -> spec files (globs relative to test/e2e, or \"@critical\") that `npm run test:affected` adds for code the impact map cannot see (Web Workers, CSS, new files) or after an escape. escapes: every bug that got past the tier that should have caught it (Florian found it, or a higher tier did), with the test that finds it now and what was promoted. weekly: tests demoted to the full run only (tag @weekly in the spec, reason here). Checked by test/unit/pdf-editor/test-tiers.test.mjs.",
   "rules": [
+    { "paths": ["packages/pdf-editor/src/pdf-tools-shell.jsx", "packages/pdf-editor/src/pdf-editor/persistence/open-text.js",
+        "packages/pdf-editor/src/pdf-editor/model/journal-store.js", "packages/pdf-editor/src/pdf-editor/ui/text-item.jsx",
+        "packages/pdf-editor/src/pdf-editor/ui/shape-text.jsx"],
+      "units": ["sites/fernwork/test/unit/pdf-editor/open-text.test.mjs"],
+      "specs": ["pdf-open-field-crash.spec.ts"],
+      "why": "Words typed in an open field must survive a crash without a step of their own while typing", "since": "2026-12-31" },
     { "paths": ["packages/pdf-editor/src/pdf-tools-shell.jsx", "packages/pdf-editor/src/pdfium-worker.js",
         "packages/pdf-editor/src/pdf-editor/rendering/print-document.js", "packages/pdf-editor/src/pdf-editor/rendering/pdfjs-link-borders.js",
         "packages/pdf-editor/src/pdf-editor/rendering/revisions.js",

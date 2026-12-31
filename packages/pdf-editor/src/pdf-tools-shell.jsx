@@ -195,6 +195,7 @@ import { claimSharedDocuments, readSharedWorkspace, writeSharedWorkspace } from 
 import { nextFrame } from './pdf-editor/interaction/next-frame.js';
 import { carryLayers, mergedBytesWithLayers } from './pdf-editor/persistence/optional-content.js';
 import { applyFormValueTail, clearFormValueTail, writeFormValueTail } from './pdf-editor/persistence/form-value-tail.js';
+import { createOpenTexts, openTextApplies } from './pdf-editor/persistence/open-text.js';
 import {
   breakFieldRun, createFieldUndo, fieldEditKind, fieldUndoCaret, recordFieldChange, redoFieldChange, undoFieldChange,
 } from './pdf-editor/model/form-field-undo.js';
@@ -3202,6 +3203,10 @@ async function rehydratePdfDoc(record) {
     : {};
   // Recovery compares journal snapshots through the same rule (normalizeRecoveredUiTransition).
   const textEdits = normalizeRecoveredTextEdits(record.textEdits || {});
+  // A new text box whose field was still open is not in the document yet. Its words, if any, come back from the open
+  // text (persistence/open-text.js); without words nothing of it stays.
+  const unwritten = new Set((record.annotations || []).filter(ann => ann?.pendingNativeInsert === true).map(ann => ann.id));
+  const unwrittenKeys = new Set([...unwritten].map(annotationLayerKey));
   return {
     ...record,
     bytes: first.bytes,
@@ -3210,7 +3215,7 @@ async function rehydratePdfDoc(record) {
     size: record.size || sources.reduce((sum, source) => sum + (source.bytes?.byteLength || 0), 0),
     pageCount: record.pageCount || record.pages?.length || first.pdf.numPages,
     pages,
-    annotations: record.annotations || [],
+    annotations: (record.annotations || []).filter(ann => !unwritten.has(ann?.id)),
     annotationImportStatus: record.annotationImportStatus === 'loading' ? 'pending' : (record.annotationImportStatus || 'done'),
     textEdits,
     imageEdits: record.imageEdits || {},
@@ -3219,7 +3224,8 @@ async function rehydratePdfDoc(record) {
     objectEdits: record.objectEdits || {},
     nativeGroups: record.nativeGroups || {},
     nativePathDetachments: record.nativePathDetachments || {},
-    layerOrder: record.layerOrder || {},
+    layerOrder: unwritten.size ? Object.fromEntries(Object.entries(record.layerOrder || {})
+      .map(([pageId, keys]) => [pageId, Array.isArray(keys) ? keys.filter(key => !unwrittenKeys.has(key)) : keys])) : record.layerOrder || {},
     layerPresentation: normalizeLayerPresentation(record.layerPresentation),
     layoutGuides: normalizeLayoutGuides(record.layoutGuides, pages),
     metadata: record.metadata || {},
@@ -18801,6 +18807,18 @@ function App({ shell = null, siteMenu = null }) {
     return options.keepOpen && field?.id === id && field.field.isConnected &&
       editingTextRef.current?.sourceId === sourceId ? field.field.value : fallback;
   };
+  // What an open field holds and the document does not have yet, stored after a pause in typing for the next start.
+  const openTexts = useMemo(() => createOpenTexts({ store: newJournalStore(), held: (id, key) => {
+    const question = fontQuestions.current.get(id);
+    return Boolean(refusedTextOf(refusedTextsRef.current, id, key)) || (question?.sourceId === key && holdsTypedText(question));
+  } }), []);
+  const openTextTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(openTextTimer.current), []);
+  const noteOpenText = field => {
+    const id = workspaceSnapshotRef.current.activeDocId;
+    const runtime = inputRuntimeRef.current;
+    if (id && field?.openTextDraft && field.isConnected && !workspaceClosing && !runtime?.readOnly) void openTexts.note(id, field, runtime);
+  };
   const takeField = (field, checkpoint = false) => {
     const id = workspaceSnapshotRef.current.activeDocId;
     const value = field.value;
@@ -18809,6 +18827,7 @@ function App({ shell = null, siteMenu = null }) {
     if (checkpoint && (field.saveTextDraft || field.matches('.is-combo-edit'))) saveTypingPoint(field);
     savedField.current = { id, field, value };
     setFieldChanged(false);
+    if (id) void openTexts.settle(id);
     return commit;
   };
   useLayoutEffect(() => {
@@ -18821,6 +18840,11 @@ function App({ shell = null, siteMenu = null }) {
   const noteTyping = event => {
     const field = event.target;
     recordTyping(field, event.nativeEvent.inputType);
+    if (field.openTextDraft) {
+      // Only reads the field: a composition goes on undisturbed, and what it shows is kept too (phone keyboards compose every word).
+      window.clearTimeout(openTextTimer.current);
+      openTextTimer.current = window.setTimeout(noteOpenText, 1000, field);
+    }
     if (savedField.current?.field !== field) return;
     setFieldChanged(changedField(activeDocId));
     if (!field.saveTextDraft) return; // form fields already have their own 350 ms timer
@@ -20172,6 +20196,7 @@ function App({ shell = null, siteMenu = null }) {
       const field = document.activeElement;
       if (field?.saveTextDraft && field.value && workspaceSnapshotRef.current.activeDocId &&
           !documentSaveCoordinator.isPending(workspaceSnapshotRef.current.activeDocId)) {
+        noteOpenText(field); // the step may not end before the app is stopped
         takeField(field);
       }
       flushFormDrafts();
@@ -23470,7 +23495,7 @@ function App({ shell = null, siteMenu = null }) {
     const workingDoc = getLatestWorkspaceDocument(activeDoc.id);
     if (!workingDoc?.pages.some(page => page.id === pageId)) return null;
     const visible = workspaceSnapshotRef.current.activeDocId === activeDoc.id;
-    const id = uid();
+    const id = options.id || uid();
     const deferNativeTextInsert = options.editImmediately === true && ann.type === 'text';
     const next = {
       ...ann,
@@ -24860,6 +24885,22 @@ function App({ shell = null, siteMenu = null }) {
     changeRefusedTexts(list => dropRefusedText(list, entry.documentId, entry.key));
     setEditingText(null);
   }, [changeRefusedTexts]);
+  // Sends a kept text on the state of now; `false`: a guard did not let it start. `id`: a box that was never written keeps its own.
+  const sendKeptText = useCallback((entry, id = undefined) => {
+    const { sourceId, edit, annotation, patch, options } = entry.retry;
+    let sent;
+    if (sourceId) {
+      const { baseConfirmations: _then, previousForCommit, ...again } = options;
+      sent = updateTextEdit(sourceId, edit, { ...again, previousForCommit: clonePlain(activeDoc.textEdits?.[sourceId] || previousForCommit, undefined) });
+    } else if (activeDoc.annotations.some(item => item.id === annotation.id)) {
+      sent = updateAnnotation(annotation.id, patch, { ...options, previousForCommit: undefined });
+    } else {
+      const { id: _id, liveStableId: _stable, pendingNativeInsert: _pending, liveCommitted: _committed, ...content } = annotation;
+      sent = appendAnnotation(entry.pageId || annotation.pageId, content, { select: false, keepTool: true, id });
+      if (sent === null) sent = false;
+    }
+    return sent;
+  }, [activeDoc, appendAnnotation, updateAnnotation, updateTextEdit]);
   // Sends the kept change again, on the state of now. A refusal keeps it again; so does a guard that did not let it start.
   const retryRefusedText = useCallback(entry => {
     if (!activeDoc || entry.documentId !== activeDoc.id) return;
@@ -24886,20 +24927,36 @@ function App({ shell = null, siteMenu = null }) {
       return;
     }
     discardRefusedText(entry);
-    const { sourceId, edit, annotation, patch, options } = entry.retry;
-    let sent;
-    if (sourceId) {
-      const { baseConfirmations: _then, previousForCommit, ...again } = options;
-      sent = updateTextEdit(sourceId, edit, { ...again, previousForCommit: clonePlain(activeDoc.textEdits?.[sourceId] || previousForCommit, undefined) });
-    } else if (activeDoc.annotations.some(item => item.id === annotation.id)) {
-      sent = updateAnnotation(annotation.id, patch, { ...options, previousForCommit: undefined });
-    } else {
-      const { id: _id, liveStableId: _stable, pendingNativeInsert: _pending, liveCommitted: _committed, ...content } = annotation;
-      sent = appendAnnotation(entry.pageId || annotation.pageId, content, { select: false, keepTool: true });
-      if (sent === null) sent = false;
-    }
-    if (sent === false) changeRefusedTexts(list => keepRefusedText(list, entry));
-  }, [activeDoc, appendAnnotation, changeRefusedTexts, discardRefusedText, updateAnnotation, updateTextEdit]);
+    if (sendKeptText(entry) === false) changeRefusedTexts(list => keepRefusedText(list, entry));
+  }, [activeDoc, changeRefusedTexts, discardRefusedText, sendKeptText]);
+
+  // The words of a field that was open when the last run ended without closing it: written once, as leaving it would have.
+  const putOpenTextBack = useStableCallback((entry, runtime) => {
+    if (!activeDoc || runtime !== livePdfRuntimeRef.current || runtime.documentId !== activeDoc.id) return;
+    if (!openTextApplies(activeDoc, entry)) { void openTexts.drop(activeDoc.id); return; }
+    openTexts.adopt(activeDoc.id, entry, runtime);
+    const editing = editingTextRef.current;
+    // Opened again before its words were back: the notice offers them, the field keeps what is typed now.
+    const sent = (editing?.sourceId || editing?.id) === entry.key ? false : sendKeptText(entry, entry.retry.annotation?.id);
+    if (sent === false) changeRefusedTexts(list => keepRefusedText(list, { ...entry, documentId: activeDoc.id }));
+    holdDocumentInput(runtime, sent);
+    void openTexts.settle(activeDoc.id);
+  });
+  useEffect(() => {
+    const runtime = livePdfRuntime;
+    if (livePdfSessionStatus !== 'open' || !runtime?.ready || runtime.readOnly || runtime.documentId !== activeDocId) return undefined;
+    let left = false;
+    void (async () => {
+      const entry = await openTexts.stored(activeDocId);
+      if (!entry || left) return;
+      const page = getLatestWorkspaceDocument(activeDocId)?.pages.find(item => item.id === entry.pageId);
+      if (page && entry.retry?.sourceId) await Promise.resolve(runtime.ensurePageInspection(page, page.sourceIndex)).catch(() => null);
+      if (!left) putOpenTextBack(entry, runtime);
+    })();
+    return () => { left = true; };
+  }, [activeDocId, livePdfRuntime, livePdfSessionStatus]);
+  // A field was left, a commit ended, a refused text was discarded: what the document has, or nobody wants, is not kept.
+  useEffect(() => { void openTexts.settleAll(); }, [editingText, selected, refusedTexts, fontActionWarning, liveCommitCount]);
 
   // A commit that waited runs with the document as it is then.
   const textStepsRef = useMemo(() => ({ current: null }), [activeDocId]);
@@ -33985,6 +34042,8 @@ function App({ shell = null, siteMenu = null }) {
       onBlurCapture={event => {
         const field = event.target;
         forgetTypingPoint(field);
+        // After the field's own blur has sent its words.
+        if (field.openTextDraft) window.setTimeout(() => void openTexts.settleAll());
         if (savedField.current?.field === field && field.matches('.oo-pdf-form-input')) {
           savedField.current = null;
           setFieldChanged(false);
@@ -47501,7 +47560,7 @@ function AnnotationObject({ page, ann, zoom, zIndex, paintLayer = 0, selected, e
     writingLiftRef.current?.start();
   }, [writing]);
   useEffect(() => () => writingLiftRef.current?.cancel(), []);
-  const endShapeText = (value, look, keepOpen = false) => {
+  const endShapeText = (value, look, keepOpen = false, describe = false) => {
     const lift = writingLiftRef.current;
     const next = normalizedShapeText({ ...shapeTextDefaults(ann), ...ann.shapeText, ...look, text: value }, ann) || undefined;
     // Words and look: a Bold alone counts too. Without words there is nothing to keep, and no step.
@@ -47511,6 +47570,7 @@ function AnnotationObject({ page, ann, zoom, zIndex, paintLayer = 0, selected, e
       onCancelEdit?.(ann.id, { keepSelection: true });
       return;
     }
+    if (describe) return next ? openTextOf({ shapeText: next }, ann.shapeText?.text, 'annotation-text-commit') : null;
     if (keepOpen) return onCommitEdit?.(ann.id, { shapeText: next }, ann, true);
     lift?.release();
     const pending = onCommitEdit?.(ann.id, { shapeText: next }, ann);
@@ -47687,6 +47747,17 @@ function AnnotationObject({ page, ann, zoom, zIndex, paintLayer = 0, selected, e
     if (['x', 'y', 'w', 'h'].some(key => Math.abs(Number(ann[key] || 0) - Number(typedAt[key] || 0)) > 0.5)) held.end();
   }, [ann.x, ann.y, ann.w, ann.h, editing]);
 
+  // What leaving the field now would send (persistence/open-text.js).
+  const openTextOf = (patch, before, gestureReason) => ({ key: ann.id, pageId: ann.pageId, draftText: textOfChange(patch), before: before || '',
+    retry: { annotation: { ...latestCommentRef.current, ...patch }, patch, options: { commitGesture: true, gestureReason },
+      // Not in the document yet: a new text box, a comment whose insert is still on its way.
+      inserts: ann.pendingNativeInsert === true || (latestCommentRef.current.liveCommitted !== true && latestCommentRef.current.imported !== true) } });
+  const openBoxText = value => (value === (ann.text ?? '') ? null : openTextOf({ text: value, w: Number(ann.w || 0), h: Number(ann.h || 0),
+    ...(autoWidthStyle ? autoWidthFor(value) : null) }, ann.text, 'annotation-text-commit'));
+  const openCommentText = value => {
+    const before = commentEditRef.current;
+    return !before || value === (before.text || '') ? null : openTextOf({ text: value }, before.text, 'comment-text-commit');
+  };
   const commitDraft = (keepOpen = false) => {
     if (textCommitStartedRef.current) return;
     const editor = textEditorRef.current;
@@ -47938,7 +48009,7 @@ function AnnotationObject({ page, ann, zoom, zIndex, paintLayer = 0, selected, e
       >
         {editing && isTextLike ? (
           <textarea
-            ref={node => { textEditorRef.current = node; if (node) node.saveTextDraft = () => commitDraft(true); }}
+            ref={node => { textEditorRef.current = node; if (node) Object.assign(node, { saveTextDraft: () => commitDraft(true), openTextDraft: () => openBoxText(node.value) }); }}
             autoFocus
             placeholder={placeholder}
             wrap="soft"
@@ -48121,7 +48192,7 @@ function AnnotationObject({ page, ann, zoom, zIndex, paintLayer = 0, selected, e
               }}>{tr("Done")}</Button>}
           </div>
           <textarea
-            ref={node => { if (node) node.saveTextDraft = () => commitCommentText(node.value, true); }}
+            ref={node => { if (node) Object.assign(node, { saveTextDraft: () => commitCommentText(node.value, true), openTextDraft: () => openCommentText(node.value) }); }}
             value={ann.text || ''}
             placeholder={tr("Comment")}
             disabled={locked}
