@@ -109,7 +109,8 @@ export async function acceptProjects({ idle, buttons, program, out, step, shot, 
       // Another program that sends: the app asks the person first
       const sending = api("POST", `/mails/drafts/${encodeURIComponent(draft.id ?? draft.draft?.id ?? draft.mail?.id)}/send`);
       sending.catch(() => {});
-      ui("wait", "wants to make a change", 20); ui("click", "=Allow");
+      // `ui` stops this process while it works, so it must not wait itself: the request would never leave
+      await until("the question of the app", () => seen("wants to make a change"), 30); ui("click", "=Allow");
       await sending;
     };
     await step("a mail leaves exactly once", async () => {
