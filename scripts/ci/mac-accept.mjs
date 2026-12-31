@@ -21,6 +21,8 @@ function run(cmd, args, { ok = false, ...options } = {}) {
   return r.stdout?.trim() ?? "";
 }
 const done = [];
+/** Faults that do not stop the other steps; any of them fails the run at its end. */
+const problems = [];
 async function step(name, work) {
   const start = Date.now();
   const result = await work();
@@ -183,6 +185,7 @@ try {
   await step("install from the disk image", install);
   if (process.env.UPDATE === "true") await update();
   else await acceptance();
+  if (problems.length) throw new Error(problems.join("; "));
   console.log(`${kind}: ${done.length} steps, all good${ignored ? `, but Cmd+Q was ignored ${ignored} times` : ""}`);
 } catch (error) {
   shot("failed");
@@ -205,7 +208,7 @@ async function idle() {
 function buttons() {
   const places = ui("buttons").split("\n").map((line) => line.split(" ").map(Number));
   console.log(`    window buttons: ${JSON.stringify(places)}`);
-  if (places.some(([x, y], n) => Math.abs(y - 24) > 2 || Math.abs(x - 25 - n * 20) > 2)) throw new Error(`The window buttons are out of place: ${JSON.stringify(places)}`);
+  if (places.some(([x, y], n) => Math.abs(y - 24) > 2 || Math.abs(x - 25 - n * 20) > 2)) problems.push(`The window buttons are out of place: ${JSON.stringify(places)}`);
 }
 
 async function acceptance() {
