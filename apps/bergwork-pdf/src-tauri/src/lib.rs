@@ -473,6 +473,8 @@ pub fn run() {
             // A reloaded page knows nothing of the transfers before.
             if matches!(page.event(), tauri::webview::PageLoadEvent::Started) {
                 view.state::<Transfers>().forget(view.window().label());
+                #[cfg(target_os = "linux")]
+                windows::page_starts(view.app_handle(), view.window().label());
             }
         })
         .setup(|app| {
