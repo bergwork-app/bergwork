@@ -102,9 +102,10 @@ export async function acceptProjects({ idle, program, out, step, shot, tree, ui,
     });
 
     const mails = list(await api("GET", "/mails"));
-    const source = mails.find((mail) => mail.attachments?.length || mail.attachmentCount || mail.hasAttachments) ?? mails[0];
+    const source = mails.find((mail) => mail.attachments > 0 || mail.attachments === true || mail.attachments?.length);
+    if (!source) throw new Error("No mail with an attachment to forward");
     const mail = async (subject) => {
-      const draft = await api("POST", "/mails/drafts", { replyToMailId: source.id, replyMode: "forward", to: [CLIENT], subject, body: "Forwarded by the acceptance." });
+      const draft = await api("POST", "/mails/drafts", { replyToMailId: source.latestMailId, replyMode: "forward", to: [CLIENT], subject, body: "Forwarded by the acceptance." });
       await api("POST", `/mails/drafts/${encodeURIComponent(draft.id ?? draft.draft?.id ?? draft.mail?.id)}/send`);
     };
     await step("a mail leaves exactly once", async () => {
