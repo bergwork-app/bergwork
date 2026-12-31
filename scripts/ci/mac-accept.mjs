@@ -49,6 +49,18 @@ const tree = (name) => writeFileSync(path.join(out, `${kind}-${name}.txt`), ui("
 const open = (...files) => run("/usr/bin/open", ["-a", app, ...files]);
 const ended = (seconds = 20) => until("the app has ended", () => !pids().length, seconds);
 
+/** Cmd+Q. A lost key press of the test machine and an app that does not answer look the same: a second try and the front app tell. */
+let ignored = 0;
+async function quit() {
+  ui("key", "cmd+q");
+  try { await ended(12); } catch {
+    ignored += 1;
+    shot("not-ended");
+    console.log(`::warning::${kind}: Cmd+Q had no effect for 12 s, in front: ${run("/usr/bin/osascript", ["-e", 'tell application "System Events" to get name of first process whose frontmost is true'], { ok: true })}`);
+    ui("key", "cmd+q"); await ended(15);
+  }
+}
+
 async function install() {
   const dmg = path.join(folder, readdirSync(folder).find((name) => name.endsWith(".dmg")));
   mkdirSync("disk", { recursive: true });
@@ -72,7 +84,7 @@ const scenarios = {
     await step("print dialog", async () => { ui("key", "cmd+p"); await sleep(9000); shot("print"); tree("print"); ui("key", "esc"); await sleep(1500); });
     copyFileSync(file, path.join(out, "letter.pdf"));
     if (!before.equals(readFileSync(file))) throw new Error("The file changed although nothing was saved");
-    await step("quit without changes", async () => { ui("key", "cmd+q"); await ended(); });
+    await step("quit without changes", quit);
 
     const textOf = () => run("/usr/bin/swift", ["scripts/ci/mac-sample.swift", "--text", file]);
     const edit = async (word) => {
@@ -96,14 +108,14 @@ const scenarios = {
       if (textOf().includes("Delivered on Monday\nTotal 240 euros\nSecond")) throw new Error("The old text is still on page 1");
       copyFileSync(file, path.join(out, "letter-saved.pdf"));
     });
-    await step("quit after saving", async () => { ui("key", "cmd+q"); await ended(); });
+    await step("quit after saving", quit);
   },
   async image() {
     const file = path.resolve("picture.png");
     run("/usr/bin/sips", ["-z", "600", "800", "--out", file, "-s", "format", "png", `${app}/Contents/Resources/icon.icns`]);
     await step("open from Finder", async () => { open(file); await until("a window", () => pids().length && ui("windows")); ui("wait", "picture", 60); });
     await sleep(5000); shot("open"); tree("open");
-    await step("quit without changes", async () => { ui("key", "cmd+q"); await ended(); });
+    await step("quit without changes", quit);
 
     const stroke = () => { ui("click", "Brush (B)"); ui("drag", 420, 500, 980, 640); };
     await step("paint, undo, paint, Cmd+Q asks, Cancel keeps the app", async () => {
@@ -120,17 +132,20 @@ const scenarios = {
       ui("key", "cmd+a"); ui("type", project); await sleep(500); ui("key", "enter");
       await until("the project file", saved, 40); await sleep(3000); shot("saved");
     });
-    await step("quit after saving", async () => { ui("key", "cmd+q"); await ended(); });
+    await step("quit after saving", quit);
     await step("open the project from Finder", async () => {
-      open(saved()); await until("a window", () => pids().length && ui("windows")); ui("wait", project, 60); await sleep(4000); shot("reopened");
-      ui("key", "cmd+q"); await ended();
+      for (let round = 0; round < 6; round += 1) {
+        open(saved()); await until("a window", () => pids().length && ui("windows")); ui("wait", project, 60); await sleep(round ? 1500 : 4000);
+        if (!round) shot("reopened");
+        await quit();
+      }
     });
   },
   async projects() {
     await step("first start", async () => { open(); await until("a window", () => pids().length && ui("windows"), 60); ui("wait", "Get started", 60); });
     shot("welcome"); tree("welcome");
-    await step("quit", async () => { ui("key", "cmd+q"); await ended(); });
-    await acceptProjects({ idle, program, out, step, shot, tree, ui, until, pids, ended });
+    await step("quit", quit);
+    await acceptProjects({ idle, program, out, step, shot, tree, ui, until, pids, ended, quit });
   },
 };
 
@@ -159,7 +174,7 @@ async function update() {
     if (pids().length !== 1) throw new Error(`${pids().length} processes run`);
     run("/usr/bin/codesign", ["--verify", "--deep", "--strict", app]);
   });
-  await step("quit", async () => { ui("key", "cmd+q"); await ended(); });
+  await step("quit", quit);
 }
 
 try {
@@ -167,7 +182,7 @@ try {
   await step("install from the disk image", install);
   if (process.env.UPDATE === "true") await update();
   else await acceptance();
-  console.log(`${kind}: ${done.length} steps, all good`);
+  console.log(`${kind}: ${done.length} steps, all good${ignored ? `, but Cmd+Q was ignored ${ignored} times` : ""}`);
 } catch (error) {
   shot("failed");
   try { tree("failed"); } catch { /* not running any more */ }

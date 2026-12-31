@@ -13,7 +13,7 @@ const MOCK = 4545, RELAY = 4546, API = 47931;
 const TOKEN = `bwp_${"t".repeat(43)}`;
 const GUEST = "guest@extern.example", CLIENT = "client@extern.example";
 
-export async function acceptProjects({ idle, program, out, step, shot, tree, ui, until, pids, ended }) {
+export async function acceptProjects({ idle, program, out, step, shot, tree, ui, until, pids, ended, quit }) {
   const data = mkdtempSync(path.join(os.tmpdir(), "projects-data-"));
   mkdirSync(data, { recursive: true });
   writeFileSync(path.join(data, "api.json"), JSON.stringify({ enabled: true, port: API }));
@@ -55,7 +55,6 @@ export async function acceptProjects({ idle, program, out, step, shot, tree, ui,
   const has = async (url, word) => list(await api("GET", url)).filter((one) => JSON.stringify(one).includes(word)).length;
   const seen = (text) => { try { ui("wait", text, 0); return true; } catch { return false; } };
   const press = (text) => { try { ui("wait", `=${text}`, 0); ui("click", `=${text}`); return true; } catch { return false; } };
-  const quit = async () => { ui("key", "cmd+q"); await ended(25); };
   const kill = async () => { for (const pid of pids()) process.kill(pid, "SIGKILL"); await ended(); };
   const signedIn = () => until("signed in after the restart", async () => (await has("/mails", "subject")) > 0 && !seen("Sign in with Microsoft 365"), 60);
 
@@ -106,7 +105,11 @@ export async function acceptProjects({ idle, program, out, step, shot, tree, ui,
     if (!source) throw new Error("No mail with an attachment to forward");
     const mail = async (subject) => {
       const draft = await api("POST", "/mails/drafts", { replyToMailId: source.latestMailId, replyMode: "forward", to: [CLIENT], subject, body: "Forwarded by the acceptance." });
-      await api("POST", `/mails/drafts/${encodeURIComponent(draft.id ?? draft.draft?.id ?? draft.mail?.id)}/send`);
+      // Another program that sends: the app asks the person first
+      const sending = api("POST", `/mails/drafts/${encodeURIComponent(draft.id ?? draft.draft?.id ?? draft.mail?.id)}/send`);
+      sending.catch(() => {});
+      ui("wait", "wants to make a change", 20); ui("click", "=Allow");
+      await sending;
     };
     await step("a mail leaves exactly once", async () => {
       await mail(`Once ${mark}`);
