@@ -161,9 +161,11 @@ pub async fn fenster_oeffnen(app: AppHandle, ort: Ort, title: String, hash: Stri
     // Mac: die Fensterknöpfe des Systems über der eigenen Titelleiste, wie im Hauptfenster (tauri.macos.conf.json)
     #[cfg(target_os = "macos")]
     {
-        builder = builder.decorations(true).title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true).traffic_light_position(tauri::LogicalPosition::new(18.0, 24.0));
+        builder = builder.decorations(true).title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true);
     }
     let window = builder.build().map_err(|e| e.to_string())?;
+    #[cfg(target_os = "macos")]
+    let _ = bergwork_mac::place_buttons(&window);
     let monitors: Vec<(i32, i32, u32, u32)> = window
         .available_monitors()
         .unwrap_or_default()

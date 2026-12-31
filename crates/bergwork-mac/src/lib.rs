@@ -5,6 +5,7 @@
 //!   window. The app gets the question instead and closes its windows the way it always does (unsaved changes). It always
 //!   answers "not now": the app saves and closes, but logging out has to be started a second time.
 //! - [`opened_files`]: Finder hands files over as an event (`RunEvent::Opened`), not as arguments.
+//! - [`place_buttons`]: the window buttons of the system in the middle of the title bar the page draws.
 //! - [`print_pdf`]: the web view cannot print a PDF; the system's own PDF printing can.
 #![cfg(target_os = "macos")]
 #![warn(clippy::all, clippy::pedantic)]
@@ -13,12 +14,13 @@
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
+use block2::RcBlock;
 use objc2::ffi::class_addMethod;
-use objc2::rc::{Allocated, Retained};
+use objc2::rc::{Allocated, Retained, Weak};
 use objc2::runtime::{AnyClass, AnyObject, Imp, Sel};
 use objc2::{msg_send, sel, MainThreadMarker};
-use objc2_app_kit::{NSApplication, NSPrintInfo, NSPrintOperation, NSWindow};
-use objc2_foundation::{NSData, NSLocale, NSString};
+use objc2_app_kit::{NSApplication, NSPrintInfo, NSPrintOperation, NSView, NSViewFrameDidChangeNotification, NSWindow, NSWindowButton, NSWindowStyleMask};
+use objc2_foundation::{NSData, NSLocale, NSNotification, NSNotificationCenter, NSString};
 use tauri::menu::{AboutMetadata, Menu, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Runtime, Url, WebviewWindow};
 
@@ -96,6 +98,81 @@ pub fn on_quit(quit: impl Fn() + Send + Sync + 'static) -> bool {
 /// The files among the addresses of `RunEvent::Opened`.
 pub fn opened_files(urls: &[Url]) -> Vec<PathBuf> {
     urls.iter().filter_map(|url| url.to_file_path().ok()).filter(|path| path.is_file()).collect()
+}
+
+/// Left edge of the first button and height of its middle, in a title bar of 48 points
+const BUTTONS: (f64, f64) = (18.0, 24.0);
+
+/// The three buttons and the view around them that gives the title bar its height
+fn buttons(window: &NSWindow) -> Option<(Vec<Retained<NSView>>, Retained<NSView>)> {
+    let all: Vec<Retained<NSView>> = [NSWindowButton::CloseButton, NSWindowButton::MiniaturizeButton, NSWindowButton::ZoomButton]
+        .into_iter()
+        .filter_map(|kind| window.standardWindowButton(kind).map(|button| Retained::into_super(Retained::into_super(button))))
+        .collect();
+    // SAFETY: views of a living window on the main thread
+    let around = unsafe { all.first()?.superview()?.superview() }?;
+    Some((all, around))
+}
+
+fn put_buttons(window: &NSWindow) {
+    // Full screen: macOS shows them in a bar of its own
+    if window.styleMask().contains(NSWindowStyleMask::FullScreen) {
+        return;
+    }
+    let Some((all, around)) = buttons(window) else { return };
+    let first = all[0].frame();
+    let height = BUTTONS.1 + first.origin.y + first.size.height / 2.0;
+    let mut bar = around.frame();
+    let top = window.frame().size.height - height;
+    if (bar.size.height - height).abs() > 0.5 || (bar.origin.y - top).abs() > 0.5 {
+        bar.size.height = height;
+        bar.origin.y = top;
+        around.setFrame(bar);
+    }
+    let step = all.get(1).map_or(0.0, |second| second.frame().origin.x - first.origin.x);
+    let mut left = BUTTONS.0;
+    for button in &all {
+        let mut origin = button.frame().origin;
+        if (origin.x - left).abs() > 0.5 {
+            origin.x = left;
+            button.setFrameOrigin(origin);
+        }
+        left += step;
+    }
+}
+
+/// Puts the window buttons in the middle of the page's title bar and keeps them there: macOS moves them back with every
+/// new title, size and look of the window. Once per window, from any thread.
+pub fn place_buttons<R: Runtime>(window: &WebviewWindow<R>) -> tauri::Result<()> {
+    let own = window.clone();
+    window.run_on_main_thread(move || {
+        if let Ok(host) = own.ns_window() {
+            // SAFETY: the native window of `own`, which is alive
+            if let Some(host) = unsafe { Retained::retain(host.cast::<NSWindow>()) } {
+                watch_buttons(&host);
+            }
+        }
+    })
+}
+
+fn watch_buttons(host: &Retained<NSWindow>) {
+    put_buttons(host);
+    let Some((all, around)) = buttons(host) else { return };
+    let watched = Weak::from_retained(host);
+    let again = RcBlock::new(move |_: std::ptr::NonNull<NSNotification>| {
+        if let Some(host) = watched.load() {
+            put_buttons(&host);
+        }
+    });
+    for view in all.iter().chain([&around]) {
+        view.setPostsFrameChangedNotifications(true);
+        // SAFETY: a frame changes on the main thread, where the block runs too (no queue: at once). The observer stays as long
+        // as the program; its block holds the window weakly.
+        let observer = unsafe {
+            NSNotificationCenter::defaultCenter().addObserverForName_object_queue_usingBlock(Some(NSViewFrameDidChangeNotification), Some(view), None, &again)
+        };
+        std::mem::forget(observer);
+    }
 }
 
 #[link(name = "PDFKit", kind = "framework")]

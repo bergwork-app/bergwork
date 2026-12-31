@@ -70,6 +70,30 @@ const scenarios = {
     copyFileSync(file, path.join(out, "letter.pdf"));
     if (!before.equals(readFileSync(file))) throw new Error("The file changed although nothing was saved");
     await step("quit without changes", async () => { ui("key", "cmd+q"); await ended(); });
+
+    const textOf = () => run("/usr/bin/swift", ["scripts/ci/mac-sample.swift", "--text", file]);
+    const edit = async (word) => {
+      open(file); await until("a window", () => pids().length && ui("windows")); ui("wait", "Delivered on Monday", 60); await sleep(4000);
+      ui("click", "=Edit PDF"); await sleep(3000);
+      ui("click", "Delivered on Monday", 1, 2); await sleep(1500);
+      ui("key", "cmd+a"); ui("type", word); await sleep(800); shot("typing");
+      ui("key", "esc"); await sleep(1500);
+      ui("wait", "Unsaved changes", 20);
+    };
+    await step("change a text, Cmd+Q asks, Cancel keeps the app", async () => {
+      await edit("Delivered on Friday");
+      ui("key", "cmd+q"); ui("wait", "=Cancel", 20); shot("question"); tree("question");
+      ui("click", "=Cancel"); await sleep(1500);
+      if (!pids().length) throw new Error("The app ended although the user cancelled");
+      if (!before.equals(readFileSync(file))) throw new Error("The file changed without saving");
+    });
+    await step("save with Cmd+S into the opened file", async () => {
+      ui("key", "cmd+s"); await sleep(5000); shot("saved"); tree("saved");
+      await until("the new text in the file", () => textOf().includes("Delivered on Friday"), 40);
+      if (textOf().includes("Delivered on Monday\nTotal 240 euros\nSecond")) throw new Error("The old text is still on page 1");
+      copyFileSync(file, path.join(out, "letter-saved.pdf"));
+    });
+    await step("quit after saving", async () => { ui("key", "cmd+q"); await ended(); });
   },
   async image() {
     const file = path.resolve("picture.png");

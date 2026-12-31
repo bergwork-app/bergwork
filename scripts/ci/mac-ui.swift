@@ -6,7 +6,7 @@ import ApplicationServices
 //   mac-ui <pid> tree                 every element with a name: role | name | value | frame
 //   mac-ui <pid> wait <text> [seconds]     until an element's name or value contains the text
 //   mac-ui <pid> gone <text> [seconds]     until none does
-//   mac-ui <pid> click <text> [n]     press the n-th match (1), by mouse in its middle
+//   mac-ui <pid> click <text> [n] [clicks]   press the n-th match (1), by mouse in its middle
 //   mac-ui <pid> at <x> <y> [clicks]  click at a point of the first window, from its top left corner
 //   mac-ui <pid> drag <x> <y> <x> <y> the same with the button held
 //   mac-ui <pid> key <cmd+shift+s>    mac-ui <pid> type <text>
@@ -103,7 +103,7 @@ case "click":
     let n = Int(number(1, 1))
     _ = until(20) { let all = matches(app, arguments[0]).filter { $0.frame.width > 0 && $0.role != "AXWindow" }; hit = all.count >= n ? all[n - 1] : nil; return hit != nil }
     guard let hit else { fail("nothing to click: \(arguments[0])") }
-    click(CGPoint(x: hit.frame.midX, y: hit.frame.midY))
+    click(CGPoint(x: hit.frame.midX, y: hit.frame.midY), Int(number(2, 1)))
 case "at": click(inWindow(0), Int(number(2, 1)))
 case "drag":
     let from = inWindow(0), to = inWindow(2)

@@ -1284,6 +1284,9 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             {
                 bergwork_mac::set_menu(app.handle(), "berg:work Projects")?;
+                if let Some(window) = app.get_webview_window("main") {
+                    bergwork_mac::place_buttons(&window)?;
+                }
                 // Cmd+Q beendet den Prozess sonst sofort, ohne das Speichern beim Schließen (src/platform/session.ts)
                 let handle = app.handle().clone();
                 if !bergwork_mac::on_quit(move || background::quit_app(&handle)) {
