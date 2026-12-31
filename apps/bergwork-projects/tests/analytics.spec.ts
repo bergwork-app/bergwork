@@ -147,6 +147,8 @@ test("Unternehmen: Freigabe zurücknehmen → „Nur ich“, keine Auslastung; w
 });
 
 test("Leistungen und Stundensätze anlegen; Filter nach Leistung", async ({ page }) => {
+  // am Monatsersten gibt es noch keine Stunden zu gruppieren
+  await page.clock.install({ time: MID_MONTH });
   await page.goto("#/company/insights");
   await page.getByRole("button", { name: "Abrechnung und Freigabe" }).click();
   await page.getByRole("button", { name: "Leistung", exact: true }).click();
