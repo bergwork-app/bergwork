@@ -7,6 +7,7 @@
 //   noAnnotate -> bit 6 (add or modify annotations; bit 9 form filling stays on)
 
 import { product } from '../brand.js';
+import { t as tr } from '../i18n.js';
 
 // Nothing is restricted until the user asks for it.
 export const DEFAULT_PDF_RESTRICT_FLAGS = Object.freeze({
@@ -61,12 +62,12 @@ const PERMISSION_LABELS = Object.freeze([
 
 export function restrictedPdfPermissionLabels(permissions) {
   if (!permissions || typeof permissions !== 'object') return [];
-  return PERMISSION_LABELS.filter(([key]) => permissions[key] === false).map(([, label]) => label);
+  return PERMISSION_LABELS.filter(([key]) => permissions[key] === false).map(([, label]) => tr(label));
 }
 
 function joinLabels(labels) {
   if (labels.length < 2) return labels.join('');
-  return `${labels.slice(0, -1).join(', ')} and ${labels.at(-1)}`;
+  return tr("{v1} and {v2}", { v1: labels.slice(0, -1).join(', '), v2: labels.at(-1) });
 }
 
 /**
@@ -79,22 +80,21 @@ export function pdfProtectionRemovedNotice(protection) {
   if (!protection?.kind) return null;
   if (protection.kind === 'password') {
     return {
-      title: 'Saved copies have no password',
-      text: 'This PDF was opened with its password. Save writes a copy without it; '
-        + 'to protect the copy again, use Security.',
+      title: tr("Saved copies have no password"),
+      text: tr("This PDF was opened with its password. Save writes a copy without it; to protect the copy again, use Security."),
     };
   }
   const restricted = joinLabels(restrictedPdfPermissionLabels(protection.permissions));
   if (!restricted) {
     return {
-      title: 'This PDF was encrypted',
-      text: `It opens without a password, so ${product().appName} edits a decrypted copy. `
-        + 'Save writes it without encryption; to protect it again, use Security.',
+      title: tr("This PDF was encrypted"),
+      text: tr("It opens without a password, so {app} edits a decrypted copy. Save writes it without encryption; to protect it again, use Security.",
+        { app: product().appName }),
     };
   }
   return {
-    title: 'This PDF had usage restrictions',
-    text: `It opens without a password but restricted ${restricted}. ${product().appName} edits an unrestricted copy, `
-      + 'so Save writes it without these restrictions; to restrict it again, use Security.',
+    title: tr("This PDF had usage restrictions"),
+    text: tr("It opens without a password but restricted {what}. {app} edits an unrestricted copy, so Save writes it without these restrictions; to restrict it again, use Security.",
+      { what: restricted, app: product().appName }),
   };
 }

@@ -86,7 +86,8 @@ function fileDescription(extension) {
   return extension.toUpperCase() + (de ? '-Datei' : ' file');
 }
 
-const saveFailed = (name, reason) => ((globalThis.document?.documentElement?.lang || navigator.language).startsWith('de')
+const german = () => (globalThis.document?.documentElement?.lang || navigator.language).startsWith('de');
+const saveFailed = (name, reason) => (german()
   ? `„${name}“ konnte nicht gespeichert werden. ${reason}` : `“${name}” could not be saved. ${reason}`);
 
 let noteSize = () => {};
@@ -151,7 +152,7 @@ export function setDocumentPath(path) {
 }
 
 async function chooseSavePath(suggestedName, extensions, description, document = documentPath) {
-  return invoke('choose_save_path', { suggestedName, extensions, description, document });
+  return invoke('choose_save_path', { title: german() ? 'Speichern unter' : 'Save as', suggestedName, extensions, description, document });
 }
 
 function installSavePicker() {
@@ -291,7 +292,7 @@ function installOpenDialog(description) {
     if (!(input instanceof HTMLInputElement) || input.type !== 'file' || !input.accept.includes('.bwpdf')) return;
     event.preventDefault();
     if (blocked()) return;
-    invoke('choose_open_paths', { description: typeof description === 'function' ? description() : description }).then(openPaths, (error) => console.error('[bergwork] open dialog', error));
+    invoke('choose_open_paths', { title: german() ? 'Öffnen' : 'Open', description: typeof description === 'function' ? description() : description }).then(openPaths, (error) => console.error('[bergwork] open dialog', error));
   }, true);
 }
 

@@ -241,6 +241,7 @@ async fn choose_save_path(
     window: WebviewWindow,
     suggested_name: String,
     extensions: Vec<String>,
+    title: String,
     description: String,
     document: Option<PathBuf>,
 ) -> Result<Option<String>, String> {
@@ -255,7 +256,8 @@ async fn choose_save_path(
     let dialog = dialog.set_parent(&window);
     #[cfg(not(desktop))]
     let _ = &window;
-    let mut dialog = dialog.set_file_name(&suggested_name);
+    // Under Linux the window has an English title of its own otherwise.
+    let mut dialog = dialog.set_title(&title).set_file_name(&suggested_name);
     if !extensions.is_empty() {
         let extensions: Vec<&str> = extensions.iter().map(String::as_str).collect();
         dialog = dialog.add_filter(&description, &extensions);

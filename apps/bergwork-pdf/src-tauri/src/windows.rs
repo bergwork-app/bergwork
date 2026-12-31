@@ -492,6 +492,7 @@ pub fn take_restore_scan(windows: State<'_, Windows>) -> bool {
 pub async fn choose_open_paths(
     app: AppHandle,
     window: WebviewWindow,
+    title: String,
     description: String,
 ) -> Vec<(String, Option<u32>)> {
     let dialog = app.dialog().file();
@@ -499,7 +500,7 @@ pub async fn choose_open_paths(
     let dialog = dialog.set_directory(app.state::<Files>().dialog_folder(&app, None, false));
     #[cfg(desktop)]
     let dialog = dialog.set_parent(&window);
-    let picked = dialog.add_filter(&description, &OPEN_EXTENSIONS).blocking_pick_files();
+    let picked = dialog.set_title(&title).add_filter(&description, &OPEN_EXTENSIONS).blocking_pick_files();
     let paths: Vec<PathBuf> = picked
         .unwrap_or_default()
         .into_iter()

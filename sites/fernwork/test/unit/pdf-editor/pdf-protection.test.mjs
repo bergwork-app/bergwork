@@ -46,3 +46,13 @@ test('the protection notice covers encryption without restrictions and unlocked 
   assert.equal(pdfProtectionRemovedNotice(null), null);
   assert.equal(pdfProtectionRemovedNotice({}), null);
 });
+
+test('the protection notice is German where the editor is', async () => {
+  const { setLocale } = await import('../../../../../packages/pdf-editor/src/pdf-editor/i18n.js');
+  setLocale('de');
+  try {
+    assert.equal(pdfProtectionRemovedNotice({ kind: 'password' }).title, 'Gespeicherte Kopien haben kein Passwort');
+    assert.match(pdfProtectionRemovedNotice({ kind: 'permissions', permissions: { print: false, extract: false } }).text,
+      /Eingeschränkt war: Drucken und Kopieren von Text und Bildern\./u);
+  } finally { setLocale('en'); }
+});
