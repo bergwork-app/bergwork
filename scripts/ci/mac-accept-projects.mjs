@@ -74,18 +74,28 @@ export async function acceptProjects({ program, out, step, shot, tree, ui, until
     });
     await sleep(8000); shot("signed-in"); tree("signed-in");
 
+    await step("print a mail through the dialog of the system", async () => {
+      press("Got it"); press("Skip the tour");
+      ui("click", "=Mail"); await sleep(1500); ui("click", "Georg Maier"); await sleep(4000); shot("mail"); tree("mail");
+      if (!press("Message actions")) ui("click", "=More actions", 2);
+      await sleep(1000); ui("click", "=Print"); await sleep(7000); shot("print"); tree("print");
+      ui("wait", "=Cancel", 10); ui("key", "esc"); await sleep(2500); shot("after-print");
+      if (!seen("Undo") || !seen("Georg Maier")) throw new Error("The window is not as before after printing");
+    });
+
     const mark = Date.now() % 1e6;
     const day = new Date(Date.now() + 3 * 864e5); day.setUTCHours(9, 0, 0, 0);
     const later = (hours) => new Date(+day + hours * 36e5).toISOString();
     await step("still signed in after Cmd+Q and restart", async () => { await quit(); await start(); await signedIn(); });
 
+    const projectId = list(await api("GET", "/projects"))[0].id;
     await step("a change followed at once by Cmd+Q is kept", async () => {
-      await api("POST", "/tasks", { title: `Quit task ${mark}`, assigneeIds: ["me"] });
+      await api("POST", "/tasks", { projectId, title: `Quit task ${mark}`, assigneeIds: ["me"] });
       await quit(); await start(); await signedIn();
       if ((await has("/tasks", `Quit task ${mark}`)) !== 1) throw new Error("The task is gone");
     });
     await step("a change is kept when the process is killed 2 s later", async () => {
-      await api("POST", "/tasks", { title: `Kill task ${mark}`, assigneeIds: ["me"] });
+      await api("POST", "/tasks", { projectId, title: `Kill task ${mark}`, assigneeIds: ["me"] });
       await sleep(2000); await kill(); await start(); await signedIn();
       if ((await has("/tasks", `Kill task ${mark}`)) !== 1) throw new Error("The task is gone");
     });

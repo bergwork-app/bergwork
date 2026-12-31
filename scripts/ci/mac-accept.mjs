@@ -113,7 +113,7 @@ const scenarios = {
       if (!pids().length) throw new Error("The app ended although the user cancelled");
     });
     const project = `mac-accept-${process.pid}`;
-    const saved = () => run("/usr/bin/find", [os.homedir(), "-maxdepth", "3", "-name", `${project}*`, "-size", "+0"], { ok: true }).split("\n").filter(Boolean)[0];
+    const saved = () => run("/usr/bin/find", [os.homedir(), "-maxdepth", "5", "-not", "-path", "*/Library/*", "-name", `${project}*`, "-size", "+0"], { ok: true }).split("\n").filter(Boolean)[0];
     await step("save a project through the dialog of the system", async () => {
       ui("key", "cmd+s"); await sleep(4000); shot("save-dialog");
       ui("key", "cmd+a"); ui("type", project); await sleep(500); ui("key", "enter");
