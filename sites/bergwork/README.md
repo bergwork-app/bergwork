@@ -94,11 +94,11 @@ no version number and no switch has to be touched for a release; only after the 
 
 The update server keeps only the newest five versions, so the site never links a versioned file. `worker.js` reads the
 channel's `latest.json`, then that version's `SHA256SUMS` and picks the file by its ending (upstream requests cached 60 s
-at the edge). Android has its own list, `android/<product>/stable/latest.json`, and may have another version. Every
+at the edge). Android and the Mac have their own lists, `android/<product>/stable/latest.json` and `mac/<product>/stable/latest.json`, and may have another version. Every
 package is in the built page twice, as a download and as “coming soon”; the Worker shows the one that is true, so the page
 is complete without JavaScript. Never point it at `test`: an installed app fetches its updates from the channel it was
 built for. `open: false` in the config takes a platform off the page even if its feed exists (the brake for a bad
-release). macOS has no package yet. `node --test worker.test.mjs` covers all this with a mocked update server.
+release). `node --test worker.test.mjs` covers all this with a mocked update server.
 
 ## The day the source code is public
 

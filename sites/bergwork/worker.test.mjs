@@ -33,6 +33,10 @@ function healthyUpdates(url, init = {}) {
     const file = (abi) => ({ abi, sha256: (abi === 'arm64' ? 'a' : 'b').repeat(64), size: 55_690_700, url: `https://updates.bergwork.app/android/${apk[1]}/stable/bergwork-${apk[1]}-0.1.0-${abi}.apk` });
     return Response.json({ version: '0.1.0', date: '2026-11-12T06:00:00Z', files: [file('x86_64'), file('arm64')] });
   }
+  const mac = /^\/mac\/(projects|pdf|image)\/stable\/(.*)$/.exec(pathname);
+  if (mac?.[2] === 'latest.json') return Response.json({ version: '0.3.0', notesI18n: { de: '- Mac.', en: '- Mac.' }, pub_date: '2026-11-15T00:00:00Z' });
+  if (mac?.[2] === '0.3.0/SHA256SUMS') return new Response(['_universal.dmg', '_universal.app.tar.gz'].map((ending) => `${'d'.repeat(64)}  bergwork-${mac[1]}_0.3.0${ending}`).join('\n'));
+  if (mac && init.method === 'HEAD') return new Response(null, { headers: { 'Content-Length': '90000000' } });
   const other = /^\/(pdf|image)\/stable\/(.*)$/.exec(pathname);
   if (other?.[2] === 'latest.json') return Response.json({ version: '0.2.0', notesI18n: { de: '- Neu.', en: '- New.' }, pub_date: '2026-11-14T00:00:00Z' });
   if (other && init.method === 'HEAD') return new Response(null, { headers: { 'Content-Length': '70000000' } });
@@ -146,12 +150,12 @@ async function seen(pathname) {
 const without = (...missing) => (url, init) => (missing.some((part) => new URL(url).pathname.startsWith(part)) ? new Response('not found', { status: 404 }) : healthyUpdates(url, init));
 
 test('the site never points at the test channel and names no version', async () => {
-  for (const entry of Object.values(DOWNLOADS)) for (const address of [entry.updates, entry.android]) assert.match(address, /\/stable(?:\/latest\.json)?$/);
+  for (const entry of Object.values(DOWNLOADS)) for (const address of [entry.updates, entry.android, entry.mac]) assert.match(address, /\/stable(?:\/latest\.json)?$/);
   assert.doesNotMatch(await readFile(new URL('./downloads.config.mjs', import.meta.url), 'utf8'), /\d+\.\d+\.\d+/);
 });
 
 test('with every feed there, every package of the three apps can be downloaded', async () => {
-  for (const [product, platforms] of [['projects', ['windows', 'linux', 'deb', 'android']], ['pdf', ['windows', 'linux', 'deb', 'android']], ['image', ['windows', 'linux', 'deb']]]) {
+  for (const [product, platforms] of [['projects', ['windows', 'macos', 'linux', 'deb', 'android']], ['pdf', ['windows', 'macos', 'linux', 'deb', 'android']], ['image', ['windows', 'macos', 'linux', 'deb']]]) {
     for (const lang of ['', '/de']) {
       const page = await seen(`${lang}/download/${product}/`);
       assert.ok(page.any);
@@ -162,14 +166,14 @@ test('with every feed there, every package of the three apps can be downloaded',
 });
 
 test('a product without a feed says “coming soon”, its addresses lead to its own page', async () => {
-  updates = without('/image/');
+  updates = without('/image/', '/mac/image/');
   for (const [lang, word] of [['', 'Coming soon'], ['/de', 'Kommt bald']]) {
     const { html, any } = await seen(`${lang}/download/image/`);
     assert.equal(any, false);
     assert.match(html, /<div data-any="soon">/);
     assert.match(html, /<div data-any="ready" hidden>/);
     assert.ok(html.includes(word));
-    for (const name of ['windows', 'linux', 'deb', 'SHA256SUMS', 'latest.json']) {
+    for (const name of ['windows', 'macos', 'linux', 'deb', 'SHA256SUMS', 'latest.json']) {
       const response = await worker.fetch(new Request(`https://bergwork.app${lang}/download/image/${name}`), env);
       assert.equal(response.status, 302, name);
       assert.equal(response.headers.get('location'), `https://bergwork.app${lang}/download/image/`);
@@ -187,9 +191,18 @@ test('a missing APK feed only affects Android, and it appears by itself once it 
   const after = await seen('/download/pdf/');
   assert.ok(after.ready('android'));
   assert.ok(after.html.includes('Version <span>0.1.0</span>'), 'the APK names its own version');
-  updates = without('/pdf/');
+  updates = without('/pdf/', '/mac/pdf/');
   const alone = await seen('/download/pdf/');
   assert.ok(alone.any && alone.ready('android') && alone.soon('windows'));
+});
+
+test('the Mac package has its own version and feed, and the other systems do not wait for it', async () => {
+  const page = await seen('/download/pdf/');
+  assert.ok(page.ready('macos') && page.html.includes('Version <span>0.3.0</span>'));
+  assert.ok(page.html.includes('What is new in 0.2.0'), 'the notes stay those of the desktop release');
+  updates = without('/mac/');
+  const before = await seen('/download/pdf/');
+  assert.ok(before.soon('macos') && before.ready('windows') && before.ready('android'));
 });
 
 test('a package missing from the release is “coming soon”, the others stay', async () => {
@@ -202,6 +215,7 @@ test('each product gives only its own files', async () => {
   for (const [product, platform, end] of [
     ['pdf', 'windows', '/pdf/stable/0.2.0/bergwork-pdf_0.2.0_x64-setup.exe'],
     ['image', 'linux', '/image/stable/0.2.0/bergwork-image_0.2.0_amd64.AppImage'],
+    ['pdf', 'macos', '/mac/pdf/stable/0.3.0/bergwork-pdf_0.3.0_universal.dmg'],
     ['pdf', 'android', '/android/pdf/stable/bergwork-pdf-0.1.0-arm64.apk'],
     ['projects', 'android', '/android/projects/stable/bergwork-projects-0.1.0-arm64.apk'],
   ]) {
@@ -219,7 +233,7 @@ test('a product page shows one product: its own links above, the other two only 
     const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
     assert.ok(main.includes(`href="/download/${product}/windows"`));
     for (const other of others) {
-      assert.doesNotMatch(html, new RegExp(`href="/download/${other}/(?:windows|linux|deb|android)"`));
+      assert.doesNotMatch(html, new RegExp(`href="/download/${other}/(?:windows|macos|linux|deb|android)"`));
       assert.ok(main.indexOf(`/download/${other}/`) > main.indexOf('other-products'), `${other} on the page of ${product}`);
     }
     assert.match(html.slice(0, html.indexOf('<main')), /<a class="btn sm" href="\/download\/"/, 'the header leads to the choice of apps');
@@ -249,7 +263,7 @@ test('Projects download links answer 302 with the current file of each package',
 });
 
 test('the update server is asked with a short edge cache, manifest first', async () => {
-  const desktopOnly = { ...DOWNLOADS, projects: { ...DOWNLOADS.projects, platforms: { ...DOWNLOADS.projects.platforms, android: { open: false } } } };
+  const desktopOnly = { ...DOWNLOADS, projects: { ...DOWNLOADS.projects, platforms: { ...DOWNLOADS.projects.platforms, android: { open: false }, macos: { open: false } } } };
   await worker.fetch(new Request('https://bergwork.app/download/projects/linux'), { ...env, DOWNLOADS: desktopOnly });
   assert.deepEqual(upstreamCalls.map((call) => call.url), [`${PROJECTS_UPDATES}/latest.json`, `${PROJECTS_UPDATES}/0.1.1/SHA256SUMS`]);
   for (const call of upstreamCalls) assert.deepEqual(call.init.cf, { cacheTtl: 60, cacheEverything: true });
@@ -271,6 +285,7 @@ test('SHA256SUMS and latest.json describe the current release', async () => {
     ['linux', '/download/projects/linux', 98_765_432],
     ['deb', '/download/projects/deb', 12_345_678],
     ['android', '/download/projects/android', 55_690_700],
+    ['macos', '/download/projects/macos', 90_000_000],
   ]);
   assert.equal(body.files[0].sha256, files['bergwork-projects_0.1.1_x64-setup.exe'][0]);
 });

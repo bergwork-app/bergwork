@@ -33,7 +33,7 @@ async function capture(page, slug) {
 const playwrightPath = process.env.PLAYWRIGHT_PATH ?? fileURLToPath(new URL('../../node_modules/playwright/index.mjs', import.meta.url));
 const axePath = process.env.AXE_PATH ?? fileURLToPath(new URL('../../node_modules/axe-core/axe.min.js', import.meta.url));
 // Answered by worker.js (302 to the update server or the page of the product), not by a file in dist/; worker.test.mjs covers them.
-const workerRoutes = /^(?:\/de)?\/download\/(?:projects|pdf|image)\/(?:windows|linux|deb|android|SHA256SUMS|latest\.json)$/;
+const workerRoutes = /^(?:\/de)?\/download\/(?:projects|pdf|image)\/(?:windows|macos|linux|deb|android|SHA256SUMS|latest\.json)$/;
 // A Chromium that matches the Playwright install, when its own download is missing on this machine.
 const launchOptions = { headless: true, ...(process.env.PLAYWRIGHT_CHROMIUM ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM } : {}) };
 const routesEn = ['/', '/projects/', '/projects/it/', '/pdf/', '/image/', '/download/', '/download/projects/', '/download/pdf/', '/download/image/', '/download/unavailable/', '/legal/', '/privacy/', '/terms/', '/pricing/', '/license/', '/offline/', '/freigabe/', '/404.html'];

@@ -67,14 +67,16 @@ const orNone = (error) => { if (error instanceof NoFeed) return null; throw erro
 export async function currentRelease(product, downloads = DOWNLOADS) {
   const open = openPlatforms(product, downloads);
   if (!open.length) return null;
-  const desktop = open.filter((platform) => platform !== 'android');
-  const [release, apk] = await Promise.all([
+  const desktop = open.filter((platform) => platform !== 'android' && platform !== 'macos');
+  const [release, apk, mac] = await Promise.all([
     desktop.length ? desktopRelease(downloads[product], desktop).catch(orNone) : null,
     open.includes('android') ? androidRelease(downloads[product]).catch(orNone) : null,
+    open.includes('macos') ? desktopRelease({ updates: downloads[product].mac }, ['macos']).catch(orNone) : null,
   ]);
-  if (!release && !apk) return null;
-  const base = release ?? { version: apk.version, date: apk.date, notes: { en: '', de: '' }, files: {}, sums: null };
+  if (!release && !apk && !mac) return null;
+  const base = release ?? { version: (mac ?? apk).version, date: (mac ?? apk).date, notes: { en: '', de: '' }, files: {}, sums: null };
   if (apk) base.files.android = { ...apk.file, version: apk.version };
+  if (mac?.files.macos) base.files.macos = { ...mac.files.macos, version: mac.version };
   return base;
 }
 

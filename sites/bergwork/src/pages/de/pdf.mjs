@@ -86,7 +86,7 @@ export function render({ assets, media: allMedia }) {
     <section class="planned-panel" aria-labelledby="pdf-desktop-title">
       <div><p class="kicker">Desktop und Mobil</p><h2 id="pdf-desktop-title">Eigene App</h2>${devices()}</div>
       <div>
-        <p>berg:work PDF gibt es auch als frühe eigenständige App für ${android ? 'Windows, Linux und Android' : 'Windows und Linux (Android kommt bald)'} mit eigenem Fenster, nativen Öffnen- und Speichern-Dialogen sowie direktem Öffnen aus dem Dateimanager${android ? ' oder über „Teilen“ unter Android' : ''}.</p>
+        <p>berg:work PDF gibt es auch als frühe eigenständige App für ${android ? 'Windows, macOS, Linux und Android' : 'Windows, macOS und Linux (Android kommt bald)'} mit eigenem Fenster, nativen Öffnen- und Speichern-Dialogen sowie direktem Öffnen aus dem Dateimanager${android ? ' oder über „Teilen“ unter Android' : ''}.</p>
         <p>Am Computer kannst du optional lokale KI-Assistenten wie Claude Code, Codex, Claude Desktop oder VS Code verbinden, um PDFs ohne berg:work-Server auf deinem Rechner zu bearbeiten.</p>
         <a class="button button--cream" href="/de/download/pdf/">berg:work PDF herunterladen</a>
       </div>

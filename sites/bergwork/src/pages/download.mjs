@@ -28,7 +28,7 @@ const T = {
     openFor: (list) => `For ${list}`, and: ' and ', later: (list) => `, ${list} coming soon`,
     pageTitle: (name) => `Download ${name}`,
     pageDescription: (name) => `Download packages and installation instructions for ${name}.`,
-    soon: 'Coming soon', soonNote: 'This package is not available yet. It will appear here once released.', macos: 'macOS builds are not available yet.',
+    soon: 'Coming soon', soonNote: 'This package is not available yet. It will appear here once released.',
     early: 'Early version', earlyText: (mail) => `This app is in early development and updates frequently. If you run into a bug, <a href="${mail}">send a short report</a>.`, earlySubject: (name) => `${name}: bug report`,
     closedH: 'Coming soon',
     closed: (name) => `The first public release of ${name} is not available yet. Downloads will appear on this page once it is ready.`,
@@ -41,9 +41,10 @@ const T = {
     release: 'Version', releaseLater: 'current release', dateLater: 'see update server',
     get: 'Download', getFor: (name, platform) => `Download ${name} for ${platform}`,
     fileLater: 'current release', sizeLater: 'see server', digestLater: 'see',
-    kinds: { windows: 'Installer (.exe), 64-bit', linux: 'AppImage, x86-64', deb: '.deb package, amd64', android: 'APK, 64-bit (arm64)' },
+    kinds: { windows: 'Installer (.exe), 64-bit', macos: 'Disk image (.dmg), Intel and Apple chips', linux: 'AppImage, x86-64', deb: '.deb package, amd64', android: 'APK, 64-bit (arm64)' },
     notes: {
       windows: 'Installs for your user account and keeps itself up to date.',
+      macos: 'Drag it into the Applications folder. From macOS 12. macOS blocks the first start; see below. Updates automatically.',
       linux: 'Make executable and launch. Updates automatically.',
       deb: 'Install via apt. Updates arrive as new .deb packages rather than inside the app.',
       android: 'Install the APK directly. To update later, install the newer APK over the existing version.',
@@ -55,6 +56,8 @@ const T = {
     install: {
       windows: (name) => ['Windows SmartScreen warning', `<p>Because the installer is not code-signed yet, Windows shows a SmartScreen notice (“Windows protected your PC”). Choose <strong>More info</strong> and then <strong>Run anyway</strong>. ${name} installs for your user account.</p>
         <p>If <strong>Smart App Control</strong> is enabled, Windows blocks unsigned installers completely. You can view this setting under Windows Security › App &amp; browser control. On managed work computers, check with your IT department first.</p>`],
+      macos: (name) => ['macOS: first start', `<p>${name} is not registered with Apple yet, so macOS blocks the first start and says it could not check the app. Choose <strong>Done</strong>, not “Move to Trash”. Then open <strong>System Settings › Privacy &amp; Security</strong>, scroll down and choose <strong>Open Anyway</strong> next to the name of the app. You confirm this once with your password.</p>
+        <p>Drag the app into the Applications folder first. Started from the disk image, it cannot update itself.</p>`],
       linux: () => ['Linux (AppImage)', '<p>Save the AppImage anywhere, mark it executable with <code>chmod +x</code> and run it. It requires FUSE 2; without FUSE, launch it with <code>APPIMAGE_EXTRACT_AND_RUN=1</code>.</p>'],
       deb: (name, id) => ['Debian and Ubuntu', `<p><code>sudo apt install ./bergwork-${id}_*_amd64.deb</code></p>`],
       android: () => ['Android (APK)', `<p>Since this app is installed outside the Play Store, Android asks once whether your browser may install apps. Allow it for the installation; you can disable the setting again afterwards.</p>
@@ -78,7 +81,7 @@ const T = {
     openFor: (list) => `Für ${list}`, and: ' und ', later: (list) => `, ${list} kommt bald`,
     pageTitle: (name) => `${name} herunterladen`,
     pageDescription: (name) => `Download-Pakete und Installationshinweise für ${name}.`,
-    soon: 'Kommt bald', soonNote: 'Dieses Paket ist noch nicht verfügbar. Sobald es erscheint, steht der Download hier.', macos: 'Für macOS gibt es noch keine Version.',
+    soon: 'Kommt bald', soonNote: 'Dieses Paket ist noch nicht verfügbar. Sobald es erscheint, steht der Download hier.',
     early: 'Frühe Version', earlyText: (mail) => `Diese App befindet sich in früher Entwicklung und ändert sich regelmäßig. Wenn dir ein Fehler auffällt, <a href="${mail}">schreib kurz Bescheid</a>.`, earlySubject: (name) => `${name}: Fehler melden`,
     closedH: 'Kommt bald',
     closed: (name) => `Die erste öffentliche Version von ${name} ist noch nicht verfügbar. Sobald sie bereitsteht, erscheint der Download auf dieser Seite.`,
@@ -91,9 +94,10 @@ const T = {
     release: 'Version', releaseLater: 'aktuelle Version', dateLater: 'siehe Update-Server',
     get: 'Herunterladen', getFor: (name, platform) => `${name} für ${platform} herunterladen`,
     fileLater: 'aktuelle Version', sizeLater: 'siehe Server', digestLater: 'siehe',
-    kinds: { windows: 'Installer (.exe), 64 Bit', linux: 'AppImage, x86-64', deb: '.deb-Paket, amd64', android: 'APK, 64 Bit (arm64)' },
+    kinds: { windows: 'Installer (.exe), 64 Bit', macos: 'Installations-Image (.dmg), Intel und Apple-Chips', linux: 'AppImage, x86-64', deb: '.deb-Paket, amd64', android: 'APK, 64 Bit (arm64)' },
     notes: {
       windows: 'Installiert sich für dein Benutzerkonto und hält sich selbst aktuell.',
+      macos: 'In den Ordner „Programme“ ziehen. Ab macOS 12. Den ersten Start blockiert macOS, siehe unten. Aktualisiert sich automatisch.',
       linux: 'Ausführbar machen und starten. Aktualisiert sich automatisch.',
       deb: 'Installation über apt. Updates erscheinen als neues .deb-Paket, nicht innerhalb der App.',
       android: 'APK direkt installieren. Für Updates installierst du die neuere APK einfach über die vorhandene Version.',
@@ -105,6 +109,8 @@ const T = {
     install: {
       windows: (name) => ['Windows SmartScreen-Hinweis', `<p>Da der Installer noch nicht signiert ist, zeigt Windows beim Start ein SmartScreen-Fenster („Der Computer wurde durch Windows geschützt“). Klicke auf <strong>Weitere Informationen</strong> und dann auf <strong>Trotzdem ausführen</strong>. ${name} installiert sich für dein Benutzerkonto.</p>
         <p>Ist die <strong>intelligente App-Steuerung</strong> aktiviert, blockiert Windows unsignierte Installer vollständig. Du findest die Einstellung unter Windows-Sicherheit › App- und Browsersteuerung. Auf Firmenrechnern kläre das vorher mit der IT.</p>`],
+      macos: (name) => ['macOS: erster Start', `<p>${name} ist noch nicht bei Apple angemeldet. Darum blockiert macOS den ersten Start und meldet, dass es die App nicht prüfen konnte. Wähle <strong>Fertig</strong>, nicht „In den Papierkorb legen“. Öffne dann <strong>Systemeinstellungen › Datenschutz &amp; Sicherheit</strong>, scrolle nach unten und wähle neben dem Namen der App <strong>Dennoch öffnen</strong>. Das bestätigst du einmal mit deinem Passwort.</p>
+        <p>Zieh die App vorher in den Ordner „Programme“. Direkt aus dem Image gestartet, kann sie sich nicht aktualisieren.</p>`],
       linux: () => ['Linux (AppImage)', '<p>Speichere das AppImage an einem beliebigen Ort, mache es mit <code>chmod +x</code> ausführbar und starte es. Es benötigt FUSE 2; ohne FUSE startest du es mit <code>APPIMAGE_EXTRACT_AND_RUN=1</code>.</p>'],
       deb: (name, id) => ['Debian und Ubuntu', `<p><code>sudo apt install ./bergwork-${id}_*_amd64.deb</code></p>`],
       android: () => ['Android (APK)', `<p>Da die App außerhalb des Play Stores installiert wird, fragt Android einmalig nach der Erlaubnis für deinen Browser, Apps zu installieren. Nach der Installation kannst du diese Berechtigung wieder ausschalten.</p>
@@ -142,8 +148,8 @@ export function render(context, lang = 'en') {
   };
 }
 
-/** The APKs are not in the SHA256SUMS of the desktop packages; latest.json of the product has their digest. */
-const sumsFile = (platform) => (platform === 'android' ? 'latest.json' : 'SHA256SUMS');
+/** The APKs and the Mac packages are not in the SHA256SUMS of the desktop packages; latest.json of the product has their digest. */
+const sumsFile = (platform) => (platform === 'android' || platform === 'macos' ? 'latest.json' : 'SHA256SUMS');
 /** Parts of the page the Worker switches (showPackages): for one platform, or for the product as a whole. */
 const when = (id, platform, state, body) => `<div data-package="${platform}" data-when="${state}"${(state === 'ready') === isPublished(id, platform) ? '' : ' hidden'}>${body}</div>`;
 const any = (id, state, body) => `<div data-any="${state}"${(state === 'ready') === openPlatforms(id).some((platform) => isPublished(id, platform)) ? '' : ' hidden'}>${body}</div>`;
@@ -159,7 +165,7 @@ function packageCard(t, id, platform, at) {
   const name = config.products[id];
   return `<article class="package" data-download-row="${platform}">
         <h2>${t.platformNames[platform]}</h2>
-        ${when(id, platform, 'ready', `<p class="package-meta">${t.kinds[platform]} · ${platform === 'android' ? `${t.release} <span data-release="version-android">${t.fileLater}</span>` : `<span data-release="file-${platform}">${t.fileLater}</span>`} · <span data-release="size-${platform}">${t.sizeLater}</span></p>
+        ${when(id, platform, 'ready', `<p class="package-meta">${t.kinds[platform]} · ${platform === 'android' || platform === 'macos' ? `${t.release} <span data-release="version-${platform}">${t.fileLater}</span>` : `<span data-release="file-${platform}">${t.fileLater}</span>`} · <span data-release="size-${platform}">${t.sizeLater}</span></p>
         <p><a class="button" href="${at}${platform}" aria-label="${escapeHtml(t.getFor(name, t.platformNames[platform]))}">${t.get}</a></p>
         <p class="package-notes">${t.notes[platform]}</p>${RECENT_LINUX_ONLY[id] && (platform === 'linux' || (platform === 'deb' && RECENT_LINUX_ONLY[id] === 'all')) ? `
         <p class="package-notes">${t.recentLinux[RECENT_LINUX_ONLY[id]]}</p>` : ''}
@@ -180,7 +186,6 @@ export function renderProduct(context, id, lang = 'en') {
   const packages = `<p class="early">${status(t.early)} <span>${t.earlyText(mailto(t.earlySubject(name)))}</span></p>
       <p class="release-line">${t.release} <strong data-release="version">${t.releaseLater}</strong> · <span data-release="date">${t.dateLater}</span></p>
       <div class="package-grid">${open.map((platform) => packageCard(t, id, platform, at)).join('')}</div>
-      <p class="release-line">${t.macos}</p>
       <div data-release="notes" hidden></div>
       <div class="install-grid">${open.map((platform) => when(id, platform, 'ready', section(t.install[platform](escapeHtml(name), id)))).join('')}${section(t.install.verify(at, 'latest.json'))}${on ? section([t.sourceH, t.source(escapeHtml(repository), localPath('/license/', lang))]) : ''}</div>`;
   return {

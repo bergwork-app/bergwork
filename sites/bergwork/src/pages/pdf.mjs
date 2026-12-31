@@ -83,7 +83,7 @@ export function render({ assets, media }) {
     <section class="planned-panel" aria-labelledby="pdf-desktop-title">
       <div><p class="kicker">Desktop and mobile</p><h2 id="pdf-desktop-title">Standalone app</h2>${devices()}</div>
       <div>
-        <p>berg:work PDF is also available as an early standalone app for ${android ? 'Windows, Linux and Android' : 'Windows and Linux (Android coming soon)'}, with its own window, native open and save dialogs, and direct opening from your file manager${android ? ' or Android’s Share menu' : ''}.</p>
+        <p>berg:work PDF is also available as an early standalone app for ${android ? 'Windows, macOS, Linux and Android' : 'Windows, macOS and Linux (Android coming soon)'}, with its own window, native open and save dialogs, and direct opening from your file manager${android ? ' or Android’s Share menu' : ''}.</p>
         <p>On desktop computers, you can optionally connect local AI assistants such as Claude Code, Codex, Claude Desktop or VS Code to work with PDFs on your machine without a berg:work server.</p>
         <a class="button button--cream" href="/download/pdf/">Download berg:work PDF</a>
       </div>

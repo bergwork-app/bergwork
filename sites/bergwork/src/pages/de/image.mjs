@@ -91,7 +91,7 @@ export function render({ media: allMedia }) {
     <section class="planned-panel" aria-labelledby="image-desktop-title">
       <div><p class="kicker">Desktop</p><h2 id="image-desktop-title">Eigene App</h2>${devices()}</div>
       <div>
-        <p>berg:work Image gibt es auch als frühe Desktop-App für Windows und Linux, mit eigenem Fenster und direktem Öffnen und Speichern auf der Festplatte.</p>
+        <p>berg:work Image gibt es auch als frühe Desktop-App für Windows, macOS und Linux, mit eigenem Fenster und direktem Öffnen und Speichern auf der Festplatte.</p>
         <p>Auf Wunsch lassen sich lokale KI-Assistenten wie Claude Code, Codex, Claude Desktop oder VS Code direkt auf deinem Rechner verbinden, ohne berg:work-Server.</p>
         <a class="button button--cream" href="/de/download/image/">berg:work Image herunterladen</a>
       </div>

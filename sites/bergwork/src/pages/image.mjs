@@ -88,7 +88,7 @@ export function render({ media }) {
     <section class="planned-panel" aria-labelledby="image-desktop-title">
       <div><p class="kicker">Desktop</p><h2 id="image-desktop-title">Standalone app</h2>${devices()}</div>
       <div>
-        <p>berg:work Image is also available as an early desktop app for Windows and Linux, opening and saving files directly on disk in its own window.</p>
+        <p>berg:work Image is also available as an early desktop app for Windows, macOS and Linux, opening and saving files directly on disk in its own window.</p>
         <p>You can optionally connect local AI assistants such as Claude Code, Codex, Claude Desktop or VS Code on your computer without a berg:work server.</p>
         <a class="button button--cream" href="/download/image/">Download berg:work Image</a>
       </div>

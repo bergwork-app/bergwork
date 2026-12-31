@@ -11,7 +11,7 @@
 //
 // `updates` is the folder of the product on the update server (packages/desktop-release): <updates>/latest.json, the
 // version's SHA256SUMS next to its files. Android has no updater; its APKs have their own list (`android`).
-// macOS comes later: there is no package yet, so it stays off.
+// The Mac packages have their own folder (`mac`, packages/desktop-release/mac.mjs) and may have another version, too.
 export const CHANNEL = 'stable';
 
 const SERVER = 'https://updates.bergwork.app';
@@ -19,18 +19,20 @@ const SERVER = 'https://updates.bergwork.app';
 const product = (id, open, published) => ({
   updates: `${SERVER}/${id}/${CHANNEL}`,
   android: `${SERVER}/android/${id}/${CHANNEL}/latest.json`,
+  mac: `${SERVER}/mac/${id}/${CHANNEL}`,
   platforms: Object.fromEntries(Object.entries(open).map(([platform, value]) => [platform, { open: value, published: published.includes(platform) }])),
 });
 
 export const DOWNLOADS = {
-  projects: product('projects', { windows: true, linux: true, deb: true, android: true, macos: false }, ['windows', 'linux', 'deb', 'android']),
-  pdf: product('pdf', { windows: true, linux: true, deb: true, android: true, macos: false }, ['windows', 'linux', 'deb', 'android']),
-  image: product('image', { windows: true, linux: true, deb: true, macos: false }, ['windows', 'linux', 'deb']),
+  projects: product('projects', { windows: true, macos: true, linux: true, deb: true, android: true }, ['windows', 'macos', 'linux', 'deb', 'android']),
+  pdf: product('pdf', { windows: true, macos: true, linux: true, deb: true, android: true }, ['windows', 'macos', 'linux', 'deb', 'android']),
+  image: product('image', { windows: true, macos: true, linux: true, deb: true }, ['windows', 'macos', 'linux', 'deb']),
 };
 
-/** How the file of a platform is named on the update server (by its ending); macOS gets its ending with its first package. */
+/** How the file of a platform is named on the update server (by its ending). */
 export const PACKAGES = {
   windows: { ending: '_x64-setup.exe', label: 'Windows installer' },
+  macos: { ending: '_universal.dmg', label: 'macOS disk image' },
   linux: { ending: '_amd64.AppImage', label: 'Linux AppImage' },
   deb: { ending: '_amd64.deb', label: 'Debian/Ubuntu package' },
   android: { abi: 'arm64', label: 'Android package (APK)' },
