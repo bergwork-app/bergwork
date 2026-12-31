@@ -97,3 +97,68 @@ test('a plain-text web address without a link annotation is clickable too', asyn
   expect(first.width).toBeGreaterThan(80);
   expect(first.width).toBeLessThan(220);
 });
+
+// The apps open a link through their host: the web view's window.open did nothing on Linux, without a word. A refused link
+// was silent on the desktop too.
+test('an app opens a link through its host once per click, never through the web view, and says when it refuses one', async ({ page, context }, testInfo) => {
+  test.setTimeout(120_000);
+  const allowed = 'https://example.org/offer?id=7#terms';
+  const pdf = await PDFDocument.create();
+  const sheet = pdf.addPage([420, 560]);
+  const uri = (value: string) => pdf.context.obj({ Type: 'Action', S: 'URI', URI: PDFString.of(value) });
+  sheet.node.set(PDFName.of('Annots'), pdf.context.obj([['ftp://example.org/list', 414], [allowed, 354]].map(([url, y]) =>
+    pdf.context.register(pdf.context.obj({ Type: 'Annot', Subtype: 'Link', Rect: [38, Number(y), 200, Number(y) + 20], Border: [0, 0, 0], A: uri(String(url)) })))));
+  const fixture = testInfo.outputPath('links-app.pdf');
+  writeFileSync(fixture, await pdf.save({ useObjectStreams: false }));
+  await page.addInitScript(() => {
+    const w = window as any;
+    w.__webView = []; w.__host = [];
+    window.open = (...args: any[]) => { w.__webView.push(String(args[0])); return null; };
+    w.__appHost = { capabilities: { shell: { version: 1, product: 'bergwork', openExternal: async (url: string) => { w.__host.push(url); } } } };
+  });
+  await page.route(/\/tools\/js\/pdf-tools-shell\.js/u, async route => {
+    const answer = await route.fetch(), source = await answer.text();
+    expect(source).toContain('bundle.mount(host, {');
+    await route.fulfill({ response: answer, body: source.replace('bundle.mount(host, {', 'bundle.mount(host, { host: window.__appHost,') });
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openPdfTools(page, 'document');
+  await uploadPdf(page, fixture);
+  await expect(page.locator('.oo-pdf-viewport')).toHaveAttribute('data-pdf-session-status', 'open', { timeout: 30_000 });
+  const [address, pages] = [page.url(), context.pages().length];
+  // What the host was asked for since the last look; a second call for the same click would come within this time.
+  const asked = async () => {
+    await expect.poll(() => page.evaluate(() => (window as any).__host.length)).toBeGreaterThan(0);
+    await page.waitForTimeout(600);
+    return page.evaluate(() => (window as any).__host.splice(0));
+  };
+  await page.getByRole('button', { name: /^Pan$/ }).click();
+  const link = page.locator('.oo-pdf-link.is-external');
+  await expect(link).toHaveCount(1, { timeout: 30_000 });
+  const middle = async () => { const box = (await link.boundingBox())!; return [box.x + box.width / 2, box.y + box.height / 2] as const; };
+  await page.mouse.click(...await middle());
+  expect(await asked(), 'click with Pan').toEqual([allowed]);
+  await page.mouse.click(...await middle(), { button: 'middle' });
+  expect(await asked(), 'middle button').toEqual([allowed]);
+  // The middle button still moves the page; a drag that starts on the link is no click.
+  const [x, y] = await middle();
+  await page.mouse.move(x, y);
+  await page.mouse.down({ button: 'middle' });
+  await page.mouse.move(x, y - 40, { steps: 4 });
+  await page.mouse.up({ button: 'middle' });
+
+  const refused = page.getByRole('button', { name: 'This link type is not opened for safety reasons.' });
+  expect(await refused.evaluate(node => node.outerHTML), 'the refused address is nowhere on the link').not.toContain('ftp:');
+  await refused.click();
+  await expect(page.getByText('This link type is not opened for safety reasons.')).toBeVisible();
+  expect(await page.evaluate(() => (window as any).__host), 'neither the drag nor the refused link').toEqual([]);
+
+  await selectAllObjects(page);
+  await page.keyboard.down('Control');
+  await page.mouse.click(...await middle());
+  await page.keyboard.up('Control');
+  expect(await asked(), 'Ctrl+click with Edit PDF').toEqual([allowed]);
+  expect(await page.evaluate(() => (window as any).__webView), 'nothing through the web view').toEqual([]);
+  expect(context.pages()).toHaveLength(pages);
+  expect(page.url()).toBe(address);
+});

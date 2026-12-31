@@ -70,7 +70,7 @@ function Shell() {
       language: () => globalThis.document.documentElement.lang === 'de' ? 'de' : 'en', onLanguageChange,
       setTitle: (title, { dirty = false } = {}) => setDocument({ title, dirty }), sample, desktop, share, print,
       download: androidApp ? androidDownload : inDesktopApp ? (blob, name) => saveDownload(blob, name, reportDownloadError) : undefined,
-      openExternal: androidApp ? openExternal : undefined,
+      openExternal: inApp ? openExternal : undefined,
       claimOrphans: shouldClaimOrphans, setFullscreen: setWindowFullscreen, back: androidApp ? androidBack() : undefined,
     })
       .then((orphans) => {
@@ -131,7 +131,7 @@ function Shell() {
               checked: choice === value, onSelect: () => chooseLanguage(value),
             })) },
             { type: 'divider' },
-            { label: ABOUT.licences, icon: <ScrollText size={16} strokeWidth={1.7} />, onSelect: () => void showLicences(androidApp ? openExternal : undefined) },
+            { label: ABOUT.licences, icon: <ScrollText size={16} strokeWidth={1.7} />, onSelect: () => void showLicences(inApp ? openExternal : undefined) },
             { label: ABOUT.enterprise, icon: <Building2 size={16} strokeWidth={1.7} />, onSelect: () => setEnterprise(true) },
             // Issue-Text und Link aufs Issue-Formular (schliff/agents): Version, Commit, System, Ereignisse ohne Texte
             { label: REPORT_TEXT[locale].menu, icon: <Bug size={16} strokeWidth={1.7} />, onSelect: () => setReport(true) },

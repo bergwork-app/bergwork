@@ -26,6 +26,7 @@ import { GestureKind, pageDimensions, textDisplayAngleRadians } from '../model/s
 import { isCoarsePdfPointer, pageCanvasRenderScale, pageTileRenderScale } from '../rendering/page-render-scale.js';
 import { createPdfiumTextEditPreview } from '../text/pdfium-text-edit-preview.js';
 import { uid } from '../../../../web-kit/src/utils.js';
+import { persistedTextEdit } from '../model/ui-transition-recovery.js';
 import { orientedTextContentStyle, pageRoomStyle, textResizeHandleStyle, textRotateHandleStyle, textRotateZoneStyles } from '../interaction/object-handle-styles.js';
 import { useTwoFingerTarget } from '../interaction/two-finger-transform.js';
 import { createTextItemDrag } from '../interaction/text-item-drag.js';
@@ -203,6 +204,18 @@ function keepEditOpen(baseline, saved, change, submit) {
   if (pending === false) restore();
   else pending?.then?.(accepted => { if (accepted === false) restore(); }, restore);
   return pending;
+}
+
+function offerDraft(node, finishEdit) {
+  node.saveTextDraft = () => finishEdit(node.value, true);
+  node.openTextDraft = () => finishEdit(node.value, true, true);
+}
+
+// What leaving the field now would send, as it is stored while the field is open (persistence/open-text.js).
+function openLineText(sourceId, change, { baseConfirmations: _seen, previousForCommit, ...options }, edited) {
+  return { key: sourceId, pageId: change.pageId || previousForCommit.pageId, draftText: change.text, edited,
+    before: String(previousForCommit.currentText ?? previousForCommit.text ?? previousForCommit.str ?? ''),
+    retry: { sourceId, edit: persistedTextEdit(change), options: { ...options, previousForCommit: persistedTextEdit(previousForCommit) } } };
 }
 
 function TextItem({ page, pages = [page], item, itemId, textStore = null, objectAspectRatios = null, zoom, zIndex, selected, editing: editingRequested, editingDraftText, editingRebased, editingRebasedText, waitingForFont = false, locked = false, previewBacked = false, onSelect, onStartEdit, onCommit, onMove, onCapture, onSampleTextAppearance, onLoadTextFrameDragPreview, onLoadTextFrameReflowPreview, onOpenInspector, onReadNeighbourObjects = null, onReadTextRunLayout = null, onTextEditPreview = null, uploadedPreviewFamilies = null, uploadedPreviewStatuses = null }) {
@@ -1244,7 +1257,7 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
   });
   if (!shownHere) return null;
 
-  const finishEdit = (nextText, keepOpen = false) => {
+  const finishEdit = (nextText, keepOpen = false, describe = false) => {
     if (!keepOpen &&
       textCommitRef.current.value === nextText &&
       Date.now() - textCommitRef.current.at < 1_000
@@ -1272,7 +1285,7 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
     }
     // A single PDF line does not wrap: say so when it grows off the paper
     // instead of letting the end of the sentence disappear silently.
-    if (textLineLeavesPage(current, widthPatch, pageDimensions(page))) {
+    if (!describe && textLineLeavesPage(current, widthPatch, pageDimensions(page))) {
       showToast('This line now runs past the page edge. Drag the box narrower to wrap it, or shorten the text.', 'warning', 7000);
     }
     // "Fit to original width" condenses only this commit; a later edit asks again.
@@ -1291,6 +1304,7 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
       ...(editBaselineRef.current && Number.isFinite(editBaselineConfirmationsRef.current)
         ? { baseConfirmations: editBaselineConfirmationsRef.current } : {}),
     };
+    if (describe) return openLineText(itemId, change, options, Boolean(edit));
     // Save takes a step in the same editing session. Only leaving the field hands the picture back to the page.
     if (keepOpen && nextText !== '') {
       return keepEditOpen(editBaselineRef, savedBaselineRef, change,
@@ -1488,7 +1502,7 @@ function TextItem({ page, pages = [page], item, itemId, textStore = null, object
         {editing ? (
           <>
           <textarea
-            ref={node => { textareaRef.current = node; if (node) node.saveTextDraft = () => finishEdit(node.value, true); focusInlineEditorOnce(node); }}
+            ref={node => { textareaRef.current = node; if (node) offerDraft(node, finishEdit); focusInlineEditorOnce(node); }}
             className={positionedEditor || pdfiumEditing ? 'is-positioned-text-input' : undefined}
             data-text-edit-pending={multiline && (retrying || pdfiumFallback === 'slow') ? 'true' : undefined}
             data-positioned-text={positionedEditor ? 'true' : undefined}
@@ -1774,7 +1788,7 @@ export function TextEditObject({ page, pages = [page], sourceId, edit, textStore
     glyphOutline: false, resizeRestPreview: edit.textBlock === true,
   }, TEXT_DRAG_STEPS);
 
-  const finishEdit = (nextText, keepOpen = false) => {
+  const finishEdit = (nextText, keepOpen = false, describe = false) => {
     if (!keepOpen &&
       textCommitRef.current.value === nextText &&
       Date.now() - textCommitRef.current.at < 1_000
@@ -1809,13 +1823,14 @@ export function TextEditObject({ page, pages = [page], sourceId, edit, textStore
       preserveSourceAppearance: keepSourceAppearance ? 'snapshot' : false,
     };
     const previousForCommit = editBaselineRef.current || clonePlain(edit, {});
-    const submit = () => onCommit(sourceId, change, {
-      keepOpen,
+    const options = {
       commitGesture: true,
       gestureReason: 'text-commit',
       gestureKind: GestureKind.TEXT_COMMIT,
       previousForCommit,
-    });
+    };
+    if (describe) return openLineText(sourceId, change, options, true);
+    const submit = () => onCommit(sourceId, change, { ...options, keepOpen });
     return keepOpen ? keepEditOpen(editBaselineRef, savedBaselineRef, change, submit) : submit();
   };
   const liveEdit = (nextText) => {
@@ -1881,7 +1896,7 @@ export function TextEditObject({ page, pages = [page], sourceId, edit, textStore
       )}
       {editing ? (
         <textarea
-          ref={node => { textareaRef.current = node; if (node) node.saveTextDraft = () => finishEdit(node.value, true); focusInlineEditorOnce(node); }}
+          ref={node => { textareaRef.current = node; if (node) offerDraft(node, finishEdit); focusInlineEditorOnce(node); }}
             wrap="soft"
             value={draft}
             onChange={(event) => liveEdit(event.target.value)}

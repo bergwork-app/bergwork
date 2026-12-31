@@ -106,7 +106,6 @@ export function PhoneSelectionCard({ entry, stack, onStackPick, onStackPreview, 
     };
   }, [entry?.key, drill, viewport]);
   const row = <>
-    {onDone && typingSave}
     <div ref={node => { hostRef.current = node; onHost?.(node); }} className="oo-pdf-mini-toolbar is-in-card" role="toolbar"
       aria-label={tr("Format")} data-touch="true" />
     {!drill && !onDone && pathEditable && <Button variant="quiet" icon="pen-tool" className="oo-pdf-card-tool" onClick={onEditPoints}>{tr("Edit points")}</Button>}
@@ -122,5 +121,5 @@ export function PhoneSelectionCard({ entry, stack, onStackPick, onStackPreview, 
       : null}
     detent="peek" onDetentChange={detent => { if (detent !== 'peek') onOpenProperties?.(detent); }}
     drill={drill ? { id: drill, title: tr("Opacity"), onBack: () => setDrill(null) } : null}
-    row={row} onDone={onDone} onClose={onClose} />;
+    row={row} lead={typingSave} onDone={onDone} onClose={onClose} />;
 }

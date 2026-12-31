@@ -80,6 +80,7 @@ export function ShapeTextEditor({ ann, zoom, look: startLook, typed = '', atEnd 
     const node = field.current;
     if (!node) return;
     node.saveTextDraft = () => onEnd(node.value, lookOfWriting(ann.id) || startLook, true);
+    node.openTextDraft = () => onEnd(node.value, lookOfWriting(ann.id) || startLook, true, true);
     node.style.height = '0px';
     const height = node.scrollHeight;
     node.style.height = `${height}px`;

@@ -1,8 +1,9 @@
 import { t as tr } from '../i18n.js';
-import React, { Children, forwardRef, isValidElement, useEffect, useRef, useState } from 'react';
+import React, { Children, forwardRef, isValidElement, useRef } from 'react';
 import { Button, IconButton } from './button.jsx';
 import { checkToolOptionsBarProps } from './contracts.js';
 import { cx, UiIcon } from './icon.jsx';
+import { useOverflowEdges } from './overflow-edges.js';
 
 /**
  * The options of the active tool (Distance, Area, Text …) in one row. Contract (PDF-F10, PDF-F18): every control has
@@ -16,23 +17,8 @@ export function ToolOptionsBar({ label, onClose, onConfirm, confirmLabel = tr("D
   checkToolOptionsBarProps({ onClose, label });
   const groups = Children.toArray(children).filter(child => child != null && child !== false);
   const scroller = useRef(null);
-  const [overflow, setOverflow] = useState({ start: false, end: false });
-  useEffect(() => {
-    // When the groups do not fit, they scroll (snapping at group edges) and the hidden side fades out.
-    const node = scroller.current;
-    if (!node) return undefined;
-    const update = () => {
-      const start = node.scrollLeft > 1;
-      const end = node.scrollLeft + node.clientWidth < node.scrollWidth - 1;
-      setOverflow(prev => (prev.start === start && prev.end === end ? prev : { start, end }));
-    };
-    update();
-    node.addEventListener('scroll', update, { passive: true });
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null;
-    observer?.observe(node);
-    for (const child of node.children) observer?.observe(child);
-    return () => { node.removeEventListener('scroll', update); observer?.disconnect(); };
-  }, [groups.length]);
+  // When the groups do not fit, they scroll (snapping at group edges) and the hidden side fades out.
+  const overflow = useOverflowEdges(scroller, groups.length);
   return <div {...rest} role="toolbar" aria-label={label} className={cx('oo-ui-bar', className)}
     onKeyDown={event => {
       onKeyDown?.(event);

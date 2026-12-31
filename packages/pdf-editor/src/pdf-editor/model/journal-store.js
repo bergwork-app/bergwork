@@ -230,6 +230,7 @@ function retainedDocumentKeySet(value) {
  * atomically advanced; IndexedDB remains the complete fallback.
  */
 const writerRowKey = documentKey => `#writer:${documentKey}`;
+const openTextRowKey = documentKey => `#open-text:${documentKey}`;
 
 // A kernel numbers its journal writes (`state.saveOrder`): writes run side by side, and one that finishes after a newer
 // write of the same kernel must not put its older state over it (the newer one already holds everything it held).
@@ -780,6 +781,33 @@ export class IndexedDbCommandJournalStore {
         key: writerRowKey(documentKey), documentKey, writer: this.#writerId,
       }), RESOURCE_STORE_NAME);
     }
+  }
+
+  /**
+   * The words of a field that is still open (persistence/open-text.js), or null to take them away. A small row of the
+   * document: it goes with the others in deleteDocument. Not written once another tab has claimed the document.
+   */
+  async saveOpenText(documentKey, entry) {
+    const db = await this.#open();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(RESOURCE_STORE_NAME, 'readwrite');
+      let written = false;
+      transaction.oncomplete = () => resolve(written);
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error || new Error('The open text was not stored.'));
+      const rows = transaction.objectStore(RESOURCE_STORE_NAME);
+      const claimed = rows.get(writerRowKey(documentKey));
+      claimed.onsuccess = () => {
+        if (this.#writerId && claimed.result && claimed.result.writer !== this.#writerId) return;
+        written = true;
+        if (entry) rows.put({ key: openTextRowKey(documentKey), documentKey, entry });
+        else rows.delete(openTextRowKey(documentKey));
+      };
+    });
+  }
+
+  async loadOpenText(documentKey) {
+    return (await this.#getResource(openTextRowKey(documentKey)))?.entry || null;
   }
 
   // The row, unless another tab has claimed the document: checked in the transaction that writes it, so a tab that was

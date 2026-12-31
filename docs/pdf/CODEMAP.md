@@ -62,6 +62,10 @@ berg:work: `apps/bergwork-pdf/scripts/build-frontend.mjs`. Product names, PDF ma
   (`persistLiveUiBaseline`) carries the record this window wrote last and skips a state the record already holds
   (`pdf-editor/persistence/durable-workspace-docs.js`). The editor's `close` frees its private copy behind the next
   transaction (`deferTextEditPreviewCopyRelease`).
+- Open text fields: about a second after the last key the shell stores what leaving the field would send
+  (`openTextDraft` of the field, `pdf-editor/persistence/open-text.js`, a row beside the journal: `saveOpenText`).
+  No step, no render. It goes when the document has the words or they are discarded; `putOpenTextBack` writes it
+  once when the session opens after a crash.
 - A document is eligible for a live session only if `sourceForLivePdfiumSession` (shell) returns a source: one
   source, same page count, canonical page order, `nativeSessionEligible !== false`.
 
