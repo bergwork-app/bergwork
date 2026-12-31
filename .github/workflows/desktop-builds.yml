@@ -32,6 +32,9 @@ on:
       packages_run:
         description: "macOS: Pakete aus diesem Lauf prüfen statt neu bauen (Nummer)"
         default: ""
+      builds_run:
+        description: "macOS: Programme aus diesem Lauf nur neu zusammenpacken und prüfen (Nummer)"
+        default: ""
       version:
         description: "macOS: ältere Versionsnummer für die Probe des Selbst-Updates (wird nie veröffentlicht)"
         default: ""
@@ -87,7 +90,7 @@ jobs:
   # Intel machines build for both processors; they are easier to get than Apple chips.
   mac:
     needs: mac-check
-    if: inputs.packages_run == ''
+    if: inputs.packages_run == '' && inputs.builds_run == ''
     runs-on: macos-15-intel
     strategy:
       fail-fast: false
@@ -140,6 +143,7 @@ jobs:
     env:
       APP: ${{ matrix.app }}
       MAC_VERSION: ${{ inputs.version }}
+      BUILDS: ${{ inputs.builds_run }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -151,8 +155,9 @@ jobs:
           package-manager-cache: false
       - name: Unite and pack
         run: |
+          if [[ $APP == projects ]]; then npm ci --prefix apps/bergwork-projects; fi
           for arch in x86_64 aarch64; do
-            gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n "$APP-$arch" -D "$arch"
+            gh run download "${BUILDS:-$GITHUB_RUN_ID}" -R "$GITHUB_REPOSITORY" -n "$APP-$arch" -D "$arch"
             ditto -x -k "$arch/$APP.zip" "$arch/app"
           done
           node scripts/mac-release.mjs package "$APP" x86_64/app/*.app aarch64/app/*.app out
