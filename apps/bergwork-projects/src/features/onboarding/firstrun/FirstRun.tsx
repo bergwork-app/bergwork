@@ -102,7 +102,7 @@ export default function FirstRun() {
     <div ref={rootRef} className={`fr-root${mobile ? " is-mobile" : ""}`} role="dialog" aria-modal="true" aria-label={t("firstRun.title")}>
       {!mobile && (
         <aside className="fr-rail">
-          <div className="fr-brand">
+          <div className="fr-brand" data-tauri-drag-region>
             <BrandMark size={24} />
           </div>
           <ol className="fr-steps">

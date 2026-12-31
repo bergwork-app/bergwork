@@ -50,7 +50,7 @@ permissions:
 # Kein pull_request-Auslöser: fremde Pull Requests starten hier nichts. Aktionen sind auf Prüfsummen festgelegt (ein
 # verschobenes Tag ändert nichts); neue Versionen von Hand eintragen.
 concurrency:
-  group: desktop-builds-${{ inputs.platform }}-${{ github.ref }}
+  group: desktop-builds-${{ inputs.platform }}-${{ github.ref }}-${{ inputs.packages_run }}
   cancel-in-progress: true
 
 jobs:
