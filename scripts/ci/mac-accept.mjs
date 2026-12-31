@@ -101,6 +101,27 @@ const scenarios = {
     await step("open from Finder", async () => { open(file); await until("a window", () => pids().length && ui("windows")); ui("wait", "picture", 60); });
     await sleep(5000); shot("open"); tree("open");
     await step("quit without changes", async () => { ui("key", "cmd+q"); await ended(); });
+
+    const stroke = () => { ui("click", "Brush (B)"); ui("drag", 420, 500, 980, 640); };
+    await step("paint, undo, paint, Cmd+Q asks, Cancel keeps the app", async () => {
+      open(file); await until("a window", () => pids().length && ui("windows")); ui("wait", "picture", 60); await sleep(4000);
+      stroke(); await sleep(1500); shot("painted"); ui("key", "cmd+z"); await sleep(1500); shot("undone"); stroke(); await sleep(1500);
+      ui("key", "cmd+q"); ui("wait", "=Cancel", 20); shot("question"); tree("question");
+      ui("click", "=Cancel"); await sleep(1500);
+      if (!pids().length) throw new Error("The app ended although the user cancelled");
+    });
+    const project = `mac-accept-${process.pid}`;
+    const saved = () => run("/usr/bin/find", [os.homedir(), "-maxdepth", "3", "-name", `${project}*`, "-size", "+0"], { ok: true }).split("\n").filter(Boolean)[0];
+    await step("save a project through the dialog of the system", async () => {
+      ui("key", "cmd+s"); await sleep(4000); shot("save-dialog");
+      ui("key", "cmd+a"); ui("type", project); await sleep(500); ui("key", "enter");
+      await until("the project file", saved, 40); await sleep(3000); shot("saved");
+    });
+    await step("quit after saving", async () => { ui("key", "cmd+q"); await ended(); });
+    await step("open the project from Finder", async () => {
+      open(saved()); await until("a window", () => pids().length && ui("windows")); ui("wait", project, 60); await sleep(4000); shot("reopened");
+      ui("key", "cmd+q"); await ended();
+    });
   },
   async projects() {
     await step("first start", async () => { open(); await until("a window", () => pids().length && ui("windows"), 60); ui("wait", "Get started", 60); });
