@@ -11,6 +11,7 @@
 #![warn(clippy::all, clippy::pedantic)]
 #![allow(clippy::missing_errors_doc, clippy::must_use_candidate)]
 
+use std::cell::Cell;
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
@@ -114,7 +115,22 @@ fn buttons(window: &NSWindow) -> Option<(Vec<Retained<NSView>>, Retained<NSView>
     Some((all, around))
 }
 
+thread_local! {
+    /// The buttons are being moved right now, by [`put_buttons`] itself
+    static MOVING: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Every step of it changes a frame and with that calls the observers of [`watch_buttons`], before the next step is done.
+/// Without `MOVING` it called itself without an end and the app crashed at its start.
 fn put_buttons(window: &NSWindow) {
+    if MOVING.replace(true) {
+        return;
+    }
+    move_buttons(window);
+    MOVING.set(false);
+}
+
+fn move_buttons(window: &NSWindow) {
     // Full screen: macOS shows them in a bar of its own
     if window.styleMask().contains(NSWindowStyleMask::FullScreen) {
         return;

@@ -68,6 +68,7 @@ const scenarios = {
     const before = readFileSync(file);
     await step("open from Finder", async () => { open(file); await until("a window", () => pids().length && ui("windows")); ui("wait", "letter.pdf", 60); });
     await sleep(6000); shot("open"); tree("open");
+    await step("rests when nobody touches it", idle);
     await step("print dialog", async () => { ui("key", "cmd+p"); await sleep(9000); shot("print"); tree("print"); ui("key", "esc"); await sleep(1500); });
     copyFileSync(file, path.join(out, "letter.pdf"));
     if (!before.equals(readFileSync(file))) throw new Error("The file changed although nothing was saved");
@@ -129,7 +130,7 @@ const scenarios = {
     await step("first start", async () => { open(); await until("a window", () => pids().length && ui("windows"), 60); ui("wait", "Get started", 60); });
     shot("welcome"); tree("welcome");
     await step("quit", async () => { ui("key", "cmd+q"); await ended(); });
-    await acceptProjects({ program, out, step, shot, tree, ui, until, pids, ended });
+    await acceptProjects({ idle, program, out, step, shot, tree, ui, until, pids, ended });
   },
 };
 
@@ -172,6 +173,16 @@ try {
   try { tree("failed"); } catch { /* not running any more */ }
   console.log(`::error::${kind}, after "${done.at(-1) ?? "nothing"}": ${error.message}`);
   process.exitCode = 1;
+}
+
+/** An open app that nobody touches must rest (processor time over ten seconds, in per cent of one core). */
+async function idle() {
+  const used = () => run("/bin/ps", ["-o", "cputime=", "-p", String(pids()[0])]).split(":").reduce((sum, part) => sum * 60 + Number(part), 0);
+  const before = used();
+  await sleep(10_000);
+  const share = (used() - before) * 10;
+  console.log(`    at rest: ${share.toFixed(0)} % of one core`);
+  if (share > 25) throw new Error(`The app uses ${share.toFixed(0)} % of a core while nothing happens`);
 }
 
 async function acceptance() {
