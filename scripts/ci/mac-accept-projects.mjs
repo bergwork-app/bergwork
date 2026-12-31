@@ -13,7 +13,7 @@ const MOCK = 4545, RELAY = 4546, API = 47931;
 const TOKEN = `bwp_${"t".repeat(43)}`;
 const GUEST = "guest@extern.example", CLIENT = "client@extern.example";
 
-export async function acceptProjects({ idle, program, out, step, shot, tree, ui, until, pids, ended, quit }) {
+export async function acceptProjects({ idle, buttons, program, out, step, shot, tree, ui, until, pids, ended, quit }) {
   const data = mkdtempSync(path.join(os.tmpdir(), "projects-data-"));
   mkdirSync(data, { recursive: true });
   writeFileSync(path.join(data, "api.json"), JSON.stringify({ enabled: true, port: API }));
@@ -73,6 +73,7 @@ export async function acceptProjects({ idle, program, out, step, shot, tree, ui,
     });
     await sleep(8000); shot("signed-in"); tree("signed-in");
     await step("rests when nobody touches it", async () => { await sleep(20_000); await idle(); });
+    await step("window buttons in place", buttons);
 
     await step("print a mail through the dialog of the system", async () => {
       press("Got it"); press("Skip the tour");

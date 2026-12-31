@@ -11,6 +11,7 @@ import ApplicationServices
 //   mac-ui <pid> drag <x> <y> <x> <y> the same with the button held
 //   mac-ui <pid> key <cmd+shift+s>    mac-ui <pid> type <text>
 //   mac-ui <pid> windows              frames of the app's windows
+//   mac-ui <pid> buttons              middles of the three window buttons, from the top left corner of the window
 // A text that starts with "=" must match the whole name.
 
 func fail(_ text: String) -> Never { FileHandle.standardError.write(Data("\(text)\n".utf8)); exit(1) }
@@ -96,6 +97,14 @@ func inWindow(_ n: Int) -> CGPoint {
 switch command {
 case "tree": for item in items(app) { print(item.role, item.names.joined(separator: " / ").replacingOccurrences(of: "\n", with: "⏎"), item.frame, separator: " | ") }
 case "windows": for window in windowFrames() { print(Int(window.minX), Int(window.minY), Int(window.width), Int(window.height)) }
+case "buttons":
+    guard let window = (attribute(app, kAXWindowsAttribute) as? [AXUIElement])?.first else { fail("no window") }
+    let corner = frame(window).origin
+    for name in [kAXCloseButtonAttribute, kAXMinimizeButtonAttribute, kAXZoomButtonAttribute] {
+        guard let button = attribute(window, name) else { fail("no \(name)") }
+        let place = frame(button as! AXUIElement)
+        print(Int(place.midX - corner.x), Int(place.midY - corner.y))
+    }
 case "wait": if !until(number(1, 20), { !matches(app, arguments[0]).isEmpty }) { fail("not there: \(arguments[0])") }
 case "gone": if !until(number(1, 20), { matches(app, arguments[0]).isEmpty }) { fail("still there: \(arguments[0])") }
 case "click":

@@ -101,8 +101,10 @@ pub fn opened_files(urls: &[Url]) -> Vec<PathBuf> {
     urls.iter().filter_map(|url| url.to_file_path().ok()).filter(|path| path.is_file()).collect()
 }
 
-/// Left edge of the first button and height of its middle, in a title bar of 48 points
-const BUTTONS: (f64, f64) = (18.0, 24.0);
+/// Height of the title bar the page draws, left edge of the first button, distance to the next one (as macOS has it)
+const BAR: f64 = 48.0;
+const LEFT: f64 = 18.0;
+const STEP: f64 = 20.0;
 
 /// The three buttons and the view around them that gives the title bar its height
 fn buttons(window: &NSWindow) -> Option<(Vec<Retained<NSView>>, Retained<NSView>)> {
@@ -136,24 +138,26 @@ fn move_buttons(window: &NSWindow) {
         return;
     }
     let Some((all, around)) = buttons(window) else { return };
-    let first = all[0].frame();
-    let height = BUTTONS.1 + first.origin.y + first.size.height / 2.0;
     let mut bar = around.frame();
-    let top = window.frame().size.height - height;
-    if (bar.size.height - height).abs() > 0.5 || (bar.origin.y - top).abs() > 0.5 {
-        bar.size.height = height;
+    let top = window.frame().size.height - BAR;
+    if (bar.size.height - BAR).abs() > 0.5 || (bar.origin.y - top).abs() > 0.5 {
+        bar.size.height = BAR;
         bar.origin.y = top;
         around.setFrame(bar);
     }
-    let step = all.get(1).map_or(0.0, |second| second.frame().origin.x - first.origin.x);
-    let mut left = BUTTONS.0;
+    // Every button to its own fixed place: macOS moves them back one by one, so none of them tells where the others belong
+    let mut left = LEFT;
     for button in &all {
-        let mut origin = button.frame().origin;
-        if (origin.x - left).abs() > 0.5 {
-            origin.x = left;
+        let frame = button.frame();
+        // SAFETY: a view of a living window on the main thread
+        let height = unsafe { button.superview() }.map_or(BAR, |view| view.frame().size.height);
+        let mut origin = frame.origin;
+        origin.x = left;
+        origin.y = height - (BAR + frame.size.height) / 2.0;
+        if (origin.x - frame.origin.x).abs() > 0.5 || (origin.y - frame.origin.y).abs() > 0.5 {
             button.setFrameOrigin(origin);
         }
-        left += step;
+        left += STEP;
     }
 }
 

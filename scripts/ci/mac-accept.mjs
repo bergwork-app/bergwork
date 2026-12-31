@@ -81,6 +81,7 @@ const scenarios = {
     await step("open from Finder", async () => { open(file); await until("a window", () => pids().length && ui("windows")); ui("wait", "letter.pdf", 60); });
     await sleep(6000); shot("open"); tree("open");
     await step("rests when nobody touches it", idle);
+    await step("window buttons in place", buttons);
     await step("print dialog", async () => { ui("key", "cmd+p"); await sleep(9000); shot("print"); tree("print"); ui("key", "esc"); await sleep(1500); });
     copyFileSync(file, path.join(out, "letter.pdf"));
     if (!before.equals(readFileSync(file))) throw new Error("The file changed although nothing was saved");
@@ -93,7 +94,7 @@ const scenarios = {
       ui("click", "Delivered on Monday", 1, 2); await sleep(1500);
       ui("key", "cmd+a"); ui("type", word); await sleep(800); shot("typing");
       ui("key", "esc"); await sleep(1500);
-      ui("wait", "Unsaved changes", 20);
+      ui("wait", "Unsaved changes", 20); buttons();
     };
     await step("change a text, Cmd+Q asks, Cancel keeps the app", async () => {
       await edit("Delivered on Friday");
@@ -145,7 +146,7 @@ const scenarios = {
     await step("first start", async () => { open(); await until("a window", () => pids().length && ui("windows"), 60); ui("wait", "Get started", 60); });
     shot("welcome"); tree("welcome");
     await step("quit", quit);
-    await acceptProjects({ idle, program, out, step, shot, tree, ui, until, pids, ended, quit });
+    await acceptProjects({ idle, buttons, program, out, step, shot, tree, ui, until, pids, ended, quit });
   },
 };
 
@@ -198,6 +199,13 @@ async function idle() {
   const share = (used() - before) * 10;
   console.log(`    at rest: ${share.toFixed(0)} % of one core`);
   if (share > 25) throw new Error(`The app uses ${share.toFixed(0)} % of a core while nothing happens`);
+}
+
+/** The window buttons of the system stand in one row in the middle of the app's own title bar (48 high). */
+function buttons() {
+  const places = ui("buttons").split("\n").map((line) => line.split(" ").map(Number));
+  console.log(`    window buttons: ${JSON.stringify(places)}`);
+  if (places.some(([x, y], n) => Math.abs(y - 24) > 2 || Math.abs(x - 25 - n * 20) > 2)) throw new Error(`The window buttons are out of place: ${JSON.stringify(places)}`);
 }
 
 async function acceptance() {
