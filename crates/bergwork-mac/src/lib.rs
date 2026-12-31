@@ -13,6 +13,7 @@
 
 use std::cell::Cell;
 use std::path::PathBuf;
+use std::ptr::NonNull;
 use std::sync::OnceLock;
 
 use block2::RcBlock;
@@ -20,8 +21,8 @@ use objc2::ffi::class_addMethod;
 use objc2::rc::{Allocated, Retained, Weak};
 use objc2::runtime::{AnyClass, AnyObject, Imp, Sel};
 use objc2::{msg_send, sel, MainThreadMarker};
-use objc2_app_kit::{NSApplication, NSPrintInfo, NSPrintOperation, NSView, NSViewFrameDidChangeNotification, NSWindow, NSWindowButton, NSWindowStyleMask};
-use objc2_foundation::{NSData, NSLocale, NSNotification, NSNotificationCenter, NSString};
+use objc2_app_kit::{NSApplication, NSPrintInfo, NSPrintOperation, NSView, NSViewFrameDidChangeNotification, NSWindow, NSWindowButton, NSWindowDidUpdateNotification, NSWindowStyleMask};
+use objc2_foundation::{NSData, NSLocale, NSNotification, NSNotificationCenter, NSNotificationName, NSString};
 use tauri::menu::{AboutMetadata, Menu, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Runtime, Url, WebviewWindow};
 
@@ -178,21 +179,26 @@ pub fn place_buttons<R: Runtime>(window: &WebviewWindow<R>) -> tauri::Result<()>
 fn watch_buttons(host: &Retained<NSWindow>) {
     put_buttons(host);
     let Some((all, around)) = buttons(host) else { return };
-    let watched = Weak::from_retained(host);
-    let again = RcBlock::new(move |_: std::ptr::NonNull<NSNotification>| {
-        if let Some(host) = watched.load() {
-            put_buttons(&host);
-        }
-    });
+    let center = NSNotificationCenter::defaultCenter();
+    // The observers stay as long as the program; their block holds the window weakly.
+    let observe = |name: &NSNotificationName, object: &AnyObject| {
+        let watched = Weak::from_retained(host);
+        let again = RcBlock::new(move |_: NonNull<NSNotification>| {
+            if let Some(host) = watched.load() {
+                put_buttons(&host);
+            }
+        });
+        // SAFETY: posted on the main thread, where the block runs too (no queue: at once)
+        std::mem::forget(unsafe { center.addObserverForName_object_queue_usingBlock(Some(name), Some(object), None, &again) });
+    };
     for view in all.iter().chain([&around]) {
         view.setPostsFrameChangedNotifications(true);
-        // SAFETY: a frame changes on the main thread, where the block runs too (no queue: at once). The observer stays as long
-        // as the program; its block holds the window weakly.
-        let observer = unsafe {
-            NSNotificationCenter::defaultCenter().addObserverForName_object_queue_usingBlock(Some(NSViewFrameDidChangeNotification), Some(view), None, &again)
-        };
-        std::mem::forget(observer);
+        // SAFETY: a constant of AppKit
+        observe(unsafe { NSViewFrameDidChangeNotification }, view);
     }
+    // macOS also makes a button anew, and nobody watches the new one. This comes after every event the window handled.
+    // SAFETY: a constant of AppKit
+    observe(unsafe { NSWindowDidUpdateNotification }, host);
 }
 
 #[link(name = "PDFKit", kind = "framework")]
