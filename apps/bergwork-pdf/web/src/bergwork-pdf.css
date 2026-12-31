@@ -1123,6 +1123,9 @@ html.bw-rounded-window:not(.bw-window-maximized) .bw-window {
   line-height: 1.45;
 }
 
+/* The Mac app: room for the window buttons of the system */
+html.bw-mac-window:root .bw-titlebar { padding-left: 84px; }
+
 html.bw-window-fullscreen .bw-titlebar {
   display: none;
 }

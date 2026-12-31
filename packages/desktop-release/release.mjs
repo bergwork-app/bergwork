@@ -259,7 +259,7 @@ export async function runRelease(product, argv = process.argv.slice(2), deps = {
 const home = (p) => p.replace(/^~(?=$|[\\/])/, os.homedir());
 
 /** Privater Schlüssel eines Feeds samt Passwort, geprüft (Rechte, `.pub`, Probe-Signatur); gibt nichts davon aus */
-function feedKey(product, config, feeds, feed, { env, platform, check, fail, log, single }) {
+export function feedKey(product, config, feeds, feed, { env, platform, check, fail, log, single }) {
   const first = feed === feeds[0];
   const fromEnv = single && product.signingKeyEnv ? env[product.signingKeyEnv] : undefined;
   const keyPath = home(fromEnv || feed.signingKey || (first && config.signingKey) || "");

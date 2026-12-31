@@ -116,8 +116,8 @@ let kind = arguments[2]
 let file = try document(kind)
 
 for look in ["light", "dark"] {
-    // Read by every app at its start.
-    try run("/usr/bin/defaults", look == "dark" ? ["write", "-g", "AppleInterfaceStyle", "Dark"] : ["delete", "-g", "AppleInterfaceStyle"])
+    try run("/usr/bin/osascript", ["-e", "tell application \"System Events\" to tell appearance preferences to set dark mode to \(look == "dark")"])
+    Thread.sleep(forTimeInterval: 2)
     let child = Process()
     child.executableURL = program
     child.arguments = file.map { [$0.path] } ?? []
@@ -128,7 +128,7 @@ for look in ["light", "dark"] {
     if !shown { fail("No stable rendered window for \(kind) (\(look))") }
 }
 
-// Double-click in Finder: macOS sends the file as an event, not as an argument. Reported, not yet required.
+// Double-click in Finder: macOS sends the file as an event, not as an argument.
 if let file {
     try run("/usr/bin/open", ["-n", "-a", app.path, file.path])
     var pid: Int32?
@@ -139,7 +139,7 @@ if let file {
     }
     if let pid {
         let shown = try waitForContent(pid, "\(kind)-finder", marker: true, seconds: 40, hold: 3) { kill(pid, 0) == 0 }
-        print(shown ? "Finder: document opened" : "::warning::\(kind) does not open a document passed by Finder")
         stop(pid)
-    } else { print("::warning::\(kind) did not start through Finder") }
+        if !shown { fail("\(kind) does not open a document passed by Finder") }
+    } else { fail("\(kind) did not start through Finder") }
 }

@@ -28503,7 +28503,7 @@ function App({ shell = null, siteMenu = null }) {
       const bytes = asUint8Array(await materializeDocForUtility(printDoc));
       if (!getLatestWorkspaceDocument(printDoc.id)) return;
       const printer = shell?.desktop?.printer;
-      // The Android app prints the finished PDF through Android's print dialog: a web view's print() does nothing.
+      // The Android and the Mac app hand the finished PDF to the print dialog of the system: a web view's print() does nothing.
       if (shell?.print?.send) {
         await shell.print.send(`${stripExt(printDoc.name)}.pdf`, bytes);
       } else if (!printer && canPrintPdfNatively()) {

@@ -228,6 +228,14 @@ export const desktop = invoke ? {
   } } : {}),
 } : undefined;
 
+/** The Mac app: the print dialog of the system with the finished PDF (src-tauri/src/print_mac.rs); a web view prints no PDF. */
+export const macPrint = {
+  async send(name: string, pdf: Uint8Array): Promise<void> {
+    await withSentFile(invoke, new Blob([pdf as BlobPart]), (run: (command: string, headers: Record<string, string>) => Promise<unknown>) =>
+      run('print_pdf', { 'x-bergwork-title': encodeURIComponent(name) }));
+  },
+};
+
 /** The windows of the last run other than this one's own: reopened once this window's documents are in. */
 export async function reopenWindows(labels: readonly string[]): Promise<void> {
   if (!invoke || !labels.length) return;

@@ -30,6 +30,10 @@ export const desktopWindow: TauriWindow | null = (() => {
   try { return tauri?.window?.getCurrentWindow?.() ?? null; } catch { return null; }
 })();
 
+/** The Mac app: the system draws its window buttons over the left end of the title bar (src-tauri/tauri.macos.conf.json). */
+export const macWindow = Boolean(desktopWindow) && /Mac OS X|Macintosh/.test(navigator.userAgent);
+if (macWindow) document.documentElement.classList.add('bw-mac-window');
+
 /** Runs a window call and logs (instead of throwing) a rejection such as a missing permission. */
 export function windowCall(method: 'minimize' | 'toggleMaximize' | 'close' | 'startDragging'): void {
   if (!desktopWindow) return;
@@ -107,6 +111,8 @@ export function wireDesktopWindow(titleBar: HTMLElement): () => void {
   // double-click is recognised on mousedown (as Tauri's own drag regions do).
   const onDown = (event: MouseEvent) => {
     if (event.button !== 0 || (event.target as Element).closest('button, [role="menu"]')) return;
+    // On macOS Tauri's own drag region answers the double-click on the bar itself; a second call would undo it.
+    if (macWindow && event.detail === 2 && (event.target as Element).hasAttribute('data-tauri-drag-region')) return;
     windowCall(event.detail === 2 ? 'toggleMaximize' : 'startDragging');
   };
   titleBar.addEventListener('mousedown', onDown);

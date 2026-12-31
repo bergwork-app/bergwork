@@ -11,8 +11,8 @@ import { EnterpriseButton, EnterpriseDialog, legalLinks } from '@bergwork/ui/sch
 import { REPORT_TEXT, ReportDialog, editorLogLines } from '@bergwork/ui/schliff/agents/ReportDialog';
 import { CONNECT_TEXT, ConnectDialog, type ConnectHost, type ConnectTarget } from '@bergwork/ui/schliff/agents/ConnectDialog';
 import { MenuButton, TITLE_BAR_DE, TITLE_BAR_EN, TitleBar, TitleBarUpdate, TooltipLayer, useAppearance, type MenuEntry } from '@bergwork/ui';
-import { DesktopOverlays, desktop, installDesktopDocuments, openDialogDescription, reopenWindows, reportDownloadError, shouldClaimOrphans } from './desktopDocuments';
-import { appVersion, desktopInvoke, desktopWindow, openExternal, platformName, setWindowFullscreen, setWindowTitle, windowCall, wireDesktopWindow } from './desktopWindow';
+import { DesktopOverlays, desktop, installDesktopDocuments, macPrint, openDialogDescription, reopenWindows, reportDownloadError, shouldClaimOrphans } from './desktopDocuments';
+import { appVersion, desktopInvoke, desktopWindow, macWindow, openExternal, platformName, setWindowFullscreen, setWindowTitle, windowCall, wireDesktopWindow } from './desktopWindow';
 import { mountEditor } from './editor';
 import { HomeLink } from './homeLink';
 import { SAMPLE_LABEL, openSample, takeSampleRequest } from './sample';
@@ -45,7 +45,7 @@ function Shell() {
   const ABOUT = aboutText(locale);
   const [appearance, setAppearance] = useAppearance();
   const [share] = useState(() => androidApp ? androidShare() : undefined);
-  const [print] = useState(() => androidApp ? androidPrint() : undefined);
+  const [print] = useState(() => androidApp ? androidPrint() : macWindow ? macPrint : undefined);
   const [document, setDocument] = useState<{ readonly title: string; readonly dirty: boolean }>({ title: '', dirty: false });
   const [version, setVersion] = useState<string>();
   const [enterprise, setEnterprise] = useState(false);
@@ -144,7 +144,7 @@ function Shell() {
             <Info size={15} strokeWidth={1.7} />
           </MenuButton>
         </>)}
-        windowControls={desktopWindow ? {
+        windowControls={desktopWindow && !macWindow ? {
           onMinimize: () => windowCall('minimize'), onMaximize: () => windowCall('toggleMaximize'), onClose: () => windowCall('close'),
         } : undefined} />
       {inApp ? null : <HomeLink root={window} />}

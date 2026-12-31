@@ -1,6 +1,6 @@
 [package]
 name = "bergwork-pdf"
-version = "0.1.8"
+version = "0.1.9"
 description = "berg:work PDF: native shell around the Fernwork PDF editor"
 authors = ["berg:work"]
 edition.workspace = true
@@ -47,6 +47,9 @@ webkit2gtk = "2.0"
 [target.'cfg(windows)'.dependencies]
 png = "0.18"
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Memory", "Win32_System_SystemInformation", "Win32_Graphics_Gdi", "Win32_System_DataExchange", "Win32_UI_WindowsAndMessaging"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+bergwork-mac = { path = "../../../crates/bergwork-mac" }
 
 [lints]
 workspace = true

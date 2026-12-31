@@ -4,6 +4,18 @@ Versionshinweise der Desktop-App. `scripts/release.mjs` liest den Abschnitt der 
 schreibt ihn ins Update-Manifest; die App zeigt ihn vor dem Neustart. Ältere Stände (0.1.0) waren interne Builds
 ohne Updater, noch unter der Kennung `de.fernwork.bildeditor`.
 
+## 0.1.8 – 2026-12-31
+
+### Deutsch
+
+- Erste Version für den Mac, für Intel und Apple-Chips.
+- Mac: Ein Doppelklick im Finder öffnet das Bild. Vor dem Beenden fragt die App nach ungespeicherten Änderungen.
+
+### English
+
+- First version for the Mac, for Intel and Apple chips.
+- Mac: double-clicking a picture in Finder opens it. Before quitting, the app asks about unsaved changes.
+
 ## 0.1.7 – 2026-12-30
 
 ### Deutsch

@@ -27,7 +27,7 @@ export interface EditorShell {
     connect(handler: () => Promise<unknown>): () => void;
     send(name: string, pdf: Blob): Promise<void>;
   };
-  /** The Android app: Android's print dialog with the finished PDF (the web view's print() does nothing). */
+  /** The Android and the Mac app: the system's print dialog with the finished PDF (the web view's print() does nothing). */
   readonly print?: {
     send(name: string, pdf: Uint8Array): Promise<void>;
   };

@@ -56,7 +56,8 @@ export function cloudflareAccount(env = process.env, home = os.homedir()) {
 }
 
 /**
- * Eine Version hochladen. `product`: `{ name, app }` (App-Ordner mit release.config.json und release-out/).
+ * Eine Version hochladen. `product`: `{ name, app }` (App-Ordner mit release.config.json und release-out/), dazu
+ * `config(release.config.json)` für einen eigenen Pfad auf dem Server (mac.mjs).
  * `deps` (Tests): `fetch`, `auth`, `log`, `sleep`, `env`, `home`, `paths`.
  */
 export async function runPublish(product, argv = process.argv.slice(2), deps = {}) {
@@ -78,7 +79,8 @@ export async function runPublish(product, argv = process.argv.slice(2), deps = {
   const untested = argv.includes("--untested");
   const downgradeReason = argv.includes("--allow-downgrade") ? option("--allow-downgrade", "") : null;
   if (downgradeReason !== null && !downgradeReason.trim()) fail("--allow-downgrade braucht eine Begründung: --allow-downgrade \"<warum>\"");
-  const config = JSON.parse(readFileSync(path.join(app, "release.config.json"), "utf8"));
+  const raw = JSON.parse(readFileSync(path.join(app, "release.config.json"), "utf8"));
+  const config = product.config?.(raw) ?? raw;
   const { bucket, prefix } = config.publish ?? {};
   const channel = option("--channel", config.channel ?? "test");
   const keep = Math.max(2, Number(option("--keep", config.publish?.keep ?? 5)));
@@ -137,7 +139,7 @@ export async function runPublish(product, argv = process.argv.slice(2), deps = {
   if (!targets.length) fail(`Kein Feed für ${version} (release.config.json feeds).`);
 
   // Auch hier, nicht nur beim Bauen: Hochgeladen wird, was im Ordner liegt
-  const packages = readdirSync(dir).filter((f) => /\.(AppImage|deb|exe)$/.test(f)).map((f) => path.join(dir, f));
+  const packages = readdirSync(dir).filter((f) => /\.(AppImage|deb|exe|app\.tar\.gz)$/.test(f)).map((f) => path.join(dir, f));
   const found = (deps.paths ?? buildPathProblems)(packages, { roots: [path.resolve(app, "../..")] });
   if (found.length) fail(`Pfade des Bau-Rechners im Paket – nichts hochgeladen:\n  ${found.join("\n  ")}`);
 
@@ -158,7 +160,7 @@ export async function runPublish(product, argv = process.argv.slice(2), deps = {
   }
 
   const contentType = (file) =>
-    file.endsWith(".json") ? "application/json" : file.endsWith(".sig") || file === "SHA256SUMS" ? "text/plain; charset=utf-8" : file.endsWith(".deb") ? "application/vnd.debian.binary-package" : file.endsWith(".apk") ? "application/vnd.android.package-archive" : "application/octet-stream";
+    file.endsWith(".json") ? "application/json" : file.endsWith(".sig") || file === "SHA256SUMS" ? "text/plain; charset=utf-8" : file.endsWith(".deb") ? "application/vnd.debian.binary-package" : file.endsWith(".dmg") ? "application/x-apple-diskimage" : file.endsWith(".apk") ? "application/vnd.android.package-archive" : "application/octet-stream";
 
   async function put(key, file) {
     const size = statSync(file).size;

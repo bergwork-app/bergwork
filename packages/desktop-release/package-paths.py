@@ -2,7 +2,7 @@
 
     python3 -I package-paths.py [--own FOLDER]... <file or folder> ...
 
-Reads .deb, .AppImage, NSIS setups (.exe) and .apk down to the single files, a folder as it is. Prints one JSON object:
+Reads .deb, .AppImage, NSIS setups (.exe), .apk and .app.tar.gz (macOS) down to the single files, a folder as it is. Prints one JSON object:
 {"parts": <files searched>, "findings": [{"package", "file", "path", "count"}]}. A package that cannot be read is an error
 (exit 2), never "nothing found". `--own`: this computer's folders (home, build folder). They, and the name of the home
 folder anywhere in a path, always count; HARMLESS never applies to them. Python because its standard library unpacks all of these formats, Node has no LZMA.
@@ -32,6 +32,8 @@ HARMLESS = {
 NEUTRAL = re.compile(rb"/bau/(?:quelle|\.cargo|\.rustup|\.cache/cargo-xwin)(?![A-Za-z0-9_-])")
 TAIL = rb"[^\x00-\x1f\"'<>|`]{0,140}"
 UNIX = re.compile(rb"/home/([A-Za-z0-9._-]+)" + TAIL)
+# Only in Mac packages. "runner": the build computers of GitHub, where PDFium and our packages come from
+MAC = re.compile(rb"/Users/(?!runner/)([A-Za-z0-9._-]+)" + TAIL)
 WINDOWS = re.compile(rb"[A-Za-z]:[\\/]{1,8}Users[\\/]{1,8}([A-Za-z0-9._-]+)" + TAIL)
 REPLACED = re.compile(rb"/bau/" + TAIL)
 WIDE = re.compile(rb"(?:[\x20-\x7e]\x00){6,}")
@@ -62,6 +64,13 @@ def deb(data):
         at += 60 + size + size % 2
     if not seen:
         raise ValueError("no data.tar in the .deb")
+
+
+def mac_app(data):
+    with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
+        for entry in tar:
+            if entry.isfile():
+                yield entry.name, tar.extractfile(entry).read()
 
 
 def lzma_stream(data):
@@ -109,6 +118,8 @@ def parts(file):
     if file.endswith(".apk"):
         archive = zipfile.ZipFile(io.BytesIO(data))
         return ((entry.filename, archive.read(entry)) for entry in archive.infolist())
+    if file.endswith(".app.tar.gz"):
+        return mac_app(data)
     raise ValueError("unknown package type")
 
 
@@ -121,14 +132,14 @@ def own_pattern(folders):
     return re.compile(rb"(?:" + rb"|".join(words) + rb")" + TAIL) if words else None
 
 
-def search(data, own):
+def search(data, own, patterns=(UNIX, WINDOWS)):
     """Paths in `data`, also in UTF-16 text"""
     for text in (data, b"\n".join(hit.group().replace(b"\x00", b"") for hit in WIDE.finditer(data))):
         seen = set()
         for hit in own.finditer(text) if own else ():
             seen.add(hit.start())
             yield hit.group()
-        for pattern in (UNIX, WINDOWS):
+        for pattern in patterns:
             for hit in pattern.finditer(text):
                 if hit.start() not in seen and hit.group(1).decode("latin1") not in HARMLESS:
                     yield hit.group()
@@ -152,7 +163,7 @@ def main(args):
         before = count
         for name, data in parts(file):
             count += 1
-            for path in search(data, own):
+            for path in search(data, own, (UNIX, MAC, WINDOWS) if file.endswith(".app.tar.gz") else (UNIX, WINDOWS)):
                 found[(os.path.basename(file), name, path.decode("latin1"))] += 1
         if count == before:
             raise ValueError(f"{os.path.basename(file)}: empty")

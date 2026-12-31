@@ -4642,6 +4642,7 @@ body.oo-pdf-workbench-route .oo-dialog-footer .btn {
   }
 
   .oo-pdf-viewport {
+    --pdf-page-area-side: 14px;
     padding: 18px 14px 60px;
   }
 
@@ -7447,7 +7448,19 @@ body.oo-pdf-workbench-route {
 .oo-pdf-shell.has-floating-toolbar .oo-pdf-page-stack {
   /* One full viewport on every side: the document can leave the view
      completely, and zooming at the pointer never runs out of room. */
+  position: relative;
   margin: 100vh 100vw;
+}
+/* Safari's engine (the Mac app) leaves the margin and the padding on the right out of the area that scrolls: the page
+   opened at the right edge of the window. An element of that width counts everywhere. */
+.oo-pdf-shell.has-floating-toolbar .oo-pdf-page-stack::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 100%;
+  width: calc(100vw + var(--pdf-page-area-side, 28px));
+  height: 1px;
+  pointer-events: none;
 }
 
 .oo-pdf-shell.has-floating-toolbar .oo-pdf-viewport {

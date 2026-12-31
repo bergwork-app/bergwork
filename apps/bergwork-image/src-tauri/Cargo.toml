@@ -1,6 +1,6 @@
 [package]
 name = "fernwork-bildeditor"
-version = "0.1.7"
+version = "0.1.8"
 description = "Native shell for berg:work Image"
 authors = ["Fernwork"]
 edition = "2021"
@@ -50,6 +50,7 @@ windows = { version = "0.61", features = ["Win32_Graphics_Imaging", "Win32_Syste
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2-app-kit = { version = "0.3", default-features = false, features = ["NSPasteboard"] }
+bergwork-mac = { path = "../../../crates/bergwork-mac" }
 
 [dev-dependencies]
 png = "0.18"

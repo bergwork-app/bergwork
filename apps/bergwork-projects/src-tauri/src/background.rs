@@ -153,8 +153,8 @@ fn build_tray(app: &AppHandle) -> tauri::Result<TrayIcon> {
     builder.build(app)
 }
 
-/// Beenden aus dem Infobereich: Weiterlaufen aus, Projektfenster zu, dann normal schließen (die Seite speichert und gibt das Fenster frei)
-fn quit_app(app: &AppHandle) {
+/// Beenden aus dem Infobereich, auf dem Mac auch Cmd+Q: Weiterlaufen aus, Projektfenster zu, dann normal schließen (die Seite speichert und gibt das Fenster frei)
+pub fn quit_app(app: &AppHandle) {
     app.state::<Background>().keep.store(false, Ordering::Relaxed);
     // Projektfenster zuerst: solange eines offen ist, versteckt sich das Hauptfenster nur (src/store/fenster-leiter.ts)
     crate::fenster::close_all(app);

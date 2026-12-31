@@ -147,7 +147,8 @@ pub async fn fenster_oeffnen(app: AppHandle, ort: Ort, title: String, hash: Stri
     }
     let page = page_for(&ort, &hash);
     let (min, default) = ort.sizes();
-    let builder = WebviewWindowBuilder::new(&app, &label, WebviewUrl::App(page.into()))
+    #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
+    let mut builder = WebviewWindowBuilder::new(&app, &label, WebviewUrl::App(page.into()))
         .title(format!("{title} – berg:work Projects"))
         .inner_size(default.0, default.1)
         .min_inner_size(min.0, min.1)
@@ -157,6 +158,11 @@ pub async fn fenster_oeffnen(app: AppHandle, ort: Ort, title: String, hash: Stri
         .disable_drag_drop_handler()
         // erst zeigen, wenn die Seite gezeichnet hat (wie das Hauptfenster); spätestens nach SHOW_FALLBACK
         .visible(false);
+    // Mac: die Fensterknöpfe des Systems über der eigenen Titelleiste, wie im Hauptfenster (tauri.macos.conf.json)
+    #[cfg(target_os = "macos")]
+    {
+        builder = builder.decorations(true).title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true).traffic_light_position(tauri::LogicalPosition::new(18.0, 24.0));
+    }
     let window = builder.build().map_err(|e| e.to_string())?;
     let monitors: Vec<(i32, i32, u32, u32)> = window
         .available_monitors()
