@@ -340,7 +340,9 @@ test('Next over a checkbox on a phone keeps the field in sight, Done brings back
   await page.keyboard.type('Max');
   await next.tap();
   await expect(field('agb')).toBeFocused();
-  await page.setViewportSize(size); // a checkbox closes the keyboard
+  // A checkbox closes the keyboard. On a fast machine the window grows in the frame that scrolls to the box: the page area's
+  // new size then put the old view back, and the box stayed below the window (always on the CI runner, never on a slow one).
+  await page.setViewportSize(size);
   await page.waitForTimeout(1_000);
   expect(await inSight('agb'), 'the checkbox stays in sight').toBe(true);
   await next.tap();

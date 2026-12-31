@@ -31735,7 +31735,11 @@ function App({ shell = null, siteMenu = null }) {
   revealTypingRef.current = (downOnly = false) => {
     const field = document.activeElement;
     const viewport = viewportRef.current;
-    if (!viewport || !field?.matches?.(PHONE_TYPING_FIELD) || !window.matchMedia?.(PDF_COMPACT_QUERY).matches) return false;
+    if (!viewport || !window.matchMedia?.(PDF_COMPACT_QUERY).matches) return false;
+    // Next went on to a checkbox and the keyboard closed in the same moment: the page area's new size put the old view back
+    // over the scroll to the box, which stayed below the window. Not after the user has moved the page.
+    const steppedTo = phoneWritingRef.current && !writingPannedRef.current && field?.matches?.(PDF_FORM_CONTROL_SELECTOR);
+    if (!steppedTo && !field?.matches?.(PHONE_TYPING_FIELD)) return false;
     if (field.matches(PDF_FORM_CONTROL_SELECTOR)) { if (!downOnly) keepFormFieldVisible(field); return true; }
     if (!viewport.contains(field)) return false;
     revealTypingField(viewport, field, { downOnly });
