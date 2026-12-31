@@ -4,6 +4,24 @@ Versionshinweise der Desktop-App. `scripts/release.mjs` liest den Abschnitt der 
 schreibt ihn ins Update-Manifest; die App zeigt ihn im Update-Dialog. Ältere Stände (0.1.0) waren interne Builds
 ohne Updater.
 
+## 0.1.8 – 2026-12-31
+
+### Deutsch
+
+- Stürzt die App ab, während du in ein Textfeld schreibst, ist der Text nach dem Neustart wieder da, auch wenn du noch nicht gespeichert hast.
+- Linux: Ziehst du gleich nach dem Tippen eine Datei ins Fenster oder öffnest sie im Dateimanager, fehlen keine Buchstaben mehr.
+- Linux: Internet- und Mail-Links in PDFs öffnen sich jetzt im Browser und im Mailprogramm.
+- Lässt sich ein Link nicht öffnen oder ist er aus Sicherheitsgründen gesperrt, sagt die App das.
+- Handy: Beim Schreiben bleiben „Speichern“ und „Fertig“ immer sichtbar, Fett und Textfarbe sind ohne Wischen da.
+
+### English
+
+- If the app crashes while you are writing in a text field, the text is there again after the restart, even if you have not saved yet.
+- Linux: when you drag a file into the window or open it from the file manager right after typing, no letters are lost any more.
+- Linux: web and mail links in PDFs now open in the browser and the mail program.
+- If a link cannot be opened or is blocked for safety reasons, the app says so.
+- Phone: while you write, “Save” and “Done” always stay in sight, and bold and text colour are there without swiping.
+
 ## 0.1.7 – 2026-12-31
 
 ### Deutsch
