@@ -4,6 +4,26 @@ Versionshinweise der Desktop-App. `scripts/release.mjs` liest den Abschnitt der 
 schreibt ihn ins Update-Manifest; die App zeigt ihn im Update-Dialog. Ältere Stände (0.1.0) waren interne Builds
 ohne Updater.
 
+## 0.1.7 – 2026-12-31
+
+### Deutsch
+
+- Wer nach Strg+S weiterschreibt und mit Esc aufhört, behält den neuen Text. In 0.1.6 ging er verloren.
+- Reicht der Arbeitsspeicher für eine große PDF voraussichtlich nicht, sagt die App das beim Öffnen und fragt vor dem Speichern nach.
+- Handy: Im Querformat bleibt die Zeile, in der du schreibst, auch auf langsamen Geräten über der Tastatur.
+- Tippst du auf einen Link, der aus Sicherheitsgründen nicht geöffnet wird, sagt die App das.
+- Beim Export als Bild stimmt die angezeigte Größe für die gewählte Seite.
+- Der Hinweis bei PDFs mit Passwort ist jetzt auch auf Deutsch, unter Linux auch der Titel der Dateifenster.
+
+### English
+
+- Words typed after Ctrl+S stay when you finish with Esc. In 0.1.6 they were lost.
+- If there is probably not enough memory for a large PDF, the app says so when you open it and asks before saving.
+- Phone: in landscape, the line you are writing stays above the keyboard on slow devices too.
+- When you tap a link that is not opened for safety reasons, the app says so.
+- When exporting as an image, the size shown is right for the chosen page.
+- Linux: the file windows have a title in the language of the app.
+
 ## 0.1.6 – 2026-12-30
 
 ### Deutsch
