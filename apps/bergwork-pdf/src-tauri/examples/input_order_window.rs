@@ -1,5 +1,5 @@
 //! A window with nothing but a web view and the row of `input_order.rs`, for `tests/input-order/run.py` (Linux).
-//! `input_order_window <page.html | address>`: a line on standard input runs as script, `MODAL` opens a dialog; the page's title and what the view asks for come out as lines.
+//! `input_order_window <page.html | address>`: a line on standard input runs as script, `MODAL` opens a dialog; mouse button 9 tells the page something as a dropped file does; the page's title and what the view asks for come out as lines.
 
 #[cfg(target_os = "linux")]
 #[path = "../../../../packages/host-tauri/src/input_order.rs"]
@@ -65,6 +65,22 @@ fn main() {
         request.allow();
         true
     });
+    // As a drop does, it comes in the same row of X events as the keys and tells the page something past them.
+    view.connect_button_press_event(|view, event| {
+        if event.button() != 9 {
+            return gtk::glib::Propagation::Proceed;
+        }
+        // GDK sends one more event for a double click.
+        if event.event_type() != gtk::gdk::EventType::ButtonPress {
+            return gtk::glib::Propagation::Stop;
+        }
+        let page = view.clone();
+        input_order::after_keys(view, move || {
+            page.evaluate_javascript("log('call', by('a').value)", None, None, None::<&gtk::gio::Cancellable>, |_| {});
+        });
+        gtk::glib::Propagation::Stop
+    });
+    view.connect_button_release_event(|_, event| if event.button() == 9 { gtk::glib::Propagation::Stop } else { gtk::glib::Propagation::Proceed });
     view.connect_title_notify(|view| println!("SAYS {}", view.title().unwrap_or_default()));
     window.connect_destroy(|_| gtk::main_quit());
     window.show_all();

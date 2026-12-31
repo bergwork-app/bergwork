@@ -208,6 +208,15 @@ impl Registry {
         plan
     }
 
+    /// Keeps the documents for a page that does not listen yet; gives them back when it does.
+    fn queue_unless_ready(&mut self, label: &str, documents: Vec<Launch>) -> Option<Vec<Launch>> {
+        if self.ready.contains(label) {
+            return Some(documents);
+        }
+        self.pending.entry(label.to_string()).or_default().extend(documents);
+        None
+    }
+
     fn take_pending(&mut self, label: &str) -> Vec<Launch> {
         self.ready.insert(label.to_string());
         self.pending.remove(label).unwrap_or_default()
@@ -402,14 +411,52 @@ pub fn focus_last_window(app: &AppHandle) {
 /// open in the window used last.
 pub fn open_documents(app: &AppHandle, documents: Vec<Launch>) {
     let plan = app.state::<Windows>().registry().plan_open(documents);
-    for (label, (path, page)) in &plan.show {
-        let _ = app.emit_to(label.as_str(), SHOW_DOCUMENT_EVENT, (path.to_string_lossy(), page));
-        focus_window(app, label);
-    }
-    if let Some((label, documents)) = plan.open {
-        let _ = app.emit_to(label.as_str(), OPEN_FILES_EVENT, launch_payload(&documents));
+    for (label, (path, page)) in plan.show {
+        let (target, to) = (app.clone(), label.clone());
+        after_typing(app, &label, move || {
+            let _ = target.emit_to(to.as_str(), SHOW_DOCUMENT_EVENT, (path.to_string_lossy(), page));
+        });
         focus_window(app, &label);
     }
+    if let Some((label, documents)) = plan.open {
+        let (target, to) = (app.clone(), label.clone());
+        after_typing(app, &label, move || send_or_queue(&target, &to, documents, |documents| {
+            let _ = target.emit_to(to.as_str(), OPEN_FILES_EVENT, launch_payload(documents));
+        }));
+        focus_window(app, &label);
+    }
+}
+
+/// Tells the page something that ends its open text field, such as another document: on Linux only after the letters typed before
+/// (`input_order.rs`), elsewhere at once.
+fn after_typing(app: &AppHandle, label: &str, tell: impl FnOnce() + Send + 'static) {
+    #[cfg(target_os = "linux")]
+    if let Some(window) = app.get_webview_window(label) {
+        // Fails only when the program is ending.
+        let _ = window.with_webview(move |view| crate::input_order::after_keys(&view.inner(), tell));
+        return;
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = (app, label);
+    tell();
+}
+
+/// Sends documents to a page that listens. On Linux the page may have been loaded anew while they waited; then it fetches them itself
+/// ([`take_launch_files`]).
+fn send_or_queue(app: &AppHandle, label: &str, documents: Vec<Launch>, send: impl FnOnce(&[Launch])) {
+    if cfg!(not(target_os = "linux")) {
+        return send(&documents);
+    }
+    let waiting = app.state::<Windows>().registry().queue_unless_ready(label, documents);
+    if let Some(documents) = waiting {
+        send(&documents);
+    }
+}
+
+/// A page that loads anew listens again only when it asks for its documents.
+#[cfg(target_os = "linux")]
+pub fn page_starts(app: &AppHandle, label: &str) {
+    app.state::<Windows>().registry().ready.remove(label);
 }
 
 fn remember_geometry(window: &Window) {
@@ -464,8 +511,14 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
         WindowEvent::DragDrop(DragDropEvent::Drop { paths, position }) => {
             let paths: Vec<PathBuf> = paths.iter().filter_map(|path| normal_path(path)).collect();
             app.state::<Files>().chosen(&paths);
-            let names: Vec<String> = paths.iter().map(|path| path.to_string_lossy().into_owned()).collect();
-            let _ = app.emit_to(label, DROPPED_FILES_EVENT, (names, position.x, position.y));
+            let (target, to, position) = (app.clone(), label.to_string(), *position);
+            after_typing(app, label, move || {
+                let documents = paths.iter().map(|path| (path.clone(), None)).collect();
+                send_or_queue(&target, &to, documents, |_| {
+                    let names: Vec<String> = paths.iter().map(|path| path.to_string_lossy().into_owned()).collect();
+                    let _ = target.emit_to(to.as_str(), DROPPED_FILES_EVENT, (names, position.x, position.y));
+                });
+            });
         }
         _ => {}
     }
@@ -712,6 +765,16 @@ mod tests {
 
     fn launch(path: &str) -> Launch {
         (PathBuf::from(path), None)
+    }
+
+    #[test]
+    fn documents_for_a_page_that_loads_anew_wait_until_it_asks() {
+        let mut registry = registry(&["main"]);
+        assert_eq!(registry.queue_unless_ready("main", vec![launch("/a.pdf")]), Some(vec![launch("/a.pdf")]));
+        registry.ready.remove("main");
+        assert_eq!(registry.queue_unless_ready("main", vec![launch("/a.pdf")]), None);
+        assert_eq!(registry.queue_unless_ready("main", vec![launch("/b.pdf")]), None);
+        assert_eq!(registry.take_pending("main"), [launch("/a.pdf"), launch("/b.pdf")]);
     }
 
     #[test]

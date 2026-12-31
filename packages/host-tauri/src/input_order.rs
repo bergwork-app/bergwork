@@ -12,6 +12,9 @@
 //! Input methods (`IBus`, fcitx) take the keys before any window sees them and send them again, later and marked ([`FROM_INPUT_METHOD`]). So the row stands
 //! before them, at the door of the program; what they send again is never held, and the mark goes through them too.
 //!
+//! What the app itself tells the page (a file dropped on the window) goes neither way and would come before the letters as well: [`after_keys`] gives it
+//! a place in the row.
+//!
 //! `BERGWORK_INPUT_ORDER=off` switches it off. It switches itself off when the page does not answer twice in a row.
 
 use std::cell::{Cell, RefCell};
@@ -48,6 +51,8 @@ enum Kind {
     Press,
     Release,
     Wheel,
+    /// Something the app does ([`after_keys`]). It waits for the keys and the clicks before it; the page does not answer it as it does a click.
+    Call,
     /// Movements, the second event GDK sends for a double click, the focus of the window: only their place in the row counts.
     Other,
 }
@@ -75,7 +80,7 @@ enum Step<E> {
     Done,
 }
 
-/// The order alone, without a window. `E` is an event.
+/// The order alone, without a window. `E` is an event or a call.
 struct Row<E> {
     held: VecDeque<(Kind, E)>,
     waits: Waits,
@@ -104,7 +109,7 @@ impl<E> Row<E> {
             self.typed = Some(now);
         }
         let typed_lately = self.typed.is_some_and(|at| now.duration_since(at) < TYPED_LATELY);
-        if !matches!(kind, Kind::Press | Kind::Wheel) || !typed_lately || self.unanswered > 1 {
+        if !matches!(kind, Kind::Press | Kind::Wheel | Kind::Call) || !typed_lately || self.unanswered > 1 {
             return Arrival::Passes;
         }
         self.held.push_back((kind, event()));
@@ -129,11 +134,11 @@ impl<E> Row<E> {
             return Step::Done;
         };
         match kind {
-            Kind::KeyDown | Kind::KeyUp if self.clicks_given > self.clicks_heard => {
+            Kind::KeyDown | Kind::KeyUp | Kind::Call if self.clicks_given > self.clicks_heard => {
                 self.wait(Waits::ForClicks);
                 return Step::WaitForClicks;
             }
-            Kind::Press | Kind::Wheel if self.typed.is_some() => {
+            Kind::Press | Kind::Wheel | Kind::Call if self.typed.is_some() => {
                 self.wait(Waits::ForKeys);
                 return Step::AskForKeys;
             }
@@ -202,10 +207,29 @@ impl<E> Row<E> {
         self.clicks_heard = 0;
         self.held.drain(..).map(|(_, event)| event).collect()
     }
+
+    /// Nothing is waited for, yet something is held: calls kept over a change of the page, and what came after them.
+    fn is_kept_for_the_next_page(&self) -> bool {
+        self.waits == Waits::Nothing && !self.held.is_empty()
+    }
+
+    /// Another page comes. Keys and clicks were meant for the one before; the calls stay, for the next one.
+    fn page_changes(&mut self) {
+        let mut held = std::mem::take(&mut self.held);
+        held.retain(|(kind, _)| *kind == Kind::Call);
+        self.empty();
+        self.held = held;
+    }
+}
+
+/// What the row of a window holds.
+enum Held {
+    Event(gdk::Event),
+    Call(Box<dyn FnOnce()>),
 }
 
 struct Order {
-    row: RefCell<Row<gdk::Event>>,
+    row: RefCell<Row<Held>>,
     /// An event is on its way through GTK. What arrives meanwhile comes from a dialog's own loop and must not wait for the end of it.
     giving: Cell<bool>,
 }
@@ -244,12 +268,12 @@ pub fn install(view: &WebView) {
     manager.register_script_message_handler("inputOrderAlive");
     manager.register_script_message_handler("inputOrderKeys");
     manager.register_script_message_handler("inputOrderClick");
-    // What was meant for the page before is not for the next one.
     let row = order.clone();
-    view.connect_load_changed(move |_, event| {
-        if event == LoadEvent::Started {
-            row.row.borrow_mut().empty();
-        }
+    view.connect_load_changed(move |_, event| match event {
+        LoadEvent::Started => row.row.borrow_mut().page_changes(),
+        // Not before: the old page would get them and be gone. `Finished` also comes when nothing could be loaded.
+        LoadEvent::Committed | LoadEvent::Finished if row.row.borrow().is_kept_for_the_next_page() => row.go_on(),
+        _ => {}
     });
 
     let first = VIEWS.with_borrow_mut(|views| {
@@ -264,6 +288,21 @@ pub fn install(view: &WebView) {
                 gtk::main_do_event(event);
             }
         }));
+    }
+}
+
+/// Runs `call` once the page of `view` has had every key and click made before it: at once when nobody typed lately, when there is no row, and at the latest
+/// after the time limits. Always once, on this thread, and several in their order. Call it on the thread of the window.
+pub fn after_keys(view: &WebView, call: impl FnOnce() + 'static) {
+    let order = VIEWS.with_borrow(|views| views.iter().find(|(known, _)| known.upgrade().as_ref() == Some(view)).map(|(_, order)| order.clone()));
+    let Some(order) = order.filter(|order| !order.giving.get()) else { return call() };
+    let mut call = Some(call);
+    let arrival = order.row.borrow_mut().arrives(Kind::Call, Instant::now(), || Held::Call(Box::new(call.take().expect("taken once"))));
+    if arrival == Arrival::Begins {
+        order.ask_for_keys();
+    }
+    if let Some(call) = call {
+        call();
     }
 }
 
@@ -301,7 +340,7 @@ fn is_held(event: &mut gdk::Event) -> bool {
     if order.giving.get() {
         return false;
     }
-    let arrival = order.row.borrow_mut().arrives(kind, Instant::now(), || event.clone());
+    let arrival = order.row.borrow_mut().arrives(kind, Instant::now(), || Held::Event(event.clone()));
     if arrival == Arrival::Passes {
         return false;
     }
@@ -353,10 +392,15 @@ impl Order {
         }
     }
 
-    fn give(&self, mut event: gdk::Event) {
-        self.giving.set(true);
-        gtk::main_do_event(&mut event);
-        self.giving.set(false);
+    fn give(&self, held: Held) {
+        match held {
+            Held::Event(mut event) => {
+                self.giving.set(true);
+                gtk::main_do_event(&mut event);
+                self.giving.set(false);
+            }
+            Held::Call(call) => call(),
+        }
     }
 
     fn ask_for_keys(self: &Rc<Self>) {
@@ -555,5 +599,55 @@ mod tests {
         assert_eq!(row.empty(), ["down", "b", "up"]);
         assert!(!row.keys_through());
         assert_eq!(row.arrives(Kind::Press, now, || "down"), Arrival::Passes);
+    }
+
+    #[test]
+    fn a_call_waits_for_the_keys_and_for_no_click_of_its_own() {
+        let (mut row, now) = (Row::new(), Instant::now());
+        assert_eq!(row.arrives(Kind::Call, now, || "drop"), Arrival::Passes, "nobody typed");
+        row.arrives(Kind::KeyDown, now, || "a");
+        assert_eq!(row.arrives(Kind::Call, now, || "drop"), Arrival::Begins);
+        assert_eq!(row.arrives(Kind::Call, now, || "second drop"), Arrival::Held);
+        assert_eq!(row.arrives(Kind::KeyDown, now, || "b"), Arrival::Held);
+        assert_eq!(row.waits, Waits::ForKeys);
+        assert!(row.keys_through());
+        assert_eq!(run(&mut row, now), (vec!["drop", "second drop", "b"], Waits::Nothing));
+    }
+
+    #[test]
+    fn a_call_keeps_its_place_between_keys_and_clicks() {
+        let (mut row, now) = (Row::new(), Instant::now());
+        row.arrives(Kind::KeyDown, now, || "a");
+        for (kind, event) in [(Kind::Press, "down"), (Kind::Release, "up"), (Kind::Call, "drop"), (Kind::KeyDown, "b"), (Kind::Call, "second drop"), (Kind::Press, "next")] {
+            row.arrives(kind, now, || event);
+        }
+        row.keys_through();
+        assert_eq!(run(&mut row, now), (vec!["down", "up"], Waits::ForClicks));
+        row.click_heard();
+        row.click_heard();
+        assert_eq!(run(&mut row, now), (vec!["drop", "b"], Waits::ForKeys));
+        row.keys_through();
+        assert_eq!(run(&mut row, now), (vec!["second drop", "next"], Waits::ForClicks));
+    }
+
+    #[test]
+    fn a_call_is_not_lost_when_the_page_is_silent_or_changes() {
+        let (mut row, now) = (Row::new(), Instant::now());
+        row.arrives(Kind::KeyDown, now, || "a");
+        row.arrives(Kind::Call, now, || "drop");
+        let turn = row.turn;
+        assert!(row.times_up(turn));
+        assert_eq!(run(&mut row, now), (vec!["drop"], Waits::Nothing));
+
+        row.arrives(Kind::KeyDown, now, || "a");
+        for (kind, event) in [(Kind::Press, "down"), (Kind::Call, "drop"), (Kind::KeyDown, "b"), (Kind::Call, "second drop")] {
+            row.arrives(kind, now, || event);
+        }
+        assert!(!row.is_kept_for_the_next_page());
+        row.page_changes();
+        assert!(row.is_kept_for_the_next_page());
+        assert_eq!(row.arrives(Kind::Call, now, || "third drop"), Arrival::Held);
+        assert_eq!(run(&mut row, now), (vec!["drop", "second drop", "third drop"], Waits::Nothing));
+        assert_eq!(row.arrives(Kind::Call, now, || "drop"), Arrival::Passes);
     }
 }

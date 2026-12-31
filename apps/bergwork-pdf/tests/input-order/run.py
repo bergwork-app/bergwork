@@ -38,6 +38,7 @@ def turn(x, y): move(x, y); [(button(1, 5), button(0, 5)) for _ in range(3)]
 def nobody(): X.XSetInputFocus(d, X.XDefaultRootWindow(d), 1, 0); X.XSync(d, 0)
 
 WORD = 'abcdef'
+def call(): button(1, 9); button(0, 9)
 def typed(*then): return lambda: (write(WORD), *[do() for do in then])
 def at(x, y): return lambda: click(x, y)
 whole = lambda s: s['a'] == WORD
@@ -94,6 +95,10 @@ CASES = {
     'key without a letter': (typed(lambda: key('XF86Tools'), at(*B)), lambda s: whole(s) and s['focus'] == 'b'),
     'shift alone': (typed(lambda: key('Shift_L'), at(*B)), lambda s: whole(s) and s['focus'] == 'b'),
     'in a frame': (lambda: (click(500, 510), time.sleep(.3), write(WORD), click(*B), time.sleep(1.2), click(*SAVE)), lambda s: s['inner'] == WORD and s['focus'] == 'save' and s['log'] == ['save']),
+    'call of the app': (typed(call), lambda s: whole(s) and s['log'] == ['call ' + WORD]),
+    'two calls, then a key': (typed(call, call, lambda: key('z')), lambda s: s['a'] == WORD + 'z' and s['log'] == ['call ' + WORD] * 2),
+    'click, then a call': (typed(at(*SAVE), call), lambda s: whole(s) and s['log'] == ['save', 'call ' + WORD]),
+    'focus leaves, then a call': (typed(nobody, call), lambda s: whole(s) and s['log'] == ['call ' + WORD]),
     'no typing': (lambda: (time.sleep(.5), click(*B)), lambda s: s['focus'] == 'b'),
     'two windows': (typed(at(*SAVE), lambda: click(105, 640), lambda: focus(250), lambda: write('xy'), at(320, 640)), lambda s: whole(s) and s['log'] == ['save'] and s['beside']['a'] == 'xy' and s['beside']['focus'] == 'b'),
     'another window': (typed(at(*SAVE), lambda: time.sleep(.03), nobody), lambda s: whole(s) and s['log'] == ['save']),
@@ -123,6 +128,9 @@ def focus(height=600): X.XSetInputFocus(d, window_id(height), 1, 0); X.XSync(d, 
 
 # The letter the page is busy with when the button goes down (90 ms) cannot be told apart, see the note.
 EDGE = 100
+for _ in range(60):
+    try: window_id(); break
+    except RuntimeError: time.sleep(.5)
 time.sleep(2.5); focus(); failed = []
 for name, (do, good, *then) in CASES.items():
     if args[1:] and name not in args[1:]: continue

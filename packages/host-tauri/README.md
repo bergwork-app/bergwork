@@ -21,4 +21,5 @@ program's own folder. Never change the working directory instead: the bundled We
 Include `src/input_order.rs` by path on Linux (needs `gtk` and `webkit2gtk` in the versions wry uses) and call `install(&view.inner())` in
 `with_webview` right after a window is built. Keys and clicks then reach the page in the order they were made; WebKitGTK alone lets a click overtake letters
 the page has not had yet. It works at the door of the program (`gdk_event_handler_set`), so nobody else may set that handler. `BERGWORK_INPUT_ORDER=off` switches it off.
+What the app tells the page about a dropped or opened file goes through `after_keys(&view.inner(), call)`, or it overtakes the letters too.
 Test with real input: `apps/bergwork-pdf/tests/input-order/run.py`.
