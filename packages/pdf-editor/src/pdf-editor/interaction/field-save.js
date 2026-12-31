@@ -35,24 +35,22 @@ export function typingKey(event) {
   const state = sessions.get(field);
   if (state?.point === undefined || event.nativeEvent.isComposing || event.altKey) return;
   const key = event.key.toLowerCase();
-  const escape = key === 'escape' && field.saveTextDraft;
+  // Escape is not for here: in all of these fields it ends the writing and keeps the words. For a while it went back to the
+  // saved text after a Save, and what was typed since was gone without a word (0.1.6).
   const undo = (event.ctrlKey || event.metaKey) && (key === 'z' || key === 'y');
-  if (!escape && !undo) {
+  if (!undo) {
     if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'home', 'end'].includes(key)) breakFieldRun(state.history);
     return;
   }
   const redo = key === 'y' || event.shiftKey;
-  const next = escape ? state.point : redo ? redoFieldChange(state.history, field.value) : undoFieldChange(state.history, field.value);
+  const next = redo ? redoFieldChange(state.history, field.value) : undoFieldChange(state.history, field.value);
   // A selected comment can have focus after a move without a single typed letter.
   // Leave document Undo/Redo to the existing comment handler when this run is empty.
-  if (undo && next === null && field.matches('.oo-pdf-comment-popover textarea')) return;
-  if (undo) {
-    event.stopPropagation();
-    event.preventDefault();
-  }
+  if (next === null && field.matches('.oo-pdf-comment-popover textarea')) return;
+  event.stopPropagation();
+  event.preventDefault();
   if (next === null || next === field.value) return;
   // Let the same input handler update the controlled value, preview and recovery timer.
-  // Escape then reaches the existing handler to finish editing with the restored text.
   state.replaying = true;
   try {
     const caret = fieldUndoCaret(field.value, next);
