@@ -32,6 +32,13 @@ on:
       packages_run:
         description: "macOS: Pakete aus diesem Lauf prüfen statt neu bauen (Nummer)"
         default: ""
+      version:
+        description: "macOS: ältere Versionsnummer für die Probe des Selbst-Updates (wird nie veröffentlicht)"
+        default: ""
+      update:
+        description: "macOS: Pakete aus packages_run installieren und auf die Version im Testkanal aktualisieren"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -93,6 +100,7 @@ jobs:
       APPLE_SIGNING_IDENTITY: '-'
       APP: ${{ matrix.app }}
       ARCH: ${{ matrix.arch }}
+      MAC_VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -131,6 +139,7 @@ jobs:
     timeout-minutes: 20
     env:
       APP: ${{ matrix.app }}
+      MAC_VERSION: ${{ inputs.version }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -171,6 +180,7 @@ jobs:
       APP: ${{ matrix.app }}
       GH_TOKEN: ${{ github.token }}
       PACKAGES: ${{ inputs.packages_run }}
+      UPDATE: ${{ inputs.update }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -182,6 +192,7 @@ jobs:
       - name: Install, start, use
         run: |
           mkdir out
+          if [[ $APP == projects ]]; then npm ci --prefix apps/bergwork-projects; fi
           gh run download "${PACKAGES:-$GITHUB_RUN_ID}" -R "$GITHUB_REPOSITORY" -n "$APP-universal" -D package
           swiftc scripts/ci/mac-smoke.swift -o "$RUNNER_TEMP/mac-smoke"
           swiftc scripts/ci/mac-ui.swift -o "$RUNNER_TEMP/mac-ui"

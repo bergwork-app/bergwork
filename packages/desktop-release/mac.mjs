@@ -35,7 +35,8 @@ const run = (cmd, args, opts = {}) => {
   if (r.error || r.status !== 0) fail(`${cmd} ${args[0] ?? ""}: ${r.error?.message ?? `endete mit ${r.status ?? r.signal}`}`);
 };
 const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
-const versionOf = (product) => readJson(path.join(product.tauriDir, "tauri.conf.json")).version;
+/** `MAC_VERSION`: eine ältere Nummer für die Probe des Selbst-Updates, nie zum Veröffentlichen */
+const versionOf = (product) => process.env.MAC_VERSION || readJson(path.join(product.tauriDir, "tauri.conf.json")).version;
 
 /** release.config.json für den Mac: dieselben Schlüssel, eigener Pfad `mac/<app>` auf dem Update-Server */
 export function macConfig(config) {
@@ -109,6 +110,7 @@ export function runMacPackage(product, intel, arm, out) {
 
 /** Pakete vom GitHub-Rechner mit dem Update-Schlüssel der App signieren und fürs Hochladen hinlegen */
 export function runMacRelease(product, from, deps = {}) {
+  if (process.env.MAC_VERSION) fail("MAC_VERSION ist nur für Probebauten.");
   const version = versionOf(product);
   const conf = readJson(path.join(product.tauriDir, "tauri.conf.json"));
   const raw = readJson(path.join(product.app, "release.config.json"));

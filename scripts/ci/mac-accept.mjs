@@ -2,9 +2,11 @@
 //   MAC_TOOLS=<folder with mac-smoke and mac-ui> node scripts/ci/mac-accept.mjs <pdf|image|projects> <folder of the package>
 // Pictures and element trees go to out/. Any step that fails ends with exit 1, after a last picture.
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { acceptProjects } from "./mac-accept-projects.mjs";
 
 const [kind, folder] = process.argv.slice(2);
 const tools = process.env.MAC_TOOLS;
@@ -80,18 +82,52 @@ const scenarios = {
     await step("first start", async () => { open(); await until("a window", () => pids().length && ui("windows"), 60); ui("wait", "Get started", 60); });
     shot("welcome"); tree("welcome");
     await step("quit", async () => { ui("key", "cmd+q"); await ended(); });
+    await acceptProjects({ program, out, step, shot, tree, ui, until, pids, ended });
   },
 };
+
+/** The installed older version finds the one in the test channel, replaces itself and starts again. */
+async function update() {
+  const version = () => run("/usr/bin/plutil", ["-extract", "CFBundleShortVersionString", "raw", `${app}/Contents/Info.plist`]);
+  const feed = await (await fetch(`https://updates.bergwork.app/mac/${kind}/test/latest.json`, { cache: "no-store" })).json();
+  const before = version();
+  if (before === feed.version) throw new Error(`Already ${before}: nothing to update to`);
+  const data = path.join(os.homedir(), `Library/Application Support/app.bergwork.${kind}`);
+  mkdirSync(data, { recursive: true });
+  writeFileSync(path.join(data, "update.json"), JSON.stringify({ channel: "test" }));
+  let old;
+  await step(`start ${before}, download ${feed.version}`, async () => {
+    open(); await until("a window", () => pids().length && ui("windows"), 60);
+    [old] = pids();
+    ui("wait", "Update ready", 240); shot("update-ready");
+  });
+  await step("restart into the new version", async () => {
+    ui("click", "Update ready"); ui("wait", "=Restart now", 20); shot("update-question");
+    ui("click", "=Restart now");
+    await until("the new process", () => pids().length === 1 && pids()[0] !== old, 90);
+    await until("its window", () => ui("windows"), 60);
+    await sleep(8000); shot("updated"); tree("updated");
+    if (version() !== feed.version) throw new Error(`Still ${version()}`);
+    if (pids().length !== 1) throw new Error(`${pids().length} processes run`);
+    run("/usr/bin/codesign", ["--verify", "--deep", "--strict", app]);
+  });
+  await step("quit", async () => { ui("key", "cmd+q"); await ended(); });
+}
 
 try {
   mkdirSync(out, { recursive: true });
   await step("install from the disk image", install);
-  await step("light, dark, Finder", () => { process.stdout.write(`${run(path.join(tools, "mac-smoke"), [app, kind], { timeout: 420_000 })}\n`); });
-  await scenarios[kind]();
-  console.log(`${kind}: ${done.length} steps, all good. Package ${statSync(path.join(folder, readdirSync(folder)[0])).size} bytes`);
+  if (process.env.UPDATE === "true") await update();
+  else await acceptance();
+  console.log(`${kind}: ${done.length} steps, all good`);
 } catch (error) {
   shot("failed");
   try { tree("failed"); } catch { /* not running any more */ }
   console.log(`::error::${kind}, after "${done.at(-1) ?? "nothing"}": ${error.message}`);
   process.exitCode = 1;
+}
+
+async function acceptance() {
+  await step("light, dark, Finder", () => { process.stdout.write(`${run(path.join(tools, "mac-smoke"), [app, kind], { timeout: 420_000 })}\n`); });
+  await scenarios[kind]();
 }
