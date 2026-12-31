@@ -66,7 +66,7 @@ export async function acceptProjects({ program, out, step, shot, tree, ui, until
       ui("click", "Get started");
       ui("click", "Sign in with Microsoft 365");
       await until("the app after the set-up", async () => {
-        if (seen("Undo") && (await has("/mails", "subject").catch(() => 0)) > 0 && !seen("Skip the tour")) return true;
+        if (seen("Undo") && !seen("Step ") && !seen("Skip the tour") && (await has("/mails", "subject")) > 0) return true;
         for (const name of ["Skip the tour", "Join", "Apply", "Next", "Continue", "Skip"]) if (press(name)) { await sleep(700); break; }
         return false;
       }, 180);

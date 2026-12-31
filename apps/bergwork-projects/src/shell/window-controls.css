@@ -42,3 +42,7 @@
 html[data-os="mac"] :is(.titlebar, .app-peek-winhead) {
   padding-left: 72px;
 }
+/* Einrichtung: deckt das ganze Fenster ab, ihr Zeichen rückt unter die Knöpfe */
+html[data-os="mac"] .fr-brand {
+  margin-top: 32px;
+}

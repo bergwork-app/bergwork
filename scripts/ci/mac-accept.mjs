@@ -36,9 +36,11 @@ const pids = () => run("/usr/bin/pgrep", ["-f", `^${program}`], { ok: true }).sp
 async function until(what, test, seconds = 30) {
   const end = Date.now() + seconds * 1000;
   for (;;) {
-    const value = await test();
+    let problem = "";
+    // An app that is just starting refuses or knows nothing yet: only the last answer counts
+    const value = await Promise.resolve().then(test).catch((error) => { problem = `: ${error.message}`; });
     if (value) return value;
-    if (Date.now() > end) throw new Error(`Timed out: ${what}`);
+    if (Date.now() > end) throw new Error(`Timed out: ${what}${problem}`);
     await sleep(300);
   }
 }
