@@ -10,7 +10,7 @@ import { ADJUSTMENT_KINDS } from '../core/document';
 import type { EditorController } from './controller';
 import { profileHasFeature } from '../app/profiles';
 import { markUiRender } from './performance';
-import { ENTERPRISE_TEXT, legalLinks } from '@bergwork/ui/schliff/enterprise/enterprise';
+import { ENTERPRISE_TEXT, legalLinks } from '@bergwork/ui/schliff/enterprise/enterpriseText';
 import { REPORT_TEXT } from '@bergwork/ui/schliff/agents/report';
 import { CONNECT_TEXT } from '@bergwork/ui/schliff/agents/connectText';
 

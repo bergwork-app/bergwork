@@ -25,7 +25,7 @@ import { backToMain, isOwnWindow } from "../platform/fenster";
 import { t, useLang } from "../i18n";
 // „Für Firmen“: nur der kleine Knopf im Startpfad, das Fenster lädt features/about/EnterpriseDialog nach
 import { EnterpriseButton } from "@bergwork/schliff/enterprise/EnterpriseButton";
-import { ENTERPRISE_TEXT } from "@bergwork/schliff/enterprise/enterprise";
+import { ENTERPRISE_TEXT } from "@bergwork/schliff/enterprise/enterpriseText";
 import { kbd } from "../i18n/keys";
 
 // Aktivitäten (Übertragungen und Hintergrundarbeit, platform/activity.ts) erst laden, wenn es etwas zu zeigen gibt

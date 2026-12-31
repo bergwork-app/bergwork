@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import styles from './editor.module.css';
 import type { EditorController } from './controller';
 import { cachedMenus } from './menus';
-import { menuPaletteEntries, rankPalette, type PaletteEntry } from './commandPalette';
+import { menuPaletteEntries, rankPalette, type PaletteEntry } from './paletteEntries';
 import { TOOL_LABELS, TOOLS } from '../core/session';
 import { markUiRender } from './performance';
 

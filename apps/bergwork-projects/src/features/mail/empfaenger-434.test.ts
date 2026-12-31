@@ -138,7 +138,7 @@ it.each([true, false])("prüft alte Nachrichten vor dem Antworten nach (online %
 it("wartet höchstens fünf Sekunden auf die Antwortadresse", async () => {
   const m = { ...getState().mails.find((x) => x.direction === "in")!, graph: { id: "langsam" }, replyTo: undefined };
   const boot = await import("../../graph/boot");
-  const { replyTarget } = await import("./mailView");
+  const { replyTarget } = await import("./mailContent");
   const spy = vi.spyOn(boot, "graphSync").mockReturnValue({ transport: { request: () => new Promise(() => {}) } } as unknown as ReturnType<typeof boot.graphSync>);
   vi.useFakeTimers();
   try {

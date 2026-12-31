@@ -8,7 +8,7 @@
 #
 # macOS: ohne Apple-Konto, also nicht notarisiert. Die App bekommt nur die örtliche Signatur („-“), ohne die sie auf
 # Apple-Chips als beschädigt gilt. Beim ersten Start: Systemeinstellungen › Datenschutz & Sicherheit › „Dennoch öffnen“.
-# Auf beiden Architekturen wird das gebaute Programm mit seinem eigenen Fenster geprüft.
+# Intel-Rechner bauen für beide Prozessoren. Jedes Paket startet auf seinem Prozessor und wird hell und dunkel aufgenommen.
 name: desktop-builds
 
 on:
@@ -21,7 +21,7 @@ on:
         default: macos
         required: true
       test_macs:
-        description: Testpakete auf beiden Standard-Macs bauen und starten
+        description: Testpakete für beide Prozessoren bauen und starten
         type: boolean
         default: false
       apps:
@@ -31,6 +31,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # mac-arm holt das Paket aus demselben Lauf
 
 # Kein pull_request-Auslöser: fremde Pull Requests starten hier nichts. Aktionen sind auf Prüfsummen festgelegt (ein
 # verschobenes Tag ändert nichts); neue Versionen von Hand eintragen.
@@ -39,45 +40,63 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  mac:
-    # Larger runners cost money even for public code. Only the two native standard images.
+  # Larger runners cost money even for public code: only the standard images macos-15-intel and macos-15.
+  # First a minute that shows whether the start test compiles and may take pictures, then the long builds.
+  mac-check:
     if: github.repository == 'bergwork-app/bergwork' && github.event.repository.visibility == 'public' && inputs.platform == 'macos' && (inputs.test_macs || vars.BERGWORK_CI_BUILDS == 'true')
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-15-intel
+    timeout-minutes: 10
+    outputs:
+      apps: ${{ steps.apps.outputs.apps }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: apps
+        env:
+          APPS: ${{ inputs.apps }}
+        run: |
+          apps=$(jq -cn --arg apps "$APPS" '$apps | split(",") | map(gsub(" "; "")) | map(select(IN("pdf", "image", "projects")))')
+          test "$apps" != '[]'
+          echo "apps=$apps" >>"$GITHUB_OUTPUT"
+      - name: Start test on its own window
+        run: |
+          mkdir out
+          swiftc scripts/ci/mac-smoke.swift -o "$RUNNER_TEMP/mac-smoke"
+          "$RUNNER_TEMP/mac-smoke" --check
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mac-check
+          path: out/
+          retention-days: 1
+
+  # Intel machines build for both processors; they are easier to get than Apple chips. The Intel app also starts here.
+  mac:
+    needs: mac-check
+    runs-on: macos-15-intel
     strategy:
       fail-fast: false
       max-parallel: 5
       matrix:
-        os: [macos-15, macos-15-intel]
-        app: [projects, pdf, image]
+        app: ${{ fromJSON(needs.mac-check.outputs.apps) }}
+        arch: [x86_64, aarch64]
     timeout-minutes: 75
     env:
       APPLE_SIGNING_IDENTITY: '-'
       APP: ${{ matrix.app }}
+      TARGET: ${{ matrix.arch }}-apple-darwin
     steps:
-      - if: contains(inputs.apps, matrix.app)
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - if: contains(inputs.apps, matrix.app)
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           package-manager-cache: false
       - name: Native test bundle
-        if: contains(inputs.apps, matrix.app)
         run: |
-          # On a case-insensitive volume Vite resolves Enterprise.tsx to
-          # enterprise.ts first. Keep the exact source tree on case-sensitive APFS.
-          if [[ -f packages/ui-bergwork/schliff/enterprise/Enterprise.ts ]]; then
-            volume="$RUNNER_TEMP/build"
-            disk="$RUNNER_TEMP/build.sparsebundle"
-            hdiutil create -size 12g -type SPARSEBUNDLE -fs APFSX -volname TestBuild "$disk"
-            hdiutil attach -nobrowse -mountpoint "$volume" "$disk"
-            git worktree add --detach "$volume/code" "$GITHUB_SHA"
-            cd "$volume/code"
-            test ! -f packages/ui-bergwork/schliff/enterprise/Enterprise.ts
-          fi
-          rustup toolchain install 1.98 --profile minimal --no-self-update
+          rustup toolchain install 1.98 --profile minimal --no-self-update --target "$TARGET"
           export RUSTUP_TOOLCHAIN=1.98
           npm ci
           cd "apps/bergwork-$APP"
@@ -89,29 +108,67 @@ jobs:
               import { pdfiumResources } from "./scripts/fetch-pdfium.mjs";
               console.log(JSON.stringify({ bundle: { createUpdaterArtifacts: false, resources: pdfiumResources("mac") } }));
             ')
-            node scripts/tauri-build.mjs --bundles app --config "$config"
+            node scripts/tauri-build.mjs --target "$TARGET" --bundles app --config "$config"
           else
             if [[ $APP == image ]]; then npm ci --prefix ../../packages/image-editor; fi
-            node scripts/tauri.mjs build --bundles app --config "$config"
+            node scripts/tauri.mjs build --target "$TARGET" --bundles app --config "$config"
           fi
           cd ../..
           target=apps/bergwork-$APP/src-tauri/target
           if [[ $APP == pdf ]]; then target=target; fi
-          bundle=("$target"/release/bundle/macos/*.app)
+          bundle=("$target/$TARGET"/release/bundle/macos/*.app)
           test "${#bundle[@]}" = 1
           test -d "${bundle[0]}"
-          lipo "${bundle[0]}/Contents/MacOS/bergwork-$APP" -verify_arch "$(uname -m)"
-          app="$PWD/${bundle[0]}"
-          cd "$GITHUB_WORKSPACE"
+          arch=${TARGET%%-*}
+          lipo "${bundle[0]}/Contents/MacOS/bergwork-$APP" -verify_arch "${arch/aarch64/arm64}"
+          codesign --verify --deep --strict "${bundle[0]}"
           mkdir out
-          ditto -c -k --keepParent "$app" "out/$APP.zip"
-          swift scripts/ci/mac-smoke.swift "$app" "$APP"
-      - if: always() && contains(inputs.apps, matrix.app)
+          ditto -c -k --keepParent "${bundle[0]}" "out/$APP.zip"
+          echo "BUNDLE=$PWD/${bundle[0]}" >>"$GITHUB_ENV"
+      - name: Start and photograph
+        if: matrix.arch == 'x86_64'
+        run: |
+          swiftc scripts/ci/mac-smoke.swift -o "$RUNNER_TEMP/mac-smoke"
+          "$RUNNER_TEMP/mac-smoke" "$BUNDLE" "$APP"
+      - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ matrix.app }}-${{ matrix.os }}
+          name: ${{ matrix.app }}-${{ matrix.arch }}
           path: out/
           if-no-files-found: error
+          retention-days: 1
+
+  # The Apple chip package can only start on an Apple chip. Without a free machine only this short part is missing.
+  mac-arm:
+    needs: [mac-check, mac]
+    if: ${{ !cancelled() && needs.mac-check.result == 'success' }}
+    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.mac-check.outputs.apps) }}
+    timeout-minutes: 15
+    env:
+      APP: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n "$APP-aarch64" -D package
+      - name: Start and photograph
+        run: |
+          mkdir out
+          ditto -x -k "package/$APP.zip" app
+          bundle=(app/*.app)
+          swiftc scripts/ci/mac-smoke.swift -o "$RUNNER_TEMP/mac-smoke"
+          "$RUNNER_TEMP/mac-smoke" "$PWD/${bundle[0]}" "$APP"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.app }}-start-aarch64
+          path: out/
           retention-days: 1
 
   build:

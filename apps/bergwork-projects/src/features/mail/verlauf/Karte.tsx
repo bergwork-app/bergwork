@@ -29,7 +29,7 @@ import { nachladen } from "../../../ui/nachladen";
 import { isIcsName } from "../../../domain/ics";
 import { QuoteToggle } from "../QuoteToggle";
 import { MailBody } from "../MailBody";
-import { loadsView, useMailView, remoteImagesAllowed, setRemoteImagesAllowed } from "../mailView";
+import { loadsView, useMailView, remoteImagesAllowed, setRemoteImagesAllowed } from "../mailContent";
 import { pickTask, type ConvRef } from "../actions";
 import { t } from "../../../i18n";
 import "../../../i18n/verlauf";
