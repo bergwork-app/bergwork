@@ -21,6 +21,7 @@ export interface EditorShell {
   /** The Android app: the Back key goes to the editor; see android-back.ts. */
   readonly back?: BackHost;
   readonly download?: (blob: Blob, name: string) => Promise<boolean>;
+  /** The apps: opens a link of the PDF in the system's browser or mail program (a web view's window.open may do nothing). */
   readonly openExternal?: (url: string) => Promise<void>;
   readonly share?: {
     connect(handler: () => Promise<unknown>): () => void;

@@ -48,30 +48,27 @@ export const setWindowFullscreen = desktopWindow ? async (fullscreen: boolean): 
 } : undefined;
 
 /**
- * Opens a web or mail address in the system's browser or mail program: in both apps through the opener plugin
- * (Android also allows http: and tel: through android-links.json), in a browser as a new tab or through `location` for mail.
+ * Opens a web or mail address in the system's browser or mail program: in the apps through the opener plugin (it allows
+ * http:, https:, mailto: and tel:, src-tauri/capabilities), in a browser as a new tab or through `location` for mail. The
+ * apps say so when it cannot be opened, and never fall back to the web view: it opens nothing, or leaves the editor.
  */
 export async function openExternal(url: string): Promise<void> {
-  if (androidApp) {
-    // openWith retries rejected requests in the browser. Never navigate the Android editor away.
+  if (androidApp || tauri) {
     const de = (globalThis.document?.documentElement?.lang || navigator.language).startsWith('de');
     if (!/^(https?:\/\/|mailto:|tel:)/i.test(url)) {
       showToast(de ? 'Dieser Linktyp wird nicht unterstützt.' : 'This type of link is not supported.', 'warning');
       return;
     }
     try {
-      const invoke = (globalThis as { __TAURI__?: TauriGlobal }).__TAURI__?.core?.invoke;
-      if (!invoke) throw new Error('No Android opener');
+      const invoke = (tauri ?? (globalThis as { __TAURI__?: TauriGlobal }).__TAURI__)?.core?.invoke;
+      if (!invoke) throw new Error('No opener');
       await invoke('plugin:opener|open_url', { url });
-    } catch {
+    } catch (error) {
+      console.warn('[bergwork] the link could not be opened', error);
       const mail = /^mailto:/i.test(url);
       showToast(mail ? (de ? 'Keine Mail-App konnte den Link öffnen.' : 'No mail app could open this link.')
         : (de ? 'Keine App konnte den Link öffnen.' : 'No app could open this link.'), 'error');
     }
-    return;
-  }
-  if (tauri?.core?.invoke) {
-    await tauri.core.invoke('plugin:opener|open_url', { url });
     return;
   }
   if (url.startsWith('mailto:')) location.href = url;

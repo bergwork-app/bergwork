@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main-capability",
-  "description": "Window controls for the host-drawn title bar and maximised-state tracking, in every document window; opening web and mail addresses (licence, legal pages, enterprise request, links in PDFs) in the system browser or mail program.",
+  "description": "Window controls for the host-drawn title bar and maximised-state tracking, in every document window; opening web, mail and phone addresses (licence, legal pages, enterprise request, links in PDFs) in the system browser, mail or phone program.",
   "windows": [
     "main",
     "doc-*"
@@ -21,7 +21,7 @@
     "core:event:allow-unlisten",
     {
       "identifier": "opener:allow-open-url",
-      "allow": [{ "url": "https://*" }, { "url": "mailto:*" }]
+      "allow": [{ "url": "https://*" }, { "url": "http://*" }, { "url": "mailto:*" }, { "url": "tel:*" }]
     }
   ]
 }
