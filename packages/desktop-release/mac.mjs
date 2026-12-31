@@ -71,6 +71,9 @@ const signature = (name) => name.split(path.sep).includes("_CodeSignature");
 /** Programm oder Bibliothek für einen Prozessor (Mach-O, 64 Bit) */
 const thin = (bytes) => bytes.length > 4 && bytes.readUInt32LE(0) === 0xfeedfacf;
 
+/** Tauri schreibt die Dateitypen einer Zuordnung in zufälliger Reihenfolge in die Info.plist; der Inhalt muss gleich sein */
+export const sameList = (name, a, b) => path.basename(name) === "Info.plist" && [a, b].map((x) => x.toString("utf8").split("\n").sort().join("\n")).every((x, _, all) => x === all[0]);
+
 /** Beide Programme zu einem vereinen und örtlich signieren; alles außer den Programmteilen muss gleich sein */
 export function uniteApps(intel, arm, target) {
   const names = files(intel).filter((name) => !signature(name));
@@ -83,7 +86,7 @@ export function uniteApps(intel, arm, target) {
       run("lipo", ["-create", path.join(intel, name), path.join(arm, name), "-output", path.join(target, name)]);
       run("codesign", ["--force", "--sign", "-", path.join(target, name)]);
       united += 1;
-    } else if (!a.equals(b)) fail(`${name} ist für die beiden Prozessoren verschieden.`);
+    } else if (!a.equals(b) && !sameList(name, a, b)) fail(`${name} ist für die beiden Prozessoren verschieden.`);
   }
   if (!united) fail("Kein Programmteil gefunden.");
   run("codesign", ["--force", "--sign", "-", target]);

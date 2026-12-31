@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import os from "node:os";
 import path from "node:path";
 import { buildPathProblems } from "../build-paths.mjs";
-import { macConfig, macNames, runMacRelease } from "../mac.mjs";
+import { macConfig, macNames, runMacRelease, sameList } from "../mac.mjs";
 import { ReleaseError } from "../release.mjs";
 import { testKey } from "./minisign.mjs";
 
@@ -75,4 +75,11 @@ test("Pfadsuche liest das Mac-Paket: Namen von Menschen ja, der GitHub-Rechner n
   };
   assert.deepEqual(pack("/Users/runner/work/pdfium/core.cc"), []);
   assert.match(pack("/Users/erika/quelle/main.rs").join(), /\/Users\/erika/);
+});
+
+test("Info.plist: andere Reihenfolge der Dateitypen ist gleich, anderer Inhalt nicht", () => {
+  const of = (...lines) => Buffer.from(lines.join("\n"));
+  assert.ok(sameList("Contents/Info.plist", of("png", "jpg"), of("jpg", "png")));
+  assert.ok(!sameList("Contents/Info.plist", of("png", "jpg"), of("jpg", "gif")));
+  assert.ok(!sameList("Contents/Resources/x", of("png", "jpg"), of("jpg", "png")));
 });
