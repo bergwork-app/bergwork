@@ -254,6 +254,13 @@ test('ContextCard needs a label and shows its head, stack and tool row', async (
   assert.match(drilled, /aria-label="Back"/);
 });
 
+test('the typing bar keeps Save and Done outside the tools that scroll', async () => {
+  const { ContextCard, h, renderToStaticMarkup } = await blocks;
+  const card = props => renderToStaticMarkup(h(ContextCard, { inline: true, label: 'Selection', lead: h('i', null, 'SAVE'), row: h('i', null, 'TOOLS'), ...props }));
+  assert.match(card({ onDone() {} }), /oo-ui-card-lead"><i>SAVE<\/i><\/span><div class="oo-ui-card-tools"><i>TOOLS<\/i><\/div><button[^>]*oo-ui-card-done/);
+  assert.doesNotMatch(card({}), /SAVE/, 'only while writing');
+});
+
 
 test('a drawn shape wins on its own ink over the text below it, beside it the text does', () => {
   const rect = { type: 'rect', x: 100, y: 100, w: 80, h: 40, strokeWidth: 2, fillEnabled: false };

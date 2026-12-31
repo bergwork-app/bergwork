@@ -111,12 +111,13 @@ export async function showLicences(openExternal) {
   }
   if (!dialog) {
     dialog = await build();
-    if (openExternal) dialog.addEventListener('click', (event) => {
+    const open = (event) => {
       const link = event.target.closest('a.bw-licence-link');
-      if (!link) return;
+      if (!link || event.button > 1) return; // auxclick is the right button too
       event.preventDefault();
       void openExternal(link.href);
-    });
+    };
+    if (openExternal) for (const type of ['click', 'auxclick']) dialog.addEventListener(type, open);
   }
   dialog.hidden = false;
   dialog.querySelector('.bw-licences-search')?.focus();

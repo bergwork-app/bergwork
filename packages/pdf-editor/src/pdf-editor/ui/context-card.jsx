@@ -1,9 +1,10 @@
 import { t as tr } from '../i18n.js';
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, IconButton } from './button.jsx';
 import { checkLabel } from './contracts.js';
 import { cx, UiIcon } from './icon.jsx';
+import { useOverflowEdges } from './overflow-edges.js';
 import { layerRoot } from './popover.jsx';
 
 const DETENTS = ['peek', 'half', 'full'];
@@ -64,14 +65,16 @@ function floorFor(avoid, typing = false) {
  * `onClose` (one row only) ends the selection: sideways the card takes the dock's place, its ✕ brings the dock back.
  *
  * `onDone` makes it the typing bar (mobile concept group C): while the user writes, the card is one row right above
- * the keyboard, the tools scroll sideways and Done stays at the end; name, stack and grab are hidden.
+ * the keyboard; `lead` (Save) stays at the start and Done at the end, only the tools between them scroll sideways, with
+ * an arrow on each side that hides more; name, stack and grab are hidden. A press on the bar beside its controls leaves
+ * the focus and the marked text in the field.
  *
  * Contract: one card, never two layers: the card keeps clear of the bars matched by `avoid` and of the keyboard, and
  * its head (name, stack) stays at the top when it grows. While typing, Done is always in reach.
  */
 export function ContextCard({ label = tr("Selection"), title, icon, stack = null, detent = 'peek', onDetentChange, row,
   rowRef, drill = null, avoid = '.oo-pdf-toolbar, .oo-pdf-mobile-actionbar', inline = false, onDone = null, oneRow = null,
-  onClose = null, className, children, ...rest }) {
+  onClose = null, lead = null, className, children, ...rest }) {
   checkLabel('ContextCard', label);
   const ref = useRef(null);
   const drag = useRef(null);
@@ -146,6 +149,21 @@ export function ContextCard({ label = tr("Selection"), title, icon, stack = null
     onPointerCancel: () => { drag.current = null; },
   };
   const typing = typeof onDone === 'function';
+  const tools = useRef(null);
+  const hidden = useOverflowEdges(tools, null, { active: typing, deep: true });
+  const setTools = useCallback(node => {
+    tools.current = node;
+    if (typeof rowRef === 'function') rowRef(node);
+    else if (rowRef) rowRef.current = node;
+  }, [rowRef]);
+  // The arrow lies over a control that is cut off: a tap on it brings the hidden ones, never presses that control.
+  const more = side => typing && hidden[side] && <span className={`oo-ui-card-more is-${side}`} aria-hidden="true"
+    onClick={event => {
+      event.stopPropagation();
+      const node = tools.current;
+      node?.scrollBy({ left: (side === 'end' ? 1 : -1) * node.clientWidth * 0.7,
+        behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }}><UiIcon name={side === 'end' ? 'chevron-right' : 'chevron-left'} /></span>;
   const expanded = !typing && current !== 'peek';
   const sideways = useOneRow(oneRow) && !typing && !expanded;
   const card = <section ref={ref} {...rest} aria-label={label}
@@ -166,12 +184,15 @@ export function ContextCard({ label = tr("Selection"), title, icon, stack = null
         onClick={() => onDetentChange?.(expanded ? 'peek' : 'half')} />
       {sideways && onClose && <IconButton icon="x" label={tr("Deselect")} onClick={onClose} />}
     </div>}
-    <div className="oo-ui-card-row">
+    <div className="oo-ui-card-row" onMouseDown={typing ? event => {
+      if (!event.target.closest('button, input, select, textarea, label, [role="dialog"], [role="listbox"]')) event.preventDefault();
+    } : undefined}>
       {drill && <span className="oo-ui-card-drill">
         <IconButton icon="chevron-left" label={tr("Back")} onClick={drill.onBack} />
         <span className="oo-ui-card-drill-title">{drill.title}</span>
       </span>}
-      <div className="oo-ui-card-tools" ref={rowRef}>{row}</div>
+      {typing && lead && <span className="oo-ui-card-lead">{lead}</span>}
+      <div className="oo-ui-card-tools" ref={setTools}>{more('start')}{row}{more('end')}</div>
       {typing && <Button variant="primary" icon="check" className="oo-ui-card-done"
         onPointerDown={event => event.preventDefault()} onClick={onDone}>{tr("Done")}</Button>}
     </div>

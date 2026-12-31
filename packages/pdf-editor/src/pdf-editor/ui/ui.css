@@ -1436,8 +1436,6 @@ html[data-theme="light"] :is(body.oo-pdf-workbench-route, .oo-pdf-shell) :is(.oo
   row-gap: var(--pdf-ui-space-1);
 }
 .oo-ui-card-body { flex: 1 1 auto; min-height: 0; overflow: auto; border-top: 1px solid var(--pdf-border); }
-/* The typing bar (ContextCard onDone): one row on the keyboard (no grab, no head), the tools scroll sideways, Done
-   stays at the end. */
 /* A phone held sideways (oneRow): at rest the card is one row, the name beside the tools, no grab; the tools scroll
    sideways like the typing bar's. The chevron still pulls it up. */
 .oo-ui-card.is-one-row { container-type: inline-size; flex-direction: row; align-items: center; }
@@ -1450,12 +1448,34 @@ html[data-theme="light"] :is(body.oo-pdf-workbench-route, .oo-pdf-shell) :is(.oo
 .oo-ui-card.is-one-row > .oo-ui-card-row { flex: 1 1 0; min-width: 0; border-top: 0; border-left: 1px solid var(--pdf-border); }
 .oo-ui-card.is-one-row .oo-ui-card-tools { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .oo-ui-card.is-one-row .oo-ui-card-tools > * { flex: none; }
+/* The typing bar (ContextCard onDone): one row on the keyboard (no grab, no head); Save (`lead`) and Done stay, the tools
+   between them scroll sideways. */
 /* One row whatever the window's height: the card's limit (window minus 72 px) left nothing of a 70 px window. */
 .oo-ui-card.is-typing { max-height: none; }
 .oo-ui-card.is-typing > .oo-ui-card-row { border-top: 0; }
 .oo-ui-card.is-typing .oo-ui-card-tools { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.oo-ui-card.is-typing .oo-ui-card-tools { scroll-padding-inline: 32px; }
 .oo-ui-card.is-typing .oo-ui-card-tools > * { flex: none; }
-.oo-ui-card.is-typing .oo-ui-card-done { flex: none; }
+.oo-ui-card.is-typing :is(.oo-ui-card-lead, .oo-ui-card-done) { flex: none; }
+.oo-ui-card-lead { display: inline-flex; }
+/* Room for a letter below the line ("Fertig"): it was cut off. */
+.oo-ui-card-done .oo-ui-button-label { line-height: 1.4; }
+/* The side that hides more tools: an arrow on a fade into the bar. No mask on the row: it would cut off the colours
+   that open out of it. */
+.oo-ui-card-more {
+  position: sticky;
+  z-index: 1;
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  box-sizing: border-box;
+  width: 28px;
+  min-height: var(--pdf-ui-control-h);
+  color: var(--pdf-muted);
+  cursor: pointer;
+}
+.oo-ui-card-more.is-start { left: 0; order: -1; margin-right: -28px; background: linear-gradient(to left, transparent, var(--pdf-panel) 45%); }
+.oo-ui-card-more.is-end { right: 0; order: 9; justify-content: flex-end; margin-left: -28px; background: linear-gradient(to right, transparent, var(--pdf-panel) 45%); }
 /* Little height (a phone held sideways with the keyboard open leaves about 70 px): the typing bar is one 40 px strip
    flush on the keyboard, so the line being written keeps the rest. */
 @media (max-height: 360px) and (pointer: coarse) {
@@ -1477,7 +1497,7 @@ html[data-theme="light"] :is(body.oo-pdf-workbench-route, .oo-pdf-shell) :is(.oo
    keeps the rest of the row. */
 @media (max-height: 63px) and (pointer: coarse) {
   .oo-ui-card.is-typing { left: auto; border-width: 1px 0 0 1px; }
-  .oo-ui-card.is-typing .oo-ui-card-tools { display: none; }
+  .oo-ui-card.is-typing :is(.oo-ui-card-tools, .oo-ui-card-lead) { display: none; }
 }
 /* ── ToggleGroup, Slider ───────────────────────────────────────────────────────────────────────────────── */
 

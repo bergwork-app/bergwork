@@ -33124,7 +33124,9 @@ function App({ shell = null, siteMenu = null }) {
       if (event.button !== 1 && !(spaceHeld && event.button === 0)) return;
       event.preventDefault();
       event.stopPropagation();
-      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, left: viewport.scrollLeft, top: viewport.scrollTop };
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, left: viewport.scrollLeft, top: viewport.scrollTop,
+        // An app opens links itself: a middle press that does not move follows the link under it, as a browser's would.
+        link: event.button === 1 && shell?.openExternal ? event.target?.closest?.('.oo-pdf-link') : null };
       try { viewport.setPointerCapture(event.pointerId); } catch { /* synthetic */ }
     };
     const move = event => {
@@ -33134,9 +33136,13 @@ function App({ shell = null, siteMenu = null }) {
     };
     const up = event => {
       if (!drag || event.pointerId !== drag.id) return;
+      const { link, x, y } = drag;
       drag = null;
       if (!spaceHeld) viewport.classList.remove('is-space-panning');
       try { viewport.releasePointerCapture(event.pointerId); } catch { /* ended */ }
+      if (link?.isConnected && event.type === 'pointerup' && Math.hypot(event.clientX - x, event.clientY - y) <= 5) {
+        link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: event.clientX, clientY: event.clientY, ctrlKey: true }));
+      }
     };
     const noAutoscroll = event => {
       if (event.button === 1) event.preventDefault();
@@ -34317,7 +34323,7 @@ function App({ shell = null, siteMenu = null }) {
           <CommentSaveButton.Provider value={typingSave}>
           <PdfViewport
             pagesPanelOpen={pagesPanelOpen}
-            explainBlockedLinks={Boolean(shell?.openExternal)}
+            hostOpensLinks={Boolean(shell?.openExternal)}
             pictureCrop={pictureCrop}
             doc={activeDoc}
             zoom={zoom}
@@ -35770,7 +35776,7 @@ function PdfViewport(props) {
           }
           return (
             <PdfPage
-              explainBlockedLinks={props.explainBlockedLinks}
+              hostOpensLinks={props.hostOpensLinks}
               croppingStableId={pictureCrop?.pageId === page.id ? pictureCrop.stableId : ''}
               key={page.id}
               doc={doc}
@@ -35876,7 +35882,8 @@ function linkViewportBox(viewport, pdfRect) {
   };
 }
 
-function PdfPageLinks({ explainBlockedLinks, doc, page, pageIndex, zoom, tool, runtime = null, revision = 0 }) {
+// `hostOpensLinks`: an app opens the links itself; it also says when one is not opened for safety reasons.
+function PdfPageLinks({ hostOpensLinks, doc, page, pageIndex, zoom, tool, runtime = null, revision = 0 }) {
   const [links, setLinks] = useState([]);
   // Where the live document has the links now (object number → PDF rect): a moved line takes its link along
   // (moved-text-leaves-link-behind), while the file the page came from still has it at the old place.
@@ -35909,7 +35916,7 @@ function PdfPageLinks({ explainBlockedLinks, doc, page, pageIndex, zoom, tool, r
         const action = typeof annotation.action === 'string' ? annotation.action : '';
         // Keep only the rectangle for a refusal notice. Never put the rejected URI into an href or event.
         const blocked = !url && !dest && !action;
-        if (blocked && !(explainBlockedLinks && (annotation.url || annotation.unsafeUrl))) continue;
+        if (blocked && !(hostOpensLinks && (annotation.url || annotation.unsafeUrl))) continue;
         const objectNumber = Number(/^(\d+)R/u.exec(String(annotation.id || ''))?.[1] || 0);
         found.push({
           id: `${page.id}:link:${annotation.id || index}`,
@@ -35946,7 +35953,7 @@ function PdfPageLinks({ explainBlockedLinks, doc, page, pageIndex, zoom, tool, r
       if (!cancelled) setLinks(found);
     })().catch(() => { if (!cancelled) setLinks([]); });
     return () => { cancelled = true; };
-  }, [doc.sources, page.id, page.rotation, page.sourceId, page.sourceIndex, explainBlockedLinks]);
+  }, [doc.sources, page.id, page.rotation, page.sourceId, page.sourceIndex, hostOpensLinks]);
 
   const hasLinkAnnotations = links.some(link => link.objectNumber > 0);
   const liveSessionPage = runtime?.engine && runtime.documentId === doc.id && Number.isSafeInteger(page.sourceIndex)
@@ -36014,6 +36021,8 @@ function PdfPageLinks({ explainBlockedLinks, doc, page, pageIndex, zoom, tool, r
             event.stopPropagation();
             follow(link, event);
           }}
+          /* In an app the middle button follows through the press on the page (below), not through the web view. */
+          onAuxClick={hostOpensLinks ? event => event.preventDefault() : undefined}
           onKeyDown={event => { if (event.key === 'Enter' || (link.blocked && event.key === ' ')) { event.preventDefault(); follow(link, event); } }}
         />
       ))}
@@ -40500,7 +40509,7 @@ function forwardNativeOverlayPressEffect({ pageRef }) {
 }
 
 function PdfPageContent({
-  explainBlockedLinks,
+  hostOpensLinks,
   croppingStableId,
   doc,
   page,
@@ -43723,7 +43732,7 @@ function PdfPageContent({
             />
           ))}
         </div>
-        <PdfPageLinks explainBlockedLinks={explainBlockedLinks} doc={doc} page={page} pageIndex={pageIndex} zoom={zoom} tool={tool} runtime={pdfiumRuntime} revision={pdfiumRevision} />
+        <PdfPageLinks hostOpensLinks={hostOpensLinks} doc={doc} page={page} pageIndex={pageIndex} zoom={zoom} tool={tool} runtime={pdfiumRuntime} revision={pdfiumRevision} />
         <PdfPageFormFields doc={doc} page={page} zoom={zoom} tool={tool} onUpdateFormValue={onUpdateFormValue} />
         <div ref={drawPreviewLayerRef} aria-hidden="true" data-text-edit-renderer="pdfium-draw" className="oo-pdf-draw-preview-layer" />
         <div ref={fontHoverLayerRef} aria-hidden="true" data-text-edit-renderer="pdfium-font-hover" className="oo-pdf-font-hover-layer" />
