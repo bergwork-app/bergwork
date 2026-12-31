@@ -151,9 +151,28 @@ test('Save keeps the selection and typing during the write belongs to the next S
   await field.press('Control+z');
   await expect(field).toHaveValue('Erste Zeile ABC');
   await expect(mark).toBeAttached();
+  // Escape ends the writing with the words as they stand, as in a line that was never saved while it was open.
   await field.press('Escape');
-  await expect(page.locator('.oo-pdf-textbox[data-current-text="Erste Zeile ABD"]')).toBeVisible();
-  await expect(mark).toHaveCount(0);
+  await expect(page.locator('.oo-pdf-textbox[data-current-text="Erste Zeile ABC"]')).toBeVisible();
+  await expect(mark).toBeAttached();
+});
+
+test('words typed after a Save stay when Escape ends the writing, and the next Save has them', async ({ page }, info) => {
+  const line = await open(page, info.outputPath('escape.pdf'));
+  await line.dblclick();
+  const field = page.locator('.oo-pdf-textbox textarea');
+  await field.press('End');
+  await page.keyboard.type(' eins');
+  await page.keyboard.press('ControlOrMeta+s');
+  await expect.poll(() => state(page)).toMatchObject({ writes: 1, unsaved: false, saving: false });
+  await expect(field).toBeFocused();
+  await page.keyboard.type(' zwei');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.oo-pdf-textbox[data-current-text="Erste Zeile eins zwei"]')).toBeVisible();
+  await expect.poll(async () => (await state(page)).unsaved).toBe(true);
+  await page.keyboard.press('ControlOrMeta+s');
+  await expect.poll(() => state(page)).toMatchObject({ writes: 2, unsaved: false, saving: false });
+  expect(await extractPdfText(Buffer.from(await page.evaluate(() => (window as any).__disk.written[1])))).toContain('Erste Zeile eins zwei');
 });
 
 test('Save in a form starts a new typing run for Undo and Escape', async ({ page }, info) => {
