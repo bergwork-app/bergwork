@@ -56,7 +56,8 @@ test("Neues Projekt: Nummer nach Schema, folgt der Vorlage; „keine Nummer“ i
   await dlg.locator(".ob-pick", { hasText: "Gebäudeeinmessung" }).click();
   await expect(dlg.locator(".setup-nav, nav").getByText(`G-${new Date().getFullYear()}-01`).first()).toBeVisible();
   await dlg.locator(".ob-pick", { hasText: "Vermessungsprojekt" }).click();
-  await expect(dlg.getByText(/^\d{2}-031$/).first()).toBeVisible();
+  // die Beispiele tragen das Jahr ihres Datums: kurz nach Neujahr beginnt das Schema wieder bei 001
+  await expect(dlg.getByText(/^\d{2}-(?:031|001)$/).first()).toBeVisible();
 });
 
 test("Aufgabe aus Mail per Menü erledigt die Mail; Unternehmen schaltet es ab", async ({ page }) => {
