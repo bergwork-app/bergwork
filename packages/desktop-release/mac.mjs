@@ -1,10 +1,10 @@
 // berg:work-Apps für den Mac. Gebaut wird ohne jeden Schlüssel auf GitHub-Rechnern (.github/workflows/desktop-builds.yml), signiert
-// und hochgeladen am Release-Rechner. Ein Paket für beide Prozessoren: `.dmg` zum Herunterladen, `.app.tar.gz` für das Selbst-Update.
+// und hochgeladen am Release-Rechner. Aufruf über scripts/mac-release.mjs (kennt die Apps). Ein Paket für beide Prozessoren: `.dmg` zum Herunterladen, `.app.tar.gz` für das Selbst-Update.
 //
-//   node packages/desktop-release/mac.mjs build   <app> <x86_64|aarch64>          Mac: Programm für einen Prozessor, druckt den Ordner
-//   node packages/desktop-release/mac.mjs package <app> <intel.app> <arm.app> <ziel>   Mac: beide vereinen, .dmg und .app.tar.gz
-//   node packages/desktop-release/mac.mjs release <app> <ordner>                  Release-Rechner: signieren → release-out-mac/<version>/
-//   node packages/desktop-release/mac.mjs publish <app> [version] [--channel test|stable] [--dry-run] …   wie release-publish.mjs
+//   node scripts/mac-release.mjs build   <app> <x86_64|aarch64>          Mac: Programm für einen Prozessor, druckt den Ordner
+//   node scripts/mac-release.mjs package <app> <intel.app> <arm.app> <ziel>   Mac: beide vereinen, .dmg und .app.tar.gz
+//   node scripts/mac-release.mjs release <app> <ordner>                  Release-Rechner: signieren → release-out-mac/<version>/
+//   node scripts/mac-release.mjs publish <app> [version] [--channel test|stable] [--dry-run] …   wie release-publish.mjs
 //
 // <app>: pdf, image oder projects. Eigene Manifeste (`https://updates.bergwork.app/mac/<app>/<kanal>/latest.json`, in der App über
 // src-tauri/tauri.macos.conf.json): Eine Mac-Version ändert nichts für Windows, Linux und Android, und umgekehrt.
@@ -21,7 +21,7 @@ import { feedsOf, signatureProblem } from "./feeds.mjs";
 import { signFile, tauriCli, trySign } from "./key-lib.mjs";
 import { changelogNotes, manifest } from "./lib.mjs";
 import { runPublish } from "./publish.mjs";
-import { ReleaseError, feedKey, main } from "./release.mjs";
+import { ReleaseError, feedKey } from "./release.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 /** Zwei Versionen je Kanal genügen für den Rückweg; der Speicher ist knapp */
@@ -145,23 +145,3 @@ export function runMacRelease(product, from, deps = {}) {
 
 export const runMacPublish = (product, argv, deps = {}) =>
   runPublish({ ...product, config: macConfig }, ["--out", "release-out-mac", ...argv], deps);
-
-export async function macProduct(id) {
-  const load = { pdf: ["bergwork-pdf", "pdfProduct"], image: ["bergwork-image", "imageProduct"], projects: ["bergwork-projects", "projectsProduct"] }[id];
-  if (!load) fail(`Unbekannte App ${id ?? "–"} (pdf, image, projects)`);
-  return (await import(`../../apps/${load[0]}/scripts/release.mjs`))[load[1]]();
-}
-
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main(async () => {
-    const [command, id, ...rest] = process.argv.slice(2);
-    const product = await macProduct(id);
-    if (command === "build") console.log(await runMacBuild(product, rest[0]));
-    else if (command === "package") console.log(runMacPackage(product, rest[0], rest[1], rest[2]).join("\n"));
-    else if (command === "release") {
-      const { outDir, sums } = runMacRelease(product, path.resolve(rest[0] ?? "."));
-      console.log(`✓ ${outDir}\n${sums.join("\n")}`);
-    } else if (command === "publish") await runMacPublish(product, rest);
-    else fail(`Unbekannter Befehl ${command ?? "–"} (build, package, release, publish)`);
-  });
-}

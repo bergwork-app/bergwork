@@ -108,7 +108,7 @@ jobs:
           npm ci
           if [[ $APP == image ]]; then npm ci --prefix packages/image-editor; fi
           if [[ $APP == projects ]]; then npm ci --prefix apps/bergwork-projects; fi
-          bundle=$(node packages/desktop-release/mac.mjs build "$APP" "$ARCH")
+          bundle=$(node scripts/mac-release.mjs build "$APP" "$ARCH")
           lipo "$bundle/Contents/MacOS/bergwork-$APP" -verify_arch "${ARCH/aarch64/arm64}"
           mkdir out
           ditto -c -k --keepParent "$bundle" "out/$APP.zip"
@@ -146,7 +146,7 @@ jobs:
             gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n "$APP-$arch" -D "$arch"
             ditto -x -k "$arch/$APP.zip" "$arch/app"
           done
-          node packages/desktop-release/mac.mjs package "$APP" x86_64/app/*.app aarch64/app/*.app out
+          node scripts/mac-release.mjs package "$APP" x86_64/app/*.app aarch64/app/*.app out
           ls -l out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import os from "node:os";
 import path from "node:path";
 import { buildPathProblems } from "../build-paths.mjs";
-import { macConfig, macNames, macProduct, runMacRelease } from "../mac.mjs";
+import { macConfig, macNames, runMacRelease } from "../mac.mjs";
 import { ReleaseError } from "../release.mjs";
 import { testKey } from "./minisign.mjs";
 
@@ -55,12 +55,12 @@ test("hält an: App fragt einen anderen Feed ab, fremder Schlüssel, Pfade im Pa
   assert.throws(() => runMacRelease(product, from, deps), /fehlt/);
 });
 
-test("die drei Apps fragen ihren Mac-Feed ab", async () => {
+test("die drei Apps fragen ihren Mac-Feed ab", () => {
+  const apps = path.resolve(import.meta.dirname, "../../../apps");
   for (const id of ["pdf", "image", "projects"]) {
-    const { app, tauriDir } = await macProduct(id);
-    const config = macConfig(JSON.parse(readFileSync(path.join(app, "release.config.json"), "utf8")));
-    const own = JSON.parse(readFileSync(path.join(tauriDir, "tauri.macos.conf.json"), "utf8"));
-    assert.deepEqual(own.plugins.updater.endpoints, [`${config.updateBaseUrl}/{{channel}}/latest.json`]);
+    const read = (name) => JSON.parse(readFileSync(path.join(apps, `bergwork-${id}`, name), "utf8"));
+    const config = macConfig(read("release.config.json"));
+    assert.deepEqual(read("src-tauri/tauri.macos.conf.json").plugins.updater.endpoints, [`${config.updateBaseUrl}/{{channel}}/latest.json`]);
   }
 });
 

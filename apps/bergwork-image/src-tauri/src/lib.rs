@@ -325,7 +325,9 @@ pub fn run() {
             {
                 bergwork_mac::set_menu(app.handle(), "berg:work Image")?;
                 let handle = app.handle().clone();
-                bergwork_mac::on_quit(move || request_close_all(&handle));
+                if !bergwork_mac::on_quit(move || request_close_all(&handle)) {
+                    eprintln!("[bergwork] Cmd+Q cannot be answered here and ends the app at once");
+                }
             }
             let _window = window.build()?;
             Ok(())

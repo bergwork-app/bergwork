@@ -2,7 +2,8 @@
 //!
 //! - [`set_menu`]: the menu bar in the language of the system. Copy, paste and undo in text fields depend on it.
 //! - [`on_quit`]: Cmd+Q, "Quit" in the menu or the Dock and logging out end the process at once, without asking any
-//!   window. The app gets the question instead and closes its windows the way it always does (unsaved changes).
+//!   window. The app gets the question instead and closes its windows the way it always does (unsaved changes). It always
+//!   answers "not now": the app saves and closes, but logging out has to be started a second time.
 //! - [`opened_files`]: Finder hands files over as an event (`RunEvent::Opened`), not as arguments.
 //! - [`print_pdf`]: the web view cannot print a PDF; the system's own PDF printing can.
 #![cfg(target_os = "macos")]
@@ -76,6 +77,7 @@ extern "C-unwind" fn should_terminate(_: &AnyObject, _: Sel, _: *mut AnyObject) 
 
 /// Called instead of ending the process when the user quits the app. Once, on the main thread (`setup`).
 /// `false`: not possible here, quitting then ends the process at once as before.
+#[must_use]
 pub fn on_quit(quit: impl Fn() + Send + Sync + 'static) -> bool {
     let Some(main) = MainThreadMarker::new() else { return false };
     let Some(delegate) = NSApplication::sharedApplication(main).delegate() else { return false };

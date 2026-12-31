@@ -497,7 +497,9 @@ pub fn run() {
             {
                 bergwork_mac::set_menu(app.handle(), "berg:work PDF")?;
                 let handle = app.handle().clone();
-                bergwork_mac::on_quit(move || windows::quit_app(handle.clone(), handle.state()));
+                if !bergwork_mac::on_quit(move || windows::quit_app(handle.clone(), handle.state())) {
+                    eprintln!("[bergwork] Cmd+Q cannot be answered here and ends the app at once");
+                }
             }
             #[cfg(desktop)]
             windows::create_window(app.handle(), windows::MAIN_WINDOW, None)?;

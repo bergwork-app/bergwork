@@ -1281,15 +1281,18 @@ pub fn run() {
                 // Alt allein: kein Menümodus (WebView stand still, Abgelegtes ging verloren; #303)
                 menumodus::install(&window);
             }
-            // Fenster zeigen (außer beim Autostart mit --background)
-            #[cfg(desktop)]
             #[cfg(target_os = "macos")]
             {
                 bergwork_mac::set_menu(app.handle(), "berg:work Projects")?;
                 // Cmd+Q beendet den Prozess sonst sofort, ohne das Speichern beim Schließen (src/platform/session.ts)
                 let handle = app.handle().clone();
-                bergwork_mac::on_quit(move || background::quit_app(&handle));
+                if !bergwork_mac::on_quit(move || background::quit_app(&handle)) {
+                    // i18n-ignore (Protokoll, nicht für Nutzer)
+                    applog::write("error", "[start] Cmd+Q lässt sich nicht abfangen, Beenden sichert dann nicht");
+                }
             }
+            // Fenster zeigen (außer beim Autostart mit --background)
+            #[cfg(desktop)]
             background::setup(app);
             Ok(())
         })
