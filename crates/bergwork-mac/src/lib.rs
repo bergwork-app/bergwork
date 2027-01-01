@@ -106,8 +106,9 @@ pub fn opened_files(urls: &[Url]) -> Vec<PathBuf> {
     urls.iter().filter_map(|url| url.to_file_path().ok()).filter(|path| path.is_file()).collect()
 }
 
-/// A new window that is wider or higher than the screen leaves room for menu bar and Dock and starts at its edge. Centred, it
-/// stood out on the left, and the window buttons with it (a 1440 wide window on a MacBook with 1280 points).
+/// Puts a new window in the middle of the screen, no larger than the room between menu bar and Dock. Instead of `center` in
+/// the window configuration: that centres a window wider than the screen too, which then stood out on the left with its
+/// buttons (1440 points wide on a MacBook with 1280), and it does so a moment later, after any correction.
 pub fn fit_on_screen<R: Runtime>(window: &WebviewWindow<R>) -> tauri::Result<()> {
     let own = window.clone();
     window.run_on_main_thread(move || {
@@ -119,8 +120,8 @@ pub fn fit_on_screen<R: Runtime>(window: &WebviewWindow<R>) -> tauri::Result<()>
         let mut frame = now;
         frame.size.width = now.size.width.min(room.size.width);
         frame.size.height = now.size.height.min(room.size.height);
-        frame.origin.x = now.origin.x.clamp(room.origin.x, room.origin.x + room.size.width - frame.size.width);
-        frame.origin.y = now.origin.y.clamp(room.origin.y, room.origin.y + room.size.height - frame.size.height);
+        frame.origin.x = room.origin.x + (room.size.width - frame.size.width) / 2.0;
+        frame.origin.y = room.origin.y + (room.size.height - frame.size.height) / 2.0;
         if frame != now {
             host.setFrame_display(frame, true);
         }
