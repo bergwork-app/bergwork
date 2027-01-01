@@ -359,7 +359,8 @@ export function tauriPlatform(target: Partial<Platform> = {}): Platform {
       if (mobile) delete p.drives;
       if (mobile) p.notifications = nativeNotifications;
       // Windows-Toasts (#250) setzt App.tsx nach dem ersten Bild ein (platform/toasts.ts, nicht im Startpfad)
-      if (!p.caps.windowControls) delete p.window;
+      // Mac: Knöpfe vom System (`caps.windowControls` aus), Ziehen und Speichern beim Schließen wie am übrigen Desktop
+      if (mobile) delete p.window;
       if (mobile) delete p.background;
       if (p.info.platform !== "win32") delete p.quickAccess;
       if (p.info.platform === "android" && typeof MutationObserver !== "undefined") followSystemBars();

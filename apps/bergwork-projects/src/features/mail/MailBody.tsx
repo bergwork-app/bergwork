@@ -18,7 +18,7 @@ import { Loading } from "../../ui/Loading";
 import { TeamsJoinButton, openContentUrl } from "../m365/OpenIn";
 import { installLinkRouter } from "../locate/looks";
 import { t } from "../../i18n";
-import { forgetMailView, mailboxAddress, remoteImagesAllowed, setRemoteImagesAllowed, useMailView } from "./mailView";
+import { forgetMailView, mailboxAddress, remoteImagesAllowed, setRemoteImagesAllowed, useMailView } from "./mailContent";
 import { quoteHtml, quotedFrom, splitQuotedHtml } from "../../domain/mail-compose";
 import { getBlob } from "../../domain/blobs";
 import { QuoteToggle, useZitatOffen } from "./QuoteToggle";

@@ -1,6 +1,6 @@
 // Zerlegung für den Verlauf: Aufbau (Zwischenmails, Hops, Betreff) aus dem Klartext bzw. dem in berg:work geschriebenen
 // HTML – das ist sofort da. Die Anzeige einer offenen Karte wechselt auf das HTML aus Outlook, sobald es geladen ist
-// (features/mail/mailView.ts). Beides je Nachricht und Inhaltsstand nur einmal (KONZEPT 13).
+// (features/mail/mailContent.ts). Beides je Nachricht und Inhaltsstand nur einmal (KONZEPT 13).
 
 import { useMemo } from "react";
 import type { ID, MailMessage, State } from "../../../domain/types";

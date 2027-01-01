@@ -7,7 +7,6 @@ use std::{
 };
 use tauri::{
     ipc::{InvokeBody, Request, Response},
-    menu::{MenuBuilder, MenuItemBuilder, SubmenuBuilder},
     webview::WebviewWindowBuilder,
     AppHandle, Emitter, Manager, WebviewUrl,
 };
@@ -141,31 +140,6 @@ fn read_file_chunk(path: String, offset: u64, length: usize) -> Result<Response,
     Ok(Response::new(bytes))
 }
 
-fn editor_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
-    let new = MenuItemBuilder::with_id("new-project", "New Project")
-        .accelerator("CmdOrCtrl+N")
-        .build(app)?;
-    let close = MenuItemBuilder::with_id("close-project", "Close Project")
-        .accelerator("CmdOrCtrl+W")
-        .build(app)?;
-    let quit = MenuItemBuilder::with_id("quit", "Quit berg:work Image")
-        .accelerator("CmdOrCtrl+Q")
-        .build(app)?;
-    let file = SubmenuBuilder::new(app, "File")
-        .item(&new)
-        .item(&close)
-        .separator()
-        .item(&quit)
-        .build()?;
-    MenuBuilder::new(app).item(&file).build()
-}
-
-fn emit_shortcut(app: &AppHandle, event: &str) {
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.emit(event, ());
-    }
-}
-
 /// Chromium switches for the WebView2 runtime: keep Tauri's defaults and switch off every background service that
 /// talks to the network on its own (SmartScreen, component updates, safe-browsing/phishing checks, translation,
 /// domain reliability, sync, pings, optimization hints).
@@ -245,16 +219,7 @@ pub fn run() {
                 let _ = window.unminimize();
                 let _ = window.set_focus();
             }
-            if files.is_empty() {
-                return;
-            }
-            let startup = app.state::<host::StartupFiles>();
-            if let Some(pending) = startup.0.lock().expect("startup file lock poisoned").as_mut() {
-                pending.extend(files);
-                return;
-            }
-            host::allow_opened_files(app, &files);
-            let _ = app.emit_to("main", "fernwork-open-files", files);
+            open_files(app, files);
         }));
     // The command line is read, here and by a second launch: back to where the program finds its parts.
     #[cfg(target_os = "linux")]
@@ -341,7 +306,7 @@ pub fn run() {
             } else {
                 WebviewUrl::App("index.html".into())
             };
-            let mut window = WebviewWindowBuilder::new(app, "main", url)
+            let window = WebviewWindowBuilder::new(app, "main", url)
                 .title(if measuring_a4c {
                     "Fernwork A4c Acceptance"
                 } else if measuring {
@@ -355,9 +320,14 @@ pub fn run() {
                 // outside Windows.
                 .additional_browser_args(WEBVIEW2_ARGS);
             // One menu, one way (PRODUCT-PLAN P4): the editor draws its own menu bar inside the window. Only macOS gets
-            // the native menu, because there it is the global menu bar at the top of the screen.
-            if !measuring && !measuring_a4c && cfg!(target_os = "macos") {
-                window = window.menu(editor_menu(app.handle())?);
+            // a native one, because there it belongs to every app at the top of the screen (copy and paste need it).
+            #[cfg(target_os = "macos")]
+            {
+                bergwork_mac::set_menu(app.handle(), "berg:work Image")?;
+                let handle = app.handle().clone();
+                if !bergwork_mac::on_quit(move || request_close_all(&handle)) {
+                    eprintln!("[bergwork] Cmd+Q cannot be answered here and ends the app at once");
+                }
             }
             let _window = window.build()?;
             Ok(())
@@ -376,15 +346,15 @@ pub fn run() {
                 }
             }
         })
-        .on_menu_event(|app, event| match event.id().as_ref() {
-            "new-project" => emit_shortcut(app, "fernwork-menu-new"),
-            "close-project" => emit_shortcut(app, "fernwork-menu-close"),
-            "quit" => request_close_all(app),
-            _ => {}
-        })
         .build(context)
         .expect("berg:work Image failed to start")
         .run(|app, event| {
+            // Double-click in Finder, "Open with", a file dropped on the Dock icon; before the page asks for its files too
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls } = &event {
+                let paths = bergwork_mac::opened_files(urls).into_iter().map(|path| path.to_string_lossy().into_owned());
+                open_files(app, host::file_references(paths, Path::new("/")));
+            }
             if let tauri::RunEvent::ExitRequested { api, code, .. } = event {
                 // A user quit must go through each window's normal close handler.
                 // The updater has already checked all windows before restarting.
@@ -394,6 +364,20 @@ pub fn run() {
                 }
             }
         });
+}
+
+/// Files the system hands to the running app: kept until the page asks for them at its start, afterwards sent to it.
+fn open_files(app: &AppHandle, files: Vec<host::FileReference>) {
+    if files.is_empty() {
+        return;
+    }
+    let startup = app.state::<host::StartupFiles>();
+    if let Some(pending) = startup.0.lock().expect("startup file lock poisoned").as_mut() {
+        pending.extend(files);
+        return;
+    }
+    host::allow_opened_files(app, &files);
+    let _ = app.emit_to("main", "fernwork-open-files", files);
 }
 
 fn request_close_all(app: &AppHandle) {

@@ -13,11 +13,11 @@ import {
   licenseUrl,
   type EnterpriseLocale,
   type EnterpriseRequest,
-} from "./enterprise";
+} from "./enterpriseText";
 import "./enterprise.css";
 
-export { ENTERPRISE_EMAIL, ENTERPRISE_TEXT, enterpriseLocale, enterpriseMailto, legalLinks, licenseUrl } from "./enterprise";
-export type { EnterpriseLocale, EnterpriseProduct, EnterpriseRequest, LegalLink } from "./enterprise";
+export { ENTERPRISE_EMAIL, ENTERPRISE_TEXT, enterpriseLocale, enterpriseMailto, legalLinks, licenseUrl } from "./enterpriseText";
+export type { EnterpriseLocale, EnterpriseProduct, EnterpriseRequest, LegalLink } from "./enterpriseText";
 export { EnterpriseButton } from "./EnterpriseButton";
 
 export function EnterpriseDialog(props: {

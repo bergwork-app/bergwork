@@ -1,8 +1,8 @@
-// Vertrag der Firmenlizenz-Anfrage (enterprise.ts): Adresse, vorausgefüllter Betreff und Text, Länge für Windows,
+// Vertrag der Firmenlizenz-Anfrage (enterpriseText.ts): Adresse, vorausgefüllter Betreff und Text, Länge für Windows,
 // Rechtslinks auf bergwork.app. Läuft mit `npm test -w @bergwork/ui` (node --test, ohne Browser).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ENTERPRISE_EMAIL, ENTERPRISE_TEXT, enterpriseLocale, enterpriseMailto, legalLinks, licenseUrl } from "./enterprise.ts";
+import { ENTERPRISE_EMAIL, ENTERPRISE_TEXT, enterpriseLocale, enterpriseMailto, legalLinks, licenseUrl } from "./enterpriseText.ts";
 
 const parse = (mailto: string) => {
   const [address, query] = mailto.slice("mailto:".length).split("?");

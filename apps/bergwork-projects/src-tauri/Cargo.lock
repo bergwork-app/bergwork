@@ -300,12 +300,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "bergwork-mac"
+version = "0.1.0"
+dependencies = [
+ "block2",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
+ "tauri",
+]
+
+[[package]]
 name = "bergwork-projects"
-version = "0.1.103"
+version = "0.1.108"
 dependencies = [
  "acadrust",
  "base64 0.22.1",
  "bergwork-agent-connect",
+ "bergwork-mac",
  "cfb",
  "dunce",
  "e57",

@@ -1281,6 +1281,19 @@ pub fn run() {
                 // Alt allein: kein Menümodus (WebView stand still, Abgelegtes ging verloren; #303)
                 menumodus::install(&window);
             }
+            #[cfg(target_os = "macos")]
+            {
+                bergwork_mac::set_menu(app.handle(), "berg:work Projects")?;
+                if let Some(window) = app.get_webview_window("main") {
+                    bergwork_mac::place_buttons(&window)?;
+                }
+                // Cmd+Q beendet den Prozess sonst sofort, ohne das Speichern beim Schließen (src/platform/session.ts)
+                let handle = app.handle().clone();
+                if !bergwork_mac::on_quit(move || background::quit_app(&handle)) {
+                    // i18n-ignore (Protokoll, nicht für Nutzer)
+                    applog::write("error", "[start] Cmd+Q lässt sich nicht abfangen, Beenden sichert dann nicht");
+                }
+            }
             // Fenster zeigen (außer beim Autostart mit --background)
             #[cfg(desktop)]
             background::setup(app);
@@ -1479,6 +1492,11 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("berg:work Projects konnte nicht starten")
         .run(|_app, event| {
+            // Klick auf das Symbol im Dock: das beim Schließen nur versteckte Fenster zurückholen
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { has_visible_windows: false, .. } = event {
+                window_front::bring_to_front(_app);
+            }
             if let tauri::RunEvent::Exit = event {
                 // Neustart nach Update/Rückweg (#404): Ende protokollieren; die Lauf-Marke trägt schon „update“
                 // (`lauf::ende` setzt nur einmal), der neue Prozess startet nach diesem Rückruf (tauri `request_restart`)

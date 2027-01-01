@@ -4,6 +4,20 @@ Versionshinweise der Desktop-App. `scripts/release.mjs` liest den Abschnitt der 
 schreibt ihn ins Update-Manifest; die App zeigt ihn im Update-Dialog. Ältere Stände (0.1.0) waren interne Builds
 ohne Updater.
 
+## 0.1.9 – 2026-12-31
+
+### Deutsch
+
+- Erste Version für den Mac, für Intel und Apple-Chips.
+- Mac: Speichern, Drucken und der Doppelklick auf eine PDF laufen über die Fenster des Systems. Vor dem Beenden fragt die App nach ungespeicherten Änderungen.
+- Handy: Springst du mit „Weiter“ zu einem Kästchen, bleibt es im Bild, auch wenn sich dabei die Tastatur schließt.
+
+### English
+
+- First version for the Mac, for Intel and Apple chips.
+- Mac: saving, printing and double-clicking a PDF use the windows of the system. Before quitting, the app asks about unsaved changes.
+- Phone: when “Next” takes you to a checkbox, it stays in sight even if the keyboard closes at that moment.
+
 ## 0.1.8 – 2026-12-31
 
 ### Deutsch

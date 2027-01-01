@@ -6,3 +6,4 @@ dist-desktop/
 src-tauri/target/
 src-tauri/pdfium/
 /release-out/
+/release-out-mac/

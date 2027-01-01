@@ -1,0 +1,16 @@
+[package]
+name = "bergwork-mac"
+version = "0.1.0"
+description = "What the berg:work desktop apps need on macOS only: menu bar, asking before Cmd+Q, files opened in Finder, printing a PDF"
+# No workspace inheritance: berg:work Image and Projects (own Cargo.lock, outside the root workspace) use this crate by path too.
+edition = "2021"
+rust-version = "1.85"
+license = "BUSL-1.1"
+publish = false
+
+[target.'cfg(target_os = "macos")'.dependencies]
+tauri = { version = "2", features = [] }
+block2 = "0.6"
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "NSArray", "NSData", "NSGeometry", "NSLocale", "NSNotification", "NSOperation", "NSString"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSButton", "NSControl", "NSPrintInfo", "NSPrintOperation", "NSResponder", "NSRunningApplication", "NSView", "NSWindow"] }

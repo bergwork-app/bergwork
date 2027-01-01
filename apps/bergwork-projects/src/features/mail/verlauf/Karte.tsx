@@ -13,6 +13,7 @@ import { setMailDone } from "../../../domain/mail-actions";
 import { isOwnItem } from "../../../domain/selectors";
 import { fmtDate, fmtDayMonth, fmtTime, weekdayShort } from "../../../domain/dates";
 import { printableHtml } from "../../../domain/mail-tools";
+import { druckeSeite } from "../druck";
 import { outlookMail } from "../../../domain/m365";
 import { getMode, mutate } from "../../../store/store";
 import { toast } from "../../../store/ui";
@@ -29,7 +30,7 @@ import { nachladen } from "../../../ui/nachladen";
 import { isIcsName } from "../../../domain/ics";
 import { QuoteToggle } from "../QuoteToggle";
 import { MailBody } from "../MailBody";
-import { loadsView, useMailView, remoteImagesAllowed, setRemoteImagesAllowed } from "../mailView";
+import { loadsView, useMailView, remoteImagesAllowed, setRemoteImagesAllowed } from "../mailContent";
 import { pickTask, type ConvRef } from "../actions";
 import { t } from "../../../i18n";
 import "../../../i18n/verlauf";
@@ -361,16 +362,7 @@ function kartenMenu(k: KartenKontext, m: MailMessage, x: { details: boolean; set
 }
 
 function printMail(s: State, m: MailMessage) {
-  const frame = document.createElement("iframe");
-  frame.setAttribute("aria-hidden", "true");
-  frame.style.cssText = "position:fixed;width:0;height:0;border:0;right:0;bottom:0";
-  frame.srcdoc = printableHtml(s, [m]);
-  frame.onload = () => {
-    frame.contentWindow?.focus();
-    frame.contentWindow?.print();
-    setTimeout(() => frame.remove(), 1000);
-  };
-  document.body.appendChild(frame);
+  druckeSeite(printableHtml(s, [m]));
 }
 
 // ---------------------------------------------------------------- Inhalt einer offenen Karte

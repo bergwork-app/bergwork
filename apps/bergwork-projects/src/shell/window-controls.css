@@ -38,3 +38,11 @@
   outline: 2px solid var(--ui-fg-secondary);
   outline-offset: -2px;
 }
+/* Mac: Platz für die Fensterknöpfe des Systems, links über der Titelleiste (nur in der App, WindowControls.tsx) */
+html[data-os="mac"] :is(.titlebar, .app-peek-winhead) {
+  padding-left: 72px;
+}
+/* Einrichtung: deckt das ganze Fenster ab, ihr Zeichen rückt unter die Knöpfe */
+html[data-os="mac"] .fr-brand {
+  margin-top: 32px;
+}

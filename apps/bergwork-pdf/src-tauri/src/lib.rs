@@ -32,6 +32,8 @@ mod input_order;
 mod memory;
 #[cfg(target_os = "linux")]
 mod print;
+#[cfg(target_os = "macos")]
+mod print_mac;
 #[cfg(target_os = "linux")]
 #[path = "../../../../packages/host-tauri/src/start_folder.rs"]
 mod start_folder;
@@ -491,6 +493,14 @@ pub fn run() {
             let state_file = data_dir.join("desktop-state.json");
             let granted = app.state::<Windows>().load(state_file);
             app.state::<Files>().allow(&granted);
+            #[cfg(target_os = "macos")]
+            {
+                bergwork_mac::set_menu(app.handle(), "berg:work PDF")?;
+                let handle = app.handle().clone();
+                if !bergwork_mac::on_quit(move || windows::quit_app(handle.clone(), handle.state())) {
+                    eprintln!("[bergwork] Cmd+Q cannot be answered here and ends the app at once");
+                }
+            }
             #[cfg(desktop)]
             windows::create_window(app.handle(), windows::MAIN_WINDOW, None)?;
             // Android: one full-screen window; the page runs the editor's phone UI (android.rs)
@@ -511,6 +521,8 @@ pub fn run() {
             transfer::end_transfer,
             transfer::transfer_busy,
             memory::available_memory_bytes,
+            #[cfg(target_os = "macos")]
+            print_mac::print_pdf,
             #[cfg(target_os = "linux")]
             print::print_sheet,
             #[cfg(target_os = "linux")]
@@ -555,6 +567,15 @@ pub fn run() {
             #[cfg(desktop)]
             if let tauri::RunEvent::Exit = _event {
                 bergwork_update::install_on_exit(_app, &_app.state::<Updates>());
+            }
+            // Double-click in Finder, "Open with", a file dropped on the Dock icon; before the first page is there too
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls } = &_event {
+                let documents: Vec<Launch> = bergwork_mac::opened_files(urls).iter().filter_map(|path| normal_path(path)).map(|path| (path, None)).collect();
+                if !documents.is_empty() {
+                    _app.state::<Files>().chosen(&launch_paths(&documents));
+                    windows::open_documents(_app, documents);
+                }
             }
         });
 }

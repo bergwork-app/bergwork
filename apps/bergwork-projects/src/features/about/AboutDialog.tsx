@@ -12,7 +12,7 @@ import { confirmAction, openDialog, toast } from "../../store/ui";
 import { appLog, errorText } from "../../platform/applog";
 import { reasonText } from "../../platform/update-reason";
 import { t, useLang } from "../../i18n";
-import { ENTERPRISE_TEXT, legalLinks } from "@bergwork/schliff/enterprise/enterprise";
+import { ENTERPRISE_TEXT, legalLinks } from "@bergwork/schliff/enterprise/enterpriseText";
 import { openAppLink } from "../../platform/external-link";
 import "../../i18n/about";
 import "./about.css";

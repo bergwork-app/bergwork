@@ -294,7 +294,7 @@ fn unsupported<R: Runtime>(app: &AppHandle<R>) -> Option<&'static str> {
     if cfg!(debug_assertions) && !own_url {
         return Some("dev");
     }
-    if cfg!(mobile) || cfg!(target_os = "macos") {
+    if cfg!(mobile) {
         return Some("platform");
     }
     // Linux: nur das AppImage ersetzt sich selbst; .deb/rpm/Entwicklungsbuild aktualisiert die Paketverwaltung

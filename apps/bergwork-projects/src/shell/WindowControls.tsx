@@ -2,11 +2,14 @@
 // rechts in der Titelleiste, dazu Ziehen und Doppelklick-Maximieren auf freien Stellen der Leiste.
 
 import { useEffect, useState } from "react";
-import { followsMainWindow, platform } from "../platform";
+import { followsMainWindow, isNative, platform } from "../platform";
 import "./window-controls.css";
 import { t } from "../i18n";
+import { isMac } from "../i18n/keys";
 
 const win = platform.window;
+// Mac-App: Platz für die Fensterknöpfe des Systems (window-controls.css)
+if (isNative && isMac) document.documentElement.dataset.os = "mac";
 
 function call(fn: () => Promise<unknown>) {
   fn().catch((error) => console.warn("Fenster", error));
@@ -32,7 +35,7 @@ export async function windowMenuEntries(): Promise<{ label: string; shortcut?: s
   return [
     { label: max ? t("common.restore") : t("shell.maximize"), onSelect: () => call(win.toggleMaximize) },
     { label: t("shell.minimize"), onSelect: () => call(win.minimize) },
-    { label: t("common.close"), shortcut: "Alt F4", onSelect: () => call(win.close) },
+    { label: t("common.close"), shortcut: isMac ? "⌘ W" : "Alt F4", onSelect: () => call(win.close) },
   ];
 }
 
@@ -46,7 +49,8 @@ export function WindowControls({ floating }: { floating?: boolean }) {
     void win.onResized(refresh).then((s) => (stop = s));
     return () => stop?.();
   }, []);
-  if (!win) return null;
+  // Mac: Das System zeichnet seine Knöpfe links in die Titelleiste (tauri.macos.conf.json)
+  if (!win || !platform.caps.windowControls) return null;
   return (
     <div className={`winctl${floating ? " is-floating" : ""}`} role="group" aria-label={t("shell.window")}>
       <button type="button" className="winctl-btn" aria-label={t("shell.minimize")} data-tip={t("shell.minimize")} onClick={() => call(win.minimize)}>

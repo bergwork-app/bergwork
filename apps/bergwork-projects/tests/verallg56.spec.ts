@@ -37,6 +37,8 @@ test.describe("Desktop", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
   test("Unternehmen › Arbeitsweise: Inbox Zero, Kontaktvorschläge, Pausenregel, Währung", async ({ page }) => {
+    // Mitte des Monats: am Ersten hat die Auswertung noch keine Stunden und damit keinen Betrag
+    await page.clock.install({ time: new Date("2026-11-18T10:00:00+01:00") });
     await open(page, "#/company/projects");
     await palette(page, "Unternehmenseinstellungen");
     await page.getByRole("button", { name: /Arbeitsweise/ }).first().click();

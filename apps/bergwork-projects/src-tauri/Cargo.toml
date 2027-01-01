@@ -1,6 +1,6 @@
 [package]
 name = "bergwork-projects"
-version = "0.1.103"
+version = "0.1.108"
 description = "berg:work Projects: Projekt-Hauptebene über Microsoft 365 (Desktop-Hülle)"
 authors = ["berg:work"]
 edition = "2021"
@@ -109,6 +109,8 @@ windows = { version = "0.62", features = [
 
 # Refresh-Token im Schlüsselbund des Betriebssystems (src/auth/store.rs)
 [target.'cfg(target_os = "macos")'.dependencies]
+# Menüleiste, Cmd+Q (src/lib.rs)
+bergwork-mac = { path = "../../../crates/bergwork-mac" }
 keyring = { version = "3.6", features = ["apple-native"] }
 # Freier Platz der Laufwerke (src/drives.rs)
 libc = "0.2"

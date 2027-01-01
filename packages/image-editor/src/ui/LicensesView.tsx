@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { EditorController } from './controller';
-import { ENTERPRISE_TEXT, legalLinks } from '@bergwork/ui/schliff/enterprise/enterprise';
+import { ENTERPRISE_TEXT, legalLinks } from '@bergwork/ui/schliff/enterprise/enterpriseText';
 import styles from './LicensesView.module.css';
 
 type Category = 'bundled' | 'optional-download' | 'opt-in-host' | 'tauri-runtime';

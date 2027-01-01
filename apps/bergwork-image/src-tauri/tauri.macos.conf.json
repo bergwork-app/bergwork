@@ -1,0 +1,19 @@
+{
+  "bundle": {
+    "targets": [
+      "app"
+    ],
+    "macOS": {
+      "minimumSystemVersion": "12.0",
+      "signingIdentity": "-",
+      "hardenedRuntime": false
+    }
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://updates.bergwork.app/mac/image/{{channel}}/latest.json"
+      ]
+    }
+  }
+}

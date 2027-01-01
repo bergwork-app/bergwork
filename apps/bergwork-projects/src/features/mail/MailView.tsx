@@ -79,7 +79,7 @@ import { NoticeDot } from "../../shell/NoticeFlag";
 import { flaggedIds } from "../../domain/notice-flags";
 import { kbd } from "../../i18n/keys";
 import { Windowed } from "../../ui/windowed";
-import { prefetchMailViews } from "./mailView";
+import { prefetchMailViews } from "./mailContent";
 import { DetailBack } from "../../ui/detail";
 import { useBackLayer } from "@bergwork/schliff/touch/backStack";
 import { awaitingReplies, markNoReplyDone, noReplyDays } from "../../domain/no-reply";
@@ -449,7 +449,7 @@ function MailBox({ scope, projectId, item }: ViewProps) {
   }, [selectedConv]);
 
   // Inhalte vorab holen (Rückmeldung 24.11.2026: das Anzeigen dauerte einige Sekunden): Nachbarn der offenen
-  // Konversation, dann der Anfang der Liste – erst wenn die Auswahl kurz ruht, gedrosselt (mailView.ts)
+  // Konversation, dann der Anfang der Liste – erst wenn die Auswahl kurz ruht, gedrosselt (mailContent.ts)
   useEffect(() => {
     if (mobile && !selectedConv) return;
     const timer = setTimeout(() => {

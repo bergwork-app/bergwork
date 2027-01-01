@@ -13,14 +13,6 @@ import { startAppearance } from './appearance';
 import { startUpdates } from './updates';
 import { guardDocuments } from './guardDocuments';
 
-function dispatchNativeShortcut(key: 'n' | 'w'): void {
-  const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-  window.dispatchEvent(new KeyboardEvent('keydown', {
-    key, code: `Key${key.toUpperCase()}`, bubbles: true, cancelable: true,
-    metaKey: mac, ctrlKey: !mac,
-  }));
-}
-
 async function main(): Promise<void> {
   const root = document.getElementById('root');
   if (!root) throw new Error('Missing application root');
@@ -92,8 +84,6 @@ async function main(): Promise<void> {
   });
   const hasUnsavedChanges = await guardDocuments(tauri, editor);
   void startUpdates(tauri, hasUnsavedChanges, editor);
-  await window.__TAURI__.event.listen('fernwork-menu-new', () => dispatchNativeShortcut('n'));
-  await window.__TAURI__.event.listen('fernwork-menu-close', () => dispatchNativeShortcut('w'));
 }
 
 const started = main();

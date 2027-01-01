@@ -364,6 +364,8 @@ pub fn create_window(app: &AppHandle, label: &str, near: Option<&WebviewWindow>)
     let window = WebviewWindowBuilder::from_config(app, &config)?.build()?;
     #[cfg(target_os = "linux")]
     window.with_webview(|view| crate::input_order::install(&view.inner()))?;
+    #[cfg(target_os = "macos")]
+    bergwork_mac::place_buttons(&window)?;
     let saved = app.state::<Windows>().registry().persisted.windows.get(label).and_then(|record| record.geometry);
     let monitors: Vec<(i32, i32, u32, u32)> = window
         .available_monitors()

@@ -3,6 +3,9 @@
 // site or an app. Scans every import, export-from, dynamic import and `new URL(…, import.meta.url)` in packages/ (source,
 // build and test files) and fails on a path into sites/ or apps/.
 //
+// Also fails when two modules differ only in upper and lower case (Enterprise.tsx, enterprise.ts): on macOS and Windows
+// `./Enterprise` then resolves to the wrong one of the two.
+//
 // Usage: node scripts/check-boundaries.mjs
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -38,6 +41,21 @@ for await (const file of files(packagesDir)) {
 
 if (problems.length) {
   console.error(`check-boundaries: packages must not import from sites/ or apps/:\n  ${problems.join('\n  ')}`);
+  process.exit(1);
+}
+
+const seen = new Map();
+const clashes = [];
+for (const root of ['packages', 'apps', 'sites']) {
+  for await (const file of files(path.join(repo, root))) {
+    const module = path.relative(repo, file).replace(/(?:\.d)?\.[cm]?[jt]sx?$/u, '');
+    const other = seen.get(module.toLowerCase());
+    if (other && other !== module) clashes.push(`${other} and ${module}`);
+    seen.set(module.toLowerCase(), module);
+  }
+}
+if (clashes.length) {
+  console.error(`check-boundaries: names must differ in more than upper and lower case:\n  ${clashes.join('\n  ')}`);
   process.exit(1);
 }
 console.log('check-boundaries: packages import nothing from sites/ or apps/.');

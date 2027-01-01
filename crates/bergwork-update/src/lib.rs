@@ -3,7 +3,8 @@
 //!
 //! `tauri-plugin-updater` with signed packages (minisign, public key in `tauri.conf.json` › `plugins.updater.pubkey`),
 //! channel `test` by default. Windows: the NSIS installer per user (no admin, no UAC); Linux: the AppImage replaces
-//! itself. A `.deb`/`.rpm` (package manager, root), development builds, macOS and mobile do not update themselves.
+//! itself; macOS: the app in the Applications folder is replaced (own manifests, `tauri.macos.conf.json`). A `.deb`/`.rpm`
+//! (package manager, root), development builds and mobile do not update themselves.
 //!
 //! Flow: [`check`] reads the manifest (`latest.json`) and downloads a newer package right away in the background
 //! (event [`PROGRESS_EVENT`], then [`READY_EVENT`] to every window); the page shows "Update ready – restart".
@@ -168,7 +169,7 @@ fn unsupported<R: Runtime>(app: &AppHandle<R>, updates: &Updates) -> Option<&'st
     if cfg!(debug_assertions) && !own_url {
         return Some("dev");
     }
-    if cfg!(any(target_os = "android", target_os = "ios", target_os = "macos")) {
+    if cfg!(any(target_os = "android", target_os = "ios")) {
         return Some("platform");
     }
     // Linux: only the AppImage replaces itself; .deb/.rpm are updated by the package manager
@@ -252,7 +253,13 @@ fn speaks_german() -> bool {
     language & 0x3ff == LANG_GERMAN
 }
 
-#[cfg(not(windows))]
+/// Apps started from Finder have no `LANG`
+#[cfg(target_os = "macos")]
+fn speaks_german() -> bool {
+    bergwork_mac::speaks_german()
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 fn speaks_german() -> bool {
     ["LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"].iter().find_map(|name| std::env::var(name).ok().filter(|v| !v.is_empty())).is_some_and(|v| v.starts_with("de"))
 }

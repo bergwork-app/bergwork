@@ -29,7 +29,7 @@ import { useMenu, type MenuEntry } from "../../../ui/menu";
 import { IconBtn, ProjectIcon } from "../../../ui/primitives";
 import { AppWindow, ChevronDown, CornerUpLeft, CornerUpRight, FolderOpen, Paperclip, PenLine, ReplyAll, Send, SquarePen, Trash2, Upload, X, History, Type, MoreHorizontal } from "../../../ui/icons";
 import { RichEditor, type RichEditorHandle } from "../RichEditor";
-import { needsReplyTo, replyTarget } from "../mailView";
+import { needsReplyTo, replyTarget } from "../mailContent";
 import { useRecipientFields, RecipientField } from "../fields";
 import { AttachmentChip } from "../attachment-chip";
 // Anhänge, Signatur-Dialog, Ablageziele nachgeladen (#264: das Antwortfeld steht in der Mail-Startansicht)

@@ -20,6 +20,7 @@ import {
   trashConversation,
   unarchiveConversation,
 } from "../../domain/mail-actions";
+import { druckeSeite } from "./druck";
 import { clearConversationCategories, conversationCategories, flagConversation, flagDueFor, FLAG_PRESETS, mailCategories, categoryColor, printableHtml, setConversationCategory, unflagConversation } from "../../domain/mail-tools";
 import { outlookMail, outlookSettings } from "../../domain/m365";
 import { getState, mutate, useAppState, undoThis } from "../../store/store";
@@ -289,16 +290,7 @@ export function categoryEntries(s: State, c: ConvRef): MenuEntry[] {
 export function printConversation(s: State, c: ConvRef) {
   const mails = convMails(s, c).filter((m) => !m.isDraft && !isTrash(m)).sort((a, b) => a.date.localeCompare(b.date));
   if (!mails.length) return;
-  const frame = document.createElement("iframe");
-  frame.setAttribute("aria-hidden", "true");
-  frame.style.cssText = "position:fixed;width:0;height:0;border:0;right:0;bottom:0";
-  frame.srcdoc = printableHtml(s, mails);
-  frame.onload = () => {
-    frame.contentWindow?.focus();
-    frame.contentWindow?.print();
-    setTimeout(() => frame.remove(), 1000);
-  };
-  document.body.appendChild(frame);
+  druckeSeite(printableHtml(s, mails));
 }
 
 /** Outlook-Einstellungen, die Bergwork bewusst nicht nachbaut */

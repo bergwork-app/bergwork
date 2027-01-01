@@ -259,10 +259,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "bergwork-mac"
+version = "0.1.0"
+dependencies = [
+ "block2",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
+ "tauri",
+]
+
+[[package]]
 name = "bergwork-pdf"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "bergwork-agent-mcp",
+ "bergwork-mac",
  "bergwork-update",
  "cairo-rs",
  "dunce",
@@ -287,6 +299,7 @@ dependencies = [
 name = "bergwork-update"
 version = "0.1.0"
 dependencies = [
+ "bergwork-mac",
  "serde",
  "serde_json",
  "tauri",

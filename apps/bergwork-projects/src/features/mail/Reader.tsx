@@ -44,7 +44,7 @@ import { mailSignature as signature } from "../../domain/signature";
 import { MailBody } from "./MailBody";
 import { useGliederung } from "./gliederungLaden";
 import { neueAntwortAnfrage } from "./antwortAnfrage";
-import { needsReplyTo, replyTarget, useMailView } from "./mailView";
+import { needsReplyTo, replyTarget, useMailView } from "./mailContent";
 import { useDunkel, useOriginalHell } from "./mailFarben";
 import "../../i18n/verlauf";
 import type { Gliederung, KartenKontext } from "./verlauf/klassisch";

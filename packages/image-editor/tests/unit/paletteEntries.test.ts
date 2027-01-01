@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { menuPaletteEntries, paletteScore, rankPalette, type PaletteEntry } from '../../src/ui/commandPalette';
+import { menuPaletteEntries, paletteScore, rankPalette, type PaletteEntry } from '../../src/ui/paletteEntries';
 import type { Menu } from '../../src/ui/menus';
 
 const entry = (title: string, enabled = true): PaletteEntry => ({ id: title, title, shortcut: null, enabled, on: false, run: () => {} });
