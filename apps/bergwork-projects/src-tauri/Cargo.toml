@@ -1,6 +1,6 @@
 [package]
 name = "bergwork-projects"
-version = "0.1.108"
+version = "0.1.109"
 description = "berg:work Projects: Projekt-Hauptebene über Microsoft 365 (Desktop-Hülle)"
 authors = ["berg:work"]
 edition = "2021"

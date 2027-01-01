@@ -5,11 +5,15 @@
 //!   window. The app gets the question instead and closes its windows the way it always does (unsaved changes). It always
 //!   answers "not now": the app saves and closes, but logging out has to be started a second time.
 //! - [`opened_files`]: Finder hands files over as an event (`RunEvent::Opened`), not as arguments.
+//! - [`fit_on_screen`]: a new window no larger than the screen and all of it on the screen.
 //! - [`place_buttons`]: the window buttons of the system in the middle of the title bar the page draws.
+//! - [`keychain`]: a secret that the next version of the app may still read.
 //! - [`print_pdf`]: the web view cannot print a PDF; the system's own PDF printing can.
 #![cfg(target_os = "macos")]
 #![warn(clippy::all, clippy::pedantic)]
 #![allow(clippy::missing_errors_doc, clippy::must_use_candidate)]
+
+pub mod keychain;
 
 use std::cell::Cell;
 use std::path::PathBuf;
@@ -21,8 +25,8 @@ use objc2::ffi::class_addMethod;
 use objc2::rc::{Allocated, Retained, Weak};
 use objc2::runtime::{AnyClass, AnyObject, Imp, Sel};
 use objc2::{msg_send, sel, MainThreadMarker};
-use objc2_app_kit::{NSApplication, NSPrintInfo, NSPrintOperation, NSView, NSViewFrameDidChangeNotification, NSWindow, NSWindowButton, NSWindowDidUpdateNotification, NSWindowStyleMask};
-use objc2_foundation::{NSData, NSLocale, NSNotification, NSNotificationCenter, NSNotificationName, NSString};
+use objc2_app_kit::{NSApplication, NSPrintInfo, NSPrintOperation, NSScreen, NSView, NSViewFrameDidChangeNotification, NSWindow, NSWindowButton, NSWindowDidUpdateNotification, NSWindowStyleMask};
+use objc2_foundation::{NSData, NSLocale, NSNotification, NSNotificationCenter, NSNotificationName, NSOperationQueue, NSString};
 use tauri::menu::{AboutMetadata, Menu, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Runtime, Url, WebviewWindow};
 
@@ -102,6 +106,27 @@ pub fn opened_files(urls: &[Url]) -> Vec<PathBuf> {
     urls.iter().filter_map(|url| url.to_file_path().ok()).filter(|path| path.is_file()).collect()
 }
 
+/// A new window that is wider or higher than the screen leaves room for menu bar and Dock and starts at its edge. Centred, it
+/// stood out on the left, and the window buttons with it (a 1440 wide window on a MacBook with 1280 points).
+pub fn fit_on_screen<R: Runtime>(window: &WebviewWindow<R>) -> tauri::Result<()> {
+    let own = window.clone();
+    window.run_on_main_thread(move || {
+        let Ok(host) = own.ns_window() else { return };
+        // SAFETY: the native window of `own`, which is alive
+        let Some(host) = (unsafe { Retained::retain(host.cast::<NSWindow>()) }) else { return };
+        let Some(screen) = host.screen().or_else(|| NSScreen::mainScreen(MainThreadMarker::new()?)) else { return };
+        let (room, now) = (screen.visibleFrame(), host.frame());
+        let mut frame = now;
+        frame.size.width = now.size.width.min(room.size.width);
+        frame.size.height = now.size.height.min(room.size.height);
+        frame.origin.x = now.origin.x.clamp(room.origin.x, room.origin.x + room.size.width - frame.size.width);
+        frame.origin.y = now.origin.y.clamp(room.origin.y, room.origin.y + room.size.height - frame.size.height);
+        if frame != now {
+            host.setFrame_display(frame, true);
+        }
+    })
+}
+
 /// Height of the title bar the page draws, left edge of the first button, distance to the next one (as macOS has it)
 const BAR: f64 = 48.0;
 const LEFT: f64 = 18.0;
@@ -121,6 +146,8 @@ fn buttons(window: &NSWindow) -> Option<(Vec<Retained<NSView>>, Retained<NSView>
 thread_local! {
     /// The buttons are being moved right now, by [`put_buttons`] itself
     static MOVING: Cell<bool> = const { Cell::new(false) };
+    /// A look at the buttons once macOS is done with the title bar is on its way
+    static LATER: Cell<bool> = const { Cell::new(false) };
 }
 
 /// Every step of it changes a frame and with that calls the observers of [`watch_buttons`], before the next step is done.
@@ -184,8 +211,23 @@ fn watch_buttons(host: &Retained<NSWindow>) {
     let observe = |name: &NSNotificationName, object: &AnyObject| {
         let watched = Weak::from_retained(host);
         let again = RcBlock::new(move |_: NonNull<NSNotification>| {
-            if let Some(host) = watched.load() {
-                put_buttons(&host);
+            if MOVING.get() {
+                return;
+            }
+            let Some(host) = watched.load() else { return };
+            put_buttons(&host);
+            // With a new title macOS lays the bar out button by button and goes on after this one. Without an event no window
+            // update follows, and the last button stayed where macOS had put it until the mouse moved.
+            if !LATER.replace(true) {
+                let watched = watched.clone();
+                let settled = RcBlock::new(move || {
+                    LATER.set(false);
+                    if let Some(host) = watched.load() {
+                        put_buttons(&host);
+                    }
+                });
+                // SAFETY: the main queue runs it on the main thread, where the window belongs
+                unsafe { NSOperationQueue::mainQueue().addOperationWithBlock(&settled) };
             }
         });
         // SAFETY: posted on the main thread, where the block runs too (no queue: at once)

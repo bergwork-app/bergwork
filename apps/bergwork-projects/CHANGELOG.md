@@ -4,7 +4,7 @@ Versionshinweise für das Update-Fenster der App. Je Version ein Abschnitt `## <
 und `### English` (Zeilen mit `- ` werden Aufzählungspunkte). `scripts/release.mjs` übernimmt den Abschnitt der
 gebauten Version in `latest.json` und bricht ab, wenn er fehlt. Ablauf: docs/RELEASE.md.
 
-## 0.1.108 – 2026-12-31
+## 0.1.109 – 2027-01-01
 
 ### Deutsch
 

@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "bergwork Projects",
   "mainBinaryName": "bergwork-projects",
-  "version": "0.1.108",
+  "version": "0.1.109",
   "identifier": "app.bergwork.projects",
   "build": {
     "devUrl": "http://127.0.0.1:1420/",
