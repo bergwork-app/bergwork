@@ -123,10 +123,12 @@ test("Dunkelmodus: Outlook-HTML-Mail ohne weißes Blatt, lesbar, Sonne zeigt das
   await expect(sun).toHaveAttribute("aria-pressed", "false");
   await sun.click();
   await expect(sun).toHaveAttribute("aria-pressed", "true");
-  await expect.poll(() => frame.evaluate((f: HTMLIFrameElement) => f.contentDocument && getComputedStyle(f.contentDocument.body).backgroundColor), { timeout: 10_000 }).toBe("rgb(255, 255, 255)");
+  // die Sonne lädt den Rahmen neu: kurz steht darin ein Dokument ohne Inhalt, dann weiter warten
+  const ground = () => frame.evaluate((f: HTMLIFrameElement) => (f.contentDocument?.body?.textContent ? getComputedStyle(f.contentDocument.body).backgroundColor : "loading"));
+  await expect.poll(ground, { timeout: 10_000 }).toBe("rgb(255, 255, 255)");
   await shot(page, "dunkel-klassisch-original");
   await sun.click();
-  await expect.poll(() => frame.evaluate((f: HTMLIFrameElement) => f.contentDocument && getComputedStyle(f.contentDocument.body).backgroundColor), { timeout: 10_000 }).not.toBe("rgb(255, 255, 255)");
+  await expect.poll(ground, { timeout: 10_000 }).not.toMatch(/^(loading|rgb\(255, 255, 255\))$/);
 
   // ---------------------------------------------------------------- Verlauf: dieselbe Mail als Karte
   await darstellung(page, "Verlauf");
