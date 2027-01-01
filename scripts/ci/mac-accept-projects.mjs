@@ -13,11 +13,13 @@ const MOCK = 4545, RELAY = 4546, API = 47931;
 const TOKEN = `bwp_${"t".repeat(43)}`;
 const GUEST = "guest@extern.example", CLIENT = "client@extern.example";
 
-export async function acceptProjects({ idle, buttons, program, out, step, shot, tree, ui, until, pids, ended, quit }) {
+export async function acceptProjects({ idle, buttons, program, out, step, shot, tree, ui, until, pids, ended, quit, update }) {
   const data = mkdtempSync(path.join(os.tmpdir(), "projects-data-"));
   mkdirSync(data, { recursive: true });
   writeFileSync(path.join(data, "api.json"), JSON.stringify({ enabled: true, port: API }));
   writeFileSync(path.join(data, "api-clients.json"), JSON.stringify([{ id: "caccept", name: "Acceptance", scopes: ["read", "write"], confirm: "none", hash: createHash("sha256").update(TOKEN).digest("hex"), createdAt: new Date().toISOString(), paired: false }]), { mode: 0o600 });
+
+  if (update) writeFileSync(path.join(data, "update.json"), JSON.stringify({ channel: "test" }));
 
   // The connection to "Microsoft" with a switch
   let online = true, authorization = "";
@@ -72,6 +74,21 @@ export async function acceptProjects({ idle, buttons, program, out, step, shot, 
       if (!authorization) throw new Error("No request carried a sign-in");
     });
     await sleep(8000); shot("signed-in"); tree("signed-in");
+    if (update) {
+      const projectId = list(await api("GET", "/projects"))[0].id, title = `Before the update ${Date.now() % 1e6}`;
+      await api("POST", "/tasks", { projectId, title, assigneeIds: ["me"] });
+      await update();
+      const kept = async (when) => {
+        await until("the local interface", () => fetch(`http://127.0.0.1:${API}/api/v1/health`).then((r) => r.ok), 90);
+        await signedIn();
+        const count = await has("/tasks", title);
+        if (count !== 1) throw new Error(`${when}: the task is there ${count} times`);
+      };
+      await step("account and data are still there after the update", () => kept("after the update"));
+      await step("quit and start the new version again", async () => { await quit(); await start(); await kept("after the restart"); });
+      await step("quit", quit);
+      return;
+    }
     await step("rests when nobody touches it", async () => { await sleep(20_000); await idle(); });
     await step("window buttons in place", buttons);
 

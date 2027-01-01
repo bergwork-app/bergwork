@@ -152,23 +152,17 @@ const scenarios = {
   },
 };
 
-/** The installed older version finds the one in the test channel, replaces itself and starts again. */
-async function update() {
+/** The installed older version finds the one in the test channel, replaces itself and starts again. The app runs already. */
+async function replaceItself() {
   const version = () => run("/usr/bin/plutil", ["-extract", "CFBundleShortVersionString", "raw", `${app}/Contents/Info.plist`]);
   const feed = await (await fetch(`https://updates.bergwork.app/mac/${kind}/test/latest.json`, { cache: "no-store" })).json();
-  const before = version();
+  const before = version(), [old] = pids();
   if (before === feed.version) throw new Error(`Already ${before}: nothing to update to`);
-  const data = path.join(os.homedir(), `Library/Application Support/app.bergwork.${kind}`);
-  mkdirSync(data, { recursive: true });
-  writeFileSync(path.join(data, "update.json"), JSON.stringify({ channel: "test" }));
-  let old;
-  await step(`start ${before}, download ${feed.version}`, async () => {
-    open(); await until("a window", () => pids().length && ui("windows"), 60);
-    [old] = pids();
-    ui("wait", "Update ready", 240); shot("update-ready");
+  await step(`${before} downloads ${feed.version}`, async () => {
+    await until("the notice", () => ui("wait", "Update ready", 0) || true, 300); shot("update-ready");
   });
   await step("restart into the new version", async () => {
-    ui("click", "Update ready"); ui("wait", "=Restart now", 20); shot("update-question");
+    ui("click", "Update ready"); await until("the question", () => ui("wait", "=Restart now", 0) || true, 20); shot("update-question");
     ui("click", "=Restart now");
     await until("the new process", () => pids().length === 1 && pids()[0] !== old, 90);
     await until("its window", () => ui("windows"), 60);
@@ -177,6 +171,16 @@ async function update() {
     if (pids().length !== 1) throw new Error(`${pids().length} processes run`);
     run("/usr/bin/codesign", ["--verify", "--deep", "--strict", app]);
   });
+}
+
+async function update() {
+  if (kind === "projects") return acceptProjects({ idle, buttons, program, out, step, shot, tree, ui, until, pids, ended, quit, update: replaceItself });
+  const data = path.join(os.homedir(), `Library/Application Support/app.bergwork.${kind}`);
+  mkdirSync(data, { recursive: true });
+  writeFileSync(path.join(data, "update.json"), JSON.stringify({ channel: "test" }));
+  open(); await until("a window", () => pids().length && ui("windows"), 60);
+  await replaceItself();
+  await step("quit and start the new version again", async () => { await quit(); open(); await until("a window", () => pids().length && ui("windows"), 60); await sleep(3000); });
   await step("quit", quit);
 }
 
