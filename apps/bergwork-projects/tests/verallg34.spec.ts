@@ -43,21 +43,22 @@ test("keine Ordnerrolle mehr: weder im Ordnerbaum der Vorlage noch im Dateien-Re
 });
 
 test("Neues Projekt: Nummer nach Schema, folgt der Vorlage; „keine Nummer“ in der Vorlage", async ({ page }) => {
+  // feste Uhr: das Schema zählt je Jahr, die Beispiele tragen das Jahr ihres Datums
+  await page.clock.install({ time: new Date("2026-11-18T10:30:00+01:00") });
   await page.goto("#/company/templates?item=tpl-gebaeude");
   // eigenes Schema für die Gebäude-Vorlage
   await page.getByRole("switch", { name: "Nummernschema des Unternehmens" }).click();
   const field = page.getByRole("textbox", { name: "Muster" });
   await field.fill("G-{JJJJ}-{NN}");
   await field.press("Enter");
-  await expect(page.locator(".ob-rule-example").last()).toContainText(`G-${new Date().getFullYear()}-01`);
+  await expect(page.locator(".ob-rule-example").last()).toContainText("G-2026-01");
   await page.goto("#/company/templates?item=tpl-verm");
   await page.locator(".app-peek-head .app-btn").first().click();
   const dlg = page.getByRole("dialog", { name: "Neues Projekt" });
   await dlg.locator(".ob-pick", { hasText: "Gebäudeeinmessung" }).click();
-  await expect(dlg.locator(".setup-nav, nav").getByText(`G-${new Date().getFullYear()}-01`).first()).toBeVisible();
+  await expect(dlg.locator(".setup-nav, nav").getByText("G-2026-01").first()).toBeVisible();
   await dlg.locator(".ob-pick", { hasText: "Vermessungsprojekt" }).click();
-  // die Beispiele tragen das Jahr ihres Datums: kurz nach Neujahr beginnt das Schema wieder bei 001
-  await expect(dlg.getByText(/^\d{2}-(?:031|001)$/).first()).toBeVisible();
+  await expect(dlg.getByText("26-031", { exact: true }).first()).toBeVisible();
 });
 
 test("Aufgabe aus Mail per Menü erledigt die Mail; Unternehmen schaltet es ab", async ({ page }) => {
