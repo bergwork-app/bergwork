@@ -61,7 +61,7 @@ import { planLinkRepairs } from "../domain/event-links";
 import { MIGRATED_AT, type PrefFile, type PrefStore } from "../domain/account-prefs";
 import { PREF_FILES, applyChatViewpoints, applyPrefPull, changedChatReads } from "./prefs-sync";
 import { timeSyncOf } from "./timecal";
-import { FAST_TASKS_MAX, MSG_SELECT, clearAreaPause, clearAreaPauses, createPullMemo, joinMarkPath, pullAll, pullAllNotes, pullNewOnlineRoots, pullPlannerTasks, pullProjectNotes, type FilesPull, rememberIndexes, type NotebookPull, type PullContext } from "./pull";
+import { FAST_TASKS_MAX, MSG_SELECT, clearAreaPause, clearAreaPauses, createPullMemo, joinMarkPath, keepMailLinks, pullAll, pullAllNotes, pullNewOnlineRoots, pullPlannerTasks, pullProjectNotes, type FilesPull, rememberIndexes, type NotebookPull, type PullContext } from "./pull";
 import { sperrenFuer, throttledFor } from "./throttle";
 import { showThrottle } from "./throttle-show";
 import { OpQueue, type QueuedOp, type RunSummary } from "./queue";
@@ -1629,6 +1629,7 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
       let attachmentDocs: { projectId: ID; tasks?: unknown }[] = [];
       let invalidDocs: NonNullable<ReturnType<typeof applySnapshot>["invalidDocs"]> = [];
       let orphanDrafts: ID[] = [];
+      let heldMail: NonNullable<ReturnType<typeof applySnapshot>["heldMail"]> = [];
       const before = store.getState();
       let roleNotices: AccountNotice[] = [];
       let fullSwept = { chat: 0, marks: 0 };
@@ -1645,6 +1646,7 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
         attachmentDocs = r.attachmentDocs ?? [];
         invalidDocs = r.invalidDocs ?? [];
         orphanDrafts = r.orphanDrafts ?? [];
+        heldMail = r.heldMail ?? [];
         if (r.lostRoles?.length) roleNotices.push({ id: `role-${now()}`, kind: "role", items: r.lostRoles, at: new Date(now()).toISOString() });
         if (r.teamLeft !== undefined) roleNotices.push({ id: `team-${now()}`, kind: "team", items: r.teamLeft ? [r.teamLeft] : [], at: new Date(now()).toISOString() });
         if (r.takenOverBy !== undefined) roleNotices.push({ id: `takeover-${now()}`, kind: "takeover", items: [], by: r.takenOverBy, at: new Date(now()).toISOString() });
@@ -1682,6 +1684,11 @@ export function startGraphSync(store: StoreApi, options: GraphSyncOptions): Grap
       // i18n-ignore (Protokoll, nicht für Nutzer)
       logInfo("abgleich", snap.teamsRead ? "Teams voll gelesen (Chats, Nachrichten)" : `Teams-Nachrichten diesmal nicht gelesen, zuletzt voll vor ${teamsFullAt ? `${Math.round((now() - teamsFullAt) / 1000)} s` : "– (noch nie)"}`);
       fastSeen.clear();
+      if (heldMail.length) {
+        const n = await keepMailLinks(options.kv, snap.mailboxes, heldMail);
+        // i18n-ignore (Protokoll, nicht für Nutzer)
+        logInfo("abgleich", `Mails mit eigener wartender Änderung: ${heldMail.length} Ordner unvollständig übernommen, ${n} lesen beim nächsten Abgleich dieselben Änderungen noch einmal`);
+      }
       // eigene verwaiste Entwürfe gesendeter Mails (#283): einmal je Sitzung und Mail prüfen und aufräumen
       const orphanOps = orphanDrafts.filter((id) => !orphansTried.has(id)).map((id) => (orphansTried.add(id), { key: `mail.orphans:${id}`, kind: "mail.orphans" as const, ref: id }));
       if (orphanOps.length) {

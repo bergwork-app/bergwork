@@ -164,6 +164,8 @@ export interface ApplyResult {
   attachmentDocs?: { projectId: ID; tasks?: unknown }[];
   /** gesendete Mails, zu denen noch eigene Entwürfe mit derselben Bergwork-ID in Outlook liegen (#283, `mail.orphans`) */
   orphanDrafts?: ID[];
+  /** Mailordner (Graph-ID), in denen Geändertes oder Gelöschtes wegen einer eigenen wartenden Änderung liegen blieb */
+  heldMail?: { address: string; folder: string }[];
 }
 
 const teamRole = (r: string) => r === "team-owner" || r === "team-member";
@@ -765,6 +767,9 @@ function applyMailbox(s: State, box: MailboxPull, meId: ID, result: ApplyResult,
   const byGraph = new Map(s.mails.filter((m) => m.mailboxId === mb && m.graph).map((m) => [m.graph!.id, m]));
   const byLocal = new Map(s.mails.map((m) => [m.id, m]));
   const seenIn = new Map<ID, Set<string>>();
+  const held = (folder: string) => {
+    if (!result.heldMail?.some((h) => h.address === box.address && h.folder === folder)) (result.heldMail ??= []).push({ address: box.address, folder });
+  };
   for (const [graphFolder, res] of Object.entries(box.messages)) {
     const folderId = localFolder.get(graphFolder);
     if (!folderId) continue;
@@ -776,7 +781,10 @@ function applyMailbox(s: State, box: MailboxPull, meId: ID, result: ApplyResult,
       let existing = byGraph.get(g.id) ?? byLocal.get(propOf(g, PROP_LOCAL_ID) ?? draftOwnId(g) ?? "") ?? (res.full ? sameItemOtherId(s, mb, localFolder.get(g.parentFolderId) ?? folderId, g, byGraph, readIds) : undefined);
       if (existing?.alteEntwuerfe?.some((a) => a.graph.id === g.id && a.graph.entwurf)) continue;
       if (alterEntwurf(existing, mb, g)) existing = undefined;
-      if (!free(existing)) continue;
+      if (!free(existing)) {
+        held(graphFolder);
+        continue;
+      }
       // Eigener verwaister Entwurf (#283): Entwurf mit der Bergwork-ID einer Mail, die schon gesendet ist und eine andere
       // Graph-ID hat (ein früherer Versuch verlor die ID). Er macht die Mail nicht wieder zum Entwurf; aufräumen
       // (`mail.orphans`) prüft genauer, ob er gelöscht werden darf
@@ -808,7 +816,11 @@ function applyMailbox(s: State, box: MailboxPull, meId: ID, result: ApplyResult,
     const seen = seenIn.get(folderId)!;
     const gone = new Set(res.removed);
     s.mails = s.mails.filter((m) => {
-      if (m.mailboxId !== mb || !m.graph || m.folderId !== folderId || !free(m)) return true;
+      if (m.mailboxId !== mb || !m.graph || m.folderId !== folderId) return true;
+      if (!free(m)) {
+        if (gone.has(m.graph.id)) held(graphFolder);
+        return true;
+      }
       if (gone.has(m.graph.id)) return (count("mails"), false);
       if (res.full && !seen.has(m.graph.id) && m.date >= box.windowStart) return (count("mails"), false);
       return true;

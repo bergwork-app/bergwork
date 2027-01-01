@@ -358,6 +358,8 @@ export interface MailboxPull {
    * liest der Hintergrund-Leser gezielt nach (#371, graph/kopf-nachlesen.ts)
    */
   ohneEigenschaften?: string[];
+  /** Delta-Link vor diesem Lesen je Ordner (fehlt bei vollem Lesen): bleibt etwas liegen, gilt er wieder (`keepMailLinks`) */
+  linksBefore?: Record<string, string>;
 }
 
 export interface GWorkingHours {
@@ -1950,6 +1952,7 @@ async function pullMailbox(t: GraphTransport, kv: KeyValueStore, base: string, k
   }
   const messages: MailboxPull["messages"] = {};
   const nextLinks: Record<string, string> = {};
+  const linksBefore: Record<string, string> = {};
   let count = 0;
   let failed = 0;
   for (const f of folders) {
@@ -1989,6 +1992,7 @@ async function pullMailbox(t: GraphTransport, kv: KeyValueStore, base: string, k
     onCount?.(count);
     messages[f.id] = result;
     nextLinks[f.id] = result.deltaLink;
+    if (links[f.id] && !result.full) linksBefore[f.id] = links[f.id]!;
   }
   if (failed && failed === folders.filter((f) => !(f.wellKnown && SKIP_FOLDERS.includes(f.wellKnown))).length) throw new Error(`Postfach: kein Ordner lesbar (${failed})`); // i18n-ignore (Protokoll)
   await kv.set(stateKey, nextLinks);
@@ -2005,7 +2009,26 @@ async function pullMailbox(t: GraphTransport, kv: KeyValueStore, base: string, k
   const categories = await getAll<{ displayName: string; color: string }>(t, `${base}/outlook/masterCategories`).catch(() => undefined);
   // Arbeitszeiten (Sollzeit, Terminvorschläge) – nur das eigene Postfach, Berechtigung MailboxSettings.Read
   const workingHours = kind === "personal" ? await t.request<{ workingHours?: GWorkingHours }>({ method: "GET", path: `${base}/mailboxSettings` }).then((r) => ok(r).workingHours).catch(() => undefined) : undefined;
-  return { kind, address, userId, displayName, folders, messages, windowStart, categories, workingHours, ...(plainNow.size ? { ohneEigenschaften: [...plainNow] } : {}) };
+  return { kind, address, userId, displayName, folders, messages, windowStart, categories, workingHours, linksBefore, ...(plainNow.size ? { ohneEigenschaften: [...plainNow] } : {}) };
+}
+
+/**
+ * Beim Übernehmen blieb in diesen Ordnern etwas liegen, weil an der Mail noch eine eigene Änderung wartete (graph/map.ts
+ * `heldMail`). Graph meldet eine Änderung nur einmal je Delta-Link; geht die eigene Änderung nie hinaus (Senden
+ * angehalten, zurückgenommen), fehlte sie dauerhaft. Der nächste Abgleich liest ab dem vorigen Link noch einmal.
+ */
+export async function keepMailLinks(kv: KeyValueStore, boxes: Pick<MailboxPull, "address" | "linksBefore">[], held: { address: string; folder: string }[]): Promise<number> {
+  let n = 0;
+  for (const box of boxes) {
+    const back = held.filter((h) => h.address === box.address && box.linksBefore?.[h.folder]);
+    if (!back.length) continue;
+    const key = `delta:${box.address.toLowerCase()}`;
+    const links = { ...((await kv.get<Record<string, string>>(key)) ?? {}) };
+    for (const h of back) links[h.folder] = box.linksBefore![h.folder]!;
+    await kv.set(key, links);
+    n += back.length;
+  }
+  return n;
 }
 
 /**
