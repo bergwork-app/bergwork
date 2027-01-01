@@ -5,6 +5,7 @@
 //!   window. The app gets the question instead and closes its windows the way it always does (unsaved changes). It always
 //!   answers "not now": the app saves and closes, but logging out has to be started a second time.
 //! - [`opened_files`]: Finder hands files over as an event (`RunEvent::Opened`), not as arguments.
+//! - [`fit_on_screen`]: a new window no larger than the screen and all of it on the screen.
 //! - [`place_buttons`]: the window buttons of the system in the middle of the title bar the page draws.
 //! - [`print_pdf`]: the web view cannot print a PDF; the system's own PDF printing can.
 #![cfg(target_os = "macos")]
@@ -21,7 +22,7 @@ use objc2::ffi::class_addMethod;
 use objc2::rc::{Allocated, Retained, Weak};
 use objc2::runtime::{AnyClass, AnyObject, Imp, Sel};
 use objc2::{msg_send, sel, MainThreadMarker};
-use objc2_app_kit::{NSApplication, NSPrintInfo, NSPrintOperation, NSView, NSViewFrameDidChangeNotification, NSWindow, NSWindowButton, NSWindowDidUpdateNotification, NSWindowStyleMask};
+use objc2_app_kit::{NSApplication, NSPrintInfo, NSPrintOperation, NSScreen, NSView, NSViewFrameDidChangeNotification, NSWindow, NSWindowButton, NSWindowDidUpdateNotification, NSWindowStyleMask};
 use objc2_foundation::{NSData, NSLocale, NSNotification, NSNotificationCenter, NSNotificationName, NSOperationQueue, NSString};
 use tauri::menu::{AboutMetadata, Menu, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Runtime, Url, WebviewWindow};
@@ -100,6 +101,27 @@ pub fn on_quit(quit: impl Fn() + Send + Sync + 'static) -> bool {
 /// The files among the addresses of `RunEvent::Opened`.
 pub fn opened_files(urls: &[Url]) -> Vec<PathBuf> {
     urls.iter().filter_map(|url| url.to_file_path().ok()).filter(|path| path.is_file()).collect()
+}
+
+/// A new window that is wider or higher than the screen leaves room for menu bar and Dock and starts at its edge. Centred, it
+/// stood out on the left, and the window buttons with it (a 1440 wide window on a MacBook with 1280 points).
+pub fn fit_on_screen<R: Runtime>(window: &WebviewWindow<R>) -> tauri::Result<()> {
+    let own = window.clone();
+    window.run_on_main_thread(move || {
+        let Ok(host) = own.ns_window() else { return };
+        // SAFETY: the native window of `own`, which is alive
+        let Some(host) = (unsafe { Retained::retain(host.cast::<NSWindow>()) }) else { return };
+        let Some(screen) = host.screen().or_else(|| NSScreen::mainScreen(MainThreadMarker::new()?)) else { return };
+        let (room, now) = (screen.visibleFrame(), host.frame());
+        let mut frame = now;
+        frame.size.width = now.size.width.min(room.size.width);
+        frame.size.height = now.size.height.min(room.size.height);
+        frame.origin.x = now.origin.x.clamp(room.origin.x, room.origin.x + room.size.width - frame.size.width);
+        frame.origin.y = now.origin.y.clamp(room.origin.y, room.origin.y + room.size.height - frame.size.height);
+        if frame != now {
+            host.setFrame_display(frame, true);
+        }
+    })
 }
 
 /// Height of the title bar the page draws, left edge of the first button, distance to the next one (as macOS has it)

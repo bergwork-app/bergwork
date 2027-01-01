@@ -11,6 +11,7 @@ import ApplicationServices
 //   mac-ui <pid> drag <x> <y> <x> <y> the same with the button held
 //   mac-ui <pid> key <cmd+shift+s>    mac-ui <pid> type <text>
 //   mac-ui <pid> windows              frames of the app's windows
+//   mac-ui <pid> onscreen             fails when the left, right or upper edge of the first window lies outside the screen
 //   mac-ui <pid> buttons              middles of the three window buttons, from the top left corner of the window
 // A text that starts with "=" must match the whole name.
 
@@ -97,6 +98,11 @@ func inWindow(_ n: Int) -> CGPoint {
 switch command {
 case "tree": for item in items(app) { print(item.role, item.names.joined(separator: " / ").replacingOccurrences(of: "\n", with: "⏎"), item.frame, separator: " | ") }
 case "windows": for window in windowFrames() { print(Int(window.minX), Int(window.minY), Int(window.width), Int(window.height)) }
+case "onscreen":
+    guard let window = windowFrames().first else { fail("no window") }
+    let screen = CGDisplayBounds(CGMainDisplayID())
+    print(Int(window.minX), Int(window.minY), Int(window.width), Int(window.height), "of", Int(screen.width), Int(screen.height))
+    if window.minX < 0 || window.maxX > screen.width || window.minY < 0 { exit(2) }
 case "buttons":
     guard let window = (attribute(app, kAXWindowsAttribute) as? [AXUIElement])?.first else { fail("no window") }
     let corner = frame(window).origin

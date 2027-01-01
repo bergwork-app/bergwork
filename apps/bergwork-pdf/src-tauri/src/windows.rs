@@ -385,6 +385,9 @@ pub fn create_window(app: &AppHandle, label: &str, near: Option<&WebviewWindow>)
             window.set_size(size)?;
             window.set_position(PhysicalPosition::new(position.x + CASCADE, position.y + CASCADE))?;
         }
+    } else {
+        #[cfg(target_os = "macos")]
+        bergwork_mac::fit_on_screen(&window)?;
     }
     app.state::<Windows>().registry().add_window(label);
     window.show()?;

@@ -210,6 +210,7 @@ async function idle() {
 
 /** The window buttons of the system stand in one row in the middle of the app's own title bar (48 high). */
 function buttons() {
+  try { console.log(`    window: ${ui("onscreen")}`); } catch { problems.push(`The window is not all on the screen: ${ui("windows")}`); }
   const places = ui("buttons").split("\n").map((line) => line.split(" ").map(Number));
   console.log(`    window buttons: ${JSON.stringify(places)}`);
   if (places.some(([x, y], n) => Math.abs(y - 24) > 2 || Math.abs(x - 25 - n * 20) > 2)) problems.push(`The window buttons are out of place: ${JSON.stringify(places)}`);
