@@ -71,16 +71,25 @@ fn agent(timeout: Duration) -> ureq::Agent {
     ureq::Agent::config_builder().http_status_as_error(false).timeout_global(Some(timeout)).build().into()
 }
 
+/// Name, unter dem die Brücke ihr Token ablegt
+fn client_name() -> String {
+    std::env::var("BERGWORK_CLIENT_NAME").unwrap_or_else(|_| "mcp-stdio".into())
+}
+
 // Schlüsselbund des Betriebssystems (wie das Microsoft-Refresh-Token); mobil gibt es keine Brücke
 #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 fn keyring_entry() -> Option<keyring::Entry> {
-    let user = std::env::var("BERGWORK_CLIENT_NAME").unwrap_or_else(|_| "mcp-stdio".into());
-    keyring::Entry::new(KEYRING_SERVICE, &user).ok()
+    keyring::Entry::new(KEYRING_SERVICE, &client_name()).ok()
 }
 
 /// „KI-Assistent verbinden“ (connect.rs): das Token eines Zugangs unter dem Namen ablegen, den die Brücke über
 /// `BERGWORK_CLIENT_NAME` liest – so steht in keiner Konfigurationsdatei ein Token.
 pub fn keyring_store(name: &str, token: &str) -> Result<(), String> {
+    // wie die Anmeldung (auth/store.rs): auch die nächste Version der App darf den Eintrag lesen
+    #[cfg(target_os = "macos")]
+    if bergwork_mac::keychain::add(KEYRING_SERVICE, name, token)? {
+        return Ok(());
+    }
     #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     return keyring::Entry::new(KEYRING_SERVICE, name).map_err(|e| e.to_string())?.set_password(token).map_err(|e| e.to_string());
     #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
@@ -107,13 +116,7 @@ fn keyring_get() -> Option<String> {
 }
 
 fn keyring_set(token: &str) -> Result<(), String> {
-    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
-    return keyring_entry().ok_or(tr("kein Schlüsselbund", "no keychain"))?.set_password(token).map_err(|e| e.to_string());
-    #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
-    {
-        let _ = token;
-        Err(tr("kein Schlüsselbund", "no keychain").into())
-    }
+    keyring_store(&client_name(), token)
 }
 
 fn keyring_delete() {

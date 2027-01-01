@@ -46,7 +46,8 @@ async function until(what, test, seconds = 30) {
     await sleep(300);
   }
 }
-const ui = (...args) => run(path.join(tools, "mac-ui"), [String(pids()[0] ?? 0), ...args.map(String)]);
+const uiOf = (pid, ...args) => run(path.join(tools, "mac-ui"), [String(pid), ...args.map(String)]);
+const ui = (...args) => uiOf(pids()[0] ?? 0, ...args);
 const tree = (name) => writeFileSync(path.join(out, `${kind}-${name}.txt`), ui("tree"));
 const open = (...files) => run("/usr/bin/open", ["-a", app, ...files]);
 const ended = (seconds = 20) => until("the app has ended", () => !pids().length, seconds);
@@ -152,23 +153,17 @@ const scenarios = {
   },
 };
 
-/** The installed older version finds the one in the test channel, replaces itself and starts again. */
-async function update() {
+/** The installed older version finds the one in the test channel, replaces itself and starts again. The app runs already. */
+async function replaceItself() {
   const version = () => run("/usr/bin/plutil", ["-extract", "CFBundleShortVersionString", "raw", `${app}/Contents/Info.plist`]);
   const feed = await (await fetch(`https://updates.bergwork.app/mac/${kind}/test/latest.json`, { cache: "no-store" })).json();
-  const before = version();
+  const before = version(), [old] = pids();
   if (before === feed.version) throw new Error(`Already ${before}: nothing to update to`);
-  const data = path.join(os.homedir(), `Library/Application Support/app.bergwork.${kind}`);
-  mkdirSync(data, { recursive: true });
-  writeFileSync(path.join(data, "update.json"), JSON.stringify({ channel: "test" }));
-  let old;
-  await step(`start ${before}, download ${feed.version}`, async () => {
-    open(); await until("a window", () => pids().length && ui("windows"), 60);
-    [old] = pids();
-    ui("wait", "Update ready", 240); shot("update-ready");
+  await step(`${before} downloads ${feed.version}`, async () => {
+    await until("the notice", () => ui("wait", "Update ready", 0) || true, 300); shot("update-ready");
   });
   await step("restart into the new version", async () => {
-    ui("click", "Update ready"); ui("wait", "=Restart now", 20); shot("update-question");
+    ui("click", "Update ready"); await until("the question", () => ui("wait", "=Restart now", 0) || true, 20); shot("update-question");
     ui("click", "=Restart now");
     await until("the new process", () => pids().length === 1 && pids()[0] !== old, 90);
     await until("its window", () => ui("windows"), 60);
@@ -177,6 +172,16 @@ async function update() {
     if (pids().length !== 1) throw new Error(`${pids().length} processes run`);
     run("/usr/bin/codesign", ["--verify", "--deep", "--strict", app]);
   });
+}
+
+async function update() {
+  if (kind === "projects") return acceptProjects({ idle, buttons, program, out, step, shot, tree, ui, until, pids, ended, quit, update: replaceItself, run, uiOf });
+  const data = path.join(os.homedir(), `Library/Application Support/app.bergwork.${kind}`);
+  mkdirSync(data, { recursive: true });
+  writeFileSync(path.join(data, "update.json"), JSON.stringify({ channel: "test" }));
+  open(); await until("a window", () => pids().length && ui("windows"), 60);
+  await replaceItself();
+  await step("quit and start the new version again", async () => { await quit(); open(); await until("a window", () => pids().length && ui("windows"), 60); await sleep(3000); });
   await step("quit", quit);
 }
 
@@ -206,6 +211,7 @@ async function idle() {
 
 /** The window buttons of the system stand in one row in the middle of the app's own title bar (48 high). */
 function buttons() {
+  try { console.log(`    window: ${ui("onscreen")}`); } catch { problems.push(`The window is not all on the screen: ${ui("windows")}`); }
   const places = ui("buttons").split("\n").map((line) => line.split(" ").map(Number));
   console.log(`    window buttons: ${JSON.stringify(places)}`);
   if (places.some(([x, y], n) => Math.abs(y - 24) > 2 || Math.abs(x - 25 - n * 20) > 2)) problems.push(`The window buttons are out of place: ${JSON.stringify(places)}`);

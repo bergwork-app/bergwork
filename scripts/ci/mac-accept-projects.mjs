@@ -11,13 +11,21 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 const MOCK = 4545, RELAY = 4546, API = 47931;
 const TOKEN = `bwp_${"t".repeat(43)}`;
+const LONG = "LONG".repeat(750);
+const KEYCHAIN = path.join(os.tmpdir(), "acceptance.keychain-db"), PASSWORD = "acceptance";
 const GUEST = "guest@extern.example", CLIENT = "client@extern.example";
 
-export async function acceptProjects({ idle, buttons, program, out, step, shot, tree, ui, until, pids, ended, quit }) {
+export async function acceptProjects({ idle, buttons, program, out, step, shot, tree, ui, until, pids, ended, quit, update, run, uiOf }) {
   const data = mkdtempSync(path.join(os.tmpdir(), "projects-data-"));
   mkdirSync(data, { recursive: true });
   writeFileSync(path.join(data, "api.json"), JSON.stringify({ enabled: true, port: API }));
   writeFileSync(path.join(data, "api-clients.json"), JSON.stringify([{ id: "caccept", name: "Acceptance", scopes: ["read", "write"], confirm: "none", hash: createHash("sha256").update(TOKEN).digest("hex"), createdAt: new Date().toISOString(), paired: false }]), { mode: 0o600 });
+
+  if (update) {
+    writeFileSync(path.join(data, "update.json"), JSON.stringify({ channel: "test" }));
+    // A keychain of its own. Without an Apple account the new version is another program to macOS (crates/bergwork-mac/src/keychain.rs)
+    for (const args of [["create-keychain", "-p", PASSWORD, KEYCHAIN], ["set-keychain-settings", KEYCHAIN], ["unlock-keychain", "-p", PASSWORD, KEYCHAIN], ["list-keychains", "-d", "user", "-s", KEYCHAIN], ["default-keychain", "-d", "user", "-s", KEYCHAIN]]) run("/usr/bin/security", args);
+  }
 
   // The connection to "Microsoft" with a switch
   let online = true, authorization = "";
@@ -25,13 +33,20 @@ export async function acceptProjects({ idle, buttons, program, out, step, shot, 
     if (!online) return void request.socket.destroy();
     const parts = [];
     for await (const part of request) parts.push(part);
+    // Sign-ins of a company are some 3000 characters long, the simulated one is short: this fills it up for the app
+    const signIn = request.url.includes("/oauth2/v2.0/token");
+    const body = signIn ? Buffer.from(Buffer.concat(parts).toString().replace(LONG, "")) : Buffer.concat(parts);
     if (request.headers.authorization) authorization = request.headers.authorization;
-    const next = http.request({ host: "127.0.0.1", port: MOCK, method: request.method, path: request.url, headers: { ...request.headers, host: `127.0.0.1:${MOCK}` } }, (answer) => {
-      response.writeHead(answer.statusCode, answer.headers);
-      answer.pipe(response);
+    const next = http.request({ host: "127.0.0.1", port: MOCK, method: request.method, path: request.url, headers: { ...request.headers, host: `127.0.0.1:${MOCK}`, ...(signIn ? { "content-length": String(body.length) } : {}) } }, async (answer) => {
+      if (!signIn) { response.writeHead(answer.statusCode, answer.headers); answer.pipe(response); return; }
+      const back = [];
+      for await (const part of answer) back.push(part);
+      const tokens = JSON.parse(Buffer.concat(back).toString());
+      if (tokens.refresh_token) tokens.refresh_token += LONG;
+      response.writeHead(answer.statusCode, { "content-type": "application/json", "access-control-allow-origin": "*" }).end(JSON.stringify(tokens));
     });
     next.on("error", () => response.writeHead(502).end());
-    next.end(Buffer.concat(parts));
+    next.end(body);
   }).listen(RELAY, "127.0.0.1");
   const server = spawn("npx", ["vite-node", "mock-graph/serve.ts", "--", "--port", String(MOCK), "--origin", `http://127.0.0.1:${RELAY}`],
     { cwd: "apps/bergwork-projects", detached: true, stdio: ["ignore", openSync(path.join(out, "projects-mock.log"), "w"), "inherit"] });
@@ -72,6 +87,26 @@ export async function acceptProjects({ idle, buttons, program, out, step, shot, 
       if (!authorization) throw new Error("No request carried a sign-in");
     });
     await sleep(8000); shot("signed-in"); tree("signed-in");
+    if (update) {
+      const projectId = list(await api("GET", "/projects"))[0].id, title = `Before the update ${Date.now() % 1e6}`;
+      await api("POST", "/tasks", { projectId, title, assigneeIds: ["me"] });
+      await update();
+      await step("macOS does not ask for the keychain password after the update", async () => {
+        const asks = () => { const agent = run("/usr/bin/pgrep", ["-x", "SecurityAgent"], { ok: true }).split("\n")[0]; if (!agent) return false; try { uiOf(agent, "wait", "keychain", 0); return true; } catch { return false; } };
+        for (let n = 0; n < 15; n += 1) { if (asks()) { shot("keychain"); throw new Error("macOS asks for the password"); } await sleep(1000); }
+        shot("no-question");
+      });
+      const kept = async (when) => {
+        await until("the local interface", () => fetch(`http://127.0.0.1:${API}/api/v1/health`).then((r) => r.ok), 90);
+        await signedIn();
+        const count = await has("/tasks", title);
+        if (count !== 1) throw new Error(`${when}: the task is there ${count} times`);
+      };
+      await step("account and data are still there after the update", () => kept("after the update"));
+      await step("quit and start the new version again", async () => { await quit(); await start(); await kept("after the restart"); });
+      await step("quit", quit);
+      return;
+    }
     await step("rests when nobody touches it", async () => { await sleep(20_000); await idle(); });
     await step("window buttons in place", buttons);
 
