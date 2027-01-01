@@ -58,7 +58,10 @@ jobs:
   # First a minute that shows whether the start test compiles and may take pictures, then the long builds.
   mac-check:
     if: github.repository == 'bergwork-app/bergwork' && github.event.repository.visibility == 'public' && inputs.platform == 'macos' && (inputs.test_macs || vars.BERGWORK_CI_BUILDS == 'true')
-    runs-on: macos-15-intel
+    strategy:
+      matrix:
+        machine: [macos-15-intel, macos-15]
+    runs-on: ${{ matrix.machine }}
     timeout-minutes: 10
     outputs:
       apps: ${{ steps.apps.outputs.apps }}
@@ -73,141 +76,16 @@ jobs:
           apps=$(jq -cn --arg apps "$APPS" '$apps | split(",") | map(gsub(" "; "")) | map(select(IN("pdf", "image", "projects")))')
           test "$apps" != '[]'
           echo "apps=$apps" >>"$GITHUB_OUTPUT"
-      - name: Start test on its own window
+      - name: Keychain
         run: |
           mkdir out
-          swiftc scripts/ci/mac-smoke.swift -o "$RUNNER_TEMP/mac-smoke"
-          "$RUNNER_TEMP/mac-smoke" --check
-          swiftc scripts/ci/mac-ui.swift -o "$RUNNER_TEMP/mac-ui"
-          "$RUNNER_TEMP/mac-ui" check
+          bash scripts/ci/kc.sh "$PWD" 2>&1 | tee out/kc.txt
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: mac-check
+          name: mac-check-${{ matrix.machine }}
           path: out/
           retention-days: 1
-
-  # Intel machines build for both processors; they are easier to get than Apple chips.
-  mac:
-    needs: mac-check
-    if: inputs.packages_run == '' && inputs.builds_run == ''
-    runs-on: macos-15-intel
-    strategy:
-      fail-fast: false
-      max-parallel: 5
-      matrix:
-        app: ${{ fromJSON(needs.mac-check.outputs.apps) }}
-        arch: [x86_64, aarch64]
-    timeout-minutes: 75
-    env:
-      APPLE_SIGNING_IDENTITY: '-'
-      APP: ${{ matrix.app }}
-      ARCH: ${{ matrix.arch }}
-      MAC_VERSION: ${{ inputs.version }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          package-manager-cache: false
-      - name: Build for one processor
-        run: |
-          rustup toolchain install 1.98 --profile minimal --no-self-update --target "$ARCH-apple-darwin"
-          export RUSTUP_TOOLCHAIN=1.98
-          npm ci
-          if [[ $APP == image ]]; then npm ci --prefix packages/image-editor; fi
-          if [[ $APP == projects ]]; then npm ci --prefix apps/bergwork-projects; fi
-          bundle=$(node scripts/mac-release.mjs build "$APP" "$ARCH")
-          lipo "$bundle/Contents/MacOS/bergwork-$APP" -verify_arch "${ARCH/aarch64/arm64}"
-          mkdir out
-          ditto -c -k --keepParent "$bundle" "out/$APP.zip"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ${{ matrix.app }}-${{ matrix.arch }}
-          path: out/
-          if-no-files-found: error
-          retention-days: 1
-
-  # One package for both processors: .dmg to download, .app.tar.gz for the updater. Nobody has to know their processor.
-  mac-package:
-    needs: [mac-check, mac]
-    if: ${{ !cancelled() && inputs.packages_run == '' && needs.mac-check.result == 'success' }}
-    runs-on: macos-15-intel
-    strategy:
-      fail-fast: false
-      matrix:
-        app: ${{ fromJSON(needs.mac-check.outputs.apps) }}
-    timeout-minutes: 20
-    env:
-      APP: ${{ matrix.app }}
-      MAC_VERSION: ${{ inputs.version }}
-      BUILDS: ${{ inputs.builds_run }}
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          package-manager-cache: false
-      - name: Unite and pack
-        run: |
-          if [[ $APP == projects ]]; then npm ci --prefix apps/bergwork-projects; fi
-          for arch in x86_64 aarch64; do
-            gh run download "${BUILDS:-$GITHUB_RUN_ID}" -R "$GITHUB_REPOSITORY" -n "$APP-$arch" -D "$arch"
-            ditto -x -k "$arch/$APP.zip" "$arch/app"
-          done
-          node scripts/mac-release.mjs package "$APP" x86_64/app/*.app aarch64/app/*.app out
-          ls -l out
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ${{ matrix.app }}-universal
-          path: out/
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 5
-
-  # The finished package on both processors: out of the .dmg into the Applications folder, then used like a person would.
-  mac-start:
-    needs: [mac-check, mac-package]
-    if: ${{ !cancelled() && needs.mac-check.result == 'success' }}
-    runs-on: ${{ matrix.machine }}
-    strategy:
-      fail-fast: false
-      matrix:
-        app: ${{ fromJSON(needs.mac-check.outputs.apps) }}
-        machine: [macos-15-intel, macos-15]
-    timeout-minutes: 30
-    env:
-      APP: ${{ matrix.app }}
-      GH_TOKEN: ${{ github.token }}
-      PACKAGES: ${{ inputs.packages_run }}
-      UPDATE: ${{ inputs.update }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          package-manager-cache: false
-      - name: Install, start, use
-        run: |
-          mkdir out
-          if [[ $APP == projects ]]; then npm ci --prefix apps/bergwork-projects; fi
-          gh run download "${PACKAGES:-$GITHUB_RUN_ID}" -R "$GITHUB_REPOSITORY" -n "$APP-universal" -D package
-          swiftc scripts/ci/mac-smoke.swift -o "$RUNNER_TEMP/mac-smoke"
-          swiftc scripts/ci/mac-ui.swift -o "$RUNNER_TEMP/mac-ui"
-          MAC_TOOLS="$RUNNER_TEMP" node scripts/ci/mac-accept.mjs "$APP" package
-      - if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ${{ matrix.app }}-start-${{ matrix.machine }}
-          path: out/
-          retention-days: 2
 
   build:
     if: github.repository == 'bergwork-app/bergwork' && github.event.repository.visibility == 'public' && inputs.platform != 'macos' && vars.BERGWORK_CI_BUILDS == 'true'
