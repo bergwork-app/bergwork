@@ -4,6 +4,24 @@ Versionshinweise für das Update-Fenster der App. Je Version ein Abschnitt `## <
 und `### English` (Zeilen mit `- ` werden Aufzählungspunkte). `scripts/release.mjs` übernimmt den Abschnitt der
 gebauten Version in `latest.json` und bricht ab, wenn er fehlt. Ablauf: docs/RELEASE.md.
 
+## 0.1.109 – 2027-01-01
+
+### Deutsch
+
+- Erste Version für den Mac, für Intel und Apple-Chips.
+- Die Sprachwahl bleibt auch beim sofortigen Neuladen erhalten.
+- Beim ersten Abgleich erscheinen Projekte schon vor den Mails und lassen sich einzeln auswählen.
+- Der Hinweis zur fehlenden Verbindung verschwindet, sobald Microsoft 365 wieder antwortet.
+- Fehlerberichte schwärzen mehr Namen, Pfade und Zugangsdaten.
+
+### English
+
+- First version for the Mac, for Intel and Apple chips.
+- Your language choice is saved even if you reload immediately.
+- During the first sync, projects appear before mail and can be selected as they load.
+- The connection warning clears as soon as Microsoft 365 responds again.
+- Error reports hide more names, paths and credentials.
+
 ## 0.1.108 – 2026-12-31
 
 ### Deutsch

@@ -4,7 +4,9 @@
 //!
 //! Windows-Anmeldeinformationen fassen höchstens 2560 Bytes (UTF-16, also 1280 Zeichen) je Eintrag; Refresh-Tokens
 //! von Firmenkonten sind länger. Deshalb legt [`Chunked`] lange Werte in Stücken ab (`key#1`, `key#2`, … und unter
-//! `key` nur die Anzahl) – unter jedem Betriebssystem gleich, kurze Werte und alte Einzel-Einträge bleiben wie sie sind.
+//! `key` nur die Anzahl) – unter Windows und Linux gleich, kurze Werte und alte Einzel-Einträge bleiben wie sie sind.
+//! Auf dem Mac immer ein Eintrag: Ohne Apple-Konto ist jede neue Version für macOS ein anderes Programm, und macOS fragt nach
+//! dem Update je Eintrag einmal nach dem Passwort. Ein Firmenkonto in Stücken hätte drei oder vier Fragen bedeutet.
 
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -78,8 +80,8 @@ impl TokenStore for KeyringStore {
     }
 }
 
-/// Höchstens so viele UTF-16-Einheiten je Eintrag (Windows: 1280, mit Luft)
-pub const CHUNK_UNITS: usize = 1000;
+/// Höchstens so viele UTF-16-Einheiten je Eintrag (Windows: 1280, mit Luft; Mac: keine Grenze, siehe Moduldoku)
+pub const CHUNK_UNITS: usize = if cfg!(target_os = "macos") { usize::MAX } else { 1000 };
 /// Kopf unter `key`, wenn der Wert in Stücken liegt (kommt in Tokens nicht vor: `#` und Leerzeichen)
 const CHUNK_HEAD: &str = "#chunks ";
 

@@ -46,7 +46,8 @@ async function until(what, test, seconds = 30) {
     await sleep(300);
   }
 }
-const ui = (...args) => run(path.join(tools, "mac-ui"), [String(pids()[0] ?? 0), ...args.map(String)]);
+const uiOf = (pid, ...args) => run(path.join(tools, "mac-ui"), [String(pid), ...args.map(String)]);
+const ui = (...args) => uiOf(pids()[0] ?? 0, ...args);
 const tree = (name) => writeFileSync(path.join(out, `${kind}-${name}.txt`), ui("tree"));
 const open = (...files) => run("/usr/bin/open", ["-a", app, ...files]);
 const ended = (seconds = 20) => until("the app has ended", () => !pids().length, seconds);
@@ -174,7 +175,7 @@ async function replaceItself() {
 }
 
 async function update() {
-  if (kind === "projects") return acceptProjects({ idle, buttons, program, out, step, shot, tree, ui, until, pids, ended, quit, update: replaceItself });
+  if (kind === "projects") return acceptProjects({ idle, buttons, program, out, step, shot, tree, ui, until, pids, ended, quit, update: replaceItself, run, uiOf });
   const data = path.join(os.homedir(), `Library/Application Support/app.bergwork.${kind}`);
   mkdirSync(data, { recursive: true });
   writeFileSync(path.join(data, "update.json"), JSON.stringify({ channel: "test" }));

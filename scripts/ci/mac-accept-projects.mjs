@@ -11,15 +11,21 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 const MOCK = 4545, RELAY = 4546, API = 47931;
 const TOKEN = `bwp_${"t".repeat(43)}`;
+const KEYCHAIN = "acceptance.keychain-db", PASSWORD = "acceptance";
 const GUEST = "guest@extern.example", CLIENT = "client@extern.example";
 
-export async function acceptProjects({ idle, buttons, program, out, step, shot, tree, ui, until, pids, ended, quit, update }) {
+export async function acceptProjects({ idle, buttons, program, out, step, shot, tree, ui, until, pids, ended, quit, update, run, uiOf }) {
   const data = mkdtempSync(path.join(os.tmpdir(), "projects-data-"));
   mkdirSync(data, { recursive: true });
   writeFileSync(path.join(data, "api.json"), JSON.stringify({ enabled: true, port: API }));
   writeFileSync(path.join(data, "api-clients.json"), JSON.stringify([{ id: "caccept", name: "Acceptance", scopes: ["read", "write"], confirm: "none", hash: createHash("sha256").update(TOKEN).digest("hex"), createdAt: new Date().toISOString(), paired: false }]), { mode: 0o600 });
 
-  if (update) writeFileSync(path.join(data, "update.json"), JSON.stringify({ channel: "test" }));
+  if (update) {
+    writeFileSync(path.join(data, "update.json"), JSON.stringify({ channel: "test" }));
+    // A keychain of its own with a known password: without an Apple account the new version is another program to macOS, so
+    // after every update it asks for that password once before the app may read its sign-in again
+    for (const args of [["create-keychain", "-p", PASSWORD, KEYCHAIN], ["set-keychain-settings", KEYCHAIN], ["unlock-keychain", "-p", PASSWORD, KEYCHAIN], ["list-keychains", "-d", "user", "-s", KEYCHAIN], ["default-keychain", "-d", "user", "-s", KEYCHAIN]]) run("/usr/bin/security", args);
+  }
 
   // The connection to "Microsoft" with a switch
   let online = true, authorization = "";
@@ -78,6 +84,14 @@ export async function acceptProjects({ idle, buttons, program, out, step, shot, 
       const projectId = list(await api("GET", "/projects"))[0].id, title = `Before the update ${Date.now() % 1e6}`;
       await api("POST", "/tasks", { projectId, title, assigneeIds: ["me"] });
       await update();
+      await step("macOS asks once for the keychain password after the update", async () => {
+        const agent = () => run("/usr/bin/pgrep", ["-x", "SecurityAgent"], { ok: true }).split("\n")[0];
+        await until("the question of macOS", () => agent() && (uiOf(agent(), "wait", "=Always Allow", 0) || true), 60); shot("keychain");
+        uiOf(agent(), "type", PASSWORD); await sleep(500); uiOf(agent(), "click", "=Always Allow"); await sleep(4000); shot("keychain-answered");
+        let open = true;
+        try { uiOf(agent(), "wait", "=Always Allow", 0); } catch { open = false; }
+        if (open) throw new Error("macOS still asks for the keychain password");
+      });
       const kept = async (when) => {
         await until("the local interface", () => fetch(`http://127.0.0.1:${API}/api/v1/health`).then((r) => r.ok), 90);
         await signedIn();
