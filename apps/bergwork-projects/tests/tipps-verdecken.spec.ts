@@ -49,6 +49,17 @@ async function demoWithTips(page: Page) {
   });
 }
 
+/**
+ * Ansicht wechseln. Karte und Marke der vorigen Ansicht stehen noch, bis die App den Wechsel gezeichnet hat (ohne Trace
+ * las `settled` sie nach 25 ms als Ergebnis der neuen Ansicht): kennzeichnen, `settled` zählt nur neue.
+ */
+async function go(page: Page, hash: string) {
+  await page.evaluate((to) => {
+    if (location.hash !== to) for (const el of document.querySelectorAll(".tip-card, [data-tips-waiting]")) el.setAttribute("data-previous", "");
+  }, hash);
+  await page.goto(`${page.url().split("#")[0]}${hash}`);
+}
+
 /** Bedienbare Elemente, die eine sichtbare Tipp-Karte berührt (Bounding-Boxen) */
 async function covered(page: Page): Promise<string[]> {
   return page.evaluate(
@@ -82,10 +93,10 @@ async function settled(page: Page, where: string): Promise<{ shown: string; wait
     .poll(
       async () => {
         const s = await page.evaluate(() => {
-          const c = document.querySelector<HTMLElement>(".tip-card");
+          const c = document.querySelector<HTMLElement>(".tip-card:not([data-previous])");
           const vis = !!c && getComputedStyle(c).visibility !== "hidden";
           const r = c?.getBoundingClientRect();
-          return { shown: vis ? (c!.querySelector("p")?.textContent ?? "") : "", at: vis && r ? `${Math.round(r.left)},${Math.round(r.top)}` : "", waits: (document.querySelector("[data-tips-waiting]")?.getAttribute("data-tips-waiting") ?? "").split(" ").filter(Boolean) };
+          return { shown: vis ? (c!.querySelector("p")?.textContent ?? "") : "", at: vis && r ? `${Math.round(r.left)},${Math.round(r.top)}` : "", waits: (document.querySelector("[data-tips-waiting]:not([data-previous])")?.getAttribute("data-tips-waiting") ?? "").split(" ").filter(Boolean) };
         });
         const still = !!s.at && s.at === last;
         last = s.at;
@@ -100,7 +111,7 @@ async function settled(page: Page, where: string): Promise<{ shown: string; wait
 
 test("#255: Kalender mit Tipp – „Kalenderliste einblenden“ ist klickbar, der Tipp verdeckt nichts", async ({ page }) => {
   await freshWithTips(page);
-  await page.goto(`${page.url().split("#")[0]}#/personal/calendar`);
+  await go(page, "#/personal/calendar");
   const tip = page.locator(".tip-card");
   await expect(tip).toBeVisible({ timeout: 15_000 });
   await expect(tip).toContainText(INTAKE);
@@ -132,14 +143,13 @@ const RULED: { route: string; want: "shows" | "waits"; why: string }[] = [
 
 test("#255: Kalender steht, Kontakte wartet – aus der Regel, bei 1440 und 1024 px", async ({ page }) => {
   await freshWithTips(page);
-  const base = page.url().split("#")[0];
   for (const [w, h] of [
     [1440, 900],
     [1024, 700],
   ] as const) {
     await page.setViewportSize({ width: w, height: h });
     for (const { route, want, why } of RULED) {
-      await page.goto(`${base}${route}`);
+      await go(page, route);
       const where = `${route} bei ${w} px (${why})`;
       const s = await settled(page, where);
       if (want === "shows") expect(s.shown, where).toContain(INTAKE);
@@ -159,14 +169,13 @@ for (const [name, setup, routes] of [
   test(`#255 (${name}): keine stehende Tipp-Karte berührt ein bedienbares Element – jede Ansicht, 1440 und 1024 px`, async ({ page }) => {
     test.setTimeout(240_000);
     await setup(page);
-    const base = page.url().split("#")[0];
     for (const [w, h] of [
       [1440, 900],
       [1024, 700],
     ] as const) {
       await page.setViewportSize({ width: w, height: h });
       for (const route of routes) {
-        await page.goto(`${base}${route}`);
+        await go(page, route);
         const where = `${route} bei ${w} px`;
         // der Zustand steht fest (Karte still oder wartet) – erst dann prüfen
         await settled(page, where);
