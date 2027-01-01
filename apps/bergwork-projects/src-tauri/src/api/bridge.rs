@@ -81,6 +81,11 @@ fn keyring_entry() -> Option<keyring::Entry> {
 /// „KI-Assistent verbinden“ (connect.rs): das Token eines Zugangs unter dem Namen ablegen, den die Brücke über
 /// `BERGWORK_CLIENT_NAME` liest – so steht in keiner Konfigurationsdatei ein Token.
 pub fn keyring_store(name: &str, token: &str) -> Result<(), String> {
+    // wie die Anmeldung (auth/store.rs): auch die nächste Version der App darf den Eintrag lesen
+    #[cfg(target_os = "macos")]
+    if bergwork_mac::keychain::add(KEYRING_SERVICE, name, token)? {
+        return Ok(());
+    }
     #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     return keyring::Entry::new(KEYRING_SERVICE, name).map_err(|e| e.to_string())?.set_password(token).map_err(|e| e.to_string());
     #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]

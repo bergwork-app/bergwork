@@ -5,8 +5,9 @@
 //! Windows-Anmeldeinformationen fassen höchstens 2560 Bytes (UTF-16, also 1280 Zeichen) je Eintrag; Refresh-Tokens
 //! von Firmenkonten sind länger. Deshalb legt [`Chunked`] lange Werte in Stücken ab (`key#1`, `key#2`, … und unter
 //! `key` nur die Anzahl) – unter Windows und Linux gleich, kurze Werte und alte Einzel-Einträge bleiben wie sie sind.
-//! Auf dem Mac immer ein Eintrag: Ohne Apple-Konto ist jede neue Version für macOS ein anderes Programm, und macOS fragt nach
-//! dem Update je Eintrag einmal nach dem Passwort. Ein Firmenkonto in Stücken hätte drei oder vier Fragen bedeutet.
+//! Auf dem Mac immer ein Eintrag, und einer, den auch die nächste Version lesen darf (crates/bergwork-mac/src/keychain.rs):
+//! Ohne Apple-Konto ist jede Version für macOS ein anderes Programm, und macOS fragte sonst nach dem Update je Eintrag nach
+//! dem Passwort.
 
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -68,6 +69,10 @@ impl TokenStore for KeyringStore {
         self.entry(key).ok()?.get_password().ok()
     }
     fn set(&self, key: &str, value: &str) -> Result<(), String> {
+        #[cfg(target_os = "macos")]
+        if bergwork_mac::keychain::add(&self.service, key, value)? {
+            return Ok(());
+        }
         self.entry(key)?.set_password(value).map_err(|e| e.to_string())
     }
     fn delete(&self, key: &str) {

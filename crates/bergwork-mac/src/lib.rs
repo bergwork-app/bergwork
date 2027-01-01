@@ -7,10 +7,13 @@
 //! - [`opened_files`]: Finder hands files over as an event (`RunEvent::Opened`), not as arguments.
 //! - [`fit_on_screen`]: a new window no larger than the screen and all of it on the screen.
 //! - [`place_buttons`]: the window buttons of the system in the middle of the title bar the page draws.
+//! - [`keychain`]: a secret that the next version of the app may still read.
 //! - [`print_pdf`]: the web view cannot print a PDF; the system's own PDF printing can.
 #![cfg(target_os = "macos")]
 #![warn(clippy::all, clippy::pedantic)]
 #![allow(clippy::missing_errors_doc, clippy::must_use_candidate)]
+
+pub mod keychain;
 
 use std::cell::Cell;
 use std::path::PathBuf;
