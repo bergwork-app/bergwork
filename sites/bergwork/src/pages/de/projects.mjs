@@ -14,14 +14,14 @@ export function render({ media: allMedia }) {
     path: '/de/projects/',
     og: 'ogProjects',
     title: 'Projects für Microsoft 365',
-    description: 'berg:work Projects ordnet Microsoft 365 nach Projekten: Dateien, Mail, Aufgaben, Teams-Chat, Kalender, Kontakte, Notizen und Zeiterfassung in einer App für Windows, Linux und Android.',
+    description: 'berg:work Projects ordnet Microsoft 365 nach Projekten: Dateien, Mail, Aufgaben, Teams-Chat, Kalender, Kontakte, Notizen und Zeiterfassung in einer App für Windows, macOS, Linux und Android.',
     body: `<header class="page-band illustrated">
       <div>
         ${productMark('projects', 'large')}
         <p class="kicker kicker--name">${escapeHtml(name)}</p>
         <h1>Microsoft 365 <em>nach Projekten</em></h1>
         <p>Eine Desktop- und Android-App für Büros, die mit Microsoft 365 arbeiten. Wähle links ein Projekt aus, und die Reiter oben zeigen nur die zugehörigen Dateien, E-Mails, Aufgaben, Chats, Termine, Kontakte, Notizen und Auswertungen. E-Mails, Dateien und Chats bleiben in eurem Microsoft 365.</p>
-        <p class="band-note">${status('Frühe Version')} <span>Für Windows, Linux und Android. macOS folgt später.</span></p>
+        <p class="band-note">${status('Frühe Version')} <span>Für Windows, macOS, Linux und Android.</span></p>
         <p class="band-actions"><a class="button" href="/de/download/projects/">Projects herunterladen</a> <a class="button button--cream" href="${escapeHtml(config.projectsPreview('de'))}">Web-Demo öffnen</a></p>
       </div>
       ${scene('projects')}
@@ -113,7 +113,7 @@ export function render({ media: allMedia }) {
         <li><strong>Frühe Version:</strong> Die App befindet sich in aktiver Entwicklung und erhält regelmäßig Updates direkt in der Anwendung.</li>
         <li><strong>Windows SmartScreen:</strong> Der Windows-Installer ist noch nicht signiert. SmartScreen warnt beim ersten Start („Weitere Informationen“ › „Trotzdem ausführen“); ist die intelligente App-Steuerung aktiv, blockiert Windows unsignierte Installer. Die <a href="/de/download/projects/">Download-Seite</a> erklärt die Schritte im Detail.</li>
         <li><strong>Microsoft-Anmeldung:</strong> Im Zustimmungsdialog zeigt Microsoft den Herausgeber derzeit noch als „nicht überprüft“ an.</li>
-        <li><strong>Unterstützte Systeme:</strong> 64-Bit-Windows, 64-Bit-Linux (x86-64) und Android. macOS folgt später; eine iPhone-Version gibt es nicht.</li>
+        <li><strong>Unterstützte Systeme:</strong> 64-Bit-Windows, macOS (Intel und Apple-Chips, geprüft mit macOS 15), 64-Bit-Linux (x86-64) und Android. Eine iPhone-Version gibt es nicht.</li>
       </ul>
     </section>
 

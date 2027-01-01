@@ -24,8 +24,8 @@ const product = (id, open, published) => ({
 });
 
 export const DOWNLOADS = {
-  projects: product('projects', { windows: true, macos: true, linux: true, deb: true, android: true }, ['windows', 'linux', 'deb', 'android']),
-  pdf: product('pdf', { windows: true, macos: true, linux: true, deb: true, android: true }, ['windows', 'linux', 'deb', 'android']),
+  projects: product('projects', { windows: true, macos: true, linux: true, deb: true, android: true }, ['windows', 'macos', 'linux', 'deb', 'android']),
+  pdf: product('pdf', { windows: true, macos: true, linux: true, deb: true, android: true }, ['windows', 'macos', 'linux', 'deb', 'android']),
   image: product('image', { windows: true, macos: true, linux: true, deb: true }, ['windows', 'macos', 'linux', 'deb']),
 };
 

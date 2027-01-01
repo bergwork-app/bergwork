@@ -12,14 +12,14 @@ export function render({ media }) {
     path: '/projects/',
     og: 'ogProjects',
     title: 'Projects for Microsoft 365',
-    description: 'berg:work Projects organises Microsoft 365 by project: files, mail, tasks, Teams chat, calendar, contacts, notes and time tracking in one app for Windows, Linux and Android.',
+    description: 'berg:work Projects organises Microsoft 365 by project: files, mail, tasks, Teams chat, calendar, contacts, notes and time tracking in one app for Windows, macOS, Linux and Android.',
     body: `<header class="page-band illustrated">
       <div>
         ${productMark('projects', 'large')}
         <p class="kicker kicker--name">${escapeHtml(name)}</p>
         <h1>Microsoft 365 <em>by project</em></h1>
         <p>A desktop and Android app for offices working with Microsoft 365. Select a project in the sidebar, and the tabs across the top show only the files, emails, tasks, chats, calendar entries, contacts, notes and reports for that project. Your emails, files and chats stay in Microsoft 365.</p>
-        <p class="band-note">${status('Early version')} <span>Windows, Linux and Android. macOS is planned for later.</span></p>
+        <p class="band-note">${status('Early version')} <span>Windows, macOS, Linux and Android.</span></p>
         <p class="band-actions"><a class="button" href="/download/projects/">Download Projects</a> <a class="button button--cream" href="${escapeHtml(config.projectsPreview('en'))}">Open web demo</a></p>
       </div>
       ${scene('projects')}
@@ -111,7 +111,7 @@ export function render({ media }) {
         <li><strong>Early release:</strong> The app is under active development and receives regular updates directly inside the app.</li>
         <li><strong>Windows SmartScreen:</strong> The Windows installer is not code-signed yet. SmartScreen warns once (“More info” › “Run anyway”), and Windows Smart App Control blocks unsigned installers. See the <a href="/download/projects/">download page</a> for step-by-step instructions.</li>
         <li><strong>Microsoft sign-in:</strong> During consent, Microsoft currently displays the publisher as “unverified”.</li>
-        <li><strong>Supported systems:</strong> 64-bit Windows, 64-bit Linux (x86-64) and Android. macOS is planned for later; there is no iPhone version.</li>
+        <li><strong>Supported systems:</strong> 64-bit Windows, macOS (Intel and Apple chips, tested on macOS 15), 64-bit Linux (x86-64) and Android. There is no iPhone version.</li>
       </ul>
     </section>
 

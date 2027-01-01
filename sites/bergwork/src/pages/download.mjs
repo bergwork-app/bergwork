@@ -44,7 +44,7 @@ const T = {
     kinds: { windows: 'Installer (.exe), 64-bit', macos: 'Disk image (.dmg), Intel and Apple chips', linux: 'AppImage, x86-64', deb: '.deb package, amd64', android: 'APK, 64-bit (arm64)' },
     notes: {
       windows: 'Installs for your user account and keeps itself up to date.',
-      macos: 'Drag it into the Applications folder. From macOS 12. macOS blocks the first start; see below. Updates automatically.',
+      macos: 'Drag it into the Applications folder. Tested on macOS 15. macOS blocks the first start; see below. Updates automatically.',
       linux: 'Make executable and launch. Updates automatically.',
       deb: 'Install via apt. Updates arrive as new .deb packages rather than inside the app.',
       android: 'Install the APK directly. To update later, install the newer APK over the existing version.',
@@ -97,7 +97,7 @@ const T = {
     kinds: { windows: 'Installer (.exe), 64 Bit', macos: 'Installations-Image (.dmg), Intel und Apple-Chips', linux: 'AppImage, x86-64', deb: '.deb-Paket, amd64', android: 'APK, 64 Bit (arm64)' },
     notes: {
       windows: 'Installiert sich für dein Benutzerkonto und hält sich selbst aktuell.',
-      macos: 'In den Ordner „Programme“ ziehen. Ab macOS 12. Den ersten Start blockiert macOS, siehe unten. Aktualisiert sich automatisch.',
+      macos: 'In den Ordner „Programme“ ziehen. Geprüft mit macOS 15. Den ersten Start blockiert macOS, siehe unten. Aktualisiert sich automatisch.',
       linux: 'Ausführbar machen und starten. Aktualisiert sich automatisch.',
       deb: 'Installation über apt. Updates erscheinen als neues .deb-Paket, nicht innerhalb der App.',
       android: 'APK direkt installieren. Für Updates installierst du die neuere APK einfach über die vorhandene Version.',
