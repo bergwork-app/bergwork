@@ -57,6 +57,8 @@ export function changedShare(a: Omit<Picture, 'png'>, b: Omit<Picture, 'png'>): 
   return changed / (a.rgba.length / 4);
 }
 
+const blank = ({ rgba }: Picture) => { for (let at = 0; at < rgba.length; at += 4) if (Math.min(rgba[at], rgba[at + 1], rgba[at + 2]) < 245) return false; return true; };
+
 async function walkFile(browser: Browser, baseURL: string, file: string, id: string, producer: string, info: TestInfo): Promise<Cell[]> {
   const cells: Cell[] = [], errors: string[] = [];
   const context = await browser.newContext({ baseURL, viewport: { width: 1280, height: 900 }, locale: 'en-US' });
@@ -101,7 +103,9 @@ async function walkFile(browser: Browser, baseURL: string, file: string, id: str
   const idle = async () => {
     const started = Date.now();
     await page.waitForTimeout(150);
-    await expect.poll(async () => (await busyNotices(page)).length, { timeout: LIMITS.settleMs, intervals: [100, 200], message: 'a change is still being written' }).toBe(0);
+    // A question to the user ("Choose a font to continue") waits for an answer, nothing is being written then.
+    const asks = () => page.locator('.oo-pdf-session-notice.is-actionable').filter({ visible: true }).count();
+    await expect.poll(async () => (await asks() ? 0 : (await busyNotices(page)).length), { timeout: LIMITS.settleMs, intervals: [100, 200], message: 'a change is still being written' }).toBe(0);
     return Date.now() - started;
   };
   const past = async () => (await editorState(page)).history?.past ?? 0;
@@ -128,10 +132,13 @@ async function walkFile(browser: Browser, baseURL: string, file: string, id: str
     const settled = async () => {
       // Undo shows the place it changed: back to where the first picture was taken.
       await page.evaluate(([x, y]) => document.querySelector('.oo-pdf-viewport')!.scrollTo({ left: x, top: y, behavior: 'instant' }), scroll);
-      let last = await picture(page, clip);
+      // The bars above may have grown or shrunk and pushed the page: the clip goes with the sheet.
+      const now = (await page.locator('.oo-pdf-sheet').first().boundingBox()) || sheet;
+      const view = { ...clip, x: Math.round(clip.x + now.x - sheet.x), y: Math.round(clip.y + now.y - sheet.y) };
+      let last = await picture(page, view);
       for (let n = 0; n < 12; n += 1) {
         await page.waitForTimeout(500);
-        const next = await picture(page, clip);
+        const next = await picture(page, view);
         if (changedShare(last, next) === 0) return next;
         last = next;
       }
@@ -139,6 +146,8 @@ async function walkFile(browser: Browser, baseURL: string, file: string, id: str
     };
     const keep = (name: string, image: Picture) => writeFileSync(info.outputPath(`${id.replace(/[^\w.-]+/g, '_')}-${name}.png`), image.png);
     let plain = await settled();
+    // A page that is still white may be a blank one or one not painted yet: it gets the time a page has to open.
+    for (const until = Date.now() + LIMITS.openMs; blank(plain) && Date.now() < until;) { await page.waitForTimeout(1000); plain = await settled(); }
 
     await step('bearbeiten', async () => {
       const started = Date.now();
@@ -174,6 +183,7 @@ async function walkFile(browser: Browser, baseURL: string, file: string, id: str
       if (await past() !== before) return 'Undo did not take the change back';
       await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await page.mouse.move(2, 500); await page.waitForTimeout(300);
       await stillTime();
+      await page.keyboard.press('Escape'); await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur?.());
       const after = await settled(), share = changedShare(plain, after);
       if (share <= LIMITS.undoShare) return share;
       keep(`${name}-vorher`, plain); keep(`${name}-nachher`, after);
@@ -217,6 +227,7 @@ async function walkFile(browser: Browser, baseURL: string, file: string, id: str
       await page.keyboard.type('ab'); await page.waitForTimeout(200);
       await page.keyboard.press('Escape');
       const ms = await idle();
+      if (await page.locator('.oo-pdf-session-notice.is-actionable').filter({ visible: true }).count()) return null;
       const back = await undone(before, 'tippen');
       return typeof back === 'string' ? back : { ms, share: back };
     });
