@@ -12211,3 +12211,13 @@ body:has(.oo-pdf-mini-toolbar .oo-pdf-mini-edit-points) .oo-pdf-path-edit-trigge
   .oo-pdf-replace .oo-ui-dialog-body { gap: 7px; padding: 8px 12px; }
   .oo-pdf-shell:has(.oo-pdf-replace) .oo-pdf-viewport::after { display: block; content: ''; height: 55dvh; flex-shrink: 0; }
 }
+
+/* Many pictures on a page (CROWDED_PICTURES) rest without frames, and a small picture of a hatched area
+ * (model/hatch-tiles.js) never has one of its own: thousands of them covered the houses of a plan in solid blue. */
+.oo-pdf-shell .oo-pdf-image-layer.is-crowded .oo-pdf-imagebox:not(.is-selected, .is-edited, :hover),
+.oo-pdf-shell .oo-pdf-imagebox.is-hatch-tile:not(.is-selected),
+.oo-pdf-shell .oo-pdf-sheet.has-multi-selection .oo-pdf-imagebox.is-hatch-tile {
+  border-color: transparent;
+  outline: none;
+  box-shadow: none;
+}

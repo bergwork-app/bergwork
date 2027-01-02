@@ -325,6 +325,7 @@ import { fileNoLongerThere, userFacingError } from './pdf-editor/model/user-faci
 import { ReleaseHandoff } from './pdf-editor/interaction/release-handoff.js';
 import { createObjectHitIndex } from './pdf-editor/interaction/object-hit-index.js';
 import { clickTarget, clickTargetWithoutPaint, cycleIndex, onlyHidden, pagePointFor, passPressToInk, passPressToTextOver, previewStackNode, rankedStackAt, screenPointFor, selectStackNode, setHiddenSource, setStackDataSource, stableStackKeys, stackEntries, stackEntry } from './pdf-editor/interaction/selection-stack.js';
+import { hatchTileGroups } from './pdf-editor/model/hatch-tiles.js';
 import { pictureStrips } from './pdf-editor/model/picture-strips.js';
 import { coverHolds, forgetPictureAlpha, hiddenCandidates, isScanTile, keepPictureAlpha, markPictureAlphaAsked, paintRank, pictureCovers, picturesOverObjects, PICTURE_ALPHA_EDGE } from './pdf-editor/interaction/what-covers.js';
 import { MIN_NODE_PX, dataStackSource, fillHolds, hiddenStackAt, nativeHitsAt, nativeStackAt, nativeStackProviderAt, registerNativeStackProvider } from './pdf-editor/interaction/native-object-hits.js';
@@ -15800,6 +15801,9 @@ const DENSE_NATIVE_OVERLAY_MIN_OBJECTS = (() => {
 // the handles, and the objects near the pointer are mounted as before. Below the worker's 256 commands per
 // transaction, so a selection that can still be deleted or moved in one step can also be outlined.
 const DENSE_SELECTION_MOUNT_MAX = 200;
+// Above this many pictures on a page none shows a frame at rest, only the one under the pointer: a globe drawn as 600 thin
+// strips, or a hatch, disappeared under its own frames. Nobody needs hundreds of hints that a picture can be edited.
+const CROWDED_PICTURES = 40;
 // How far from the pointer an object's box may be and still be mounted (the hit rule's stroke reach plus a margin),
 // how many of the last probed points stay mounted (a stack chip or menu reads its point again after the pointer
 // left it), and how many objects one point mounts at most (the smallest boxes: the hit rule prefers them).
@@ -15836,7 +15840,7 @@ const DENSE_NATIVE_PROBE_IGNORE = 'button, input, textarea, select, [role="menu"
 function nativeProbeHitsAt(index, x, y, radius) {
   const hits = index.at(x, y, radius);
   if (hits.length <= DENSE_NATIVE_PROBE_MAX_HITS) return hits;
-  const area = object => Math.max(0, Number(object.bbox?.w) || 0) * Math.max(0, Number(object.bbox?.h) || 0);
+  const area = object => Math.max(0, Number((object.bbox || object).w) || 0) * Math.max(0, Number((object.bbox || object).h) || 0);
   const kept = new Set([...hits].sort((left, right) => area(left) - area(right)).slice(0, DENSE_NATIVE_PROBE_MAX_HITS));
   return hits.filter(object => kept.has(object));
 }
@@ -40250,7 +40254,7 @@ function probeNativeObjectsEffect({ nativeHitIndex, nativeProbeRef, pageRef, set
     // to the object that is under it now, as if it had been there all along.
     if (event.type !== 'pointerdown' || !added || target.closest('[data-selection-key]')) return;
     const now = document.elementFromPoint(event.clientX, event.clientY);
-    if (!now || now === target || !surface.contains(now) || !now.closest('.oo-pdf-native-object')) return;
+    if (!now || now === target || !surface.contains(now) || !now.closest('.oo-pdf-native-object, .oo-pdf-imagebox')) return;
     event.stopImmediatePropagation();
     now.dispatchEvent(new PointerEvent('pointerdown', {
       bubbles: true, cancelable: true, composed: true, view: window,
@@ -41779,6 +41783,16 @@ function PdfPageContent({
   const nativeHitIndex = useMemo(() => (denseNativeOverlay
     ? createObjectHitIndex(nativeObjectCandidates, { width: pageSize.width, height: pageSize.height })
     : null), [denseNativeOverlay, nativeObjectCandidates, pageSize.height, pageSize.width]);
+  // The same for pictures: a plan whose hatching is written as 10 000 small pictures mounted a node with listeners for
+  // each one, and the desktop app stood still (2027-01-02).
+  const denseImageOverlay = displayImageItems.length > 0 && displayImageItems.length >= DENSE_NATIVE_OVERLAY_MIN_OBJECTS;
+  const imageHitIndex = useMemo(() => (denseImageOverlay
+    ? createObjectHitIndex(displayImageItems, { rectOf: item => item, width: pageSize.width, height: pageSize.height })
+    : null), [denseImageOverlay, displayImageItems, pageSize.height, pageSize.width]);
+  const probeHitIndex = useMemo(() => (nativeHitIndex && imageHitIndex
+    ? { at: (x, y, radius) => [...nativeHitIndex.at(x, y, radius), ...imageHitIndex.at(x, y, radius)] }
+    : nativeHitIndex || imageHitIndex), [imageHitIndex, nativeHitIndex]);
+  const hatchTiles = useMemo(() => hatchTileGroups(displayImageItems), [displayImageItems]);
   const [nativeProbeHits, setNativeProbeHits] = useState(EMPTY_NATIVE_PROBE_HITS);
   const denseSelectionOutlined = denseNativeOverlay && selected?.type === 'multi' &&
     (selected.items || []).filter(entry => entry?.type === 'nativeObject' && entry.pageId === page.id).length >
@@ -41799,9 +41813,21 @@ function PdfPageContent({
     return nativeObjectItems.filter(object => keep.has(object) ||
       (ids.size > 0 && ids.has(nativeObjectItemId(page, object))));
   }, [denseNativeOverlay, denseSelectionOutlined, doc.objectEdits, nativeObjectItems, nativeProbeHits, page, pathIsolation?.sourceId, selected]);
+  const denseImagesOutlined = denseImageOverlay && selected?.type === 'multi' &&
+    (selected.items || []).filter(entry => entry?.type === 'imageRegion' && entry.pageId === page.id).length >
+      DENSE_SELECTION_MOUNT_MAX;
+  const mountedImageItems = useMemo(() => {
+    if (!denseImageOverlay) return displayImageItems;
+    const keep = new Set(nativeProbeHits.flat());
+    // A pasted picture is selected as the PDF object it is, until its node takes the selection over.
+    const ids = new Set(denseImagesOutlined ? [] : selectionEntries(selected)
+      .filter(entry => entry?.type === 'imageRegion' || entry?.type === 'nativeObject').map(entry => entry.sourceId));
+    return displayImageItems.filter(item => keep.has(item) || doc.imageEdits?.[imageItemId(page, item)] ||
+      (ids.size > 0 && (ids.has(imageItemId(page, item)) || ids.has(nativeObjectItemId(page, item)))));
+  }, [denseImageOverlay, denseImagesOutlined, displayImageItems, doc.imageEdits, nativeProbeHits, page, selected]);
   // The last probed points (page units, newest first) with the objects found there.
   const nativeProbeRef = useRef({ index: null, zoom, points: [] });
-  nativeProbeRef.current.index = nativeHitIndex;
+  nativeProbeRef.current.index = probeHitIndex;
   nativeProbeRef.current.zoom = zoom;
   // Mounts the objects at a viewport point now; true when one of them had no node yet, null off a dense page. The
   // window probe below calls it on the pointer's way. A press replayed after the page's inspection (PDF-P3) calls it
@@ -41825,7 +41851,7 @@ function PdfPageContent({
     flushSync(() => setNativeProbeHits(next));
     return added;
   };
-  useEffect(() => probeNativeObjectsEffect({ nativeHitIndex, nativeProbeRef, pageRef, setNativeProbeHits }), [nativeHitIndex]);
+  useEffect(() => probeNativeObjectsEffect({ nativeHitIndex: probeHitIndex, nativeProbeRef, pageRef, setNativeProbeHits }), [probeHitIndex]);
   // XC-7: the page's native objects as hit data (interaction/native-object-hits.js). Every page answers "which objects
   // are here" from its geometry index and the objects' hit shapes; with `?nativeOverlay=data` that answer is the hit
   // rule's source (selection-stack.js), otherwise only diagnostics read it (`__fernworkPdfNativeStackAt`). The index of
@@ -42168,19 +42194,21 @@ function PdfPageContent({
   // The members of a large selection on a dense page are not mounted (DENSE_SELECTION_MOUNT_MAX): their boxes are
   // one outline path in page units, drawn by one layer.
   const denseSelectionOutline = useMemo(() => {
-    if (!denseSelectionOutlined) return '';
+    if (!denseSelectionOutlined && !denseImagesOutlined) return '';
     const keys = multiSelectionKeys(selected.items);
     const corner = point => `${Number(point.x || 0).toFixed(2)} ${Number(point.y || 0).toFixed(2)}`;
     const parts = [];
     for (const item of pageSelectableItems()) {
-      if (item.type !== 'nativeObject' || !keys.has(selectionItemKey(item))) continue;
+      const outlined = item.type === 'nativeObject' ? denseSelectionOutlined
+        : item.type === 'imageRegion' && denseImagesOutlined && !hatchTiles.has(item.item);
+      if (!outlined || !keys.has(selectionItemKey(item))) continue;
       const { x, y, w, h } = item.rect;
       const quad = Array.isArray(item.quad) && item.quad.length === 4 ? item.quad
         : [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }];
       parts.push(`M${quad.map(corner).join('L')}Z`);
     }
     return parts.join('');
-  }, [denseSelectionOutlined, pageSelectableItems, selected]);
+  }, [denseImagesOutlined, denseSelectionOutlined, hatchTiles, pageSelectableItems, selected]);
   const moveSnapContextRef = useRef(null);
   moveSnapContextRef.current = {
     enabled: snapEnabled && tool === 'select',
@@ -42268,11 +42296,13 @@ function PdfPageContent({
   // selection, or null.
   const selectionWithGroup = item => {
     if (item?.type === 'imageRegion') {
-      const strips = pictureStrips(displayImageItems, displayImageItems.find(entry => imageItemId(page, entry) === item.sourceId));
+      const picture = displayImageItems.find(entry => imageItemId(page, entry) === item.sourceId);
+      const strips = hatchTiles.get(picture) || pictureStrips(displayImageItems, picture);
       // Strips that fill the page are a scan: its strips stay apart, as before.
       const all = strips.length ? quadBounds(strips.flatMap(entry => [entry, { x: entry.x + entry.w, y: entry.y + entry.h }])) : null;
       return all && !coversMostOfPage(all, page) ? { type: 'multi', pageId: page.id,
-        items: strips.map(entry => ({ type: 'imageRegion', sourceId: imageItemId(page, entry), pageId: page.id })) } : null;
+        // As the marquee gives them, with the picture they stand for: without it Delete refused the whole group.
+        items: pageSelectableItemsRef.current().filter(entry => entry.type === 'imageRegion' && strips.includes(entry.item)) } : null;
     }
     const ann = item?.type === 'annotation' ? doc.annotations?.find(entry => entry.id === item.id) : null;
     const members = shapeGroupMembers(doc.annotations, ann);
@@ -42298,6 +42328,12 @@ function PdfPageContent({
           onSelect({ ...fallback, inside: true });
           return fallback;
         }
+      }
+      // A tile of a hatch gets the focus back after an Undo: the area is meant, not the one small picture.
+      if (fallback?.type === 'imageRegion' && !(selected?.type === 'imageRegion' && selectionIncludes(selected, fallback)) &&
+          [...hatchTiles.keys()].some(tile => imageItemId(page, tile) === fallback.sourceId)) {
+        if (selected?.type !== 'multi' || !selectionIncludes(selected, fallback)) onSelect(selectionWithGroup(fallback) || fallback);
+        return fallback;
       }
       onSelect(fallback);
       return fallback;
@@ -43686,10 +43722,10 @@ function PdfPageContent({
             />
           )))}
         </div>
-        <div className={`oo-pdf-image-layer ${selectionEntries(selected).some(entry => (
+        <div className={`oo-pdf-image-layer ${displayImageItems.length > CROWDED_PICTURES ? 'is-crowded' : ''} ${selectionEntries(selected).some(entry => (
           entry?.type === 'imageRegion' && entry?.pageId === page.id
         )) ? 'has-image-selection' : ''}`} aria-label={tr("Image layer page {v1}", { v1: pageIndex + 1 })}>
-          {displayImageItems.map(item => {
+          {mountedImageItems.map(item => {
             const id = imageItemId(page, item);
             const edit = doc.imageEdits?.[id];
             return (
@@ -43698,6 +43734,7 @@ function PdfPageContent({
                 page={page}
                 pages={doc.pages}
                 item={item}
+                hatchTile={hatchTiles.has(item)}
                 itemId={id}
                 edit={edit}
                 preferences={imagePreferencesForItem(doc, id, item)}
@@ -43706,6 +43743,7 @@ function PdfPageContent({
                   ? 100000
                   : (layerZ.get(imageLayerKey(id)) || 11)}
                 selected={selectionIncludes(selected, { type: 'imageRegion', sourceId: id })}
+                grouped={selected?.type === 'multi'}
                 locked={layerPresentationFor(doc.layerPresentation, imageLayerKey(id)).locked}
                 onSelect={selectFromPointer}
                 onMove={updateImageRegion}
@@ -45309,7 +45347,9 @@ function countPageContentRender(pageId) {
   counter.pages[pageId] = (counter.pages[pageId] || 0) + 1;
 }
 
-function ImageRegion({ page, pages = [page], item, itemId, edit, preferences, zoom, zIndex, selected, locked = false, onSelect, onMove, onCapture, onPreview, previewVersion = '', onOpenInspector }) {
+// `grouped`: the selection holds several objects. The picture's own preview is for resizing it alone; asked for each of a
+// house's 140 hatch tiles, the worker read the page 140 times and the next Delete waited 40 s (2027-01-02).
+function ImageRegion({ page, pages = [page], item, hatchTile = false, grouped = false, itemId, edit, preferences, zoom, zIndex, selected, locked = false, onSelect, onMove, onCapture, onPreview, previewVersion = '', onOpenInspector }) {
   const dragRef = useRef(null);
   useCancelPdfDragOnUnmount(dragRef);
   const releasePendingRef = useRef(null);
@@ -45596,7 +45636,7 @@ function ImageRegion({ page, pages = [page], item, itemId, edit, preferences, zo
 
   return (
       <div
-        className={`oo-pdf-imagebox ${selected ? 'is-selected' : ''} ${locked ? 'is-locked' : ''} ${coversMostOfPage(current, page) ? 'is-full-page-object' : ''} ${edit ? 'is-edited' : ''} ${previewVisible ? 'is-preview-visible' : ''} ${hasQuadHit ? 'has-quad-hit-surface' : ''}`}
+        className={`oo-pdf-imagebox ${hatchTile ? 'is-hatch-tile' : ''} ${selected ? 'is-selected' : ''} ${locked ? 'is-locked' : ''} ${coversMostOfPage(current, page) ? 'is-full-page-object' : ''} ${edit ? 'is-edited' : ''} ${previewVisible ? 'is-preview-visible' : ''} ${hasQuadHit ? 'has-quad-hit-surface' : ''}`}
         data-source-id={itemId}
         data-object-id={current.objectId || undefined}
         data-object-index={Number.isInteger(Number(current.objectIndex)) ? Number(current.objectIndex) : undefined}
@@ -45632,7 +45672,7 @@ function ImageRegion({ page, pages = [page], item, itemId, edit, preferences, zo
         <LazyImageBitmap
           cacheKey={`${previewVersion}:${itemId}:${previewEdge}`}
           load={previewLoader}
-          enabled={selected || dragPreviewVisible}
+          enabled={(selected && !grouped) || dragPreviewVisible}
           visible={dragPreviewVisible && Boolean(dragRef.current?.handle)}
           style={imageAffine}
         />
