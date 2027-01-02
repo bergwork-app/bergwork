@@ -36,10 +36,11 @@ export function corpusFiles(): { root: string; files: CorpusFile[] } | null {
   return { root: CORPUS, files };
 }
 
-// The sheet with everything drawn on it, without the bars that float above it.
-const HIDE_BARS = `body * { visibility: hidden !important; }
-  .oo-pdf-sheet, .oo-pdf-sheet * { visibility: visible !important; }
-  .oo-pdf-sheet :is(.oo-pdf-mini-toolbar, .oo-pdf-selection-menu, .oo-pdf-stack-chip), .oo-pdf-sheet :is(.oo-pdf-mini-toolbar, .oo-pdf-selection-menu, .oo-pdf-stack-chip) * { visibility: hidden !important; }`;
+// The sheet as it is shown, without the bars that float above it. Nothing is made visible: that showed the editor's hidden
+// previews too, and a half-transparent circle looked darker after an Undo that was right.
+const HIDE_BARS = `body *:not(:has(.oo-pdf-sheet), .oo-pdf-sheet, .oo-pdf-sheet *),
+  .oo-pdf-sheet :is(.oo-pdf-mini-toolbar, .oo-pdf-selection-menu, .oo-pdf-stack-chip) { visibility: hidden !important; }
+  .oo-pdf-sheet :is(.oo-pdf-mini-toolbar, .oo-pdf-selection-menu, .oo-pdf-stack-chip) * { visibility: hidden !important; }`;
 
 type Picture = { width: number; height: number; rgba: Uint8Array; png: Buffer };
 async function picture(page: Page, clip: { x: number; y: number; width: number; height: number }): Promise<Picture> {
@@ -224,7 +225,7 @@ async function walkFile(browser: Browser, baseURL: string, file: string, id: str
       const before = await past();
       await page.mouse.dblclick(box.x, box.y); await page.waitForTimeout(400);
       if (!await page.evaluate(() => document.activeElement?.matches('textarea, input, [contenteditable="true"]'))) return null;
-      await page.keyboard.type('ab'); await page.waitForTimeout(200);
+      await page.keyboard.press('End'); await page.keyboard.type('ab'); await page.waitForTimeout(200);
       await page.keyboard.press('Escape');
       const ms = await idle();
       if (await page.locator('.oo-pdf-session-notice.is-actionable').filter({ visible: true }).count()) return null;
@@ -232,7 +233,7 @@ async function walkFile(browser: Browser, baseURL: string, file: string, id: str
       await page.waitForTimeout(1_500);
       await page.keyboard.press('Escape'); await page.mouse.dblclick(box.x, box.y); await page.waitForTimeout(400);
       if (!await page.evaluate(() => document.activeElement?.matches('textarea, input, [contenteditable="true"]'))) return 'the text cannot be edited a second time';
-      await page.keyboard.type('c'); await page.waitForTimeout(200); await page.keyboard.press('Escape'); await idle();
+      await page.keyboard.press('End'); await page.keyboard.type('c'); await page.waitForTimeout(200); await page.keyboard.press('Escape'); await idle();
       const back = await undone(before, 'tippen');
       return typeof back === 'string' ? back : { ms, share: back };
     });
