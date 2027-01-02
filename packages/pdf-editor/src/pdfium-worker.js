@@ -21331,8 +21331,13 @@ function refreshLogicalTextGroupBinding(binding, candidates, pageEpoch) {
   const resolved = [];
   // A piece just written is remembered before its text can be read; told by its letters it was nobody, or a space of the file that had
   // gone along to the very place where the piece starts. At its own index, with exactly its matrix and box, it is itself.
-  const atItsPlace = (member, candidate) => ['matrix', 'bounds'].every(key => member.fingerprint?.[key]?.length && candidate.fingerprint[key]?.length &&
-    sameNumbers(member.fingerprint[key], candidate.fingerprint[key]));
+  // Bold made with an outline (Tr 2): the written piece is measured with its outline, the same piece read again without, so the
+  // box shrinks by as much on every side. The line counted as lost and its text was locked after the first change.
+  const sameOrOutlined = (written, read) => sameNumbers(written, read) || [0, 1].every(side =>
+    Math.abs(written[side] + written[side + 2] - read[side] - read[side + 2]) <= 0.1 &&
+    Math.abs(written[side] - read[side]) <= Math.max(1, 0.15 * (written[3] - written[1])));
+  const atItsPlace = (member, candidate) => ['matrix', 'bounds'].every(key => member.fingerprint?.[key]?.length && candidate.fingerprint[key]?.length) &&
+    sameNumbers(member.fingerprint.matrix, candidate.fingerprint.matrix) && sameOrOutlined(member.fingerprint.bounds, candidate.fingerprint.bounds);
   for (const member of group.members) {
     let candidate = byLocalId.get(pageLocalObjectId(member.locator?.objectId));
     if (

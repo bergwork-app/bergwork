@@ -2,6 +2,7 @@ import { expect, Page, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { PDFArray, PDFDocument, PDFName } from 'pdf-lib';
 import { clickAndDownload, openPdfTools, uploadPdf, selectAllObjects, clickInDocumentMenu } from './util';
 import { glyphLine, judgeStyle, letters, mupdfGlyphs } from '../support/text-edit-measure.mjs';
 
@@ -60,6 +61,36 @@ async function typeRefusedLetter(page: Page) {
   await expect(banner).toContainText(`“${NO_FACE}”`);
   return banner;
 }
+
+// Bold made with an outline, as many programs write it: the piece in the other face was measured with the outline, read back
+// without it and not known again, so the heading was locked after its first change (2027-01-02).
+test('a heading drawn with an outline can be changed again after letters of another face', { tag: '@critical' }, async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  const fixture = testInfo.outputPath('outlined-subset-font.pdf');
+  const pdf = await PDFDocument.load(Buffer.from(readFileSync(FIXTURE_BASE64, 'utf8'), 'base64'));
+  const node = pdf.getPage(0).node, contents = node.get(PDFName.of('Contents'));
+  const outline = pdf.context.register(pdf.context.stream('2 Tr 2 w\n'));
+  node.set(PDFName.of('Contents'), pdf.context.obj([outline, ...(contents instanceof PDFArray ? contents.asArray() : [contents!])]));
+  writeFileSync(fixture, await pdf.save({ useObjectStreams: false }));
+  await openFixture(page, fixture);
+
+  await typeBehindHeading(page, ' für Q3');
+  const edited = sourceText(page, HEADING); // the frame keeps the name of the file's own text
+  await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled({ timeout: 30_000 });
+  await page.waitForTimeout(3_000); // the page is read again after the change
+  await expect(edited).not.toHaveClass(/is-locked/);
+  await edited.click();
+  await page.keyboard.press('F2');
+  await expect(page.locator('.oo-pdf-shell textarea:focus')).toHaveValue(EDITED);
+  await page.keyboard.press('Control+End');
+  await page.keyboard.type(' 4');
+  await page.keyboard.press('Control+Enter');
+  await page.waitForTimeout(3_000);
+  await expect(edited).not.toHaveClass(/is-locked/);
+  await expect(page.locator('.toast-error')).toHaveCount(0);
+  const saved = await clickAndDownload(page, () => page.getByRole('button', { name: 'Save PDF', exact: true }).click(), 'outlined-twice-edited');
+  expect(pdfText(saved.path)).toContain(`${EDITED} 4`);
+});
 
 test('letters the font lacks come from the nearest face: a normal, undoable, unsaved change that looks like its line', async ({ page }, testInfo) => {
   test.setTimeout(180_000);

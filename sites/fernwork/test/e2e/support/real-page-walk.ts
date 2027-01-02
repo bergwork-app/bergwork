@@ -179,7 +179,7 @@ async function walkFile(browser: Browser, baseURL: string, file: string, id: str
     const undone = async (before: number, name: string) => {
       // Undo until the history is where it was; a step may be several only if the editor made it several.
       await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
-      for (let n = 0; n < 3 && await past() > before; n += 1) { await page.keyboard.press('Control+z'); await idle(); }
+      for (let n = 0; n < 4 && await past() > before; n += 1) { await page.keyboard.press('Control+z'); await idle(); }
       if (await past() !== before) return 'Undo did not take the change back';
       await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await page.mouse.move(2, 500); await page.waitForTimeout(300);
       await stillTime();
@@ -228,6 +228,11 @@ async function walkFile(browser: Browser, baseURL: string, file: string, id: str
       await page.keyboard.press('Escape');
       const ms = await idle();
       if (await page.locator('.oo-pdf-session-notice.is-actionable').filter({ visible: true }).count()) return null;
+      // The same text once more: a change that leaves it locked or lost shows only now.
+      await page.waitForTimeout(1_500);
+      await page.keyboard.press('Escape'); await page.mouse.dblclick(box.x, box.y); await page.waitForTimeout(400);
+      if (!await page.evaluate(() => document.activeElement?.matches('textarea, input, [contenteditable="true"]'))) return 'the text cannot be edited a second time';
+      await page.keyboard.type('c'); await page.waitForTimeout(200); await page.keyboard.press('Escape'); await idle();
       const back = await undone(before, 'tippen');
       return typeof back === 'string' ? back : { ms, share: back };
     });
