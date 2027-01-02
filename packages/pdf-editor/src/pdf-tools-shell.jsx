@@ -15796,6 +15796,10 @@ const DENSE_NATIVE_OVERLAY_MIN_OBJECTS = (() => {
   try { mode = globalThis.localStorage?.getItem('oo-pdf-dense-overlay') || ''; } catch {}
   return mode === 'off' ? Infinity : mode === 'always' ? 0 : 1500;
 })();
+// A picture's node costs more than a path's (its frame, its preview, its listeners), and several pages are mounted at once:
+// a presentation with 1 200 picture strips on each page stood still for 3.5 s, below the limit on every page.
+const DENSE_IMAGE_OVERLAY_MIN_PICTURES = Number.isFinite(DENSE_NATIVE_OVERLAY_MIN_OBJECTS)
+  ? Math.min(DENSE_NATIVE_OVERLAY_MIN_OBJECTS, 200) : Infinity;
 // A larger multi-selection on such a page mounts none of its members (Ctrl+A on a dense map: 36 000 member nodes,
 // each with its outline, listeners and layout, took 80 s): one outline layer draws them all, the group frame holds
 // the handles, and the objects near the pointer are mounted as before. Below the worker's 256 commands per
@@ -41785,7 +41789,7 @@ function PdfPageContent({
     : null), [denseNativeOverlay, nativeObjectCandidates, pageSize.height, pageSize.width]);
   // The same for pictures: a plan whose hatching is written as 10 000 small pictures mounted a node with listeners for
   // each one, and the desktop app stood still (2027-01-02).
-  const denseImageOverlay = displayImageItems.length > 0 && displayImageItems.length >= DENSE_NATIVE_OVERLAY_MIN_OBJECTS;
+  const denseImageOverlay = displayImageItems.length > 0 && displayImageItems.length >= DENSE_IMAGE_OVERLAY_MIN_PICTURES;
   const imageHitIndex = useMemo(() => (denseImageOverlay
     ? createObjectHitIndex(displayImageItems, { rectOf: item => item, width: pageSize.width, height: pageSize.height })
     : null), [denseImageOverlay, displayImageItems, pageSize.height, pageSize.width]);
