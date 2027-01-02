@@ -4,6 +4,20 @@ Versionshinweise der Desktop-App. `scripts/release.mjs` liest den Abschnitt der 
 schreibt ihn ins Update-Manifest; die App zeigt ihn im Update-Dialog. Ältere Stände (0.1.0) waren interne Builds
 ohne Updater.
 
+## 0.1.10 – 2027-01-02
+
+### Deutsch
+
+- Pläne, deren Schraffur aus tausenden kleinen Bildern besteht, lassen die App bei „PDF bearbeiten“ nicht mehr hängen und werden nicht mehr blau zugemalt.
+- Ein Klick auf so eine Schraffur nimmt die ganze Fläche, und viele Objekte auf einmal zu löschen geht schnell.
+- Künstlich fette Überschriften bleiben nach der ersten Textänderung bearbeitbar. Bisher konnten sie danach gesperrt sein.
+
+### English
+
+- Plans whose hatching is made of thousands of small pictures no longer hang the app at “Edit PDF” and are no longer covered in blue.
+- A click on such a hatch takes the whole area, and deleting many objects at once is quick.
+- Headings made bold with an outline can still be edited after the first change. Until now they could end up locked.
+
 ## 0.1.9 – 2026-12-31
 
 ### Deutsch
